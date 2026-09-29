@@ -1,0 +1,130 @@
+# Indlæsning af input -------------------------------------------------------
+#
+# Alle talfelter er tekstfelter, så man kan skrive brøker og udtryk som
+# "1/3", "0.2^2", "choose(5,2)/32" eller "1 - exp(-2)".
+# Udtryk tjekkes mod en hvidliste, så man får en klar fejlbesked i stedet for
+# en kryptisk R-fejl.
+
+SAFE_FUNS <- c(
+  "+", "-", "*", "/", "^", "(", ":", "%%", "%in%",
+  "==", "!=", "<", ">", "<=", ">=", "&", "|", "!",
+  "sqrt", "exp", "log", "log2", "log10", "abs",
+  "choose", "factorial", "gamma", "beta", "lgamma", "lchoose",
+  "sin", "cos", "tan", "floor", "ceiling", "round",
+  "min", "max", "pmin", "pmax", "sum", "prod", "ifelse", "c",
+  "pnorm", "dnorm", "qnorm", "pexp", "dexp", "punif", "dunif",
+  "dbinom", "pbinom", "dpois", "ppois", "dgamma", "pgamma"
+)
+SAFE_CONSTS <- c("pi", "Inf", "TRUE", "FALSE")
+
+check_expr <- function(e, vars = character()) {
+  if (is.numeric(e) || is.logical(e)) return(invisible(TRUE))
+  if (is.symbol(e)) {
+    nm <- as.character(e)
+    if (!nm %in% c(vars, SAFE_CONSTS)) {
+      hint <- if (length(vars)) paste0(" Tilladte variable: ", paste(vars, collapse = ", "), ".") else ""
+      stop(sprintf("Ukendt navn '%s'.%s", nm, hint), call. = FALSE)
+    }
+    return(invisible(TRUE))
+  }
+  if (is.call(e)) {
+    if (!is.symbol(e[[1]])) stop("Ugyldigt udtryk.", call. = FALSE)
+    fn <- as.character(e[[1]])
+    if (!fn %in% SAFE_FUNS) {
+      stop(sprintf("Funktionen '%s' er ikke tilladt her.", fn), call. = FALSE)
+    }
+    for (a in as.list(e)[-1]) check_expr(a, vars)
+    return(invisible(TRUE))
+  }
+  stop("Ugyldigt udtryk.", call. = FALSE)
+}
+
+parse_safe <- function(text, vars = character()) {
+  text <- trimws(text)
+  if (!nzchar(text)) stop("Feltet er tomt.", call. = FALSE)
+  e <- tryCatch(
+    str2lang(text),
+    error = function(err) {
+      tip <- if (grepl("[0-9][a-zA-Z(]", text)) " Husk * mellem tal og variabel, fx 2*x." else ""
+      stop(sprintf("Kan ikke læse '%s'.%s", text, tip), call. = FALSE)
+    }
+  )
+  check_expr(e, vars)
+  e
+}
+
+# Ét tal. Komma accepteres som decimaltegn ("0,25").
+parse_num <- function(text, what = "værdi") {
+  if (is.numeric(text)) return(text)
+  text <- gsub(",", ".", trimws(text), fixed = TRUE)
+  e <- tryCatch(parse_safe(text), error = function(err) {
+    stop(sprintf("%s: %s", what, conditionMessage(err)), call. = FALSE)
+  })
+  v <- eval(e, baseenv())
+  if (!is.numeric(v) || length(v) != 1 || is.na(v)) {
+    stop(sprintf("%s skal være ét tal.", what), call. = FALSE)
+  }
+  v
+}
+
+# Liste af tal. Adskil med komma eller mellemrum. Bruges ";" som skilletegn,
+# må komma bruges som decimaltegn. "1:6" giver 1, 2, ..., 6.
+parse_vec <- function(text, what = "liste") {
+  text <- trimws(text)
+  if (!nzchar(text)) stop(sprintf("%s er tom.", what), call. = FALSE)
+  parts <- if (grepl(";", text, fixed = TRUE)) {
+    gsub(",", ".", strsplit(text, ";", fixed = TRUE)[[1]], fixed = TRUE)
+  } else {
+    strsplit(text, "[,[:space:]]+")[[1]]
+  }
+  parts <- trimws(parts)
+  parts <- parts[nzchar(parts)]
+  out <- unlist(lapply(parts, function(p) {
+    e <- tryCatch(parse_safe(p), error = function(err) {
+      stop(sprintf("%s: %s", what, conditionMessage(err)), call. = FALSE)
+    })
+    eval(e, baseenv())
+  }))
+  if (!is.numeric(out) || anyNA(out)) stop(sprintf("%s skal bestå af tal.", what), call. = FALSE)
+  out
+}
+
+# Heltal med tjek
+parse_int <- function(text, what = "værdi", min = -Inf) {
+  v <- parse_num(text, what)
+  if (abs(v - round(v)) > 1e-9) stop(sprintf("%s skal være et heltal.", what), call. = FALSE)
+  v <- round(v)
+  if (v < min) stop(sprintf("%s skal være mindst %s.", what, min), call. = FALSE)
+  v
+}
+
+parse_prob <- function(text, what = "sandsynlighed") {
+  v <- parse_num(text, what)
+  if (v < -1e-12 || v > 1 + 1e-12) stop(sprintf("%s skal ligge mellem 0 og 1 (fik %s).", what, fmt_txt(v)), call. = FALSE)
+  min(max(v, 0), 1)
+}
+
+# Funktion af én variabel ud fra et udtryk, fx "3*x^2" -> function(x).
+# `consts` er faste værdier (fx c = 3), som udtrykket også må bruge.
+make_fun <- function(text, var = "x", consts = list()) {
+  e <- parse_safe(text, c(var, names(consts)))
+  env <- list2env(consts, parent = baseenv())
+  f <- function(v) {
+    env[[var]] <- v
+    out <- eval(e, env)
+    if (length(out) == 1 && length(v) > 1) out <- rep(out, length(v))
+    if (length(out) != length(v)) {
+      out <- vapply(v, function(vi) { env[[var]] <- vi; as.numeric(eval(e, env)) }, numeric(1))
+    }
+    as.numeric(out)
+  }
+  attr(f, "expr") <- e
+  f
+}
+
+`%||%` <- function(a, b) if (is.null(a)) b else a
+
+expr_has_var <- function(text, name) {
+  e <- tryCatch(str2lang(text), error = function(err) NULL)
+  !is.null(e) && name %in% all.names(e)
+}

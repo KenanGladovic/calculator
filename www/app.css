@@ -1,0 +1,129 @@
+/* Eksamensberegner – kvadreret papir med rød margenlinje.
+   Svaret er dobbeltunderstreget, som man gør det i hånden. */
+
+:root {
+  --ink: #1F3A8A;
+  --ink-soft: #3E5BA9;
+  --margin-red: #C73E48;
+  --grid: #E4EBF3;
+  --paper: #FFFFFF;
+  --text: #1D2330;
+  --muted: #5B6576;
+  --fill: #BFCBEA;
+  --square: 18px;
+}
+
+body { color: var(--text); font-variant-numeric: tabular-nums; }
+
+.navbar { border-bottom: 1px solid var(--grid); }
+.navbar-brand { font-weight: 600; letter-spacing: -0.01em; }
+.practice-toggle .form-group { margin: 0; }
+.practice-toggle .checkbox { margin: 0; font-size: 0.9rem; color: var(--muted); }
+
+.page-intro { color: var(--muted); max-width: 72ch; margin-bottom: 0.75rem; }
+.input-hint { color: var(--muted); font-size: 0.82rem; line-height: 1.35; }
+.sidebar .form-group { margin-bottom: 0.6rem; }
+.sidebar label { font-size: 0.9rem; }
+
+/* Papiret */
+.paper {
+  position: relative;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(90deg, transparent 38px, var(--margin-red) 38px, var(--margin-red) 40px, transparent 40px),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 100% 100%, var(--square) var(--square), var(--square) var(--square);
+  border: 1px solid var(--grid);
+  padding: 1.25rem 1.25rem 1rem 58px;
+  min-height: 220px;
+}
+
+/* Svar */
+.answers { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-bottom: 0.75rem; }
+.answer {
+  color: var(--ink);
+  font-size: 1.1rem;
+  padding-bottom: 3px;
+  border-bottom: 4px double var(--ink);
+  background: var(--paper);
+}
+.answers .answer:first-child { font-size: 1.4rem; }
+
+.calc-notes p {
+  color: var(--text);
+  font-size: 0.9rem;
+  border-left: 3px solid var(--margin-red);
+  padding: 0.15rem 0 0.15rem 0.6rem;
+  background: var(--paper);
+  max-width: 75ch;
+}
+
+/* Mellemregninger */
+.steps-title { font-size: 1rem; font-weight: 600; margin: 1.25rem 0 0.4rem; background: var(--paper); display: inline-block; }
+.steps { padding-left: 1.4rem; margin: 0; }
+.steps > li { margin-bottom: 0.55rem; }
+.steps > li::marker { color: var(--muted); font-size: 0.85rem; }
+.step-text { display: block; font-size: 0.92rem; background: var(--paper); max-width: 75ch; }
+.step-math { color: var(--ink); }
+.step-math .katex-display { margin: 0.25rem 0; text-align: left; }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.katex-display > .katex { text-align: left; }
+.paper .katex { background: var(--paper); }
+
+/* Fejl */
+.result-error {
+  color: var(--text);
+  background: var(--paper);
+  border-left: 3px solid var(--margin-red);
+  padding: 0.5rem 0.75rem;
+  max-width: 75ch;
+}
+
+/* Tabeller */
+.table-wrap { overflow-x: auto; margin-top: 1rem; }
+.calc-table { border-collapse: collapse; background: var(--paper); font-size: 0.9rem; }
+.calc-table th, .calc-table td { padding: 0.2rem 0.8rem; border: 1px solid var(--grid); text-align: right; }
+.calc-table th { font-weight: 600; color: var(--muted); }
+.calc-table td:first-child, .calc-table th:first-child { text-align: left; }
+
+/* R-kode */
+.r-code { margin-top: 1rem; }
+.r-code summary, .formulas summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; }
+.r-code summary { display: list-item; width: fit-content; background: var(--paper); }
+.code-box { position: relative; margin-top: 0.4rem; }
+.code-box pre { background: #F3F6FA; border: 1px solid var(--grid); padding: 0.7rem 0.8rem; margin: 0; font-size: 0.85rem; white-space: pre-wrap; }
+.copy-code { position: absolute; top: 6px; right: 6px; font-size: 0.75rem; border: 1px solid var(--grid); background: var(--paper); color: var(--ink); padding: 1px 8px; }
+
+/* Formler under beregneren */
+.formulas { margin-top: 1rem; border-top: 1px solid var(--grid); padding-top: 0.75rem; }
+.formulas[open] summary { margin-bottom: 0.5rem; }
+
+/* Noter */
+.note { max-width: 80ch; margin-bottom: 1.75rem; }
+.note h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.5rem; }
+.note table { border-collapse: collapse; margin: 0.5rem 0 0.75rem; font-size: 0.92rem; }
+.note th, .note td { border: 1px solid var(--grid); padding: 0.25rem 0.6rem; vertical-align: middle; }
+.note th { background: #F3F6FA; font-weight: 600; }
+.note code { color: var(--ink); background: #F3F6FA; padding: 0 3px; }
+.notes-page { max-width: 86ch; padding: 1rem 0; }
+.note-chapter-block h2 { font-size: 1.35rem; font-weight: 600; margin: 1.5rem 0 1rem; padding-bottom: 0.3rem; border-bottom: 2px solid var(--margin-red); }
+
+/* Øvetilstand */
+.next-step { display: none; margin-top: 0.25rem; }
+body.practice .next-step:not([hidden]) { display: inline-block; }
+.answer-hidden .answers, .answer-hidden .result-extra, .answer-hidden .shiny-plot-output { visibility: hidden; }
+.steps > li[hidden] { display: none; }
+
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+@media (max-width: 576px) {
+  .paper { padding-left: 34px; background-image:
+    linear-gradient(90deg, transparent 20px, var(--margin-red) 20px, var(--margin-red) 22px, transparent 22px),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px); }
+}
+
+@media print {
+  .navbar, .sidebar, .copy-code { display: none !important; }
+}
