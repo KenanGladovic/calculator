@@ -194,15 +194,29 @@ mod_transform_server <- function(id) {
 mod_notes_ui <- function(id) {
   ns <- NS(id)
   chapters <- unique(vapply(NOTES, `[[`, "", "chapter"))
-  tags$div(class = "notes-page",
-    textInput(ns("q"), NULL, placeholder = "Søg i noterne, fx varians, bayes eller pnorm", width = "100%"),
-    uiOutput(ns("hits_info")),
-    tags$div(id = ns("all"),
-      lapply(chapters, function(ch) {
-        secs <- Filter(function(s) s$chapter == ch, NOTES)
-        tags$div(class = "note-chapter-block",
-          tags$h2(ch),
-          lapply(secs, note_section_tag))
+  secs_in <- function(ch) Filter(function(s) s$chapter == ch, NOTES)
+  # Venstre: søgning og indholdsfortegnelse. Højre: ét kapitel ad gangen.
+  # Skift af kapitel og søgefilter styres i www/app.js.
+  tags$div(class = "notes-layout", id = ns("all"),
+    tags$aside(class = "notes-toc",
+      textInput(ns("q"), NULL, placeholder = "Søg, fx varians, bayes eller pnorm", width = "100%"),
+      uiOutput(ns("hits_info")),
+      tags$nav(
+        lapply(seq_along(chapters), function(i) {
+          tags$div(class = "toc-chapter", `data-chapter` = i,
+            tags$button(type = "button", class = "toc-chapter-link", `data-chapter` = i, chapters[i]),
+            tags$ul(class = "toc-sections",
+              lapply(secs_in(chapters[i]), function(s)
+                tags$li(tags$a(href = "#", class = "toc-section", `data-note` = s$id, s$title))))
+          )
+        })
+      )
+    ),
+    tags$div(class = "notes-content",
+      lapply(seq_along(chapters), function(i) {
+        tags$div(class = "note-chapter-block", `data-chapter` = i,
+          tags$h2(chapters[i]),
+          lapply(secs_in(chapters[i]), note_section_tag))
       })
     )
   )

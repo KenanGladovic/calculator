@@ -57,16 +57,60 @@
     if (navigator.clipboard) navigator.clipboard.writeText(text).then(done);
   });
 
+  // Noter: ét kapitel ad gangen. Under søgning vises alle kapitler med træf.
+  function showNotes(box) {
+    var searching = box.dataset.searching === "1";
+    var active = box.dataset.chapter || "1";
+    box.querySelectorAll(".note-chapter-block").forEach(function (b) {
+      var hits = b.querySelectorAll(".note:not([hidden])").length;
+      b.hidden = searching ? hits === 0 : b.dataset.chapter !== active;
+    });
+    box.querySelectorAll(".toc-chapter").forEach(function (c) {
+      var open = searching || c.dataset.chapter === active;
+      c.classList.toggle("active", !searching && c.dataset.chapter === active);
+      c.querySelector(".toc-sections").hidden = !open;
+      var any = false;
+      c.querySelectorAll(".toc-section").forEach(function (a) {
+        var note = box.querySelector('.note[data-note="' + a.dataset.note + '"]');
+        var hit = note && !note.hidden;
+        a.parentNode.hidden = !hit;
+        if (hit) any = true;
+      });
+      c.hidden = searching && !any;
+    });
+  }
+
   function filterNotes(msg) {
     var box = document.getElementById(msg.container);
     if (!box) return;
     box.querySelectorAll(".note").forEach(function (n) {
       n.hidden = !(msg.all || msg.ids.indexOf(n.dataset.note) >= 0);
     });
-    box.querySelectorAll(".note-chapter-block").forEach(function (b) {
-      b.hidden = b.querySelectorAll(".note:not([hidden])").length === 0;
-    });
+    box.dataset.searching = msg.all ? "0" : "1";
+    showNotes(box);
   }
+
+  $(document).on("click", ".toc-chapter-link", function () {
+    var box = this.closest(".notes-layout");
+    box.dataset.chapter = this.dataset.chapter;
+    showNotes(box);
+    window.scrollTo(0, 0);
+  });
+
+  $(document).on("click", ".toc-section", function (e) {
+    e.preventDefault();
+    var box = this.closest(".notes-layout");
+    if (box.dataset.searching !== "1") {
+      box.dataset.chapter = this.closest(".toc-chapter").dataset.chapter;
+      showNotes(box);
+    }
+    var note = box.querySelector('.note[data-note="' + this.dataset.note + '"]');
+    if (note) note.scrollIntoView({ block: "start" });
+  });
+
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(".notes-layout").forEach(showNotes);
+  });
   if (window.Shiny && Shiny.addCustomMessageHandler) {
     Shiny.addCustomMessageHandler("filter-notes", filterNotes);
   } else {

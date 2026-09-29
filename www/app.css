@@ -100,14 +100,35 @@ body { color: var(--text); font-variant-numeric: tabular-nums; }
 .formulas[open] summary { margin-bottom: 0.5rem; }
 
 /* Noter */
-.note { max-width: 80ch; margin-bottom: 1.75rem; }
+.note { margin-bottom: 1.75rem; scroll-margin-top: 4.5rem; }
 .note h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.5rem; }
 .note table { border-collapse: collapse; margin: 0.5rem 0 0.75rem; font-size: 0.92rem; }
 .note th, .note td { border: 1px solid var(--grid); padding: 0.25rem 0.6rem; vertical-align: middle; }
 .note th { background: #F3F6FA; font-weight: 600; }
 .note code { color: var(--ink); background: #F3F6FA; padding: 0 3px; }
-.notes-page { max-width: 86ch; padding: 1rem 0; }
-.note-chapter-block h2 { font-size: 1.35rem; font-weight: 600; margin: 1.5rem 0 1rem; padding-bottom: 0.3rem; border-bottom: 2px solid var(--margin-red); }
+.note-chapter-block h2 { font-size: 1.35rem; font-weight: 600; margin: 0 0 1rem; padding-bottom: 0.3rem; border-bottom: 2px solid var(--margin-red); }
+
+/* Noteside: indholdsfortegnelse til venstre, kapitlet i resten af bredden */
+.notes-layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 2rem; padding: 1rem 0; }
+.notes-toc { position: sticky; top: 4.5rem; align-self: start; max-height: calc(100vh - 5.5rem); overflow-y: auto; font-size: 0.9rem; }
+.notes-toc .form-group { margin-bottom: 0.5rem; }
+.toc-chapter { margin-bottom: 0.25rem; }
+.toc-chapter-link {
+  display: block; width: 100%; text-align: left; border: 0; background: none;
+  padding: 0.3rem 0.5rem; color: var(--text); font-weight: 600; border-left: 3px solid transparent;
+}
+.toc-chapter-link:hover { background: #F3F6FA; }
+.toc-chapter.active .toc-chapter-link { border-left-color: var(--margin-red); color: var(--ink); }
+.toc-sections { list-style: none; margin: 0.15rem 0 0.5rem; padding-left: 1rem; }
+.toc-sections li { margin: 0.1rem 0; }
+.toc-section { color: var(--muted); text-decoration: none; display: block; padding: 0.1rem 0; }
+.toc-section:hover { color: var(--ink); text-decoration: underline; }
+.toc-chapter[hidden], .toc-sections[hidden], .toc-sections li[hidden], .note-chapter-block[hidden], .note[hidden] { display: none; }
+
+@media (max-width: 768px) {
+  .notes-layout { grid-template-columns: 1fr; gap: 1rem; }
+  .notes-toc { position: static; max-height: none; }
+}
 
 /* Øvetilstand */
 .next-step { display: none; margin-top: 0.25rem; }
