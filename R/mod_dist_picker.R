@@ -1,0 +1,53 @@
+# Vælg en fordeling med parametre (undermodul) -----------------------------------------
+#
+# Bruges af simulering, blandingsfordelinger og to uafhængige variable.
+# dist_picker_server() returnerer en reaktiv værdi:
+#   list(kind = "dist", dist = "poisson", P = list(lambda = 1))  eller
+#   list(kind = "liste", x = c(...), p = c(...))  hvis egen liste er tilladt.
+# Fejl i felterne kastes først, når værdien læses inde i safe_solve().
+
+dist_picker_ui <- function(id, label = "Fordeling", selected = "binomial", disc = TRUE, cont = TRUE,
+                           allow_list = FALSE) {
+  ns <- NS(id)
+  choices <- dist_choices(disc, cont)
+  if (allow_list) choices <- c(list("Egen" = c("Egen liste af værdier" = "liste")), choices)
+  tagList(
+    selectInput(ns("dist"), label, choices, selected = selected),
+    conditionalPanel(sprintf("input['%s'] == 'liste'", ns("dist")),
+      layout_columns(col_widths = c(6, 6),
+        textInput(ns("lx"), "Værdier", "0, 1, 2"),
+        textInput(ns("lp"), "Sandsynligheder", "1/4, 1/2, 1/4"))),
+    uiOutput(ns("params"))
+  )
+}
+
+# defaults: startværdier til parametrene for den fordeling, der er valgt fra start
+dist_picker_server <- function(id, defaults = list(), selected = NULL) {
+  moduleServer(id, function(input, output, session) {
+    spec_with_defaults <- function(dist) {
+      spec <- dist_spec(dist)
+      if (!is.null(selected) && dist == selected && length(defaults)) {
+        for (nm in names(defaults)) spec$params[[nm]]$default <- defaults[[nm]]
+      }
+      spec
+    }
+    output$params <- renderUI({
+      req(input$dist)
+      if (input$dist == "liste") return(NULL)
+      spec <- spec_with_defaults(input$dist)
+      n <- length(spec$params)
+      tags$div(class = "picker-params",
+        do.call(layout_columns, c(list(col_widths = if (n == 1) 12 else if (n == 2) c(6, 6) else c(4, 4, 4)),
+                                  dist_param_inputs(session$ns, spec))))
+    })
+    reactive({
+      req(input$dist)
+      if (input$dist == "liste") {
+        return(list(kind = "liste", x = parse_vec(input$lx, "Værdier"), p = parse_vec(input$lp, "Sandsynligheder")))
+      }
+      spec <- spec_with_defaults(input$dist)
+      raw <- read_dist_params(input, spec)
+      list(kind = "dist", dist = input$dist, P = parse_params(spec, raw))
+    })
+  })
+}

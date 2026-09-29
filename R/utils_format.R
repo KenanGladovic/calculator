@@ -75,6 +75,9 @@ rnum <- function(x) {
 # R-udtryk -> TeX, så brugerens egne formler vises pænt i mellemregningerne
 GREEK <- c("alpha", "beta", "gamma", "delta", "lambda", "mu", "sigma", "theta", "pi")
 
+# Fjern en overflødig ydre parentes, fx i en brøks tæller
+unparen <- function(x) if (is.call(x) && identical(x[[1]], as.symbol("("))) x[[2]] else x
+
 to_tex <- function(e) {
   if (is.character(e)) e <- str2lang(e)
   prec <- function(x) {
@@ -99,13 +102,17 @@ to_tex <- function(e) {
   switch(fn,
     "(" = paste0("\\left(", to_tex(a[[1]]), "\\right)"),
     "+" = paste(to_tex(a[[1]]), "+", wrap(a[[2]], 1)),
-    "-" = if (length(a) == 1) paste0("-", wrap(a[[1]], 3)) else paste(to_tex(a[[1]]), "-", wrap(a[[2]], 2)),
+    # Unært minus: parentes kun om summer, ikke om produkter (-x·e^x, ikke -(x·e^x))
+    "-" = if (length(a) == 1) paste0("-", wrap(a[[1]], 2)) else paste(to_tex(a[[1]]), "-", wrap(a[[2]], 2)),
     "*" = paste(wrap(a[[1]], 2), "\\cdot", wrap(a[[2]], 2)),
-    "/" = sprintf("\\frac{%s}{%s}", to_tex(a[[1]]), to_tex(a[[2]])),
+    "/" = sprintf("\\frac{%s}{%s}", to_tex(unparen(a[[1]])), to_tex(unparen(a[[2]]))),
     "^" = sprintf("{%s}^{%s}", wrap(a[[1]], 5), to_tex(a[[2]])),
     "exp" = sprintf("e^{%s}", to_tex(a[[1]])),
     "sqrt" = sprintf("\\sqrt{%s}", to_tex(a[[1]])),
     "log" = sprintf("\\ln\\left(%s\\right)", to_tex(a[[1]])),
+    "sin" = sprintf("\\sin\\left(%s\\right)", to_tex(a[[1]])),
+    "cos" = sprintf("\\cos\\left(%s\\right)", to_tex(a[[1]])),
+    "tan" = sprintf("\\tan\\left(%s\\right)", to_tex(a[[1]])),
     "abs" = sprintf("\\left|%s\\right|", to_tex(a[[1]])),
     "choose" = sprintf("\\binom{%s}{%s}", to_tex(a[[1]]), to_tex(a[[2]])),
     "factorial" = sprintf("%s!", wrap(a[[1]], 5)),

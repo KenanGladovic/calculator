@@ -4,15 +4,32 @@
 #   "liste":  x-værdier og sandsynligheder, fx 1,2,3 og 1/4, 1/2, 1/4
 #   "formel": x-værdier og et udtryk i x, fx c*x^2. Indeholder udtrykket c,
 #             findes c så sandsynlighederne summerer til 1.
+#   "cdf":    springpunkterne x og CDF-værdierne F(x) i dem (en trappe-CDF).
+#             PMF'en er springene: P(X = x_i) = F(x_i) - F(x_{i-1}).
 
 solve_custom_disc <- function(xs, mode = "liste", probs = NULL, p_expr = NULL,
-                              g_expr = "", event_expr = "") {
+                              g_expr = "", event_expr = "", cond_expr = "") {
   steps <- list()
   code <- c(sprintf("x <- c(%s)", paste(rnum(xs), collapse = ", ")))
   cval <- NULL
   if (anyDuplicated(xs)) stop("x-værdierne skal være forskellige.", call. = FALSE)
 
-  if (mode == "liste") {
+  if (mode == "cdf") {
+    if (length(probs) != length(xs)) {
+      stop(sprintf("Der er %d springpunkter men %d værdier af F.", length(xs), length(probs)), call. = FALSE)
+    }
+    o <- order(xs); xs <- xs[o]; Fv <- probs[o]
+    if (any(diff(Fv) < -1e-12)) stop("F skal være voksende: værdierne må ikke falde.", call. = FALSE)
+    if (abs(Fv[length(Fv)] - 1) > 1e-8) stop(sprintf("F skal ende i 1 (sidste værdi er %s).", fmt_txt(Fv[length(Fv)])), call. = FALSE)
+    p <- diff(c(0, Fv))
+    jumps <- sprintf("%s - %s = %s", fmt(Fv), fmt(c(0, Fv[-length(Fv)])), fmt(p))
+    steps <- c(steps, list(
+      step("En trappe-CDF springer i de mulige værdier. Springets højde er sandsynligheden for punktet:",
+           "P(X = x_i) = F(x_i) - F(x_{i-1})"),
+      step(NULL, paste(sprintf("P(X = %s) = %s", fmt(xs), jumps)[seq_len(min(6, length(xs)))], collapse = ", \\quad "))
+    ))
+    code <- c(code, sprintf("Fx <- c(%s)", paste(rnum(Fv), collapse = ", ")), "p <- diff(c(0, Fx))   # springene")
+  } else if (mode == "liste") {
     if (length(probs) != length(xs)) {
       stop(sprintf("Der er %d x-værdier men %d sandsynligheder.", length(xs), length(probs)), call. = FALSE)
     }
@@ -115,11 +132,57 @@ solve_custom_disc <- function(xs, mode = "liste", probs = NULL, p_expr = NULL,
     code <- c(code, sprintf("sum(p[%s])", gsub("\\bx\\b", "x", event_expr)))
   }
 
+  # Betingelse B: P(A | B) = P(A ∩ B) / P(B) og den betingede PMF
+  hitB <- NULL
+  if (nzchar(trimws(cond_expr))) {
+    evB <- make_fun(cond_expr, "x")
+    hitB <- as.logical(evB(xs))
+    if (anyNA(hitB)) stop("Betingelsen skal skrives som en betingelse, fx x > 0 eller x >= 1.", call. = FALSE)
+    pB <- sum(p[hitB])
+    if (pB <= 0) stop("P(B) = 0, så der kan ikke betinges på B.", call. = FALSE)
+    B_tex <- gsub("\\bx\\b", "X", to_tex(str2lang(cond_expr)), perl = TRUE)
+    steps <- c(steps, list(step(sprintf("Betingelsen B = {%s} indeholder x ∈ {%s}:", cond_expr, paste(fmt_txt(xs[hitB]), collapse = ", ")),
+                                sprintf("P(B) = %s = %s", sum_tex(fmt(p[hitB])), fmt(pB)))))
+    answers <- c(answers, list(answer(sprintf("P(%s)", B_tex), pB)))
+    if (nzchar(trimws(event_expr))) {
+      pAB <- sum(p[hit & hitB])
+      steps <- c(steps, list(step("Betinget sandsynlighed: tæl kun de x, der ligger i både A og B, og del med P(B):",
+        sprintf("P(%s \\mid %s) = \\frac{P(A \\cap B)}{P(B)} = \\frac{%s}{%s} = %s", ev_tex, B_tex, fmt(pAB), fmt(pB), fmt(pAB / pB)))))
+      answers <- c(answers, list(answer(sprintf("P(%s \\mid %s)", ev_tex, B_tex), pAB / pB)))
+      code <- c(code, sprintf("sum(p[(%s) & (%s)]) / sum(p[%s])", event_expr, cond_expr, cond_expr))
+    }
+    pc <- ifelse(hitB, p / pB, 0)
+    EXB <- sum(xs * pc)
+    steps <- c(steps, list(step("Den betingede PMF er P(X = x | B) = P(X = x)/P(B) for x i B og 0 ellers. Betinget middelværdi:",
+                                tpl("E[X \\mid B] = \\sum_{x \\in B} x \\frac{P(X = x)}{P(B)} = `v`", v = EXB))))
+    answers <- c(answers, list(answer("E[X \\mid B]", EXB)))
+    tab[["P(X = x | B)"]] <- pc
+  }
+
+  in_ev <- if (nzchar(trimws(event_expr))) hit else rep(TRUE, length(xs))
   res <- new_result(answers, steps, code = code, table = tab,
+    plot_caption = c(
+      "<b>Venstre: sandsynlighedsfunktionen (PMF).</b> Stolpens højde er \\(P(X = x)\\), og alle stolperne tilsammen giver 1. Mørke stolper er med i hændelsen A.",
+      "<b>Højre: fordelingsfunktionen (CDF)</b> \\(F(x) = P(X \\le x)\\), en trappe der springer med stolpens højde i hver værdi."),
     plot = function() {
-      plot(xs, p, type = "h", lwd = 6, lend = 1, col = COL_INK, xlab = "x", ylab = "P(X = x)",
-           ylim = c(0, max(p) * 1.08), bty = "l", las = 1)
+      par(mfrow = c(1, 2))
+      int_ticks <- function() {
+        at <- pretty(xs)
+        if (all(abs(xs - round(xs)) < 1e-9)) at <- unique(round(at[abs(at - round(at)) < 1e-9]))
+        axis(1, at = at)
+      }
+      plot(xs, p, type = "h", lwd = 6, lend = 1, col = ifelse(in_ev, COL_INK, COL_FILL), xlab = "x", ylab = "P(X = x)",
+           ylim = c(0, max(p) * 1.08), bty = "l", las = 1, xaxt = "n")
+      int_ticks()
       abline(h = 0, col = COL_GRID)
+      w <- max(1, diff(range(xs)) * 0.08)
+      xl <- c(min(xs) - w, max(xs) + w)
+      plot(NA, xlim = xl, ylim = c(0, 1), xlab = "x", ylab = "F(x) = P(X ≤ x)", bty = "l", las = 1, xaxt = "n")
+      int_ticks()
+      abline(h = c(0, 1), col = COL_GRID)
+      segments(c(xl[1], xs), c(0, Fx), c(xs, xl[2]), c(0, Fx), lwd = 2, col = COL_INK)
+      points(xs, c(0, head(Fx, -1)), pch = 21, bg = "white", col = COL_INK, cex = 0.8)
+      points(xs, Fx, pch = 19, col = COL_INK, cex = 0.8)
     })
   if (!is.null(y_tab)) res$extra <- list(list(title = "Fordelingen af Y = g(X)", df = y_tab))
   res

@@ -1,0 +1,147 @@
+# Register over hele pensum ---------------------------------------------------------------
+#
+# Én kilde til menuen, modul-serverne og forsiden. Et nyt kapitel eller en ny side
+# tilføjes KUN her (plus selve modulet i R/mod_*.R):
+#
+#   reg_page(id, titel, ui-funktion, server-funktion, types = list(qt("opgaveformulering"), ...))
+#
+# id bruges både som modul-id og som nav-value, så den skal være unik.
+# Et kapitel uden sider vises på forsiden som "kommer" med de planlagte opgavetyper,
+# men ikke i menuen, så der aldrig er døde links.
+#
+# Menuen samler kapitlerne i fire dele, som følger kursets opbygning. Inde i hver
+# dropdown står kapitlernes numre og titler som overskrifter (bogens mentale model).
+
+# Én opgavetype, som den formuleres i eksamensopgaverne. tab = underfane på siden
+qt <- function(q, hint = NULL, tab = NULL) list(q = q, hint = hint, tab = tab)
+
+reg_page <- function(id, title, ui, server, types = list()) {
+  list(id = id, title = title, ui = ui, server = server, types = types)
+}
+
+reg_chapter <- function(nr, title, about, pages = list(), planned = character()) {
+  list(nr = nr, title = title, about = about, pages = pages, planned = planned)
+}
+
+PARTS <- list(
+  list(menu = "1–2 Sandsynlighed", chapters = list(
+    reg_chapter("1", "Grundlæggende sandsynlighed", "Hændelser, betinget sandsynlighed, uafhængighed og Bayes.", list(
+      reg_page("two", "To hændelser", mod_two_events_ui, mod_two_events_server, list(
+        qt("P(A), P(B) og én oplysning mere: snit, forening, betinget, uafhængig"))),
+      reg_page("three", "Tre hændelser", mod_three_events_ui, mod_three_events_server, list(
+        qt("Inklusion–eksklusion for tre hændelser, P(ingen), P(præcis én)"))),
+      reg_page("space", "Endeligt udfaldsrum", mod_space_ui, mod_space_server, list(
+        qt("Terninger og mønter: A = lige første kast, B = sum ≥ 10"),
+        qt("Er A og B betinget uafhængige givet C?"))),
+      reg_page("bayes", "Total sandsynlighed og Bayes", mod_bayes_ui, mod_bayes_server, list(
+        qt("Test og sygdom: P(syg | positiv test)"),
+        qt("Loven om total sandsynlighed med en klassedeling"))),
+      reg_page("mix", "Total sandsynlighed og Bayes med fordelinger", mod_mix_ui, mod_mix_server, list(
+        qt("Mønt vælger fordeling: P(krone | 4 ≤ X ≤ 7)")))
+    )),
+    reg_chapter("2", "Kombinatorik", "Tælleregler og sandsynlighed ved optælling.", list(
+      reg_page("komb", "Kombinatorik", mod_komb_ui, mod_komb_server, list(
+        qt("Antal måder: ordnet eller uordnet, med eller uden tilbagelægning"),
+        qt("Ordninger af bogstaver med gentagelser (multinomial)"))))
+    )
+  )),
+  list(menu = "3–6 Stokastiske variable", chapters = list(
+    reg_chapter("3", "Diskrete stokastiske variable", "PMF, CDF, middelværdi, varians og standardfordelinger.", list(
+      reg_page("disc", "Standardfordelinger", mod_disc_ui, mod_disc_server, list(
+        qt("Binomial, Poisson, Geometric …: P(X ≤ x), E[X], Var(X)"),
+        qt("Mindste antal forsøg, så P(…) ≥ q", "Fraktil"))),
+      reg_page("cdisc", "Egen fordeling", mod_custom_disc_ui, mod_custom_disc_server, list(
+        qt("P(X = x) = c·x: find c, E[g(X)] og fordelingen af g(X)"),
+        qt("Fordeling givet som trappe-CDF", "Trappe-CDF"),
+        qt("Betinget sandsynlighed for en egen fordeling: P(X = x | X > 0), P(X ≤ 1 | X ≥ 1)", "Betinget af B"))),
+      reg_page("twoindep", "To uafhængige variable", mod_twoindep_ui, mod_twoindep_server, list(
+        qt("X og Y uafhængige med givne marginaler: P(X < 2, Y > 1)"),
+        qt("Betinget: P(Y = 2 | X + Y = 2), og fordelingen af Z = g(X, Y)")))
+    )),
+    reg_chapter("4", "Kontinuerte stokastiske variable", "Tætheder, standardfordelinger og transformationer.", list(
+      reg_page("cont", "Standardfordelinger", mod_cont_ui, mod_cont_server, list(
+        qt("Normal, eksponential, gamma: P(X ≤ x), fraktil, f(x)"),
+        qt("Hukommelsesløshed: P(X > s + t | X > s)"))),
+      reg_page("ccont", "Egen tæthed", mod_custom_cont_ui, mod_custom_cont_server, list(
+        qt("f(x) = c·…: find c, F(x), P(a < X < b), E[X], median"),
+        qt("Fordeling givet som F(x) = x³", "Fordelingsfunktion"),
+        qt("Betinget sandsynlighed for en egen tæthed: P(X > 3/4 | X > 1/2)", "Hændelser og betingelser"),
+        qt("Svar med parametre λ, α, θ: tjek dit udtryk", "Symbolske parametre"))),
+      reg_page("trans", "Transformation Y = g(X)", mod_transform_ui, mod_transform_server, list(
+        qt("Y = g(X): find f_Y(y), og har Y en kendt standardfordeling?"),
+        qt("Y = X² eller |X| (ikke-monoton g)")))
+    )),
+    reg_chapter("5", "To stokastiske variable", "Simultane fordelinger, kovarians og betingning.", planned = c(
+      "Simultan PMF-tabel: marginaler, P(X | Y), uafhængighed",
+      "Cov, korrelation og E[g(X, Y)]",
+      "Fordelingen af Z = g(X, Y) som ny tabel",
+      "Simultan tæthed på et område: marginaler og dobbeltintegral",
+      "Kovarians-regneregler: Cov(aX + bY, cX + dY)",
+      "Betinget forventning og lov om total varians")),
+    reg_chapter("6", "Flere variable og grænser", "Summer af variable, MGF og uligheder.", planned = c(
+      "E og Var af summer af variable",
+      "Momentgenererende funktion (MGF)",
+      "Markov- og Chebyshev-ulighed",
+      "Min og maks af eksponentielle eller geometriske"))
+  )),
+  list(menu = "7–8 Statistik", chapters = list(
+    reg_chapter("7", "Grænsesætninger", "Store tals lov og den centrale grænseværdisætning.", planned = c(
+      "CLT-approksimation af summer og gennemsnit",
+      "Med og uden kontinuitetskorrektion")),
+    reg_chapter("8", "Statistisk inferens", "Estimation, konfidensintervaller, test og regression.", planned = c(
+      "t-test (en- og tosidet), p-værdi og konfidensinterval",
+      "z-test for andele og store stikprøver",
+      "Bias, varians og MSE af estimatorer, MLE",
+      "Test med én observation: kritisk værdi og styrke",
+      "Simpel lineær regression: β̂₀, β̂₁, R² og lm()-output",
+      "χ², t og F: fraktiler og halesandsynligheder"))
+  )),
+  list(menu = "11 Markovkæder", chapters = list(
+    reg_chapter("11.2", "Markovkæder", "Overgangsmatricer, klassifikation og langtidsopførsel.", planned = c(
+      "n-trins-sandsynligheder Pⁿ, med og uden startfordeling",
+      "Klasser, rekurrent/transient, periode, irreducibel",
+      "Stationær fordeling og grænsefordeling",
+      "Absorptionssandsynligheder og forventet tid til absorption",
+      "Middelventetid 1/πᵢ og P(X₀ | X₂) via Bayes"))
+  ))
+)
+
+# Værktøjer på tværs af kapitlerne
+TOOLS <- list(
+  reg_page("sim", "Simulering", mod_sim_ui, mod_sim_server, list(
+    qt("Skriv R-kode, der simulerer E[g(X)] eller Var(g(X))"),
+    qt("Approksimér et integral med Monte Carlo", "Integral"))),
+  reg_page("quick", "Hurtige opslag", mod_quick_ui, mod_quick_server, list(
+    qt("Φ(x), Φ⁻¹(p) og binomialkoefficient"),
+    qt("Tjek et eksakt integral, fx ∫ x sin x dx", "∫ g(x) dx", tab = "integral"),
+    qt("Mindste n, så 1 − (5/6)ⁿ ≥ 1/2", "Mindste n", tab = "minn"),
+    qt("R-funktioner for fordelingerne: pnorm, dbinom, qgeom, rexp …", "Fordelinger i R", tab = "rfun")))
+)
+
+# Alle færdige sider (til serverne og søgningen)
+all_pages <- function() {
+  pgs <- list()
+  for (pt in PARTS) for (ch in pt$chapters) for (p in ch$pages) pgs[[p$id]] <- c(p, list(chapter = ch$nr, chapter_title = ch$title))
+  for (p in TOOLS) pgs[[p$id]] <- c(p, list(chapter = NULL, chapter_title = "Værktøjer"))
+  pgs
+}
+
+# Menuen: én dropdown pr. del med kapiteloverskrifter. Dele uden færdige sider udelades.
+registry_nav <- function() {
+  menus <- list()
+  for (pt in PARTS) {
+    items <- list()
+    for (ch in pt$chapters) {
+      if (!length(ch$pages)) next
+      items <- c(items, list(nav_item(tags$h6(class = "dropdown-header", sprintf("Kap. %s · %s", ch$nr, ch$title)))))
+      for (p in ch$pages) items <- c(items, list(nav_panel(p$title, p$ui(p$id), value = p$id)))
+    }
+    if (length(items)) menus <- c(menus, list(do.call(nav_menu, c(list(pt$menu), items))))
+  }
+  tools <- lapply(TOOLS, function(p) nav_panel(p$title, p$ui(p$id), value = p$id))
+  c(menus, list(do.call(nav_menu, c(list("Værktøjer"), tools))))
+}
+
+registry_servers <- function() {
+  for (p in all_pages()) p$server(p$id)
+}

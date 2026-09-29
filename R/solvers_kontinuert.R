@@ -6,6 +6,7 @@
 CONT_DISTS <- list(
   uniform = list(
     label = "Uniform(a, b)",
+    about = "Alle værdier mellem a og b er lige sandsynlige, så tætheden er vandret. Fx et tilfældigt tidspunkt i et interval.",
     params = list(a = list(label = "a (nedre grænse)", default = "0", type = "num"),
                   b = list(label = "b (øvre grænse)", default = "10", type = "num")),
     check = function(P) if (P$a >= P$b) stop("a skal være mindre end b.", call. = FALSE),
@@ -28,6 +29,7 @@ CONT_DISTS <- list(
   ),
   exponential = list(
     label = "Exponential(λ)",
+    about = "Ventetiden til den første hændelse, når hændelser kommer med raten λ pr. tidsenhed (i gennemsnit 1/λ). Den er hukommelsesløs.",
     params = list(lambda = list(label = "λ (rate; E[X] = 1/λ)", default = "0.5", type = "pos")),
     check = function(P) NULL,
     range = function(P) c(0, qexp(0.999, P$lambda)),
@@ -48,6 +50,7 @@ CONT_DISTS <- list(
   ),
   normal = list(
     label = "Normal N(μ, σ²)",
+    about = "Klokkeformet og symmetrisk om μ. Andet parameter er variansen σ², ikke spredningen σ. Bruges til målefejl, højder og summer af mange variable (CLT).",
     params = list(mu = list(label = "μ (middelværdi)", default = "0", type = "num"),
                   sigma2 = list(label = "σ² (VARIANS – ikke spredning)", default = "1", type = "pos")),
     check = function(P) NULL,
@@ -74,6 +77,7 @@ CONT_DISTS <- list(
   ),
   gamma = list(
     label = "Gamma(α, λ)",
+    about = "Ventetiden til den α'te hændelse med raten λ, dvs. summen af α uafhængige Exponential(λ). Med α = 1 er det Exponential(λ).",
     params = list(alpha = list(label = "α (form)", default = "3", type = "pos"),
                   lambda = list(label = "λ (rate)", default = "0.5", type = "pos")),
     check = function(P) NULL,
@@ -120,7 +124,9 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
       v <- D$p(x, P)
       steps <- c(steps, list(step("For en kontinuert variabel er P(X = x) = 0, så P(X ≤ x) = P(X < x) = F(x):", D$cdf_step(x, P))))
       shade <- c(-Inf, x)
-      list(lab = tpl("P(X \\le `x`)", x = x), v = v, code = D$r_p(x, P))
+      list(lab = tpl("P(X \\le `x`)", x = x), v = v, code = D$r_p(x, P), mark = list(list(x = x, y0 = 0, y1 = v)),
+           cap = sprintf("Tyk sort streg: fra 0 op til \\(F(%s)\\). Kurvens højde i %s er lig med det skraverede areal til venstre.",
+                         fmt_txt(x), fmt_txt(x)))
     },
     gt = {
       v <- 1 - D$p(x, P)
@@ -129,7 +135,10 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
                              step(NULL, tpl("P(X > `x`) = 1 - `f` = `v`", x = x, f = D$p(x, P), v = v))))
       shade <- c(x, Inf)
       list(lab = tpl("P(X > `x`)", x = x), v = v,
-           code = c(sprintf("1 - %s", D$r_p(x, P)), "# eller med lower.tail = FALSE"))
+           code = c(sprintf("1 - %s", D$r_p(x, P)), "# eller med lower.tail = FALSE"),
+           mark = list(list(x = x, y0 = 1 - v, y1 = 1)),
+           cap = sprintf("Tyk sort streg: fra \\(F(%s)\\) op til 1. Længden er \\(1 - F(%s) = P(X > %s)\\), det skraverede areal til højre.",
+                         fmt_txt(x), fmt_txt(x), fmt_txt(x)))
     },
     between = {
       if (a > b) stop("a skal være mindre end b.", call. = FALSE)
@@ -140,14 +149,22 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
                              step(NULL, tpl("P(`a` < X < `b`) = `fb` - `fa` = `v`", a = a, b = b, fb = D$p(b, P), fa = D$p(a, P), v = v))))
       shade <- c(a, b)
       list(lab = tpl("P(`a` < X < `b`)", a = a, b = b), v = v,
-           code = sprintf("%s - %s", D$r_p(b, P), D$r_p(a, P)))
+           code = sprintf("%s - %s", D$r_p(b, P), D$r_p(a, P)),
+           mark = list(list(x = a, y0 = 0, y1 = D$p(a, P), col = COL_FILL),
+                       list(x = b, y0 = D$p(a, P), y1 = D$p(b, P))),
+           cap = sprintf("Lys streg: \\(F(%s)\\). Tyk sort streg: fra \\(F(%s)\\) op til \\(F(%s)\\). Længden er \\(F(%s) - F(%s)\\), det skraverede areal mellem a og b.",
+                         fmt_txt(a), fmt_txt(a), fmt_txt(b), fmt_txt(b), fmt_txt(a)))
     },
     quantile = {
       if (q <= 0 || q >= 1) stop("q skal ligge strengt mellem 0 og 1.", call. = FALSE)
       v <- D$q(q, P)
       steps <- c(steps, list(step("Løs F_X(x) = q for x (den inverse fordelingsfunktion, i R: q-funktionen):", D$q_step(q, P))))
       shade <- c(-Inf, v)
-      list(lab = tpl("x_{`q`}", q = q), v = v, code = D$r_q(q, P), exact = FALSE)
+      # Aflæs baglæns: vandret ud fra q til kurven, derefter lodret ned til x
+      list(lab = tpl("x_{`q`}", q = q), v = v, code = D$r_q(q, P), exact = FALSE,
+           mark = list(list(x = v, y0 = 0, y1 = q)),
+           cap = sprintf("Aflæs baglæns: gå vandret ud fra højden %s (stiplet) til kurven og derefter lodret ned (tyk sort streg). Hvor stregen rammer x-aksen, ligger fraktilen. I plottet til venstre er arealet op til fraktilen netop %s.",
+                         fmt_txt(q), fmt_txt(q)))
     },
     cond = {
       if (s < 0 || t < 0) stop("s og t skal være ikke-negative.", call. = FALSE)
@@ -165,7 +182,12 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
       }
       shade <- c(s + t, Inf)
       list(lab = tpl("P(X > `st` \\mid X > `s`)", st = s + t, s = s), v = v,
-           code = sprintf("(1 - %s) / (1 - %s)", D$r_p(s + t, P), D$r_p(s, P)))
+           code = sprintf("(1 - %s) / (1 - %s)", D$r_p(s + t, P), D$r_p(s, P)),
+           # nævneren P(X > s) lyst, tælleren P(X > s + t) rødt
+           mark = list(list(x = s, y0 = 1 - den, y1 = 1, col = COL_FILL),
+                       list(x = s + t, y0 = 1 - num, y1 = 1)),
+           cap = sprintf("Lys streg: \\(P(X > %s) = 1 - F(%s)\\), nævneren. Tyk sort streg: \\(P(X > %s) = 1 - F(%s)\\), tælleren. Svaret er forholdet mellem de to længder.",
+                         fmt_txt(s), fmt_txt(s), fmt_txt(s + t), fmt_txt(s + t)))
     }
   )
 
@@ -173,17 +195,32 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
   steps <- c(steps, list(step("Middelværdi:", D$mean_tex(P)),
                          step("Varians og spredning:", paste0(D$var_tex(P), tpl(", \\quad \\sigma = `s`", s = sqrt(vv))))))
 
+  # Tætheden i punktet x (som bogens lommeregner viser)
+  f_ans <- NULL
+  if (query %in% c("le", "gt") && is.finite(x)) {
+    fx <- D$d(x, P)
+    steps <- c(steps, list(step("Tætheden i punktet. Den er ikke en sandsynlighed (den kan være større end 1), men højden af kurven:",
+                                tpl("f_X(`x`) = `v`", x = x, v = fx))))
+    f_ans <- answer(tpl("f_X(`x`)", x = x), fx, exact = FALSE)
+  }
+
   rg <- D$range(P)
   if (!is.null(shade)) rg <- range(c(rg, shade[is.finite(shade)]))
   pad <- if (dist == "uniform") 0.15 * diff(rg) else 0
   xs <- seq(rg[1] - pad, rg[2] + pad, length.out = 400)
 
   new_result(
-    answers = list(answer(res$lab, res$v, exact = is.null(res$exact)), answer("E[X]", m),
-                   answer("\\operatorname{Var}(X)", vv), answer("\\sigma_X", sqrt(vv), exact = FALSE)),
+    answers = c(list(answer(res$lab, res$v, exact = is.null(res$exact)), answer("E[X]", m),
+                     answer("\\operatorname{Var}(X)", vv), answer("\\sigma_X", sqrt(vv), exact = FALSE)),
+                if (!is.null(f_ans)) list(f_ans)),
     steps = steps, notes = notes,
+    plot_caption = c(
+      "<b>Venstre: tæthedsfunktionen (PDF)</b> \\(f(x)\\). Højden er ikke en sandsynlighed, det er arealet under kurven. Det skraverede areal er svaret.",
+      "<b>Højre: fordelingsfunktionen (CDF)</b> \\(F(x) = P(X \\le x)\\). Kurvens højde i x er hele arealet til venstre for x i plottet til venstre. Den stiger fra 0 til 1 uden spring, fordi \\(P(X = x) = 0\\).",
+      res$cap),
     code = c(res$code, sprintf("# E[X] = %s, Var(X) = %s", rnum(signif(m, 8)), rnum(signif(vv, 8)))),
     plot = function() {
+      par(mfrow = c(1, 2))
       y <- D$d(xs, P)
       plot(xs, y, type = "l", lwd = 2, col = COL_INK, xlab = "x", ylab = "f(x)", bty = "l", las = 1,
            ylim = c(0, max(y[is.finite(y)]) * 1.08))
@@ -196,6 +233,11 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
         }
       }
       abline(h = 0, col = COL_GRID)
+
+      plot(xs, D$p(xs, P), type = "n", ylim = c(0, 1), xlab = "x", ylab = "F(x) = P(X ≤ x)", bty = "l", las = 1)
+      abline(h = c(0, 1), col = COL_GRID)
+      lines(xs, D$p(xs, P), lwd = 2, col = COL_INK)
+      draw_cdf_marks(res$mark)
     }
   )
 }

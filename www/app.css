@@ -1,150 +1,320 @@
 /* Eksamensberegner – kvadreret papir med rød margenlinje.
-   Svaret er dobbeltunderstreget, som man gør det i hånden. */
+   Svaret er dobbeltunderstreget, som man gør det i hånden.
+
+   Designregler (se "Visuelt design og brugervenlighed" i CLAUDE.md):
+   - Tre tekststørrelser: --fs-lg (hovedsvar, sidetitler), --fs-md (alt normalt), --fs-sm (hints, tabeller).
+     Hierarki laves med farve og vægt, ikke flere størrelser.
+   - Afstande fra 4 px-skalaen (--s1 … --s8). Papiret bruger sin tern på 18 px.
+   - Seks farver. Rød kun til margen, advarsler og fejl.
+   - Færre rammer: adskil med luft og baggrund. Tabeller har kun vandrette linjer. */
 
 :root {
-  --ink: #1F3A8A;
-  --ink-soft: #3E5BA9;
-  --margin-red: #C73E48;
-  --grid: #E4EBF3;
-  --paper: #FFFFFF;
-  --text: #1D2330;
-  --muted: #5B6576;
-  --fill: #BFCBEA;
+  /* Palette */
+  --ink: #1F3A8A;         /* matematik, svar, links, fremhævet */
+  --margin-red: #C73E48;  /* margen, advarsler, fejl */
+  --text: #1D2330;        /* brødtekst, næsten-sort */
+  --muted: #5B6576;       /* hints, tabelhoveder, trinnumre (5.9:1 mod baggrunden) */
+  --grid: #E4EBF3;        /* tern, skillelinjer, svag baggrund */
+  --fill: #BFCBEA;        /* skraveret areal, ikke-fremhævede søjler */
+  --paper: #FDFEFF;       /* næsten-hvid med et strejf af blå */
+  --page: #FBFCFE;
+
+  /* Tekststørrelser */
+  --fs-lg: 1.375rem;      /* 22 px */
+  --fs-md: 1rem;          /* 16 px */
+  --fs-sm: 0.875rem;      /* 14 px */
+  --lh: 1.5;
+
+  /* Afstande: 4 px-skala */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s6: 24px; --s8: 32px;
+
+  /* Papir */
   --square: 18px;
+  --margin-x: 36px;       /* margenlinjen ligger på 2. tern */
+  --content-x: 54px;      /* teksten starter på 3. tern */
+
+  --radius: 4px;
 }
 
-body { color: var(--text); font-variant-numeric: tabular-nums; }
+body { color: var(--text); background: var(--page); font-size: var(--fs-md); line-height: var(--lh); font-variant-numeric: tabular-nums; }
+h1, h2, h3, h4 { font-size: var(--fs-md); font-weight: 600; }
+label, .form-label, .control-label { font-size: var(--fs-md); }
 
 .navbar { border-bottom: 1px solid var(--grid); }
-.navbar-brand { font-weight: 600; letter-spacing: -0.01em; }
+.navbar-brand { font-size: var(--fs-md); font-weight: 600; }
+.navbar .nav-link, .dropdown-item { font-size: var(--fs-md); }
 .practice-toggle .form-group { margin: 0; }
-.practice-toggle .checkbox { margin: 0; font-size: 0.9rem; color: var(--muted); }
+.practice-toggle .checkbox { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
 
-.page-intro { color: var(--muted); max-width: 72ch; margin-bottom: 0.75rem; }
-.input-hint { color: var(--muted); font-size: 0.82rem; line-height: 1.35; }
-.sidebar .form-group { margin-bottom: 0.6rem; }
-.sidebar label { font-size: 0.9rem; }
+/* Tekst uden for papiret */
+.page-intro { color: var(--muted); max-width: 72ch; margin: 0 0 var(--s3); }
+.input-hint { color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; margin: 0 0 var(--s3); }
+.dist-about { margin: calc(-1 * var(--s1)) 0 var(--s3); }
+.query-help {
+  font-size: var(--fs-sm); line-height: 1.45; color: var(--text);
+  background: var(--grid); border-radius: var(--radius);
+  padding: var(--s2) var(--s3); margin: var(--s1) 0 var(--s3);
+}
+.query-help code { color: var(--ink); background: transparent; }
 
-/* Papiret */
+/* Sidepanelet */
+.sidebar .form-group { margin-bottom: var(--s3); }
+.sidebar .bslib-grid { margin-bottom: 0; gap: var(--s3); }
+.sidebar .bslib-grid .form-group { margin-bottom: var(--s3); }
+.sidebar .shiny-input-radiogroup { margin-bottom: var(--s2); }
+
+/* Sektioner i sidepanelet, der kan foldes sammen. Tynd skillelinje, ingen ramme. */
+.input-section { border-top: 1px solid var(--grid); padding: var(--s3) 0 var(--s1); }
+.input-section:first-child { border-top: 0; padding-top: 0; }
+.input-section > summary {
+  cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: var(--s2);
+  margin-bottom: var(--s2); user-select: none;
+}
+.input-section > summary::-webkit-details-marker { display: none; }
+.input-section > summary::before { content: "▸"; color: var(--muted); width: var(--s3); display: inline-block; }
+.input-section[open] > summary::before { content: "▾"; }
+.input-section-title { font-weight: 600; font-size: var(--fs-md); color: var(--text); }
+.input-section-hint { font-size: var(--fs-sm); color: var(--muted); }
+.input-section:not([open]) > summary { margin-bottom: var(--s1); }
+
+/* Komponenter i en blanding: adskilt med luft og en lille overskrift */
+.mix-comp { margin: var(--s2) 0 var(--s4); }
+.mix-comp-head { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); margin-bottom: var(--s1); }
+
+/* Papiret. Margen og tekststart ligger på ternene. */
 .paper {
   position: relative;
   background-color: var(--paper);
   background-image:
-    linear-gradient(90deg, transparent 38px, var(--margin-red) 38px, var(--margin-red) 40px, transparent 40px),
+    linear-gradient(90deg, transparent var(--margin-x), var(--margin-red) var(--margin-x), var(--margin-red) calc(var(--margin-x) + 2px), transparent calc(var(--margin-x) + 2px)),
     linear-gradient(var(--grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 100% 100%, var(--square) var(--square), var(--square) var(--square);
   border: 1px solid var(--grid);
-  padding: 1.25rem 1.25rem 1rem 58px;
-  min-height: 220px;
+  border-radius: var(--radius);
+  padding: var(--square) var(--s6) var(--square) var(--content-x);
+  min-height: calc(12 * var(--square));
 }
+/* Tekst på papiret får papirfarve bag sig, så ternene ikke forstyrrer læsningen */
+.paper p, .paper li, .paper h3, .paper .katex, .paper summary, .paper table { background: var(--paper); }
 
-/* Svar */
-.answers { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-bottom: 0.75rem; }
-.answer {
-  color: var(--ink);
-  font-size: 1.1rem;
-  padding-bottom: 3px;
-  border-bottom: 4px double var(--ink);
-  background: var(--paper);
-}
-.answers .answer:first-child { font-size: 1.4rem; }
+/* Svar. Hovedsvaret er størst og det eneste dobbeltunderstregede. */
+.answers { margin-bottom: var(--s4); }
+.answer { color: var(--ink); max-width: 100%; overflow-x: auto; overflow-y: hidden; background: var(--paper); }
+.answer-main { display: inline-block; font-size: var(--fs-lg); padding-bottom: var(--s1); border-bottom: 4px double var(--ink); }
+.answers-rest { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s2) var(--s6); margin-top: var(--s3); font-size: var(--fs-md); }
 
+/* Bemærkninger (faldgruber): rød = opmærksomhed */
 .calc-notes p {
-  color: var(--text);
-  font-size: 0.9rem;
-  border-left: 3px solid var(--margin-red);
-  padding: 0.15rem 0 0.15rem 0.6rem;
-  background: var(--paper);
+  font-size: var(--fs-sm); color: var(--text);
+  border-left: 2px solid var(--margin-red);
+  padding: var(--s1) 0 var(--s1) var(--s3); margin: 0 0 var(--s2);
   max-width: 75ch;
 }
 
-/* Mellemregninger */
-.steps-title { font-size: 1rem; font-weight: 600; margin: 1.25rem 0 0.4rem; background: var(--paper); display: inline-block; }
-.steps { padding-left: 1.4rem; margin: 0; }
-.steps > li { margin-bottom: 0.55rem; }
-.steps > li::marker { color: var(--muted); font-size: 0.85rem; }
-.step-text { display: block; font-size: 0.92rem; background: var(--paper); max-width: 75ch; }
+/* Mellemregninger: ét trin pr. linje, formel venstrestillet */
+.steps-title { font-size: var(--fs-md); font-weight: 600; margin: var(--s6) 0 var(--s2); display: inline-block; }
+.steps { padding-left: var(--s6); margin: 0; }
+.steps > li { margin-bottom: var(--s3); }
+.steps > li::marker { color: var(--muted); }
+.step-text { display: block; background: var(--paper); max-width: 75ch; }
 .step-math { color: var(--ink); }
-.step-math .katex-display { margin: 0.25rem 0; text-align: left; }
+.step-math .katex-display { margin: var(--s1) 0; text-align: left; }
+/* KaTeX' skrift har lavere x-højde end systemfonten; 1.1em får formler og tekst til at se lige store ud */
+.katex { font-size: 1.1em; }
 .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
 .katex-display > .katex { text-align: left; }
-.paper .katex { background: var(--paper); }
 
-/* Fejl */
+/* Fejl: på resultatets plads, med ordet "Tjek input:" så det virker uden farve */
 .result-error {
-  color: var(--text);
-  background: var(--paper);
-  border-left: 3px solid var(--margin-red);
-  padding: 0.5rem 0.75rem;
-  max-width: 75ch;
+  color: var(--text); background: var(--paper);
+  border-left: 2px solid var(--margin-red);
+  padding: var(--s2) var(--s3); max-width: 75ch;
 }
 
-/* Tabeller */
-.table-wrap { overflow-x: auto; margin-top: 1rem; }
-.calc-table { border-collapse: collapse; background: var(--paper); font-size: 0.9rem; }
-.calc-table th, .calc-table td { padding: 0.2rem 0.8rem; border: 1px solid var(--grid); text-align: right; }
-.calc-table th { font-weight: 600; color: var(--muted); }
-.calc-table td:first-child, .calc-table th:first-child { text-align: left; }
+/* Tabeller: kun vandrette linjer */
+.table-wrap { overflow-x: auto; margin-top: var(--s4); }
+.calc-table { border-collapse: collapse; font-size: var(--fs-sm); }
+.calc-table th, .calc-table td { padding: var(--s1) var(--s3); border: 0; border-bottom: 1px solid var(--grid); text-align: right; background: var(--paper); }
+.calc-table th { font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--muted); }
+.calc-table td:first-child, .calc-table th:first-child { text-align: left; padding-left: 0; }
 
-/* R-kode */
-.r-code { margin-top: 1rem; }
-.r-code summary, .formulas summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; }
-.r-code summary { display: list-item; width: fit-content; background: var(--paper); }
-.code-box { position: relative; margin-top: 0.4rem; }
-.code-box pre { background: #F3F6FA; border: 1px solid var(--grid); padding: 0.7rem 0.8rem; margin: 0; font-size: 0.85rem; white-space: pre-wrap; }
-.copy-code { position: absolute; top: 6px; right: 6px; font-size: 0.75rem; border: 1px solid var(--grid); background: var(--paper); color: var(--ink); padding: 1px 8px; }
+/* R-kode: knappen ligger i flowet over koden, ikke oven på den */
+.r-code, .formulas { margin-top: var(--s4); }
+.r-code summary, .formulas summary { cursor: pointer; font-weight: 600; font-size: var(--fs-md); width: fit-content; }
+.code-box { display: flex; flex-direction: column; align-items: flex-end; gap: var(--s1); margin-top: var(--s2); }
+.code-box pre {
+  align-self: stretch; margin: 0; padding: var(--s3); border-radius: var(--radius);
+  background: var(--grid); color: var(--text); font-size: var(--fs-sm); white-space: pre-wrap;
+}
+.copy-code { font-size: var(--fs-sm); border: 1px solid var(--grid); border-radius: var(--radius); background: var(--paper); color: var(--ink); padding: 0 var(--s2); }
 
 /* Formler under beregneren */
-.formulas { margin-top: 1rem; border-top: 1px solid var(--grid); padding-top: 0.75rem; }
-.formulas[open] summary { margin-bottom: 0.5rem; }
+.formulas { border-top: 1px solid var(--grid); padding-top: var(--s3); }
+.formulas[open] summary { margin-bottom: var(--s2); }
+
+/* Plot og beskrivelse */
+.plot-block { margin-top: var(--s6); }
+.plot-toggle { margin-bottom: var(--s2); }
+.plot-toggle.on { background: var(--ink); color: var(--paper); }
+.plot-caption { font-size: var(--fs-sm); max-width: 100ch; margin-top: var(--s2); }
+.plot-caption p { margin-bottom: var(--s2); }
+
+/* Øvetilstand */
+.next-step { display: none; margin-top: var(--s1); }
+body.practice .next-step:not([hidden]) { display: inline-block; }
+.answer-hidden .answers, .answer-hidden .result-extra, .answer-hidden .shiny-plot-output, .answer-hidden .plot-caption { visibility: hidden; }
+.steps > li[hidden] { display: none; }
+
+/* Startside: søgning øverst, ét kort pr. kapitel, vejledning i egne faner */
+/* Centreret container, så der ikke er tom plads i højre side på brede skærme */
+.start-page { padding: var(--s3) var(--s4) var(--s8); max-width: 1120px; margin: 0 auto; }
+/* bslib pakker fanerne ind i en ekstra div, så selektoren må ikke kræve direkte barn */
+.start-page .nav { margin-bottom: var(--s6); border-bottom: 1px solid var(--grid); }
+.start-page .nav .nav-link { padding: var(--s2) var(--s4); color: var(--muted); }
+.start-page .nav .nav-link.active { color: var(--ink); }
+
+/* Hero: søgningen er sidens hovedhandling og får sin egen flade.
+   Tekst på den farvede flade er i tekstfarve, ikke grå (se "Farver" i CLAUDE.md). */
+.start-hero { background: var(--grid); border-radius: 12px; padding: var(--s8); margin-bottom: var(--s8); }
+.start-hero h1 { font-size: var(--fs-lg); font-weight: 600; margin: 0 0 var(--s4); }
+.start-search {
+  display: flex; align-items: center; gap: var(--s3); max-width: 760px; margin: 0;
+  background: var(--paper); border: 2px solid var(--muted); border-radius: 8px; padding: 0 var(--s4); cursor: text;
+}
+.start-search:focus-within { border-color: var(--ink); outline: 2px solid var(--ink); outline-offset: 2px; }
+.start-search-icon { color: var(--muted); display: flex; }
+.start-search:focus-within .start-search-icon { color: var(--ink); }
+.start-search-input {
+  flex: 1; min-width: 0; height: 52px; border: 0; background: transparent; outline: none;
+  font-size: var(--fs-md); color: var(--text);
+}
+.start-hero .input-hint { color: var(--text); margin: var(--s3) 0 0; }
+
+/* Søgeresultater: én linje pr. opgavetype, "hvor" står til højre */
+.start-results { list-style: none; padding: 0; margin: 0 0 var(--s8); max-width: 900px; }
+.guide-link, .guide-static {
+  display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4);
+  padding: var(--s2) var(--s3); border-radius: var(--radius); text-decoration: none; color: var(--text);
+  border-bottom: 1px solid var(--grid);
+}
+.guide-link:hover, .guide-link:focus-visible { background: var(--grid); }
+.start-result.first-hit .guide-link { background: var(--grid); }
+.guide-q { line-height: 1.4; }
+.guide-to { font-size: var(--fs-sm); color: var(--ink); white-space: nowrap; text-align: right; }
+.start-result.planned .guide-q, .start-result.planned .guide-to { color: var(--muted); }
+.start-empty { color: var(--muted); }
+.start-result[hidden], .start-empty[hidden], .chapter-area[hidden] { display: none !important; }
+
+/* Kapitelkort: hvide kort på sidens baggrund, adskilt af luft. Kun en tynd tern-linje
+   som kant, ingen skygge og ingen hover-animation (batteri, "færre rammer"). */
+.part { margin-bottom: var(--s8); }
+.part-title { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); margin: 0 0 var(--s3); }
+/* min(320px, 100%): på en smal skærm fylder et kort hele bredden i stedet for at stikke ud */
+.chap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: var(--s6); align-items: start; }
+.chap-card { background: var(--paper); border: 1px solid var(--grid); border-radius: 12px; padding: var(--s6); }
+.chap-head { display: flex; align-items: flex-start; gap: var(--s3); margin-bottom: var(--s2); }
+.chap-head-text { flex: 1; min-width: 0; }
+.chap-icon { color: var(--ink); background: var(--grid); border-radius: 8px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; flex: none; }
+.chap-card.planned .chap-icon { color: var(--muted); }
+/* Hierarki: kapitelnummeret er lille og dæmpet, emnet er det man læser */
+.chap-nr { display: block; font-size: var(--fs-sm); color: var(--muted); line-height: 1.2; }
+.chap-title { font-size: var(--fs-md); font-weight: 700; margin: 2px 0 0; line-height: 1.3; }
+.chap-title-link { color: var(--text); text-decoration: none; }
+.chap-title-link:hover, .chap-title-link:focus-visible { color: var(--ink); text-decoration: underline; }
+.chap-card.planned .chap-title { color: var(--muted); }
+/* "kommer" som bevidst pille-badge i paletfarver */
+.chap-status {
+  flex: none; font-size: var(--fs-sm); font-weight: 600; color: var(--text); background: var(--fill);
+  border-radius: 999px; padding: 2px var(--s3); line-height: 1.4;
+}
+.chap-about { font-size: var(--fs-sm); color: var(--muted); margin: 0 0 var(--s3); }
+.chap-pages, .chap-planned { list-style: none; padding: 0; margin: 0; }
+/* Siderne som rolige linkblokke uden pile; lyseblå baggrund ved hover */
+.chap-pages li { margin: 0; }
+.chap-link { display: block; color: var(--ink); text-decoration: none; padding: var(--s1) var(--s2); margin: 0 calc(-1 * var(--s2)); border-radius: 6px; }
+.chap-link:hover, .chap-link:focus-visible { background: var(--grid); }
+.chap-planned li { font-size: var(--fs-sm); color: var(--muted); margin: 2px 0; }
+.chap-planned li::before { content: "· "; }
+.chap-planned .chap-more::before { content: ""; }
+
+.start-help { max-width: 1000px; }
+.start-page, .start-page * { box-sizing: border-box; }
+.start-page { overflow-wrap: anywhere; }
+
+/* Smal skærm: mindre luft, så indholdet ikke presses ud over kanten */
+@media (max-width: 576px) {
+  .start-page { padding-left: 0; padding-right: 0; }
+  .start-hero { padding: var(--s4); border-radius: 8px; }
+  .chap-card { padding: var(--s4); }
+  .guide-link, .guide-static { flex-direction: column; gap: var(--s1); }
+  .guide-to { text-align: left; white-space: normal; }
+}
+
+/* Fordelinger i R */
+.r-table-page { max-width: 1100px; }
+.r-table td code { white-space: nowrap; }
+.r-table .r-group th { font-size: var(--fs-sm); color: var(--muted); padding-top: var(--s4); border-bottom: 1px solid var(--muted); }
+.r-table sup { color: var(--margin-red); font-weight: 600; }
+.r-notes { padding-left: var(--s4); max-width: 80ch; }
+.r-notes li { margin-bottom: var(--s2); }
+.r-notes code { color: var(--ink); background: var(--grid); padding: 0 var(--s1); border-radius: 2px; font-size: var(--fs-sm); }
+.r-table-page h3 { margin: var(--s6) 0 var(--s2); }
+.rules { border-collapse: collapse; max-width: 900px; width: 100%; }
+.rules th, .rules td { text-align: left; vertical-align: top; padding: var(--s2) var(--s4) var(--s2) 0; border-bottom: 1px solid var(--grid); }
+.rules th { font-size: var(--fs-sm); color: var(--muted); font-weight: 600; border-bottom-color: var(--muted); }
+.rules code { color: var(--ink); background: var(--grid); padding: 0 var(--s1); border-radius: 2px; font-size: var(--fs-sm); white-space: nowrap; }
+.rules-what { white-space: nowrap; font-weight: 600; }
+.rules-ex { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); }
+.howto { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s4) var(--s6); max-width: 1100px; }
+.howto h3 { margin: 0 0 var(--s1); }
+.howto p { margin: 0; color: var(--text); }
 
 /* Noter */
-.note { margin-bottom: 1.75rem; scroll-margin-top: 4.5rem; }
-.note h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.5rem; }
-.note table { border-collapse: collapse; margin: 0.5rem 0 0.75rem; font-size: 0.92rem; }
-.note th, .note td { border: 1px solid var(--grid); padding: 0.25rem 0.6rem; vertical-align: middle; }
-.note th { background: #F3F6FA; font-weight: 600; }
-.note code { color: var(--ink); background: #F3F6FA; padding: 0 3px; }
-.note-chapter-block h2 { font-size: 1.35rem; font-weight: 600; margin: 0 0 1rem; padding-bottom: 0.3rem; border-bottom: 2px solid var(--margin-red); }
+.note { margin-bottom: var(--s8); scroll-margin-top: 72px; }
+.note h3 { margin-bottom: var(--s2); }
+.note table { border-collapse: collapse; margin: var(--s2) 0 var(--s3); font-size: var(--fs-sm); }
+.note th, .note td { border: 0; border-bottom: 1px solid var(--grid); padding: var(--s1) var(--s3) var(--s1) 0; vertical-align: middle; }
+.note th { font-weight: 600; color: var(--muted); border-bottom-color: var(--muted); }
+.note code { color: var(--ink); background: var(--grid); padding: 0 var(--s1); border-radius: 2px; }
+.note pre { background: var(--grid); padding: var(--s3); border-radius: var(--radius); font-size: var(--fs-sm); }
+.note pre code { background: transparent; padding: 0; }
+.note-chapter-block h2 { font-size: var(--fs-lg); margin: 0 0 var(--s4); }
 
 /* Noteside: indholdsfortegnelse til venstre, kapitlet i resten af bredden */
-.notes-layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 2rem; padding: 1rem 0; }
-.notes-toc { position: sticky; top: 4.5rem; align-self: start; max-height: calc(100vh - 5.5rem); overflow-y: auto; font-size: 0.9rem; }
-.notes-toc .form-group { margin-bottom: 0.5rem; }
-.toc-chapter { margin-bottom: 0.25rem; }
+.notes-layout { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: var(--s8); padding: var(--s4) 0; }
+.notes-toc { position: sticky; top: 72px; align-self: start; max-height: calc(100vh - 88px); overflow-y: auto; font-size: var(--fs-sm); }
+.notes-toc .form-group { margin-bottom: var(--s2); }
+.toc-chapter { margin-bottom: var(--s1); }
 .toc-chapter-link {
-  display: block; width: 100%; text-align: left; border: 0; background: none;
-  padding: 0.3rem 0.5rem; color: var(--text); font-weight: 600; border-left: 3px solid transparent;
+  display: block; width: 100%; text-align: left; border: 0; background: none; border-radius: var(--radius);
+  padding: var(--s1) var(--s2); color: var(--text); font-weight: 600;
 }
-.toc-chapter-link:hover { background: #F3F6FA; }
-.toc-chapter.active .toc-chapter-link { border-left-color: var(--margin-red); color: var(--ink); }
-.toc-sections { list-style: none; margin: 0.15rem 0 0.5rem; padding-left: 1rem; }
-.toc-sections li { margin: 0.1rem 0; }
-.toc-section { color: var(--muted); text-decoration: none; display: block; padding: 0.1rem 0; }
+.toc-chapter-link:hover { background: var(--grid); }
+.toc-chapter.active .toc-chapter-link { color: var(--ink); background: var(--grid); }
+.toc-sections { list-style: none; margin: var(--s1) 0 var(--s2); padding-left: var(--s4); }
+.toc-section { color: var(--muted); text-decoration: none; display: block; padding: 2px 0; }
 .toc-section:hover { color: var(--ink); text-decoration: underline; }
 .toc-chapter[hidden], .toc-sections[hidden], .toc-sections li[hidden], .note-chapter-block[hidden], .note[hidden] { display: none; }
 
-@media (max-width: 768px) {
-  .notes-layout { grid-template-columns: 1fr; gap: 1rem; }
-  .notes-toc { position: static; max-height: none; }
-}
-
-/* Øvetilstand */
-.next-step { display: none; margin-top: 0.25rem; }
-body.practice .next-step:not([hidden]) { display: inline-block; }
-.answer-hidden .answers, .answer-hidden .result-extra, .answer-hidden .shiny-plot-output { visibility: hidden; }
-.steps > li[hidden] { display: none; }
+/* Hurtige opslag */
+.quick-page { padding-top: var(--s3); }
+.quick-page .nav { margin-bottom: var(--s4); border-bottom: 1px solid var(--grid); }
+.quick-page .nav .nav-link { padding: var(--s2) var(--s4); color: var(--muted); }
+.quick-page .nav .nav-link.active { color: var(--ink); }
+.quick-tab { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.25; }
+.quick-symbol { font-size: var(--fs-md); font-weight: 600; }
+.quick-what { font-size: var(--fs-sm); }
 
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-@media (max-width: 576px) {
-  .paper { padding-left: 34px; background-image:
-    linear-gradient(90deg, transparent 20px, var(--margin-red) 20px, var(--margin-red) 22px, transparent 22px),
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px); }
+@media (max-width: 768px) {
+  .notes-layout { grid-template-columns: 1fr; gap: var(--s4); }
+  .notes-toc { position: static; max-height: none; }
 }
-
+@media (max-width: 576px) {
+  :root { --margin-x: 18px; --content-x: 36px; }
+}
 @media print {
   .navbar, .sidebar, .copy-code { display: none !important; }
 }

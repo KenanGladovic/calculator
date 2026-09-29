@@ -67,7 +67,6 @@ mod_bayes_ui <- function(id) {
       textInput(ns("names"), "Navne på B₁, B₂, … (valgfrit)", "Syg, Rask"),
       textInput(ns("priors"), "P(Bᵢ) – skal summere til 1", "0.01, 0.99"),
       textInput(ns("liks"), "P(A | Bᵢ)", "0.95, 0.05"),
-      tags$p(class = "input-hint", "Adskil med komma. Brug semikolon, hvis du skriver decimaler med komma: 0,01; 0,99."),
       input_hint
     ),
     note_ids = c("total", "bayes", "betinget"), plot = FALSE,

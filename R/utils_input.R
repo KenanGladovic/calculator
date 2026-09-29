@@ -22,6 +22,11 @@ check_expr <- function(e, vars = character()) {
   if (is.symbol(e)) {
     nm <- as.character(e)
     if (!nm %in% c(vars, SAFE_CONSTS)) {
+      # Typiske fejl: exp^(...) i stedet for exp(...), og e i stedet for exp(1)
+      if (nm %in% SAFE_FUNS) {
+        stop(sprintf("%s er en funktion og skal have parentes. Fx skrives e^(-4x) som exp(-4*x), og √x som sqrt(x).", nm), call. = FALSE)
+      }
+      if (nm == "e") stop("Skriv e^(…) som exp(…), fx exp(-4*x). Tallet e alene skrives exp(1).", call. = FALSE)
       hint <- if (length(vars)) paste0(" Tilladte variable: ", paste(vars, collapse = ", "), ".") else ""
       stop(sprintf("Ukendt navn '%s'.%s", nm, hint), call. = FALSE)
     }

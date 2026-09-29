@@ -40,7 +40,9 @@ testthat::test_dir("tests/testthat")
 
 | Fil/mappe | Rolle |
 |---|---|
-| `app.R` | Menu (bslib `page_navbar`) og kald af modul-servere. Hver `nav_panel` skal have et unikt `value` |
+| `app.R` | `page_navbar` med Start, menuen fra registret, Noter og øvetilstand. Skal sjældent ændres |
+| `R/solvers_integration.R` | Symbolske stamfunktioner med **kun** reglerne fra Kiderlens "Overblik integrationsregler" (5 grundregler, (a)–(d), linearitet, partiel integration, substitution). Polynomier som koefficientvektorer, forenklende byggeklodser (`s_add`, `s_mul` …). Resultatet tjekkes altid med `D()` ("gør prøve"); fejler prøven, vises ingen stamfunktion |
+| `R/registry.R` | **Register over hele pensum.** Dele → kapitler → sider med opgavetyper (`qt()`). Menu, modul-servere og forsidens kort og søgning bygges herfra. Nyt kapitel eller ny side: tilføj en `reg_page(...)` her. Et kapitel uden sider vises på forsiden som "kommer" med `planned`-listen og skjules i menuen |
 | `R/solvers_*.R` | Rene beregningsfunktioner uden Shiny. Returnerer `new_result()` |
 | `R/mod_*.R` | Shiny-moduler: `xxx_ui(id)` og `xxx_server(id)` |
 | `R/utils_input.R` | `parse_num`, `parse_vec`, `parse_int`, `parse_prob`, `make_fun`. Sikker evaluering med hvidliste (`SAFE_FUNS`) |
@@ -82,50 +84,196 @@ I et modul: `res <- reactive(safe_solve(...)) |> debounce(300)` og derefter `bin
 - Inputfelter er tekstfelter, så brøker og udtryk virker. Komma accepteres som decimaltegn i enkelttal. I lister kan `;` bruges som skilletegn.
 - Brugerudtryk (fx f(x)) må kun bruge funktioner i `SAFE_FUNS`. Nye funktioner tilføjes dér, og gerne også i `to_tex()`.
 - UI-tekst er på dansk, i sætningsbogstaver, uden versaler.
-- Design: kvadreret papir med rød margenlinje, blæk-blå formler og dobbeltunderstreget svar. Kun systemfonte.
+- Design: kvadreret papir med rød margenlinje, blæk-blå formler og dobbeltunderstreget svar. Kun systemfonte. Se afsnittet "Visuelt design og brugervenlighed".
+
+## Visuelt design og brugervenlighed
+
+Værktøjet bruges under en 4-timers eksamen, med tidspres og nerver. Designet er derfor ikke pynt, men en del af funktionen: Kenan skal kunne finde den rigtige beregner, taste ind og aflæse og skrive svaret af uden at tænke over selve værktøjet. Det skal kunne bruges uden forklaring, og alt der læses skal være klart og tydeligt.
+
+Principperne her bygger på HCI-kurset (uge 39, *Visual Design*, Elmqvist & Klokmose) og skal følges ved **al** ny UI.
+
+### Mentale modeller
+
+Brugeren har allerede en mental model af faget: bogens kapitler, bogens notation og eksamensopgavernes formulering. Værktøjet skal passe til den model, ikke omvendt.
+
+- Menuen følger bogens kapitler ("1 Sandsynlighed", "3 Diskrete" …). Nye kapitler følger samme mønster.
+- Notation og parametre er **bogens** (N(μ, σ²) med varians, Geometric tæller forsøg). Afvigelser i R forklares i en note, men skjules aldrig.
+- Sidetitler og feltnavne bruger de ord, eksamensopgaverne bruger: "simultan PMF", "grænsefordeling", "middelventetid".
+- Papir-metaforen (kvadreret papir, rød margen, dobbeltunderstreget svar) signalerer "sådan skal det se ud på din besvarelse". Den skal holdes konsekvent og ikke brydes af andre stilarter.
+
+### Formidl hvad der er muligt, hvordan og hvad der sker
+
+- Hver side har en kort intro (én til to sætninger), der siger, hvilken opgavetype den løser.
+- Alle felter har et fornuftigt eksempel udfyldt, så siden viser et resultat med det samme, og man kan se, hvad inputtet skal være.
+- Fejl vises i klart dansk på resultatets plads ("Tjek input: …"), med hvad der er galt, og hvordan det rettes. Aldrig rå R-fejl.
+- Resultater opdateres live. Der må ikke være skjult tilstand eller knapper, man skal huske at trykke på.
+- **Mangler: en startside "Sådan bruger du værktøjet"** med (1) en tabel fra eksamensformulering til side ("Givet en simultan tabel …" → Kap. 5 → Simultan PMF), (2) inputregler (brøker, `Inf`, `*` mellem tal og x, `;` ved decimalkomma) samlet ét sted, og (3) forklaring af øvetilstand og R-kode. Så kan de gentagne input-hints på hver side kortes ned.
+
+### Visuel organisering: grid og justering
+
+- Layoutet er et grid: sidebar med input til venstre og papir med resultat til højre. Nye sider skal bruge `calc_page()`, så alle sider har samme struktur.
+- **Alt skal flugte med noget andet.** Formler, tekst og tabeller starter på samme lodrette linje til højre for margenen.
+- **Mål skal hænge matematisk sammen.** Brug en afstandsskala baseret på 4 px (4, 8, 12, 16, 24, 32). Papirets tern er 18 px. Nye afstande vælges fra skalaen, ikke efter øjemål.
+- Brug CSS grid eller flexbox (`layout_columns()`), aldrig absolut positionering til layout.
+- Alt i designet skal være bevidst valgt. Kan man ikke forklare, hvorfor et element har en bestemt størrelse, farve eller ramme, skal det fjernes eller rettes.
+
+### Skala og visuelt hierarki
+
+Øjet skal føres i denne rækkefølge: **svar → mellemregninger → plot → tabel → R-kode → formler**.
+
+- **Højst tre tekststørrelser** på en side: stor (hovedsvaret), normal (formler, brødtekst, feltnavne) og lille (hints, tabelhoveder).
+- Brug **farve og vægt frem for størrelse** til hierarki: blæk-blå til matematik og svar, halvfed til overskrifter, dæmpet grå til hjælpetekst.
+- Hovedsvaret er det største og eneste dobbeltunderstregede element. Sekundære svar (E, Var, σ) er mindre.
+- Kontrast bruges kun til at vise forskelle, der betyder noget: fremhævede søjler i plottet = hændelsen, rød margenlinje = advarsel eller fejl.
+
+### Farver
+
+Paletten har seks farver. Nye farver kræver en god grund.
+
+| Rolle | Farve | Bruges til |
+|---|---|---|
+| Blæk | `#1F3A8A` | Matematik, svar, links, fremhævede søjler |
+| Margen-rød | `#C73E48` | Margenlinjen, advarsler, fejl (kun opmærksomhed) |
+| Tekst | `#1D2330` | Brødtekst (næsten-sort, ikke ren sort) |
+| Dæmpet | `#5B6576` | Hints, tabelhoveder, trinnumre |
+| Tern | `#E4EBF3` | Papirets gitter, tynde skillelinjer |
+| Fyld | `#BFCBEA` | Skraveret areal, ikke-fremhævede søjler |
+
+- **Det skal virke i sort-hvid.** Information må aldrig ligge i farve alene. Fremhævede søjler er også mørkere, fejl har teksten "Tjek input:", og hændelser står også i tekst.
+- Tag hensyn til farveblindhed: undgå rød/grøn som eneste forskel og rød/blå tæt på hinanden i plots.
+- Næsten-sort og næsten-hvid i stedet for ren sort og ren hvid. Neutrale farver har et strejf af blå (mættede neutraler), så de passer til blækket.
+- **Ingen grå tekst på farvet baggrund.** Tekst på papiret har hvid baggrund bag sig, så gitteret ikke forstyrrer læsningen.
+- Kontrast til tekst skal være mindst 4.5:1 (WCAG AA), også for hints.
+
+### Gestalt og balance
+
+- **Nærhed**: et svar og dets label står sammen. Input, der hører sammen (a og b, s og t), står på samme linje via `layout_columns()`.
+- **Lighed**: alle svar ser ens ud, alle trin ser ens ud, alle tabeller ser ens ud på tværs af sider.
+- **Indramning**: papiret rammer resultatet ind, og sidebaren rammer input ind. Der skal ikke bruges flere rammer end det.
+- **Brug færre rammer.** Adskil med luft og baggrund før linjer. Tabeller bør kun have vandrette linjer.
+- Balance: asymmetrisk (smal inputkolonne, bred resultatkolonne) er bevidst og skal bevares.
+- Hjørner skal indlejres korrekt: et indre element har mindre radius end det ydre (ydre radius = indre radius + afstand).
+
+### Læsbarhed til afskrift
+
+- Formler vises i KaTeX i fuld størrelse, venstrestillet, med ét trin pr. linje, så de kan skrives af i hånden linje for linje.
+- Hvert trin har formel → indsatte tal → resultat, i den rækkefølge.
+- Tal har højst 6 betydende cifre, tabular-nums, og brøker vises, når de er eksakte.
+- Lange formler må scrolle vandret inde i deres egen boks, men siden selv må aldrig scrolle vandret.
+
+### Eksamensforhold
+
+- Siden skal kunne bruges med tastatur alene (tab mellem felter, synligt fokus).
+- Ingen animationer eller tunge effekter (batteri).
+- Siden skal være læsbar på en 13" laptop i 100 % zoom uden at scrolle for at se hovedsvaret.
+
+### Kendte designproblemer i den nuværende version
+
+Løst 29.9.2026 (se tokens øverst i `www/app.css`):
+
+- ✓ Tre tekststørrelser: `--fs-lg` (hovedsvar, sidetitler), `--fs-md`, `--fs-sm`. KaTeX står i 1.1em, fordi dens x-højde er lavere end systemfontens.
+- ✓ Kun hovedsvaret er stort og dobbeltunderstreget (`answer-main`). Solveren kan vælge hovedsvaret med `res$main`, fx f_Y(y) under Transformation.
+- ✓ Tabeller har kun vandrette linjer.
+- ✓ Startsiden "Start" har (1) opgavetype → side med filter, (2) inputregler, (3) sådan læses resultatet. `input_hint` er kortet ned til én linje med henvisning dertil.
+- ✓ Heltals-ticks under "Egen fordeling".
+- ✓ Afstande følger 4 px-skalaen (`--s1` … `--s8`). Papirets margen og tekststart ligger på ternene (36 px og 54 px).
+- ✓ Rød er fjernet fra plots. Markeringer er tykke og næsten-sorte (`COL_MARK`), så de kan skelnes fra blå i gråtoner.
+- ✓ Kun paletfarver i CSS og plots (`#F3F6FA`, `#DCE4EE` og `#4A5568` er fjernet). Færre rammer: ingen venstrekanter på hjælpebokse og plotforklaringer.
+- ✓ Kopiér-knappen ligger i flowet over koden i stedet for at være absolut positioneret.
+
+Stadig åbent:
+
+- "Tegn plot" er en knap, man skal trykke på. Den er bevidst (plottet er valgfrit og koster strøm), men strider mod "ingen knapper man skal huske".
+- Valgfrie felter under "Hændelser og betingelser" og "Symbolske parametre" har kun eksempler som placeholder, ikke udfyldte værdier. Udfyldte værdier ville ændre resultatet uden at brugeren kan se hvorfor, fordi sektionerne er lukkede.
+
+### Tjekliste før en UI-ændring committes
+
+1. Har siden en intro, eksempelværdier og en klar fejlbesked?
+2. Højst tre tekststørrelser, og kun paletfarver?
+3. Flugter alt, og følger afstande 4 px-skalaen?
+4. Virker den i gråtoner (tjek med browserens emulering af farveblindhed/gråtoner)?
+5. Er hovedsvaret synligt uden at scrolle på en laptopskærm?
+6. Ingen ny afhængighed af internettet?
+7. Tag et screenshot og se efter: kan man på 3 sekunder se, hvad svaret er, og hvordan man kom frem til det?
 
 ## Status: færdigt (kapitel 1–4)
 
+135 tests i `tests/testthat/test-solvers.R`, mange med facit fra de gamle eksamenssæt. Punkt A1–A14 under "Mangler" er implementeret.
+
 | Menu | Side | Dækker |
 |---|---|---|
+| Start | | Opgavetype → side (filter), inputregler, sådan læses resultatet |
 | 1 Sandsynlighed | To hændelser | P(A), P(B) plus snit, forening, P(A\|B), P(B\|A), uafhængig eller disjunkt → alt andet, 2×2-tabel og tjek af uafhængighed |
 | | Tre hændelser | Inklusion–eksklusion, P(ingen), P(præcis én), parvis og gensidig uafhængighed |
+| | Endeligt udfaldsrum | Terninger/mønter (`expand.grid`), hændelser i x1, x2, … og s, uafhængighed og betinget uafhængighed, brøker |
 | | Total sandsynlighed og Bayes | Klassedeling, posterior-tabel, også givet Aᶜ |
+| | Blanding og Bayes med fordelinger | 2–4 komponenter med hver sin fordeling, P(a ≤ X ≤ b), posterior, E og Var |
 | 2 Kombinatorik | | Ordnet/uordnet, med/uden tilbagelægning, multinomial |
-| 3 Diskrete | Standardfordelinger | Bernoulli, Binomial, Geometric, Pascal, Hypergeometric, Poisson. =, ≤, <, ≥, > og intervaller, E, Var, tabel og plot |
-| | Egen fordeling | Liste eller formel med ukendt c. E, Var, E[g(X)], fordelingen af g(X) og hændelser |
-| 4 Kontinuerte | Standardfordelinger | Uniform, Exponential, Normal, Gamma. CDF, hale, interval, fraktil, P(X > s+t \| X > s) |
-| | Egen tæthed | Find c, E, Var, F(x), interval, fraktil og median, E[g(X)] (numerisk integration) |
-| | Transformation Y = g(X) | Med invers: f_Y via symbolsk h'(y) med `D()`. Uden invers: numerisk CDF-metode |
-| Noter | | Søgbare noter for kapitel 1–4, inkl. R-oversigter |
+| 3 Diskrete | Standardfordelinger | Bernoulli, Binomial, Geometric, Pascal, Hypergeometric, Poisson. =, ≤, <, ≥, >, intervaller, diskret fraktil, E, Var, tabel, PMF- og CDF-plot |
+| | Egen fordeling | Formel med c, liste eller trappe-CDF. E, Var, E[g(X)], fordelingen af g(X), P(A \| B), E[X \| B] |
+| | To uafhængige variable | Marginaler (standard eller liste), simultan tabel, hændelser i x og y, fordelingen af Z = g(X, Y) |
+| 4 Kontinuerte | Standardfordelinger | Uniform, Exponential, Normal, Gamma. CDF, hale, interval, fraktil, P(X > s+t \| X > s), f(x) |
+| | Egen tæthed | Tæthed eller CDF som input. c, E, Var, F(x) som formel ved genkendelse, eksakte svar som e^{−8} − e^{−20}, P(A \| B), symbolske parametre med testværdi |
+| | Transformation Y = g(X) | Monotone stykker automatisk, f_Y(y) som færdigt udtryk med "0 ellers", R_Y, F_Y, genkendelse af standardfordeling |
+| Simulering | | Monte Carlo for E[g(X)] og integraler, seed, SE, eksakt værdi, R-kode |
+| Hurtige opslag | | Φ(x), Φ⁻¹(p), (n k), ∫ g(x) dx, mindste n |
+| Noter | | Søgbare noter for kapitel 1–4, inkl. delvis integration og simulering |
+
+Filer tilføjet siden arkitekturtabellen: `R/utils_dists.R` (fordelinger samlet, `make_fun_vars`, `event_intervals`), `R/solvers_genkend.R` (genkendelse og lukkede former), `R/mod_dist_picker.R`, `R/mod_nye.R` (Start og de nye sider), `R/solvers_{opslag,simulering,blanding,to_variable,udfaldsrum}.R`. `answer()` har `exact_tex` og `rel`. Nye svar tilføjes sidst i listen, fordi tests finder svar ud fra placering.
 
 ## Mangler
 
-### Nye kapitler (afventer den præcise pensumliste)
+Prioriteringen bygger på en gennemgang af de gamle eksamenssæt fra vinter 2017/18 til sommer 2026 (18 sæt). Hyppigheden angiver, hvor ofte opgavetypen forekommer.
 
-Sandsynlig rækkefølge ud fra kursusbeskrivelsen:
+### A. Forbedringer til kapitel 1–4 (prioriteret)
 
-1. **Kap. 5 – To stokastiske variable**: simultan PMF/PDF-tabel → marginaler, betingede fordelinger, uafhængighed, E[XY], kovarians, korrelation, E[X\|Y], fordelingen af X + Y. Bivariat normal.
-2. **Kap. 6 – Flere variable og grænser**: summer af variable, E og Var af summer, MGF, Markov- og Chebyshev-ulighed.
-3. **Kap. 7 – Grænsesætninger**: store tals lov, CLT-approksimation med og uden kontinuitetskorrektion.
-4. **Kap. 8 – Statistik**:
-   - punktestimatorer, stikprøvemiddel og -varians, bias og MSE, MLE
-   - konfidensintervaller: z, t, χ² for varians, andele
-   - hypotesetest: z- og t-test (en og to stikprøver), p-værdier, fejl af type I og II, styrke
-   - simpel lineær regression: estimater, residualer, R², forklaring af `lm()`-output
-   - data kan indtastes/indsættes som liste; vis både håndregning og R (`t.test`, `lm` osv.)
-5. **Kap. 11.2 – Markovkæder**: overgangsmatrix, n-trins-fordeling (Pⁿ), klassifikation af tilstande (kommunikerende klasser, rekurrent/transient, periode), stationær fordeling, absorptionssandsynligheder og forventet tid til absorption. Eventuelt et tilstandsdiagram.
+Groft skønnet hører 35–40 % af eksamensspørgsmålene til kapitel 1–4. Værktøjet løser cirka 60 % af dem helt, cirka 25 % delvist og cirka 15 % slet ikke.
 
-### Kendte mangler og mulige forbedringer
+| # | Forbedring | Hyppighed | Eksamenseksempler | Idé til løsning |
+|---|---|---|---|---|
+| 1 | **Transformation: færdigt symbolsk udtryk for f_Y(y)** i stedet for f_X(h(y))·\|h'(y)\|, med værdimængden R_Y og "0 ellers" | Næsten hvert sæt | Y = e^{2X} med X ~ Exp(3) (17/18), Y = −log X (2019), Y = 1 + 1/X (21/22), Y = −log(X³) (24/25) | Sæt h(y) ind i f-udtrykket med `substitute()`/`do.call(substitute, ...)`, gang med `abs(D(h, "y"))`, vis med `to_tex()`. Vis også udtrykket for F_Y(y) |
+| 2 | **Genkend standardfordeling** for resultatet af en transformation | Mange transformationsopgaver spørger "har Y en kendt standardfordeling?" | −log X er Exp(4) (2019), \|X\| (2025), ⌈X⌉ er Geometric (2023, 2026) | Sammenlign f_Y numerisk med Exp, Gamma, Uniform og Normal (tilpas parametre via E og Var), og foreslå et match |
+| 3 | **Simulering / Monte Carlo** med R-kode | Næsten hvert sæt siden 2019 | E[sin X] med X ~ Exp(2) (18/19), E[e^{X₁}] med Poisson(1) (2019), ∫₀^{1.5} log(1 + sin x) dx (22/23), E og Var af 4\|sin X\| (23/24), Y \| X ~ N(x, 1) (2024), ∫₋₂³ x√(x+2) dx (24/25), ∫₁³ eˣ/√x dx (2026) | Ny side: vælg fordeling (eller Uniform(a, b) til integraler), skriv g(x) og N, og få R-kode, resultat, sammenligning med den eksakte værdi (via `integrate`) og en forklaring af store tals lov. Til integraler: ∫ₐᵇ g(x) dx = (b − a)·E[g(U)] |
+| 4 | **Fordeling givet som CDF** | Ca. hvert andet sæt | F(x) = x³ (19/20), trappe-CDF (2020), F(x) = (x³ + x − 2)/8 (2021), (1 + x⁻³)⁻² (2023), F(y) = y² (24/25), F(x) = x³/8 (2026) | Kontinuert: differentiér med `D()` og giv resultatet videre til "Egen tæthed". Diskret trappe-CDF: indtast springpunkter og værdier, og find PMF'en som springene |
+| 5 | **Betingede sandsynligheder for egen fordeling** | Ofte | P(X > 3/4 \| X > 1/2) for 4x³ (2019), P(X > 4/5 \| X > 1/2) (19/20), P(X = x \| X > 0) (2023), P(X ≤ 1 \| X ≥ 1) (2026) | Tilføj felt "betingelse" i Egen fordeling og Egen tæthed: P(A \| B) = P(A ∩ B)/P(B), med hændelser skrevet som betingelser i x |
+| 6 | **Mindste n / diskret fraktil** | Nogle gange | Mindste antal kast så P(mindst én sekser) ≥ 1/2 (18/19), mindste n så 100 < E[e^{ΣXᵢ}] (2020) | Ny forespørgsel "find mindste x med P(X ≤ x) ≥ q", og en lille "mindste n"-løser for 1 − (1 − p)ⁿ ≥ q og lignende |
+| 7 | **Blandingsfordelinger** | Nogle gange | Mønt → Uniform(0, 5) eller Uniform(0, 10), og P(krone \| 4 ≤ X ≤ 7) (23/24) | Udvid Bayes-siden, så likelihood kan beregnes som en interval-sandsynlighed fra en valgt fordeling. Evt. beregner til blandet tæthed |
+| 8 | **Symbolske parametre** (λ, α, θ) | Ofte | Median for (α − 1)x^{−α} (21/22), E[e^{λU}] (2022), E[X/Y] for alle θ (2024) | Kan ikke løses fuldt i base R. Minimum: lad parametre stå som navne i udtryk (fx `lambda`) med en testværdi, så det symbolske svar kan tjekkes numerisk. Vis afledte og substituerede udtryk symbolsk, hvor `D()` kan |
+| 9 | **Hændelser for to uafhængige variable** med givne marginaler | Ofte (overlapper kap. 5) | P(X < 2, Y > 1), P({X < 1} ∪ {Y > 0}), P(X = 1 \| X + Y ≥ 0) (2017/18, 2018), P(Y = 2 \| X + Y = 2) med Poisson og Geometric (19/20) | Indtil kap. 5 findes: kombinér to PMF'er under antagelse af uafhængighed til en simultan tabel, og løs hændelser i x og y. Bliver en del af kap. 5-modulet |
+| 10 | **Hændelser på et endeligt udfaldsrum** (terninger, mønter) | 2024, 2025 | A = lige første kast, B = sum ≥ 10, betinget uafhængighed givet ens øjne | Side hvor udfaldsrummet genereres (fx `expand.grid(1:6, 1:6)`), hændelser skrives som betingelser, og P, uafhængighed og betinget uafhængighed tælles op |
+| 11 | **f(x) som tal** for kontinuerte standardfordelinger | Lejlighedsvis | PDF i et punkt (bogens egen lommeregner har det) | Tilføj answer("f_X(x)", D$d(x, P)) i `solve_cont()` |
+| 12 | **CDF-plot** ved siden af PMF/PDF | Pædagogisk | Forskellen på < og ≤ for diskrete variable | `par(mfrow = c(1, 2))` i plot-funktionerne. Diskret: `type = "s"` eller `stepfun()`. Kontinuert: kurve af `D$p` |
+| 13 | **Stikprøve / simulering af standardfordelinger** | Pædagogisk, læringsmål om R | Sammenlign stikprøvegennemsnit med E[X] | Del af punkt 3 |
+| 14 | **Tjek af eksakte integraler** | Nogle gange | ∫₀^{π/2} x sin x dx (18/19), ∫₁ˣ u ln u du (20/21) | Numerisk kontrol med `integrate()`. Selve delvis integration skal stadig laves i hånden, men værktøjet kan vise facit og en huskeregel for delvis integration i noterne |
 
-- Blandede stokastiske variable (4.3) findes kun i noterne. Der er ingen beregner.
-- Beta, χ², t og F bør tilføjes til kontinuerte fordelinger, når statistikdelen kommer.
+### B. Nye kapitler (afventer den præcise pensumliste)
+
+Hyppighed er ud fra de gamle eksamenssæt.
+
+| Prioritet | Emne | Hyppighed | Opgavetyper, der skal dækkes |
+|---|---|---|---|
+| 1 | **Kap. 5 – To diskrete variable (simultan PMF-tabel)** | Hvert sæt | Indtast tabel → marginaler, P(hændelse), betinget PMF P_{X\|Y}, uafhængighed, E[g(X, Y)], Cov, korrelation, fordelingen af Z = g(X, Y) som ny tabel (fx Z = \|X\|, Z = \|X\| + Y, Z = Y/X), udfyld manglende celler ud fra marginaler |
+| 2 | **Markovkæder (11.2)** | Hvert sæt, ofte 2–3 spørgsmål | Matrix eller diagram → n-trins-sandsynligheder (Pⁿ) med og uden startfordeling, klasser, rekurrent/transient, periode, irreducibel, stationær fordeling og entydighed, grænsefordeling, absorptionssandsynligheder, forventet tid til absorption, middelventetid/mean return time (1/πᵢ), P(X₀ \| X₂) via Bayes, kæden Yₙ = X₂ₙ (P²) |
+| 3 | **Kap. 5 – To kontinuerte variable** | Næsten hvert sæt | Simultan tæthed på et område (fx 0 < y < x < 1) → marginaler, uafhængighed, E[XY], P(område) som dobbeltintegral med skitse af integrationsområdet, betinget tæthed |
+| 4 | **Kovarians-regneregler** | Ofte | Cov(aX + bY, cX + dY + e) ud fra Var og Cov, Cov(X + Y, X − Y), Cov(V, W) med kvadrater |
+| 5 | **Kap. 8 – t-test og konfidensintervaller** | Hvert sæt | Data eller (x̄, s², n) → t-test (to- og ensidet), p-værdi, konfidensinterval, forklaring af signifikansniveau og konfidensinterval i ord. z-test for andele og store stikprøver |
+| 6 | **Kap. 8 – Estimatorer** | Hvert sæt | Bias, varians, MSE for lineære estimatorer, sammenligning af to estimatorer, MLE (diskret PMF med θ og data, kontinuert tæthed), log-likelihood |
+| 7 | **Kap. 8 – Simpel lineær regression** | Næsten hvert sæt | Data → β̂₀, β̂₁, forudsigelse ved given x, MSE(β̂₁) = σ²/Sxx, R² (coefficient of determination), `lm()`-output |
+| 8 | **Kap. 8 – Test med én observation og kritisk værdi** | Ofte | Find c så α = 0.05, styrke, for Exp, χ², egne tætheder og N |
+| 9 | **Betinget forventning og varians** | Nogle gange | X \| Y ~ N(y, 1) → Var(X) via lov om total varians, E[Z] for Z \| X ~ Uniform(0, x) |
+| 10 | **Min/maks og ⌈X⌉** | Nogle gange | Min af eksponentielle, maks af to eksponentielle, min af geometriske |
+| 11 | **Multiple choice-hjælper** | Ofte (8 point pr. opgave) | Noter med typiske udsagn og fælder: χ²- og t-fordeling ud fra normalfordelte, lineære kombinationer af normalfordelte, Poisson-summer, P(A ∪ B) ≠ P(A)P(B) osv. |
+| 12 | **χ², t og F** som kontinuerte fordelinger | Følger af 5–8 | Fraktiler og halesandsynligheder, R-oversættelse |
+
+### C. Tekniske forbedringer
+
 - Plottet under "Egen fordeling" viser ikke-heltallige ticks på x-aksen.
-- Transformation uden invers bruger et gitter på [-50, 50] ved uendelig støtte, og f_Y findes ved numerisk differentiation. Det er langsomt og kun omtrentligt.
-- Kontinuerte fordelinger mangler P(a < X < b) givet betingelse og generel P(X > a \| X > b) med andre hændelser.
-- Øvetilstanden kunne udvides til en quizfunktion: én opgave ad gangen med tilfældige tal og facit.
+- Transformation uden invers bruger et gitter på [-50, 50] ved uendelig støtte, og f_Y findes ved numerisk differentiation. Det er langsomt og kun omtrentligt. Ikke-monotone g (Y = X², Y = \|X\|) bør deles op i monotone stykker symbolsk.
+- `renv` bør låse pakkeversionerne inden eksamen.
 - Mørk tilstand mangler (kan spare batteri på OLED-skærme).
-- Ingen `renv` endnu. Overvej det, så pakkeversionerne er låst inden eksamen.
+- Øvetilstanden kunne udvides til en quiz: én opgave ad gangen fra de gamle eksamenssæt, med facit.
+- En "Eksamen"-side, der linker hver gammel opgavetype til den beregner, der løser den (opslag: "simultan tabel → side X").
+- `start_windows.bat` finder Rscript under `C:\Program Files\R\`. Den nye version skal ligge i repoet.
 
 ## Arbejdsstil (til Claude Code)
 
@@ -134,3 +282,5 @@ Sandsynlig rækkefølge ud fra kursusbeskrivelsen:
 - Skriv tests med bogens løste opgaver som facit **før** eller sammen med ny solver-kode.
 - Hold solvers fri for Shiny-afhængigheder, så de kan testes direkte.
 - Tjek at intet nyt kræver internet.
+- Følg afsnittet "Visuelt design og brugervenlighed" ved alle UI-ændringer, og gennemgå tjeklisten før commit.
+- Brug de gamle eksamenssæt som testcases: læg opgavens facit ind i `tests/testthat/`, når en ny beregner bygges.

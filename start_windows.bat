@@ -13,5 +13,6 @@ if not defined RSCRIPT (
   pause
   exit /b 1
 )
-"%RSCRIPT%" -e "shiny::runApp('.', launch.browser = TRUE)"
+REM shiny.autoreload genindlaeser appen, naar en fil gemmes. Kun til udvikling, kan fjernes inden eksamen.
+"%RSCRIPT%" -e "options(shiny.autoreload = TRUE); shiny::runApp('.', launch.browser = TRUE)"
 if errorlevel 1 pause

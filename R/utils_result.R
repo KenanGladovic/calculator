@@ -6,18 +6,22 @@
 #   code:    R-kode der giver samme resultat
 #   table:   valgfri data.frame
 #   plot:    valgfri funktion uden argumenter der tegner et plot
+#   plot_caption: valgfri tekst (afsnit) der forklarer plottet. \( \) giver matematik
 #   notes:   valgfrie bemærkninger (fx faldgruber)
+#   main:    (sættes efter new_result) nummeret på hovedsvaret, hvis det ikke er det første
 
-answer <- function(label, value, exact = TRUE) {
-  list(label = label, value = value, exact = exact)
+# exact_tex: valgfri eksakt form i TeX, fx "e^{-8} - e^{-20}", vist før decimaltallet
+# rel: tegnet mellem label og værdi, fx "\\sim" i "Y ~ Exponential(4)"
+answer <- function(label, value, exact = TRUE, exact_tex = NULL, rel = "=") {
+  list(label = label, value = value, exact = exact, exact_tex = exact_tex, rel = rel)
 }
 
 step <- function(text, tex = NULL) list(text = text, tex = tex)
 
 new_result <- function(answers, steps, code = NULL, table = NULL,
-                       plot = NULL, notes = NULL) {
+                       plot = NULL, notes = NULL, plot_caption = NULL) {
   structure(list(answers = answers, steps = steps, code = code,
-                 table = table, plot = plot, notes = notes),
+                 table = table, plot = plot, notes = notes, plot_caption = plot_caption),
             class = "calc_result")
 }
 
@@ -25,14 +29,16 @@ value_of <- function(res, i = 1) res$answers[[i]]$value
 
 # Visning ------------------------------------------------------------------------
 
-answer_tag <- function(a) {
+answer_tag <- function(a, main = FALSE) {
   v <- a$value
-  rhs <- if (is.numeric(v)) {
+  rhs <- if (is.numeric(v) && !is.null(a$exact_tex)) {
+    if (identical(a$exact_tex, fmt(v))) a$exact_tex else paste(a$exact_tex, "\\approx", fmt(v))
+  } else if (is.numeric(v)) {
     fr <- if (isTRUE(a$exact)) frac_tex(v) else NULL
     rel <- if (isTRUE(all.equal(signif(v, DIGITS), v, tolerance = 1e-14))) "=" else "\\approx"
     if (is.null(fr)) fmt(v) else paste(fr, rel, fmt(v))
   } else as.character(v)
-  tags$div(class = "answer", sprintf("\\(%s = %s\\)", a$label, rhs))
+  tags$div(class = if (main) "answer answer-main" else "answer", sprintf("\\(%s %s %s\\)", a$label, if (is.null(a$rel)) "=" else a$rel, rhs))
 }
 
 steps_tag <- function(steps) {
@@ -61,7 +67,8 @@ code_tag <- function(code) {
     tags$summary("R-kode"),
     tags$div(class = "code-box",
       tags$button(type = "button", class = "copy-code", "Kopiér"),
-      tags$pre(tags$code(paste(code, collapse = "\n")))
+      # Uden mellemrum mellem <pre> og <code>, ellers bliver første linje rykket ind
+      HTML(sprintf("<pre><code>%s</code></pre>", htmltools::htmlEscape(paste(code, collapse = "\n"))))
     )
   )
 }
@@ -71,7 +78,13 @@ render_calc <- function(res) {
     return(tags$div(class = "result-error", tags$strong("Tjek input: "), res$message))
   }
   tags$div(class = "result",
-    tags$div(class = "answers", lapply(res$answers, answer_tag)),
+    # Hovedsvaret (res$main, ellers det første) er størst og det eneste dobbeltunderstregede
+    {
+      k <- if (!is.null(res$main) && res$main <= length(res$answers)) res$main else 1
+      tags$div(class = "answers",
+        if (length(res$answers)) answer_tag(res$answers[[k]], main = TRUE),
+        if (length(res$answers) > 1) tags$div(class = "answers-rest", lapply(res$answers[-k], answer_tag)))
+    },
     if (length(res$notes)) tags$div(class = "calc-notes", lapply(res$notes, tags$p)),
     tags$h3(class = "steps-title", "Mellemregninger"),
     steps_tag(res$steps),
@@ -103,22 +116,54 @@ bind_result <- function(output, res) {
   output$plot <- renderPlot({
     r <- res()
     req(!inherits(r, "calc_error"), is.function(r$plot))
-    op <- par(mar = c(4, 4, 1, 1), family = "sans", col.axis = "#4A5568", col.lab = "#1D2330")
+    op <- par(mar = c(4, 4, 1, 1), family = "sans", col.axis = COL_MUTED, col.lab = COL_MARK, fg = COL_MUTED)
     on.exit(par(op))
     r$plot()
-  }, height = 260, res = 96)
+  }, height = 300, res = 96)
+  output$plot_caption <- renderUI({
+    r <- res()
+    if (inherits(r, "calc_error") || !length(r$plot_caption)) return(NULL)
+    tags$div(class = "plot-caption", lapply(r$plot_caption, function(p) tags$p(HTML(p))))
+  })
 }
 
+# Plottet tegnes først, når man trykker på knappen. Skjulte outputs beregnes ikke
+# af Shiny, så det sparer også strøm.
 result_area <- function(ns, plot = TRUE) {
   tags$div(class = "paper",
     uiOutput(ns("res")),
-    if (plot) plotOutput(ns("plot"), height = "260px"),
+    if (plot) tags$div(class = "plot-block",
+      actionButton(ns("show_plot"), "Tegn plot", class = "btn-sm btn-outline-primary plot-toggle"),
+      conditionalPanel("input.show_plot % 2 == 1", ns = ns,
+        plotOutput(ns("plot"), height = "300px"),
+        uiOutput(ns("plot_caption"))
+      )
+    ),
     uiOutput(ns("extra"))
   )
 }
 
-# Farver til plots (matcher app.css)
+# Farver til plots: samme seks farver som app.css (se "Farver" i CLAUDE.md).
+# Rød bruges ikke i plots: den er forbeholdt advarsler, og rød tæt på blå er svær for farveblinde.
+# Markeringer er i stedet tykke og næsten-sorte, så de kan skelnes fra den blå kurve i gråtoner.
 COL_INK <- "#1F3A8A"
-COL_RED <- "#C73E48"
-COL_GRID <- "#DCE4EE"
+COL_MARK <- "#1D2330"
+COL_MUTED <- "#5B6576"
+COL_GRID <- "#E4EBF3"
 COL_FILL <- "#BFCBEA"
+
+# Markerer en sandsynlighed på et CDF-plot som et lodret stykke fra y0 til y1 i punktet x,
+# med stiplede aflæsningslinjer ind til y-aksen. Fx P(X > x) = 1 - F(x): x, F(x), 1.
+# marks er en liste af list(x, y0, y1, col = valgfri farve).
+draw_cdf_marks <- function(marks) {
+  usr <- par("usr")
+  for (m in marks) {
+    if (is.null(m) || !all(is.finite(c(m$x, m$y0, m$y1)))) next
+    if (m$x < usr[1] || m$x > usr[2]) next
+    col <- if (is.null(m[["col"]])) COL_MARK else m[["col"]]
+    for (y in c(m$y0, m$y1)) {
+      if (y > 1e-9 && y < 1 - 1e-9) segments(usr[1], y, m$x, y, col = col, lty = 2)
+    }
+    segments(m$x, m$y0, m$x, m$y1, col = col, lwd = 4, lend = 1)
+  }
+}

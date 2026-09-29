@@ -50,6 +50,73 @@
     setupSteps(document.body);
   });
 
+  // Luk åbne dropdowns og (på smal skærm) den sammenfoldede menu
+  function closeMenus() {
+    document.querySelectorAll(".navbar .dropdown-toggle.show, .navbar .dropdown-toggle[aria-expanded='true']").forEach(function (t) {
+      if (window.bootstrap && bootstrap.Dropdown) bootstrap.Dropdown.getOrCreateInstance(t).hide();
+      t.classList.remove("show"); t.setAttribute("aria-expanded", "false");
+    });
+    document.querySelectorAll(".navbar .dropdown-menu.show").forEach(function (m) { m.classList.remove("show"); });
+    var col = document.querySelector(".navbar .navbar-collapse.show");
+    if (col && window.bootstrap && bootstrap.Collapse) bootstrap.Collapse.getOrCreateInstance(col, { toggle: false }).hide();
+  }
+
+  // Startsiden: links går til en side i menuen (og evt. en underfane, fx "integral").
+  function goTo(page, tab) {
+    var link = document.querySelector('.navbar a[data-value="' + page + '"]');
+    if (!link) return;
+    // Klik på menupunktet (Bootstraps Tab-API virker ikke på punkter inde i en dropdown),
+    // og luk bagefter den dropdown, som klikket efterlader åben.
+    link.click();
+    closeMenus();
+    setTimeout(closeMenus, 0);
+    window.scrollTo(0, 0);
+    if (tab) setTimeout(function () {
+      var sub = document.querySelector('.tab-pane.active a[data-value="' + tab + '"]');
+      if (sub) sub.click();
+    }, 50);
+  }
+  $(document).on("click", ".guide-link, .chap-link, .chap-title-link", function (e) {
+    e.preventDefault();
+    goTo(this.dataset.goto, this.dataset.tab);
+  });
+
+  // Søgning: med tekst i feltet vises træf i stedet for kapitelkortene.
+  function filterStart(input) {
+    var page = input.closest(".start-find");
+    var words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    var searching = words.length > 0;
+    var hits = 0, firstDone = false;
+    page.querySelectorAll(".start-result").forEach(function (li) {
+      var ok = searching && words.every(function (w) { return li.dataset.search.indexOf(w) >= 0; });
+      li.hidden = !ok;
+      // Første træf, der kan åbnes, fremhæves: det er det, Enter åbner
+      var first = ok && !firstDone && !li.classList.contains("planned");
+      li.classList.toggle("first-hit", first);
+      if (first) firstDone = true;
+      if (ok) hits += 1;
+    });
+    page.querySelector(".chapter-area").hidden = searching;
+    page.querySelector(".start-empty").hidden = !searching || hits > 0;
+  }
+  $(document).on("input", ".start-search-input", function () { filterStart(this); });
+  $(document).on("keydown", ".start-search-input", function (e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      var first = this.closest(".start-find").querySelector(".start-result:not([hidden]) a");
+      if (first) first.click();
+    } else if (e.key === "Escape") {
+      this.value = "";
+      filterStart(this);
+    }
+  });
+
+  // Knappen "Tegn plot" skifter tekst. Selve visningen styres af Shiny (antal klik ulige = vist).
+  $(document).on("click", ".plot-toggle", function () {
+    var on = this.classList.toggle("on");
+    this.textContent = on ? "Skjul plot" : "Tegn plot";
+  });
+
   $(document).on("click", ".copy-code", function () {
     var btn = this;
     var text = btn.parentNode.querySelector("pre").innerText;

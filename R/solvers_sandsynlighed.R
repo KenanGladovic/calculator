@@ -161,7 +161,7 @@ solve_bayes <- function(priors, liks, names = NULL) {
     ), bayes_steps),
     table = data.frame(
       check.names = FALSE,
-      "Hændelse" = gsub("_\\{(.*)\\}", "\\1", names),
+      "Hændelse" = gsub("\\\\text\\{(.*)\\}", "\\1", gsub("_\\{(.*)\\}", "\\1", names)),
       "P(B<sub>i</sub>)" = priors, "P(A | B<sub>i</sub>)" = liks,
       "P(A ∩ B<sub>i</sub>)" = joint, "P(B<sub>i</sub> | A)" = post,
       "P(B<sub>i</sub> | A<sup>c</sup>)" = post_c

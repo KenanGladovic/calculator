@@ -90,8 +90,9 @@ test_that("transformation: X ~ Unif(0,1), Y = -log(X) er Exp(1)", {
   expect_equal(v(r, 1), 1, tolerance = 1e-6)
   expect_equal(v(r, 3), exp(-1), tolerance = 1e-6)      # f_Y(1)
   expect_equal(v(r, 4), 1 - exp(-1), tolerance = 1e-6)  # F_Y(1)
-  r2 <- solve_transform("1/2", -1, 1, "x^2", "", y0 = 0.25)  # ikke monoton
-  expect_equal(v(r2, 3), 0.5, tolerance = 1e-3)
+  r2 <- solve_transform("1/2", -1, 1, "x^2", "", y0 = 0.25)  # ikke monoton: delt i to stykker
+  expect_equal(v(r2, 3), 1, tolerance = 1e-6)                 # f_Y(1/4) = 1/(2·sqrt(1/4))
+  expect_equal(v(r2, 4), 0.5, tolerance = 1e-6)               # F_Y(1/4) = P(|X| <= 1/2)
 })
 
 test_that("to_tex og brøker", {
@@ -111,4 +112,238 @@ test_that("noterne indlæses, og matematik overlever markdown", {
   expect_match(NOTES$bayes$html, "\\\\frac", fixed = FALSE)
   expect_false(grepl("MATHTOKEN|CODETOKEN", paste(sapply(NOTES, `[[`, "html"), collapse = "")))
   expect_match(NOTES[["r-kontinuert"]]$html, "\\$value", fixed = FALSE)
+})
+
+test_that("hurtige opslag: Φ, Φ⁻¹ og (n k)", {
+  # Kendte tabelværdier
+  expect_equal(v(solve_phi(1.96)), 0.9750021, tolerance = 1e-6)
+  expect_equal(v(solve_phi(-1)), 1 - pnorm(1))
+  expect_equal(v(solve_phi(1.96), 3), 0.9500042, tolerance = 1e-6)   # P(|Z| <= 1.96)
+  # Standardisering: X ~ N(-5, 4), P(X < 0) = Φ(2.5)
+  expect_equal(v(solve_phi(0, -5, 4)), pnorm(2.5))
+  expect_equal(v(solve_phi(0, -5, 4), 2), 1 - pnorm(2.5))
+  expect_error(solve_phi(1, 0, 0), "positiv")
+
+  expect_equal(v(solve_phi_inv(0.975)), 1.959964, tolerance = 1e-6)
+  expect_equal(v(solve_phi_inv(0.05)), -1.644854, tolerance = 1e-6)
+  expect_equal(v(solve_phi_inv(0.975, 100, 225), 2), 100 + 15 * qnorm(0.975))  # x = μ + σz
+  expect_error(solve_phi_inv(1), "mellem")
+
+  expect_equal(v(solve_komb("uordnet_uden", 52, 5)), 2598960)   # pokerhænder
+})
+
+test_that("egen tæthed: genkend fordelingen og giv CDF og eksakte svar", {
+  lbl <- function(r) vapply(r$answers, function(a) a$label, "")
+  get <- function(r, pat) r$answers[[grep(pat, lbl(r), fixed = TRUE)[1]]]
+
+  # Opgaven: f(x) = c e^{-4x}, x >= 0. c = 4, F(x) = 1 - e^{-4x}, P(2 < X < 5) = e^{-8} - e^{-20}, E[X] = 1/4
+  r <- solve_custom_cont("c*exp(-4*x)", 0, Inf, a = 2, b = 5)
+  expect_equal(v(r), 4)
+  expect_equal(r$recognized, "exponential")
+  expect_match(get(r, "F_X(x)")$value, "1 - e^{-4x}", fixed = TRUE)
+  p <- get(r, "P(2 < X < 5)")
+  expect_equal(p$value, exp(-8) - exp(-20))
+  expect_equal(p$exact_tex, "e^{-8} - e^{-20}")
+  expect_equal(get(r, "E[X]")$value, 0.25)
+
+  # Polynomium: c x^2 på [0, 1] -> c = 3, F(x) = x^3, P(1/2 < X < 1) = 7/8
+  r <- solve_custom_cont("c*x^2", 0, 1, a = 0.5, b = 1)
+  expect_equal(v(r), 3)
+  expect_equal(r$recognized, "polynomial")
+  expect_match(get(r, "F_X(x)")$value, "x^{3}", fixed = TRUE)
+  expect_equal(get(r, "P(0.5 < X < 1)")$value, 7 / 8)
+
+  # Uniform, normal og gamma
+  expect_equal(solve_custom_cont("c", 2, 6)$recognized, "uniform")
+  r <- solve_custom_cont("c*exp(-(x-1)^2/8)", -Inf, Inf, a = 0, b = 3)
+  expect_equal(r$recognized, "normal")
+  expect_equal(get(r, "P(0 < X < 3)")$value, pnorm(3, 1, 2) - pnorm(0, 1, 2), tolerance = 1e-8)
+  expect_equal(solve_custom_cont("c*x^2*exp(-2*x)", 0, Inf)$recognized, "gamma")
+
+  # Ikke en standardfordeling: ingen genkendelse, men CDF-tabel
+  r <- solve_custom_cont("c*x*exp(-x^2)", 0, Inf)
+  expect_null(r$recognized)
+  expect_false(is.null(r$table))
+})
+
+# Hjælper: find et svar ud fra dets label
+ans <- function(r, pat) {
+  lbl <- vapply(r$answers, function(a) a$label, "")
+  i <- grep(pat, lbl, fixed = TRUE)
+  if (!length(i)) stop("Intet svar med label ", pat)
+  r$answers[[i[1]]]$value
+}
+
+test_that("transformation: færdigt udtryk for f_Y og genkendelse (gamle eksamenssæt)", {
+  # 17/18: Y = e^{2X}, X ~ Exp(3) -> f_Y(y) = 3/2 y^{-5/2} for y > 1, E[Y] = 3
+  r <- solve_transform("3*exp(-3*x)", 0, Inf, "exp(2*x)")
+  expect_match(ans(r, "f_Y(y)"), "\\frac{3}{2} y^{-\\frac{5}{2}} & y > 1", fixed = TRUE)
+  expect_match(ans(r, "F_Y(y)"), "1 - y^{-\\frac{3}{2}}", fixed = TRUE)
+  expect_equal(ans(r, "E[Y]"), 3, tolerance = 1e-8)
+  expect_equal(ans(r, "Var"), Inf)
+
+  # 2019: Y = -log X med f(x) = 4x^3 på (0, 1) er Exp(4)
+  r <- solve_transform("4*x^3", 0, 1, "-log(x)")
+  expect_equal(r$recognized, "exponential")
+  expect_match(ans(r, "f_Y(y)"), "4e^{-4y}", fixed = TRUE)
+
+  # 21/22: Y = 1 + 1/X med X ~ Unif(0, 1) -> f_Y(y) = (y - 1)^{-2} for y > 2, E[Y] = ∞
+  r <- solve_transform("1", 0, 1, "1 + 1/x")
+  expect_match(ans(r, "f_Y(y)"), "(y - 1)^{-2} & y > 2", fixed = TRUE)
+  expect_equal(ans(r, "E[Y]"), Inf)
+
+  # 24/25: Y = -log(X^3) med X ~ Unif(0, 1) er Exp(1/3)
+  expect_equal(solve_transform("1", 0, 1, "-log(x^3)")$recognized, "exponential")
+
+  # 2025: Y = |X| med X ~ N(0, 1): halv-normal, F_Y(y) = 2Φ(y) - 1
+  r <- solve_transform("exp(-x^2/2)/sqrt(2*pi)", -Inf, Inf, "abs(x)")
+  expect_match(ans(r, "F_Y(y)"), "2\\Phi\\left(y\\right) - 1", fixed = TRUE)
+})
+
+test_that("egen tæthed: CDF som input, betingelser og symbolske parametre", {
+  # 19/20: F(x) = x^3 på (0, 1) -> f(x) = 3x^2
+  r <- solve_custom_cont_cdf("x^3", 0, 1, a = 0.5, b = 1)
+  expect_equal(ans(r, "E[X]"), 3 / 4, tolerance = 1e-8)
+  expect_equal(ans(r, "P(0.5 < X < 1)"), 7 / 8, tolerance = 1e-8)
+  expect_error(solve_custom_cont_cdf("x^3 + ", 0, 1))
+
+  # 2019: f(x) = 4x^3, P(X > 3/4 | X > 1/2) = (1 - (3/4)^4) / (1 - (1/2)^4) = 35/48
+  r <- solve_custom_cont("4*x^3", 0, 1, event_expr = "x > 3/4", cond_expr = "x > 1/2")
+  expect_equal(ans(r, "P(A \\mid B)"), 35 / 48, tolerance = 1e-8)
+  expect_equal(ans(r, "P(B)"), 15 / 16, tolerance = 1e-8)
+
+  # 21/22: median af (α - 1) x^{-α} på (1, ∞) er 2^{1/(α-1)}. Tjek med α = 3
+  r <- solve_custom_cont("(alpha-1)*x^(-alpha)", 1, Inf, q = 0.5, consts = list(alpha = 3), check_expr = "2^(1/(alpha-1))")
+  expect_equal(ans(r, "median"), sqrt(2), tolerance = 1e-6)
+  expect_match(r$steps[[length(r$steps)]]$text, "Det passer", fixed = TRUE)
+})
+
+test_that("egen fordeling: trappe-CDF og betingelser", {
+  # Trappe-CDF: F = 0.2, 0.7, 1 i 0, 1, 2 -> PMF 0.2, 0.5, 0.3
+  r <- solve_custom_disc(c(0, 1, 2), "cdf", probs = c(0.2, 0.7, 1))
+  expect_equal(r$table[["P(X = x)"]], c(0.2, 0.5, 0.3))
+  expect_equal(ans(r, "E[X]"), 1.1)
+  expect_error(solve_custom_disc(c(0, 1), "cdf", probs = c(0.6, 0.5)), "voksende")
+
+  # 2026-typen: P(X >= 3 | X >= 2) for P(X = x) = c x, x = 1..4
+  r <- solve_custom_disc(1:4, "formel", p_expr = "c*x", event_expr = "x >= 3", cond_expr = "x >= 2")
+  expect_equal(ans(r, "\\mid"), 7 / 9)
+})
+
+test_that("standardfordelinger: diskret fraktil og f(x) i et punkt", {
+  r <- solve_disc("binomial", list(n = 10, p = 0.3), "quantile", q = 0.5)
+  expect_equal(v(r), qbinom(0.5, 10, 0.3))
+  # 18/19: mindste antal kast, så P(første sekser senest i kast n) >= 1/2
+  expect_equal(v(solve_disc("geometric", list(p = 1/6), "quantile", q = 0.5)), 4)
+  r <- solve_cont("normal", list(mu = 0, sigma2 = 1), "le", x = 0)
+  expect_equal(ans(r, "f_X(0)"), dnorm(0))
+})
+
+test_that("simulering og integraler (gamle eksamenssæt)", {
+  # 18/19: E[sin X] med X ~ Exp(2). Eksakt: λ/(λ² + 1) = 2/5
+  r <- solve_mc_expect("exponential", list(lambda = 2), "sin(x)", N = 20000, seed = 1)
+  expect_equal(ans(r, "eksakt"), 0.4, tolerance = 1e-8)
+  expect_lt(abs(v(r) - 0.4), 5 * ans(r, "SE"))
+  # 2019: E[e^X] med X ~ Poisson(1) er e^{e - 1}
+  r <- solve_mc_expect("poisson", list(lambda = 1), "exp(x)", N = 20000, seed = 2)
+  expect_equal(ans(r, "eksakt"), exp(exp(1) - 1), tolerance = 1e-8)
+  # 24/25: ∫_{-2}^{3} x sqrt(x + 2) dx
+  r <- solve_mc_integral("x*sqrt(x+2)", -2, 3, N = 20000, seed = 1)
+  ex <- integrate(function(x) x * sqrt(x + 2), -2, 3)$value
+  expect_lt(abs(v(r) - ex), 5 * ans(r, "SE"))
+
+  # 18/19: ∫_0^{π/2} x sin x dx = 1, og ∫_0^1 x e^x dx = 1
+  r <- solve_integral("x*sin(x)", 0, pi / 2)
+  expect_equal(v(r), 1, tolerance = 1e-10)
+  expect_equal(r$answers[[1]]$exact_tex, "1")
+  expect_equal(solve_integral("exp(x)", 0, 1)$answers[[1]]$exact_tex, "e - 1")
+  expect_equal(solve_integral("1/(1+x^2)", 0, 1)$answers[[1]]$exact_tex, "\\frac{1}{4}\\pi")
+
+  # 18/19: mindste n så 1 - (5/6)^n >= 1/2
+  expect_equal(v(solve_min_n("1 - (5/6)^n", ">=", 0.5)), 4)
+  # 2020: mindste n så E[e^{X_1 + ... + X_n}] = e^{n(e - 1)} > 100 for Poisson(1)
+  expect_equal(v(solve_min_n("exp(n*(exp(1) - 1))", ">", 100)), 3)
+})
+
+test_that("blandingsfordeling og Bayes med fordelinger (23/24)", {
+  # Krone -> Uniform(0, 5), plat -> Uniform(0, 10). P(krone | 4 <= X <= 7) = 0.1 / 0.25 = 0.4
+  r <- solve_mixture(c("Krone", "Plat"), c(0.5, 0.5), c("uniform", "uniform"),
+                     list(list(a = 0, b = 5), list(a = 0, b = 10)), 4, 7)
+  expect_equal(v(r, 1), 0.25)
+  expect_equal(v(r, 2), 0.4)
+  expect_equal(ans(r, "E[X]"), 3.75)
+})
+
+test_that("to uafhængige variable (19/20)", {
+  # X ~ Poisson(1), Y ~ Geometric(1/2): P(Y = 2 | X + Y = 2) = 1/3
+  r <- solve_two_indep(list(kind = "dist", dist = "poisson", P = list(lambda = 1)),
+                       list(kind = "dist", dist = "geometric", P = list(p = 0.5)),
+                       event_expr = "y == 2", cond_expr = "x + y == 2", z_expr = "x + y")
+  expect_equal(ans(r, "\\mid"), 1 / 3, tolerance = 1e-10)
+  expect_equal(ans(r, "E[X + Y]"), 3, tolerance = 1e-8)
+  # Egne lister og en simultan tabel
+  r <- solve_two_indep(list(kind = "liste", x = c(-1, 0, 1), p = c(0.25, 0.5, 0.25)),
+                       list(kind = "liste", x = c(0, 1), p = c(0.5, 0.5)),
+                       event_expr = "x < 1 | y > 0", z_expr = "abs(x) + y")
+  expect_equal(v(r), 1 - 0.25 * 0.5)
+  expect_false(is.null(r$table))
+})
+
+test_that("endeligt udfaldsrum: to terninger (2024)", {
+  r <- solve_sample_space(1:6, 2, A = "x1 %% 2 == 0", B = "s >= 10", C = "x1 == x2")
+  expect_equal(ans(r, "P(A)"), 1 / 2)
+  expect_equal(ans(r, "P(B)"), 1 / 6)
+  expect_equal(ans(r, "P(A \\mid B)"), 2 / 3)
+  expect_equal(ans(r, "A og B uafhængige"), "\\text{nej}")
+  expect_equal(ans(r, "givet C"), "\\text{ja}")
+  expect_error(solve_sample_space(1:6, 2, A = "x1 + 1"), "betingelse")
+})
+
+test_that("Fordelinger i R: tabellen giver bogens tal (forsøg, ikke fiaskoer)", {
+  run <- function(txt, env) eval(str2lang(gsub("λ", "lambda", gsub("μ", "mu", gsub("σ", "sigma", txt)))), env)
+  # Geometric(p): P(X = 3), P(X <= 3), fraktil og simulering tæller forsøg (X >= 1)
+  env <- list2env(list(x = 3, p = 0.3, q = 0.5, N = 2000))
+  G <- DISC_DISTS$geometric; P <- list(p = 0.3)
+  expect_equal(run(R_FUNS$geometric$pdf, env), 0.7^2 * 0.3)
+  expect_equal(run(R_FUNS$geometric$cdf, env), G$p(3, P))
+  expect_equal(run(R_FUNS$geometric$q, env), v(solve_disc("geometric", P, "quantile", q = 0.5)))
+  set.seed(1); expect_gte(min(run(R_FUNS$geometric$r, env)), 1)
+  # Pascal(m, p): X >= m
+  env <- list2env(list(x = 5, m = 3, p = 0.4, q = 0.5, N = 2000))
+  P <- list(m = 3, p = 0.4)
+  expect_equal(run(R_FUNS$pascal$pdf, env), choose(4, 2) * 0.4^3 * 0.6^2)
+  expect_equal(run(R_FUNS$pascal$cdf, env), DISC_DISTS$pascal$p(5, P))
+  expect_equal(run(R_FUNS$pascal$q, env), v(solve_disc("pascal", P, "quantile", q = 0.5)))
+  set.seed(1); expect_gte(min(run(R_FUNS$pascal$r, env)), 3)
+  # Hjælpeteksten viser hele kaldet med x - 1 og en påmindelse
+  expect_match(disc_query_help("eq", "3", "", "", "geometric"), "dgeom(x - 1, p)", fixed = TRUE)
+  expect_match(disc_query_help("eq", "3", "", "", "geometric"), "fiaskoer", fixed = TRUE)
+})
+
+test_that("stamfunktioner med reglerne fra Kiderlens overblik over integrationsregler", {
+  # Tjek en stamfunktion ved at differentiere den (samme "prøve" som i noterne)
+  is_antideriv <- function(F, f, xs = c(0.3, 0.7, 1.1, 1.6, 2.3)) {
+    Ff <- function(x) eval(D(F, "x"), list(x = x)); ff <- function(x) eval(str2lang(f), list(x = x))
+    isTRUE(all.equal(Ff(xs), ff(xs), tolerance = 1e-8))
+  }
+  cases <- c("x^3", "sqrt(x)", "1/x", "exp(x)", "cos(x)", "sin(x)", "5",   # de 5 regler og slide 2
+             "log(x)", "exp(3*x)", "2^x", "cos(2*x)",                        # (a)-(d)
+             "(x + 1)*exp(x^2 + 2*x + 1)",                                    # øvelse (a): substitution
+             "(x + 1)*log(x)", "x*sin(x)",                                     # øvelse (b), (c): partiel integration
+             "x*exp(x)", "x^2*exp(-2*x)", "3*x^2 - 4*x + 1", "(2*x + 1)^3", "1/(2*x + 1)", "2*x/(x^2 + 1)")
+  for (f in cases) {
+    s <- antiderivative(f)
+    expect_false(is.null(s), info = f)
+    expect_true(is_antideriv(s$F, f), info = f)
+  }
+  # Regler der ikke rækker: ingen stamfunktion, men ingen fejl
+  expect_null(antiderivative("exp(-x^2)"))
+
+  # Øvelse (b): ∫_1^2 (x + 1) log(x) dx = 4 log(2) - 7/4
+  r <- solve_integral("(x + 1)*log(x)", 1, 2)
+  expect_equal(v(r), 4 * log(2) - 7 / 4, tolerance = 1e-10)
+  expect_equal(r$answers[[1]]$exact_tex, "4\\ln 2 - \\frac{7}{4}")
+  # Øvelse (c) og ubestemt integral: kun stamfunktionen
+  r <- solve_integral("x*sin(x)")
+  expect_match(r$answers[[1]]$value, "\\sin", fixed = TRUE)
 })
