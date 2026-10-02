@@ -215,7 +215,7 @@ Stadig åbent:
 | Menu | Side | Dækker |
 |---|---|---|
 | Start | | Opgavetype → side (filter), inputregler, sådan læses resultatet |
-| 1 Sandsynlighed | To hændelser | P(A), P(B) plus én af: snit, forening, P(A\|B), P(B\|A), P(A\|Bᶜ), P(B\|Aᶜ), ingen, kun A, kun B, præcis én, uafhængig, disjunkt → alle sandsynligheder i et gitter uden hovedsvar (`res$main <- 0`), 2×2-tabel med forklaring (`res$table_caption`) og tjek af uafhængighed |
+| 1 Sandsynlighed | To hændelser | Oplysninger som rækker med "+ Tilføj oplysning" og × (P(A), P(B), P(Aᶜ), P(Bᶜ), snit, forening, P(A\|B), P(B\|A), P(A\|Bᶜ), P(B\|Aᶜ), ingen, kun A, kun B, præcis én, uafhængig, disjunkt). Hver oplysning er en ligning i de fire felter a, b, c, d (`solve_two_facts`); uafhængighed løses som andengradsligning. P(A), P(B) og én mere bruger de korte trin i `solve_two_events`. Alle sandsynligheder i et gitter uden hovedsvar (`res$main <- 0`), 2×2-tabel med "begge/kun A/kun B/ingen" i cellerne |
 | | Tre hændelser | Inklusion–eksklusion, P(ingen), P(præcis én), parvis og gensidig uafhængighed |
 | | Endeligt udfaldsrum | Terninger/mønter (`expand.grid`), hændelser i x1, x2, … og s, uafhængighed og betinget uafhængighed, brøker |
 | | Total sandsynlighed og Bayes | Klassedeling, posterior-tabel, også givet Aᶜ |

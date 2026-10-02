@@ -44,6 +44,27 @@ test_that("to hændelser og Bayes", {
   expect_equal(v(r2, 8), 0.2)   # P(ingen) = P(Aᶜ ∩ Bᶜ)
   expect_equal(v(r2, 9), 0.7)   # P(præcis én)
   expect_identical(r2$main, 0)  # intet hovedsvar: alle svar vises ens
+
+  # Flere oplysninger (plus-knappen): hver oplysning er en ligning i de fire felter
+  f <- function(type, v = NA) list(type = type, v = v)
+  # klassisk: P(A), P(B) og én mere går via solve_two_events
+  expect_equal(v(solve_two_facts(list(f("pA", 0.5), f("pB", 0.4), f("forening", 0.8))), 1), 0.1)
+  # total sandsynlighed uden P(B): P(A) = 0.5, P(B | A) = 0.2, P(B | Aᶜ) = 0.6 giver P(B) = 0.4
+  r3 <- solve_two_facts(list(f("pA", 0.5), f("b_givet_a", 0.2), f("b_givet_ac", 0.6)))
+  expect_equal(v(r3, 1), 0.1)
+  expect_equal(v(r3, 7), 0.6)   # P(Bᶜ)
+  expect_equal(v(r3, 4), 0.2)   # P(B | A)
+  # uden P(A) og P(B): snit, kun A og kun B
+  expect_equal(v(solve_two_facts(list(f("snit", 0.1), f("kun_a", 0.4), f("kun_b", 0.3))), 8), 0.2)
+  # uafhængighed er ikke lineær: P(A) = 0.5 og P(A ∪ B) = 0.7 giver P(B) = 0.4
+  r4 <- solve_two_facts(list(f("pA", 0.5), f("forening", 0.7), f("uafh")))
+  expect_equal(v(r4, 1), 0.2)
+  # en ekstra oplysning, der passer, er fin; en der modsiger giver fejl
+  expect_equal(v(solve_two_facts(list(f("pA", 0.5), f("pB", 0.4), f("snit", 0.1), f("ingen", 0.2))), 2), 0.8)
+  expect_error(solve_two_facts(list(f("pA", 0.5), f("pB", 0.4), f("snit", 0.1), f("ingen", 0.3))), "modsiger")
+  expect_error(solve_two_facts(list(f("pA", 0.5), f("pB", 0.4))), "mangler")
+  # tomme felter springes over
+  expect_equal(v(solve_two_facts(list(f("pA", 0.5), f("pB", 0.4), f("snit", 0.1), f("kun_a", NA))), 1), 0.1)
   # klassisk test: prævalens 1 %, sensitivitet 0.95, falsk positiv 0.05 (bogen 1.4.3-type)
   b <- solve_bayes(c(0.01, 0.99), c(0.95, 0.05))
   expect_equal(v(b, 1), 0.059)

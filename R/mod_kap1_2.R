@@ -5,30 +5,66 @@ mod_two_events_ui <- function(id) {
   ns <- NS(id)
   calc_page(ns,
     tagList(
-      num_input(ns("pA"), "P(A)", "0.5"),
-      num_input(ns("pB"), "P(B)", "0.4"),
-      selectInput(ns("known"), "Hvad kender du ellers?", TWO_KNOWN, selected = "forening"),
-      conditionalPanel(sprintf("!['uafh','disjunkt'].includes(input['%s'])", ns("known")),
-                       num_input(ns("v"), two_known_label("forening"), "0.7")),
+      tags$div(class = "fact-head", "Det ved du"),
+      tags$div(id = ns("facts"), class = "facts",
+        lapply(seq_along(TWO_DEFAULT_FACTS), function(i) fact_row(ns, i, TWO_DEFAULT_FACTS[[i]]$type, TWO_DEFAULT_FACTS[[i]]$v))),
+      actionButton(ns("add"), "+ Tilføj oplysning", class = "btn-sm btn-outline-primary fact-add"),
+      tags$p(class = "input-hint", "Tre oplysninger er nok. Flere må gerne, hvis de passer sammen. Et tomt felt tæller ikke med."),
       input_hint
     ),
     note_ids = c("aksiomer", "inklusion", "betinget", "uafhaengighed"), plot = FALSE,
-    intro = "Giv P(A), P(B) og én oplysning mere. Så findes resten: fællesmængde, forening, betingede sandsynligheder og om A og B er uafhængige."
+    intro = "Skriv det, opgaven giver om A og B, fx P(A), P(B) og P(A ∪ B), eller P(A), P(B | A) og P(B | Aᶜ). Så findes alle andre sandsynligheder, de fire felter og om A og B er uafhængige."
+  )
+}
+
+TWO_DEFAULT_FACTS <- list(list(type = "pA", v = "0.5"), list(type = "pB", v = "0.4"), list(type = "forening", v = "0.7"))
+
+# Én oplysning: [P(A ∪ B) ▾] = [0.7] [×]. Værdifeltet skjules ved "uafhængige" og "disjunkte"
+fact_row <- function(ns, i, type = "a_givet_b", v = "") {
+  sel <- ns(paste0("type", i))
+  tags$div(id = ns(paste0("row", i)), class = "fact-row",
+    tags$select(id = sel, class = "form-select fact-type", `aria-label` = sprintf("Oplysning %d", i),
+      lapply(names(TWO_FACTS), function(nm) tags$option(value = TWO_FACTS[[nm]], selected = if (TWO_FACTS[[nm]] == type) NA, nm))),
+    conditionalPanel(sprintf("!['uafh','disjunkt'].includes(input['%s'])", sel), class = "fact-value",
+      tags$span(class = "fact-eq", "="),
+      tags$input(id = ns(paste0("v", i)), type = "text", class = "form-control shiny-input-text", value = v,
+                 `aria-label` = sprintf("Værdi for oplysning %d", i))),
+    tags$button(id = ns(paste0("rm", i)), type = "button", class = "btn action-button fact-rm",
+                `aria-label` = sprintf("Fjern oplysning %d", i), title = "Fjern", "×")
   )
 }
 
 mod_two_events_server <- function(id) {
   moduleServer(id, function(input, output, session) {
-    # Feltnavnet viser, hvad tallet er, fx "P(A | B) ="
-    observeEvent(input$known, {
-      lab <- two_known_label(input$known)
-      if (!is.null(lab)) updateTextInput(session, "v", label = lab)
+    ns <- session$ns
+    rows <- reactiveVal(seq_along(TWO_DEFAULT_FACTS))
+    watch_rm <- function(i) {
+      force(i)
+      observeEvent(input[[paste0("rm", i)]], {
+        removeUI(paste0("#", ns(paste0("row", i))))
+        rows(setdiff(rows(), i))
+      }, ignoreInit = TRUE, once = TRUE)
+    }
+    for (i in seq_along(TWO_DEFAULT_FACTS)) watch_rm(i)
+    n_made <- length(TWO_DEFAULT_FACTS)
+    observeEvent(input$add, {
+      n_made <<- n_made + 1
+      insertUI(paste0("#", ns("facts")), "beforeEnd", fact_row(ns, n_made))
+      rows(c(rows(), n_made))
+      watch_rm(n_made)
     })
+
     res <- reactive({
       safe_solve({
-        known <- input$known
-        v <- if (known %in% c("uafh", "disjunkt")) NA else parse_prob(input$v, sub(" =$", "", two_known_label(known)))
-        solve_two_events(parse_prob(input$pA, "P(A)"), parse_prob(input$pB, "P(B)"), known, v)
+        facts <- lapply(rows(), function(i) {
+          type <- input[[paste0("type", i)]]
+          req(type)
+          txt <- input[[paste0("v", i)]]
+          name <- names(TWO_FACTS)[TWO_FACTS == type]
+          v <- if (type %in% c("uafh", "disjunkt") || is.null(txt) || !nzchar(trimws(txt))) NA else parse_prob(txt, sub(",.*$", "", name))
+          list(type = type, v = v)
+        })
+        solve_two_facts(facts)
       })
     }) |> debounce(300)
     bind_result(output, res)

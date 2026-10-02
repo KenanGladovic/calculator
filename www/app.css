@@ -87,6 +87,18 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 .input-section-hint { font-size: var(--fs-sm); color: var(--muted); }
 .input-section:not([open]) > summary { margin-bottom: var(--s1); }
 
+/* To hændelser: én oplysning pr. række, [type ▾] = [værdi] [×] */
+.fact-head { font-weight: 500; margin-bottom: var(--s1); }
+.facts { display: flex; flex-direction: column; gap: var(--s2); margin-bottom: var(--s3); }
+.fact-row { display: flex; align-items: center; gap: var(--s2); }
+.fact-type { flex: 1 1 auto; min-width: 0; }
+.fact-value { display: flex; align-items: center; gap: var(--s2); flex: none; }
+.fact-value input { width: 88px; }
+.fact-eq { color: var(--muted); }
+.fact-rm { flex: none; width: 32px; height: 32px; padding: 0; border: 0; color: var(--muted); background: transparent; font-size: var(--fs-lg); line-height: 1; }
+.fact-rm:hover, .fact-rm:focus-visible { color: var(--text); background: var(--grid); }
+.fact-add { margin-bottom: var(--s3); }
+
 /* Komponenter i en blanding: adskilt med luft og en lille overskrift */
 .mix-comp { margin: var(--s2) 0 var(--s4); }
 .mix-comp-head { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); margin-bottom: var(--s1); }
@@ -151,6 +163,7 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 .calc-table th, .calc-table td { padding: var(--s1) var(--s3); border: 0; border-bottom: 1px solid var(--grid); text-align: right; background: var(--paper); }
 .calc-table th { font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--muted); }
 .calc-table td:first-child, .calc-table th:first-child { text-align: left; padding-left: 0; }
+.calc-table.cells-left th, .calc-table.cells-left td { text-align: left; }
 
 /* R-kode: knappen ligger i flowet over koden, ikke oven på den */
 .r-code, .formulas { margin-top: var(--s4); }

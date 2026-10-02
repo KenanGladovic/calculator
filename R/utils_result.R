@@ -59,7 +59,9 @@ table_tag <- function(df) {
       tags$td(if (is.numeric(v)) fmt_txt(v) else as.character(v))
     }))
   })
-  tags$div(class = "table-wrap", tags$table(class = "calc-table", tags$thead(head), tags$tbody(rows)))
+  # attr(df, "align") <- "left": celler med tekst (fx "begge: P(A ∩ B) = 0.1") venstrestilles
+  cls <- paste("calc-table", if (identical(attr(df, "align"), "left")) "cells-left")
+  tags$div(class = "table-wrap", tags$table(class = cls, tags$thead(head), tags$tbody(rows)))
 }
 
 code_tag <- function(code) {

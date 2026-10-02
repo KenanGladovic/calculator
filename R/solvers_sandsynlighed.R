@@ -16,12 +16,6 @@ TWO_KNOWN <- c(
   "A og B er disjunkte" = "disjunkt"
 )
 
-# Feltnavnet til værdien, fx "P(A ∪ B) =". NULL når der ikke skal indtastes et tal
-two_known_label <- function(known) {
-  if (known %in% c("uafh", "disjunkt")) return(NULL)
-  paste(sub(",.*$", "", names(TWO_KNOWN)[TWO_KNOWN == known]), "=")
-}
-
 TOL <- 1e-9
 
 solve_two_events <- function(pA, pB, known, v = NA) {
@@ -90,6 +84,11 @@ solve_two_events <- function(pA, pB, known, v = NA) {
     stop(sprintf("Tallene hænger ikke sammen: P(A ∩ B) = %s, men den skal ligge mellem max(0, P(A) + P(B) − 1) = %s og min(P(A), P(B)) = %s.",
                  fmt_txt(pAB), fmt_txt(max(0, pA + pB - 1)), fmt_txt(min(pA, pB))), call. = FALSE)
   }
+  two_events_result(pA, pB, pAB, steps)
+}
+
+# Fælles del: ud fra P(A), P(B) og P(A ∩ B) findes alt andet, med trin, svar og 2×2-tabel
+two_events_result <- function(pA, pB, pAB, steps) {
   pAB <- min(max(pAB, 0), min(pA, pB))
   pU <- pA + pB - pAB
   pAgB <- if (pB > 0) pAB / pB else NA
@@ -121,13 +120,16 @@ solve_two_events <- function(pA, pB, known, v = NA) {
              a = pA, b = pB, p = pA * pB, ab = pAB, rel = if (indep) "=" else "\\neq"))
   ))
 
+  # Hver celle siger både hvilket felt det er, og hvad sandsynligheden er
+  cell <- function(name, lab, x) sprintf("%s%s = %s", if (nzchar(name)) paste0(name, ": ") else "", lab, fmt_txt(x))
   tab <- data.frame(
     check.names = FALSE,
-    " " = c("A", "Aᶜ", "Sum"),
-    "B" = c(pAB, pnotAB, pB),
-    "B<sup>c</sup>" = c(pAnotB, pNone, 1 - pB),
-    "Sum" = c(pA, 1 - pA, 1)
+    " " = c("A sker", "A sker ikke (Aᶜ)", "Sum"),
+    "B sker" = c(cell("begge", "P(A ∩ B)", pAB), cell("kun B", "P(Aᶜ ∩ B)", pnotAB), cell("", "P(B)", pB)),
+    "B sker ikke (Bᶜ)" = c(cell("kun A", "P(A ∩ Bᶜ)", pAnotB), cell("ingen", "P(Aᶜ ∩ Bᶜ)", pNone), cell("", "P(Bᶜ)", 1 - pB)),
+    "Sum" = c(cell("", "P(A)", pA), cell("", "P(Aᶜ)", 1 - pA), "1")
   )
+  attr(tab, "align") <- "left"
 
   res <- new_result(
     answers = list(
@@ -155,11 +157,106 @@ solve_two_events <- function(pA, pB, known, v = NA) {
   # Ingen af svarene er vigtigere end de andre: opgaven kan spørge om hvilken som helst
   res$main <- 0
   res$table_caption <- paste(
-    "Tabellen deler udfaldsrummet i fire felter: begge (A og B), kun A, kun B og ingen.",
-    "Hver celle er sandsynligheden for, at rækken og søjlen sker samtidig, fx står P(A ∩ Bᶜ) i rækken A og søjlen Bᶜ.",
-    "Sum-søjlen og sum-rækken er P(A), P(Aᶜ), P(B) og P(Bᶜ), og alt i alt giver det 1.",
-    "Kender du tre af tallene, kan resten findes ved at lægge sammen og trække fra.")
+    "De fire felter: hver celle er sandsynligheden for, at rækken og søjlen sker samtidig.",
+    "Hver række og søjle lægger sammen til sin sum, og alt i alt giver det 1.")
   res
+}
+
+# Flere oplysninger ---------------------------------------------------------------
+#
+# Hver oplysning er en ligning i de fire felter a = P(A ∩ B) (begge), b = P(A ∩ Bᶜ) (kun A),
+# c = P(Aᶜ ∩ B) (kun B), d = P(Aᶜ ∩ Bᶜ) (ingen), hvor a + b + c + d = 1. Betingede
+# sandsynligheder er også lineære: P(A | B) = v  <=>  a − v(a + c) = 0. Kun uafhængighed
+# (ad = bc) er ikke lineær og løses som en andengradsligning.
+
+TWO_FACTS <- c(c("P(A)" = "pA", "P(B)" = "pB", "P(Aᶜ)" = "pAc", "P(Bᶜ)" = "pBc"), TWO_KNOWN)
+
+# coef · (a, b, c, d) = rhs, og ligningen skrevet med felterne
+two_fact_eq <- function(type, v) {
+  lin <- function(coef, rhs, tex) list(coef = coef, rhs = rhs, tex = tex)
+  V <- fmt(v)
+  switch(type,
+    pA = lin(c(1, 1, 0, 0), v, paste0("P(A) = a + b = ", V)),
+    pB = lin(c(1, 0, 1, 0), v, paste0("P(B) = a + c = ", V)),
+    pAc = lin(c(0, 0, 1, 1), v, paste0("P(A^c) = c + d = ", V)),
+    pBc = lin(c(0, 1, 0, 1), v, paste0("P(B^c) = b + d = ", V)),
+    snit = lin(c(1, 0, 0, 0), v, paste0("P(A \\cap B) = a = ", V)),
+    forening = lin(c(1, 1, 1, 0), v, paste0("P(A \\cup B) = a + b + c = ", V)),
+    ingen = lin(c(0, 0, 0, 1), v, paste0("P(A^c \\cap B^c) = d = ", V)),
+    kun_a = lin(c(0, 1, 0, 0), v, paste0("P(A \\cap B^c) = b = ", V)),
+    kun_b = lin(c(0, 0, 1, 0), v, paste0("P(A^c \\cap B) = c = ", V)),
+    praecis_en = lin(c(0, 1, 1, 0), v, paste0("P(\\text{præcis én}) = b + c = ", V)),
+    a_givet_b = lin(c(1 - v, 0, -v, 0), 0, paste0("P(A \\mid B) = \\frac{a}{a + c} = ", V)),
+    b_givet_a = lin(c(1 - v, -v, 0, 0), 0, paste0("P(B \\mid A) = \\frac{a}{a + b} = ", V)),
+    a_givet_bc = lin(c(0, 1 - v, 0, -v), 0, paste0("P(A \\mid B^c) = \\frac{b}{b + d} = ", V)),
+    b_givet_ac = lin(c(0, 0, 1 - v, -v), 0, paste0("P(B \\mid A^c) = \\frac{c}{c + d} = ", V)),
+    disjunkt = lin(c(1, 0, 0, 0), 0, "\\text{disjunkte: } P(A \\cap B) = a = 0"),
+    uafh = list(nonlinear = TRUE, tex = "\\text{uafhængige: } a = (a + b)(a + c)"),
+    stop("Ukendt oplysning: ", type, call. = FALSE))
+}
+
+# facts: liste af list(type, v). Tomme værdier (NA) springes over.
+solve_two_facts <- function(facts) {
+  facts <- Filter(function(f) f$type %in% c("uafh", "disjunkt") || !is.na(f$v), facts)
+  types <- vapply(facts, `[[`, "", "type")
+
+  # Den klassiske opgave (P(A), P(B) og én oplysning mere) har sine egne, kortere trin
+  other <- setdiff(types, c("pA", "pB"))
+  if (length(facts) == 3 && sum(types == "pA") == 1 && sum(types == "pB") == 1 && length(other) == 1) {
+    val <- function(t) facts[[which(types == t)]]$v
+    return(solve_two_events(val("pA"), val("pB"), other, if (other %in% c("uafh", "disjunkt")) NA else val(other)))
+  }
+
+  eqs <- lapply(facts, function(f) two_fact_eq(f$type, f$v))
+  lin <- Filter(function(e) is.null(e$nonlinear), eqs)
+  indep <- "uafh" %in% types
+  M <- rbind(c(1, 1, 1, 1), do.call(rbind, lapply(lin, `[[`, "coef")))
+  rhs <- c(1, vapply(lin, `[[`, 0, "rhs"))
+
+  q <- qr(M)
+  if (q$rank + indep < 4) {
+    stop(sprintf("Der mangler en oplysning. Tabellen har tre ukendte felter, og du har givet %d, der kan bruges. Tryk på \"Tilføj oplysning\".",
+                 q$rank - 1 + indep), call. = FALSE)
+  }
+  if (q$rank == 4) {
+    x <- qr.coef(q, rhs)
+    if (indep && abs(x[1] * x[4] - x[2] * x[3]) > 1e-9) stop("Oplysningerne modsiger hinanden: med dem er A og B ikke uafhængige.", call. = FALSE)
+  } else {
+    # Rang 3 + uafhængighed: én fri retning n i løsningsrummet. Indsæt x = x0 + t n i ad − bc = 0
+    x0 <- qr.coef(q, rhs); x0[is.na(x0)] <- 0
+    sv <- svd(M, nv = 4); n <- sv$v[, 4]
+    A2 <- n[1] * n[4] - n[2] * n[3]
+    A1 <- x0[1] * n[4] + n[1] * x0[4] - x0[2] * n[3] - n[2] * x0[3]
+    A0 <- x0[1] * x0[4] - x0[2] * x0[3]
+    ts <- if (abs(A2) < 1e-12) -A0 / A1 else {
+      disc <- A1^2 - 4 * A2 * A0
+      if (disc < -1e-12) numeric(0) else (-A1 + c(-1, 1) * sqrt(max(disc, 0))) / (2 * A2)
+    }
+    cands <- lapply(ts, function(t) x0 + t * n)
+    cands <- Filter(function(x) all(x > -TOL & x < 1 + TOL), cands)
+    cands <- cands[!duplicated(round(vapply(cands, `[`, 0, 1), 9))]
+    if (!length(cands)) stop("Oplysningerne kan ikke opfyldes, når A og B skal være uafhængige.", call. = FALSE)
+    if (length(cands) > 1) stop(sprintf("Der er to løsninger: P(A ∩ B) = %s eller %s. Tilføj en oplysning mere for at vælge.",
+                                        fmt_txt(cands[[1]][1]), fmt_txt(cands[[2]][1])), call. = FALSE)
+    x <- cands[[1]]
+  }
+  if (max(abs(M %*% x - rhs)) > 1e-9) stop("Oplysningerne modsiger hinanden. Fjern én af dem, eller tjek tallene.", call. = FALSE)
+  if (any(x < -TOL | x > 1 + TOL)) {
+    stop(sprintf("Tallene hænger ikke sammen: felterne bliver begge = %s, kun A = %s, kun B = %s og ingen = %s, men de skal alle ligge mellem 0 og 1.",
+                 fmt_txt(x[1]), fmt_txt(x[2]), fmt_txt(x[3]), fmt_txt(x[4])), call. = FALSE)
+  }
+  x <- pmin(pmax(x, 0), 1)
+
+  steps <- c(
+    list(step("Kald de fire felter i tabellen a = P(A ∩ B) (begge), b = P(A ∩ Bᶜ) (kun A), c = P(Aᶜ ∩ B) (kun B) og d = P(Aᶜ ∩ Bᶜ) (ingen). Tilsammen er de hele udfaldsrummet:",
+              "a + b + c + d = 1")),
+    list(step("Skriv hver oplysning som en ligning i felterne:",
+              paste0("\\begin{aligned} ", paste(vapply(eqs, function(e) sub(" = ", " &= ", e$tex, fixed = TRUE), ""), collapse = " \\\\ "), " \\end{aligned}"))),
+    list(step("Løs ligningerne:",
+              tpl("a = `a`, \\quad b = `b`, \\quad c = `c`, \\quad d = `d`", a = x[1], b = x[2], c = x[3], d = x[4]))),
+    list(step("Så er P(A) og P(B):", tpl("P(A) = a + b = `pa`, \\qquad P(B) = a + c = `pb`", pa = x[1] + x[2], pb = x[1] + x[3])))
+  )
+  two_events_result(x[1] + x[2], x[1] + x[3], x[1], steps)
 }
 
 solve_three_events <- function(pA, pB, pC, pAB, pAC, pBC, pABC) {
