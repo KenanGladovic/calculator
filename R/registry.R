@@ -9,8 +9,8 @@
 # Et kapitel uden sider vises på forsiden som "kommer" med de planlagte opgavetyper,
 # men ikke i menuen, så der aldrig er døde links.
 #
-# Menuen samler kapitlerne i fire dele, som følger kursets opbygning. Inde i hver
-# dropdown står kapitlernes numre og titler som overskrifter (bogens mentale model).
+# Menuen har ét punkt pr. kapitel (bogens mentale model). Delene (title) bruges kun
+# til at gruppere kapitelkortene på forsiden.
 
 # Én opgavetype, som den formuleres i eksamensopgaverne. tab = underfane på siden
 qt <- function(q, hint = NULL, tab = NULL) list(q = q, hint = hint, tab = tab)
@@ -19,13 +19,14 @@ reg_page <- function(id, title, ui, server, types = list()) {
   list(id = id, title = title, ui = ui, server = server, types = types)
 }
 
-reg_chapter <- function(nr, title, about, pages = list(), planned = character()) {
-  list(nr = nr, title = title, about = about, pages = pages, planned = planned)
+reg_chapter <- function(nr, title, about, pages = list(), planned = character(), menu = NULL) {
+  list(nr = nr, title = title, about = about, pages = pages, planned = planned,
+       menu = if (is.null(menu)) paste(nr, title) else menu)
 }
 
 PARTS <- list(
-  list(menu = "1–2 Sandsynlighed", chapters = list(
-    reg_chapter("1", "Grundlæggende sandsynlighed", "Hændelser, betinget sandsynlighed, uafhængighed og Bayes.", list(
+  list(title = "Sandsynlighed", chapters = list(
+    reg_chapter("1", "Grundlæggende sandsynlighed", "Hændelser, betinget sandsynlighed, uafhængighed og Bayes.", menu = "1 Sandsynlighed", list(
       reg_page("two", "To hændelser", mod_two_events_ui, mod_two_events_server, list(
         qt("P(A), P(B) og én oplysning mere: snit, forening, betinget, uafhængig"))),
       reg_page("three", "Tre hændelser", mod_three_events_ui, mod_three_events_server, list(
@@ -45,8 +46,8 @@ PARTS <- list(
         qt("Ordninger af bogstaver med gentagelser (multinomial)"))))
     )
   )),
-  list(menu = "3–6 Stokastiske variable", chapters = list(
-    reg_chapter("3", "Diskrete stokastiske variable", "PMF, CDF, middelværdi, varians og standardfordelinger.", list(
+  list(title = "Stokastiske variable", chapters = list(
+    reg_chapter("3", "Diskrete stokastiske variable", "PMF, CDF, middelværdi, varians og standardfordelinger.", menu = "3 Diskrete", list(
       reg_page("disc", "Standardfordelinger", mod_disc_ui, mod_disc_server, list(
         qt("Binomial, Poisson, Geometric …: P(X ≤ x), E[X], Var(X)"),
         qt("Mindste antal forsøg, så P(…) ≥ q", "Fraktil"))),
@@ -58,7 +59,7 @@ PARTS <- list(
         qt("X og Y uafhængige med givne marginaler: P(X < 2, Y > 1)"),
         qt("Betinget: P(Y = 2 | X + Y = 2), og fordelingen af Z = g(X, Y)")))
     )),
-    reg_chapter("4", "Kontinuerte stokastiske variable", "Tætheder, standardfordelinger og transformationer.", list(
+    reg_chapter("4", "Kontinuerte stokastiske variable", "Tætheder, standardfordelinger og transformationer.", menu = "4 Kontinuerte", list(
       reg_page("cont", "Standardfordelinger", mod_cont_ui, mod_cont_server, list(
         qt("Normal, eksponential, gamma: P(X ≤ x), fraktil, f(x)"),
         qt("Hukommelsesløshed: P(X > s + t | X > s)"))),
@@ -71,24 +72,24 @@ PARTS <- list(
         qt("Y = g(X): find f_Y(y), og har Y en kendt standardfordeling?"),
         qt("Y = X² eller |X| (ikke-monoton g)")))
     )),
-    reg_chapter("5", "To stokastiske variable", "Simultane fordelinger, kovarians og betingning.", planned = c(
+    reg_chapter("5", "To stokastiske variable", "Simultane fordelinger, kovarians og betingning.", menu = "5 To variable", planned = c(
       "Simultan PMF-tabel: marginaler, P(X | Y), uafhængighed",
       "Cov, korrelation og E[g(X, Y)]",
       "Fordelingen af Z = g(X, Y) som ny tabel",
       "Simultan tæthed på et område: marginaler og dobbeltintegral",
       "Kovarians-regneregler: Cov(aX + bY, cX + dY)",
       "Betinget forventning og lov om total varians")),
-    reg_chapter("6", "Flere variable og grænser", "Summer af variable, MGF og uligheder.", planned = c(
+    reg_chapter("6", "Flere variable og grænser", "Summer af variable, MGF og uligheder.", menu = "6 Flere variable", planned = c(
       "E og Var af summer af variable",
       "Momentgenererende funktion (MGF)",
       "Markov- og Chebyshev-ulighed",
       "Min og maks af eksponentielle eller geometriske"))
   )),
-  list(menu = "7–8 Statistik", chapters = list(
+  list(title = "Statistik", chapters = list(
     reg_chapter("7", "Grænsesætninger", "Store tals lov og den centrale grænseværdisætning.", planned = c(
       "CLT-approksimation af summer og gennemsnit",
       "Med og uden kontinuitetskorrektion")),
-    reg_chapter("8", "Statistisk inferens", "Estimation, konfidensintervaller, test og regression.", planned = c(
+    reg_chapter("8", "Statistisk inferens", "Estimation, konfidensintervaller, test og regression.", menu = "8 Inferens", planned = c(
       "t-test (en- og tosidet), p-værdi og konfidensinterval",
       "z-test for andele og store stikprøver",
       "Bias, varians og MSE af estimatorer, MLE",
@@ -96,7 +97,7 @@ PARTS <- list(
       "Simpel lineær regression: β̂₀, β̂₁, R² og lm()-output",
       "χ², t og F: fraktiler og halesandsynligheder"))
   )),
-  list(menu = "11 Markovkæder", chapters = list(
+  list(title = "Markovkæder", chapters = list(
     reg_chapter("11.2", "Markovkæder", "Overgangsmatricer, klassifikation og langtidsopførsel.", planned = c(
       "n-trins-sandsynligheder Pⁿ, med og uden startfordeling",
       "Klasser, rekurrent/transient, periode, irreducibel",
@@ -126,17 +127,21 @@ all_pages <- function() {
   pgs
 }
 
-# Menuen: én dropdown pr. del med kapiteloverskrifter. Dele uden færdige sider udelades.
+# Menuen: ét punkt pr. kapitel, med bogens nummer ("3 Diskrete"), så menuen følger bogen.
+# Et kapitel med én side er et direkte link; med flere sider en dropdown med kapitlets
+# fulde titel som overskrift. Kapitler uden færdige sider udelades (ingen døde links).
 registry_nav <- function() {
   menus <- list()
-  for (pt in PARTS) {
-    items <- list()
-    for (ch in pt$chapters) {
-      if (!length(ch$pages)) next
-      items <- c(items, list(nav_item(tags$h6(class = "dropdown-header", sprintf("Kap. %s · %s", ch$nr, ch$title)))))
-      for (p in ch$pages) items <- c(items, list(nav_panel(p$title, p$ui(p$id), value = p$id)))
+  for (pt in PARTS) for (ch in pt$chapters) {
+    if (!length(ch$pages)) next
+    if (length(ch$pages) == 1) {
+      p <- ch$pages[[1]]
+      menus <- c(menus, list(nav_panel(ch$menu, p$ui(p$id), value = p$id)))
+      next
     }
-    if (length(items)) menus <- c(menus, list(do.call(nav_menu, c(list(pt$menu), items))))
+    items <- c(list(nav_item(tags$h6(class = "dropdown-header", sprintf("Kap. %s · %s", ch$nr, ch$title)))),
+               lapply(ch$pages, function(p) nav_panel(p$title, p$ui(p$id), value = p$id)))
+    menus <- c(menus, list(do.call(nav_menu, c(list(ch$menu), items))))
   }
   tools <- lapply(TOOLS, function(p) nav_panel(p$title, p$ui(p$id), value = p$id))
   c(menus, list(do.call(nav_menu, c(list("Værktøjer"), tools))))

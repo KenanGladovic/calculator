@@ -191,6 +191,7 @@ Løst 2.10.2026:
 - ✓ Menulinjen fylder én række: kort titel "Eksamensberegner" og "Øvetilstand" som lille afkrydsning. Det giver ca. 45 px mere plads til hovedsvaret.
 - ✓ Ingen ydre ramme om beregnersiderne. Kun én tynd linje mellem input og papir, så papiret er den eneste ramme om resultatet.
 - ✓ Feltnavne står tæt på deres felt (4 px), med 16 px mellem felterne.
+- ✓ Menuen har ét punkt pr. kapitel ("1 Sandsynlighed", "2 Kombinatorik", "3 Diskrete" …) i stedet for dele som "1–2 Sandsynlighed". Et kapitel med én side er et direkte link. Det korte menunavn sættes med `menu =` i `reg_chapter()`. Delene i `PARTS` bruges kun til at gruppere kortene på forsiden.
 
 Stadig åbent:
 

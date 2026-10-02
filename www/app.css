@@ -44,7 +44,7 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 .navbar-brand { font-size: var(--fs-md); font-weight: 600; }
 .navbar .nav-link, .dropdown-item { font-size: var(--fs-md); }
 .practice-toggle { display: flex; align-items: center; height: 100%; }
-.practice-toggle .form-group { margin: 0; }
+.practice-toggle .form-group { margin: 0; width: auto; }
 .practice-toggle .checkbox { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
 .practice-toggle .checkbox label { display: flex; align-items: center; gap: var(--s2); cursor: pointer; }
 .practice-toggle input { margin: 0; }

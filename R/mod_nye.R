@@ -281,7 +281,7 @@ mod_guide_ui <- function(id) {
     tags$p(class = "start-empty", hidden = NA, "Ingen opgavetyper matcher. Prøv et kortere ord, eller ryd feltet for at se kapitlerne."),
     tags$div(class = "chapter-area",
       lapply(PARTS, function(pt) tags$div(class = "part",
-        tags$h2(class = "part-title", pt$menu),
+        tags$h2(class = "part-title", pt$title),
         tags$div(class = "chap-grid", lapply(pt$chapters, chapter_card)))),
       tags$div(class = "part",
         tags$h2(class = "part-title", "Værktøjer og noter"),
