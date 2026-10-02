@@ -87,8 +87,7 @@ mod_disc_ui <- function(id) {
             tags$div(class = "iv-op", selectInput(ns("a_op"), NULL, c("≤" = "le", "<" = "lt"), selectize = FALSE, width = "40px")),
             tags$span(class = "interval-x", "X"),
             tags$div(class = "iv-op", selectInput(ns("b_op"), NULL, c("≤" = "le", "<" = "lt"), selectize = FALSE, width = "40px")),
-            tags$div(class = "iv-num", num_input(ns("b"), NULL, "4", placeholder = "b"))),
-          tags$p(class = "input-hint", "Klik på tegnene for at skifte mellem ≤ (tallet er med) og < (tallet er ikke med)."))),
+            tags$div(class = "iv-num", num_input(ns("b"), NULL, "4", placeholder = "b"))))),
       conditionalPanel(cond_js(ns, "query", "quantile"), num_input(ns("q"), "q (sandsynlighed)", "0.5")),
       uiOutput(ns("query_help")),
       input_hint
