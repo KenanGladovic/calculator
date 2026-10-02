@@ -43,6 +43,9 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 .navbar { border-bottom: 1px solid var(--grid); }
 .navbar-brand { font-size: var(--fs-md); font-weight: 600; }
 .navbar .nav-link, .dropdown-item { font-size: var(--fs-md); }
+/* Kun den aktive side er understreget. Bootstraps nav-underline understreger også et punkt med
+   fokus, så "Start" så aktiv ud efter et klik på et søgeresultat. Tastaturfokus vises stadig med omrids. */
+.navbar .nav-underline .nav-link:focus:not(.active):not(:hover) { border-bottom-color: transparent; }
 .practice-toggle { display: flex; align-items: center; height: 100%; }
 .practice-toggle .form-group { margin: 0; width: auto; }
 .practice-toggle .checkbox { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
