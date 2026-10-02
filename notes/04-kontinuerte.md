@@ -1,6 +1,8 @@
-# Kapitel 4: Kontinuerte og blandede stokastiske variable
+# Kapitel 4: Kontinuerte stokastiske variable
 
 ## Tæthedsfunktion (PDF) {#pdf}
+
+*[IPSR] 4.1.0 Continuous random variables og 4.1.1 Probability density function (PDF).*
 
 $X$ er kontinuert, hvis der findes en tæthed $f_X \ge 0$ med
 $$P(a \le X \le b) = \int_a^b f_X(x)\,dx, \qquad \int_{-\infty}^{\infty} f_X(x)\,dx = 1$$
@@ -12,6 +14,8 @@ $$P(a \le X \le b) = \int_a^b f_X(x)\,dx, \qquad \int_{-\infty}^{\infty} f_X(x)\
 
 ## Middelværdi og varians (kontinuert) {#kont-middel}
 
+*[IPSR] 4.1.2 Expected value and variance.*
+
 $$E[X] = \int_{-\infty}^{\infty} x\,f_X(x)\,dx, \qquad E[g(X)] = \int_{-\infty}^{\infty} g(x)\,f_X(x)\,dx \;\text{(LOTUS)}$$
 
 $$\operatorname{Var}(X) = E[X^2] - (E[X])^2$$
@@ -21,6 +25,8 @@ Samme regneregler som i det diskrete tilfælde: $E[aX + b] = aE[X] + b$ og $\ope
 Median $m$: løs $F_X(m) = \tfrac12$. Fraktil $x_q$: løs $F_X(x_q) = q$.
 
 ## Funktioner af kontinuerte variable {#transformation}
+
+*[IPSR] 4.1.3 Functions of continuous random variables (Method of transformations).*
 
 **CDF-metoden** (virker altid):
 
@@ -37,6 +43,8 @@ Husk at finde værdimængden $R_Y$. Er $g$ ikke monoton, deles op i monotone sty
 
 ## Uniform fordeling {#uniform}
 
+*[IPSR] 4.2.1 Uniform distribution.*
+
 $X \sim \text{Uniform}(a, b)$:
 
 | | |
@@ -50,6 +58,8 @@ $X \sim \text{Uniform}(a, b)$:
 Sandsynligheden for et delinterval er dets længde divideret med $b - a$.
 
 ## Eksponentialfordeling {#eksponential}
+
+*[IPSR] 4.2.2 Exponential distribution.*
 
 $X \sim \text{Exponential}(\lambda)$, $\lambda > 0$ er en rate:
 
@@ -69,6 +79,8 @@ Sammenhæng med Poisson: er antal ankomster pr. tidsenhed Poisson$(\lambda)$, er
 Faldgrube: står der "middelventetid 5 minutter", er $\lambda = 1/5$, ikke 5.
 
 ## Normalfordeling {#normal}
+
+*[IPSR] 4.2.3 Normal (Gaussian) distribution.*
 
 $X \sim N(\mu, \sigma^2)$. [IPSR] skriver **variansen** $\sigma^2$ som parameter.
 
@@ -92,6 +104,8 @@ Tommelfingerregel: ca. 68 %, 95 % og 99,7 % ligger inden for 1, 2 og 3 spredning
 
 ## Gammafordeling {#gamma}
 
+*[IPSR] 4.2.4 Gamma distribution.*
+
 $X \sim \text{Gamma}(\alpha, \lambda)$ med form $\alpha > 0$ og rate $\lambda > 0$:
 
 | | |
@@ -110,6 +124,8 @@ Gammafunktionen: $\Gamma(\alpha) = \int_0^\infty x^{\alpha-1}e^{-x}\,dx$, med $\
 Faldgrube: R's `dgamma` har også en `scale`-parameter ($= 1/\lambda$). Skriv altid `rate =` eksplicit.
 
 ## R: kontinuerte fordelinger {#r-kontinuert}
+
+*[IPSR] 4.2 Special continuous distributions.*
 
 | [IPSR] | $F_X(x) = P(X \le x)$ | Fraktil $x_q$ |
 |---|---|---|

@@ -2,7 +2,7 @@
 
 ## Mængdelære og regneregler for mængder {#maengder}
 
-*[IPSR] Review of set theory (Venn diagrams, set operations, De Morgan's law, distributive law).*
+*[IPSR] 1.2 Review of set theory: 1.2.1 Venn diagrams, 1.2.2 Set operations (De Morgan's law, distributive law).*
 
 | Begreb | Skrives | Betyder |
 |---|---|---|
@@ -21,7 +21,7 @@ Distributive love: $A \cap (B \cup C) = (A \cap B) \cup (A \cap C)$ og $A \cup (
 
 ## Sandsynlighedsaksiomerne {#aksiomer}
 
-*[IPSR] Axioms of probability.*
+*[IPSR] 1.3.2 Probability (Axioms of probability).*
 
 1. $P(A) \ge 0$ for alle hændelser $A$.
 2. $P(S) = 1$.
@@ -36,7 +36,7 @@ Konsekvenser fra [IPSR] eksempel 1.10:
 
 ## Inklusion–eksklusion {#inklusion}
 
-*[IPSR] Inclusion-exclusion principle.*
+*[IPSR] 1.3.3 Finding probabilities (Inclusion-exclusion principle).*
 
 To hændelser: $P(A \cup B) = P(A) + P(B) - P(A \cap B)$
 
@@ -52,7 +52,7 @@ Afledt for tre hændelser:
 
 ## Endelige og kontinuerte modeller {#modeller}
 
-*[IPSR] Discrete probability models og Continuous probability models.*
+*[IPSR] 1.3.4 Discrete probability models og 1.3.5 Continuous probability models.*
 
 **Lige sandsynlige udfald** (endeligt $S$): $P(A) = \dfrac{|A|}{|S|} = \dfrac{\text{gunstige}}{\text{mulige}}$. Tæl med kombinatorik (kapitel 2).
 
@@ -60,7 +60,7 @@ Afledt for tre hændelser:
 
 ## Betinget sandsynlighed {#betinget}
 
-*[IPSR] Conditional probability og Chain rule for conditional probability.*
+*[IPSR] 1.4.0 Conditional probability (Chain rule for conditional probability).*
 
 $$P(A \mid B) = \frac{P(A \cap B)}{P(B)}, \qquad P(B) > 0$$
 
@@ -74,7 +74,7 @@ Faldgrube: $P(A \mid B) \ne P(B \mid A)$ i almindelighed. Brug Bayes til at vend
 
 ## Uafhængighed {#uafhaengighed}
 
-*[IPSR] Independence.*
+*[IPSR] 1.4.1 Independence.*
 
 $A$ og $B$ er uafhængige hvis $P(A \cap B) = P(A)\,P(B)$. Ækvivalent (når $P(B) > 0$): $P(A \mid B) = P(A)$.
 
@@ -87,7 +87,7 @@ Nyttigt: for uafhængige hændelser er $P(\text{mindst én}) = 1 - \prod_i (1 - 
 
 ## Loven om total sandsynlighed {#total}
 
-*[IPSR] Law of total probability.*
+*[IPSR] 1.4.2 Law of total probability.*
 
 Hvis $B_1, \ldots, B_n$ er en klassedeling af $S$:
 $$P(A) = \sum_{i=1}^n P(A \mid B_i)\,P(B_i)$$
@@ -96,7 +96,7 @@ Tegn et sandsynlighedstræ: første forgrening er $B_i$, anden er $A$ eller $A^c
 
 ## Bayes' regel {#bayes}
 
-*[IPSR] Bayes' rule.*
+*[IPSR] 1.4.3 Bayes' rule.*
 
 $$P(B_j \mid A) = \frac{P(A \mid B_j)\,P(B_j)}{\sum_i P(A \mid B_i)\,P(B_i)}$$
 
@@ -110,7 +110,7 @@ Typisk eksamenstype: sygdomstest. $B$ = syg, $A$ = positiv test. Selv en god tes
 
 ## Betinget uafhængighed {#betinget-uafh}
 
-*[IPSR] Conditional independence.*
+*[IPSR] 1.4.4 Conditional independence.*
 
 $A$ og $B$ er betinget uafhængige givet $C$, hvis $P(A \cap B \mid C) = P(A \mid C)\,P(B \mid C)$.
 

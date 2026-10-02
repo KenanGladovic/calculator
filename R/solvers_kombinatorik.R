@@ -22,7 +22,7 @@ solve_komb <- function(type, n = NULL, k = NULL, counts = NULL) {
       new_result(
         list(answer("\\text{antal}", val)),
         list(
-          step("Rækkefølgen betyder noget, og hvert element kan vælges igen. Hver af de k pladser kan udfyldes på n måder (multiplikationsprincippet)."),
+          step(paste("Rækkefølgen betyder noget, og hvert element kan vælges igen. Hver af de k pladser kan udfyldes på n måder (multiplikationsprincippet).", book_ref("komb_ordnet_med"))),
           step(NULL, tpl("n^k = `n`^{`k`} = `v`", n = n, k = k, v = val))
         ),
         code = sprintf("%s^%s", n, k)
@@ -35,7 +35,7 @@ solve_komb <- function(type, n = NULL, k = NULL, counts = NULL) {
       new_result(
         list(answer("P_{n,k}", val)),
         list(
-          step("Rækkefølgen betyder noget, og et element kan ikke vælges igen. Første plads har n muligheder, næste n − 1 osv. (k-permutationer)."),
+          step(paste("Rækkefølgen betyder noget, og et element kan ikke vælges igen. Første plads har n muligheder, næste n − 1 osv. (k-permutationer).", book_ref("komb_ordnet_uden"))),
           step(NULL, "P_{n,k} = \\frac{n!}{(n-k)!} = n(n-1)\\cdots(n-k+1)"),
           step(NULL, tpl("P_{`n`,`k`} = \\frac{`n`!}{`d`!} = `f` = `v`", n = n, k = k, d = n - k, f = factors, v = val))
         ),
@@ -47,7 +47,7 @@ solve_komb <- function(type, n = NULL, k = NULL, counts = NULL) {
       new_result(
         list(answer(sprintf("\\binom{%s}{%s}", n, k), val)),
         list(
-          step("Rækkefølgen betyder ikke noget, og der er ingen tilbagelægning: antal delmængder med k elementer (binomialkoefficient)."),
+          step(paste("Rækkefølgen betyder ikke noget, og der er ingen tilbagelægning: antal delmængder med k elementer (binomialkoefficient).", book_ref("komb_uordnet_uden"))),
           step(NULL, "\\binom{n}{k} = \\frac{n!}{k!\\,(n-k)!}"),
           step(NULL, tpl("\\binom{`n`}{`k`} = \\frac{`n`!}{`k`! \\cdot `d`!} = `v`", n = n, k = k, d = n - k, v = val))
         ),
@@ -59,7 +59,7 @@ solve_komb <- function(type, n = NULL, k = NULL, counts = NULL) {
       new_result(
         list(answer("\\text{antal}", val)),
         list(
-          step("Rækkefølgen betyder ikke noget, og elementer kan vælges flere gange (kugler og streger: k kugler og n − 1 skillestreger)."),
+          step(paste("Rækkefølgen betyder ikke noget, og elementer kan vælges flere gange (kugler og streger: k kugler og n − 1 skillestreger).", book_ref("komb_uordnet_med"))),
           step(NULL, "\\binom{n+k-1}{k}"),
           step(NULL, tpl("\\binom{`n` + `k` - 1}{`k`} = \\binom{`m`}{`k`} = `v`", n = n, k = k, m = n + k - 1, v = val))
         ),

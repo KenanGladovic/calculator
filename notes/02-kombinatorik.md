@@ -2,6 +2,8 @@
 
 ## Hvilken formel? {#komb-oversigt}
 
+*[IPSR] 2.1 Counting: 2.1.1 Ordered sampling with replacement, 2.1.2 Ordered sampling without replacement: permutations, 2.1.3 Unordered sampling without replacement: combinations, 2.1.4 Unordered sampling with replacement.*
+
 Udtag $k$ elementer fra en mængde med $n$ elementer. Stil to spørgsmål: betyder rækkefølgen noget, og må samme element vælges igen?
 
 | | Med tilbagelægning | Uden tilbagelægning |
@@ -20,9 +22,13 @@ Eksempler:
 
 ## Multiplikationsprincippet {#multiplikation}
 
+*[IPSR] 2.1 Counting (Multiplication principle).*
+
 Består et valg af $r$ trin med $n_1, n_2, \ldots, n_r$ muligheder hver, er der $n_1 \cdot n_2 \cdots n_r$ muligheder i alt. Det er grundlaget for alle formlerne ovenfor.
 
 ## Binomialkoefficienter {#binomial-koef}
+
+*[IPSR] 2.1.3 Unordered sampling without replacement: combinations (Binomial coefficients).*
 
 $$\binom{n}{k} = \frac{n!}{k!\,(n-k)!}$$
 
@@ -33,6 +39,8 @@ $$\binom{n}{k} = \frac{n!}{k!\,(n-k)!}$$
 
 ## Ordninger med gentagelser (multinomialkoefficient) {#multinomial}
 
+*[IPSR] 2.1.3 Unordered sampling without replacement: combinations (Multinomial coefficients).*
+
 Antal måder at ordne $n$ elementer, hvor $n_1$ er ens af type 1, $n_2$ ens af type 2 osv.:
 $$\frac{n!}{n_1!\, n_2! \cdots n_r!}$$
 
@@ -41,6 +49,8 @@ Eksempel: bogstaverne i MISSISSIPPI kan ordnes på $\frac{11!}{1!\,4!\,4!\,2!} =
 Samme tal er antallet af måder at dele $n$ personer i grupper af størrelse $n_1, \ldots, n_r$.
 
 ## Sandsynlighed ved optælling {#komb-sandsynlighed}
+
+*[IPSR] 1.3.4 Discrete probability models (Finite sample spaces with equally likely outcomes) og 2.1 Counting.*
 
 Når alle udfald er lige sandsynlige: $P(A) = \frac{|A|}{|S|}$. Tæl tæller og nævner **på samme måde** (begge ordnet eller begge uordnet).
 

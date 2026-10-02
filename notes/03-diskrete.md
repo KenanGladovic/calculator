@@ -2,6 +2,8 @@
 
 ## Stokastisk variabel og sandsynlighedsfunktion {#pmf}
 
+*[IPSR] 3.1.1 Random variables, 3.1.2 Discrete random variables, 3.1.3 Probability mass function (PMF).*
+
 En stokastisk variabel $X$ er en funktion fra udfaldsrummet til de reelle tal. Den er diskret, hvis værdimængden $R_X$ er endelig eller tællelig.
 
 Sandsynlighedsfunktionen (PMF): $P_X(x) = P(X = x)$.
@@ -12,9 +14,13 @@ Sandsynlighedsfunktionen (PMF): $P_X(x) = P(X = x)$.
 
 ## Uafhængige stokastiske variable {#uafh-sv}
 
+*[IPSR] 3.1.4 Independent random variables.*
+
 $X$ og $Y$ er uafhængige hvis $P(X = x, Y = y) = P(X = x)\,P(Y = y)$ for alle $x, y$.
 
 ## Fordelingsfunktion (CDF) {#cdf}
+
+*[IPSR] 3.2.1 Cumulative distribution function (CDF).*
 
 $$F_X(x) = P(X \le x)$$
 
@@ -33,6 +39,8 @@ For heltallig $X$ (vigtigt ved $<$ og $\ge$):
 
 ## Middelværdi og LOTUS {#middelvaerdi}
 
+*[IPSR] 3.2.2 Expectation og 3.2.3 Functions of random variables (Law of the unconscious statistician, LOTUS).*
+
 $$E[X] = \sum_{x \in R_X} x\,P_X(x)$$
 
 **LOTUS** (law of the unconscious statistician): $E[g(X)] = \sum_x g(x)\,P_X(x)$. Man behøver ikke først finde fordelingen af $g(X)$.
@@ -43,12 +51,16 @@ Faldgrube: $E[g(X)] \ne g(E[X])$ generelt, fx $E[X^2] \ne (E[X])^2$ og $E[1/X] \
 
 ## Funktioner af stokastiske variable {#funktion-sv}
 
+*[IPSR] 3.2.3 Functions of random variables.*
+
 For $Y = g(X)$ er $R_Y = \{g(x) : x \in R_X\}$ og
 $$P_Y(y) = \sum_{x:\, g(x) = y} P_X(x)$$
 
 Saml altså sandsynligheden fra alle $x$, der giver samme $y$.
 
 ## Varians og spredning {#varians}
+
+*[IPSR] 3.2.4 Variance.*
 
 $$\operatorname{Var}(X) = E\big[(X - \mu)^2\big] = E[X^2] - (E[X])^2, \qquad \sigma_X = \sqrt{\operatorname{Var}(X)}$$
 
@@ -57,6 +69,8 @@ $$\operatorname{Var}(X) = E\big[(X - \mu)^2\big] = E[X^2] - (E[X])^2, \qquad \si
 - $\operatorname{Var}(X) \ge 0$, og $= 0$ kun hvis $X$ er konstant
 
 ## Diskrete standardfordelinger {#diskrete-fordelinger}
+
+*[IPSR] 3.1.5 Special distributions.*
 
 | Fordeling | $P(X = x)$ | $R_X$ | $E[X]$ | $\operatorname{Var}(X)$ |
 |---|---|---|---|---|
@@ -79,6 +93,8 @@ Hvornår hvilken:
 Summer: Binomial$(n,p)$ + Binomial$(m,p)$ = Binomial$(n+m,p)$ og Poisson$(\lambda_1)$ + Poisson$(\lambda_2)$ = Poisson$(\lambda_1 + \lambda_2)$, når de er uafhængige.
 
 ## R: diskrete fordelinger {#r-diskret}
+
+*[IPSR] 3.1.5 Special distributions.*
 
 Hver fordeling har fire funktioner: `d` (PMF), `p` (CDF), `q` (fraktil), `r` (simulering).
 

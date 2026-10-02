@@ -234,8 +234,10 @@ Fra oktober 2026 gennemgås værktøjet én side ad gangen, så det passer til K
 
 - Claude har **ikke adgang til bogen**. Kenan kan ikke vedhæfte PDF'en, og probabilitycourse.com (bogens onlineudgave) er blokeret fra cloud-miljøet.
 - Bogen kaldes **[IPSR]** i al tekst, Kenan ser.
-- Bogens engelske navne (Law of total probability, Bayes' rule, Chain rule for conditional probability, Inclusion-exclusion principle …) er sikre nok at bruge. **Afsnitsnumrene fra hukommelsen er fjernet (2.10.2026)**, fordi de ikke var tjekket. Henvisningerne står samlet i `R/book_refs.R` (`name` + tomt `nr`) og som "*[IPSR] …*"-linjer i `notes/*.md`.
-- Når Kenan giver pensumlisten eller indholdsfortegnelsen (fx i chatten eller i `notes/bogens-indhold.md`), skrives numrene i `nr` i `R/book_refs.R` og i noternes "*[IPSR] …*"-linjer.
+- **Pensum er kapitel 1–4 i [IPSR], undtagen 4.3 (mixed random variables)** (Kenan, 2.10.2026).
+- Henvisningerne bruger bogens afsnitsnumre og engelske navne, fx "[IPSR] 1.4.2 Law of total probability" og "[IPSR] 2.1.3 Unordered sampling without replacement: combinations". Numrene følger bogens afsnitsinddeling som i onlineudgaven (1.2 Review of set theory, 1.3 Random experiments and probabilities, 1.4 Conditional probability, 2.1 Counting, 3.1 Basic concepts, 3.2 More about discrete random variables, 4.1 Continuous random variables, 4.2 Special distributions). Definitionsnumre (fx "Definition 3.2") bruges ikke, fordi Claude ikke kan se dem.
+- De står samlet i `R/book_refs.R` (`name` + `nr`, bruges af `book_ref()` i mellemregningerne for kapitel 1 og 2) og som "*[IPSR] …*"-linjen øverst i hvert noteafsnit i `notes/*.md`. Noteafsnit, der ikke er fra bogen (Kiderlens integrationsregler, simulering), har ingen [IPSR]-linje.
+- Afviger Kenans udgave, rettes numrene i `R/book_refs.R` og i noternes "*[IPSR] …*"-linjer.
 - Kenan nævnte selv "eksempel 1.10" (konsekvenser af aksiomerne), så den henvisning er fra bogen og står som "[IPSR] eksempel 1.10".
 
 ### Udviklingsmiljø i skyen (til Claude)
