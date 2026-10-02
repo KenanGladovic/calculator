@@ -208,7 +208,7 @@ Siderne gennemgås én ad gangen med Kenan. Det, der blev besluttet på "To hæn
 3. **Feltnavne siger præcis, hvad der tastes**, fx `P(A ∪ B) =` og `P(A ∩ B)` med mellemrum.
 4. **Fleksibelt input**, hvor eksamen giver forskellige kombinationer (rækker med "+ Tilføj oplysning" og ×).
 5. **Tabeller med ord i cellerne og en kort forklaring** (`res$table_caption`), fx "begge: P(A ∩ B) = 0.1" og "Prior P(Bᵢ)". Ingen HTML i celler (de escapes); brug Unicode som ᶜ og ᵢ.
-6. **Bogens navne og afsnit** i mellemregninger (`book_ref("total")` → "(bogen: law of total probability, 1.4.2)") og øverst i hvert noteafsnit ("*Bogen: 1.4.2 Law of total probability.*"). Numrene står i `R/book_refs.R` og er fra onlineudgaven, **ikke tjekket mod Kenans bog endnu**.
+6. **Henvisninger til [IPSR]** (= Pishro-Nik) i mellemregninger (`book_ref("total")` → "([IPSR] Law of total probability)") og øverst i hvert noteafsnit ("*[IPSR] Law of total probability.*"). Brug bogens egne engelske navne, så Kenan kan søge på dem. Definitions-/afsnitsnumre skrives kun på, når de er tjekket mod Kenans pensum: feltet `nr` i `R/book_refs.R` (tomt indtil da). I brugervendt tekst skrives "[IPSR]", ikke "bogen".
 
 ### Gennemgang side for side: fremgangsmåde og status
 
@@ -233,9 +233,10 @@ Fra oktober 2026 gennemgås værktøjet én side ad gangen, så det passer til K
 ### Bogen og henvisninger
 
 - Claude har **ikke adgang til bogen**. Kenan kan ikke vedhæfte PDF'en, og probabilitycourse.com (bogens onlineudgave) er blokeret fra cloud-miljøet.
-- Bogens engelske navne (law of total probability, Bayes' rule, chain rule for conditional probability, inclusion-exclusion principle …) er sikre nok at bruge. **Afsnitsnumrene er fra hukommelsen af onlineudgaven og ikke tjekket.** De står samlet i `R/book_refs.R` og som "*Bogen: …*"-linjer i `notes/*.md`.
-- Når Kenan har tid, kan han skrive indholdsfortegnelsen for et kapitel ind som tekst (fx i chatten eller i en fil `notes/bogens-indhold.md`). Ret så numrene i `R/book_refs.R` og noterne på én gang.
-- Kenan nævnte selv "eksempel 1.10" (konsekvenser af aksiomerne), så den henvisning er fra bogen.
+- Bogen kaldes **[IPSR]** i al tekst, Kenan ser.
+- Bogens engelske navne (Law of total probability, Bayes' rule, Chain rule for conditional probability, Inclusion-exclusion principle …) er sikre nok at bruge. **Afsnitsnumrene fra hukommelsen er fjernet (2.10.2026)**, fordi de ikke var tjekket. Henvisningerne står samlet i `R/book_refs.R` (`name` + tomt `nr`) og som "*[IPSR] …*"-linjer i `notes/*.md`.
+- Når Kenan giver pensumlisten eller indholdsfortegnelsen (fx i chatten eller i `notes/bogens-indhold.md`), skrives numrene i `nr` i `R/book_refs.R` og i noternes "*[IPSR] …*"-linjer.
+- Kenan nævnte selv "eksempel 1.10" (konsekvenser af aksiomerne), så den henvisning er fra bogen og står som "[IPSR] eksempel 1.10".
 
 ### Udviklingsmiljø i skyen (til Claude)
 

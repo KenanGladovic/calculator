@@ -82,7 +82,7 @@ Summer: Binomial$(n,p)$ + Binomial$(m,p)$ = Binomial$(n+m,p)$ og Poisson$(\lambd
 
 Hver fordeling har fire funktioner: `d` (PMF), `p` (CDF), `q` (fraktil), `r` (simulering).
 
-| Bogen | $P(X = x)$ i R | $P(X \le x)$ i R |
+| [IPSR] | $P(X = x)$ i R | $P(X \le x)$ i R |
 |---|---|---|
 | $\text{Binomial}(n, p)$ | `dbinom(x, n, p)` | `pbinom(x, n, p)` |
 | $\text{Geometric}(p)$ | `dgeom(x - 1, p)` | `pgeom(x - 1, p)` |
@@ -90,7 +90,7 @@ Hver fordeling har fire funktioner: `d` (PMF), `p` (CDF), `q` (fraktil), `r` (si
 | $\text{Hypergeom}(b, r, k)$ | `dhyper(x, b, r, k)` | `phyper(x, b, r, k)` |
 | $\text{Poisson}(\lambda)$ | `dpois(x, lambda)` | `ppois(x, lambda)` |
 
-**Faldgrube**: R's `dgeom` og `dnbinom` tæller fiaskoer, bogen tæller forsøg. Derfor `x - 1` og `x - m`.
+**Faldgrube**: R's `dgeom` og `dnbinom` tæller fiaskoer, [IPSR] tæller forsøg. Derfor `x - 1` og `x - m`.
 
 Øvre hale: `1 - pbinom(x, n, p)` eller `pbinom(x, n, p, lower.tail = FALSE)` giver $P(X > x)$.
 

@@ -2,7 +2,7 @@
 
 ## Mængdelære og regneregler for mængder {#maengder}
 
-*Bogen: 1.2 Review of set theory (Venn diagrams, set operations, De Morgan's law, distributive law).*
+*[IPSR] Review of set theory (Venn diagrams, set operations, De Morgan's law, distributive law).*
 
 | Begreb | Skrives | Betyder |
 |---|---|---|
@@ -21,13 +21,13 @@ Distributive love: $A \cap (B \cup C) = (A \cap B) \cup (A \cap C)$ og $A \cup (
 
 ## Sandsynlighedsaksiomerne {#aksiomer}
 
-*Bogen: 1.3.2 Axioms of probability.*
+*[IPSR] Axioms of probability.*
 
 1. $P(A) \ge 0$ for alle hændelser $A$.
 2. $P(S) = 1$.
 3. For parvist disjunkte $A_1, A_2, \ldots$ gælder $P\left(\bigcup_i A_i\right) = \sum_i P(A_i)$.
 
-Konsekvenser fra eksempel 1.10:
+Konsekvenser fra [IPSR] eksempel 1.10:
 
 - $P(A^c) = 1 - P(A)$ og $P(\emptyset) = 0$
 - $P(A) \le P(B)$ hvis $A \subseteq B$
@@ -36,7 +36,7 @@ Konsekvenser fra eksempel 1.10:
 
 ## Inklusion–eksklusion {#inklusion}
 
-*Bogen: 1.3.3 Inclusion-exclusion principle.*
+*[IPSR] Inclusion-exclusion principle.*
 
 To hændelser: $P(A \cup B) = P(A) + P(B) - P(A \cap B)$
 
@@ -52,7 +52,7 @@ Afledt for tre hændelser:
 
 ## Endelige og kontinuerte modeller {#modeller}
 
-*Bogen: 1.3.4 Discrete probability models og 1.3.5 Continuous probability models.*
+*[IPSR] Discrete probability models og Continuous probability models.*
 
 **Lige sandsynlige udfald** (endeligt $S$): $P(A) = \dfrac{|A|}{|S|} = \dfrac{\text{gunstige}}{\text{mulige}}$. Tæl med kombinatorik (kapitel 2).
 
@@ -60,7 +60,7 @@ Afledt for tre hændelser:
 
 ## Betinget sandsynlighed {#betinget}
 
-*Bogen: 1.4.0 Conditional probability, med chain rule for conditional probability.*
+*[IPSR] Conditional probability og Chain rule for conditional probability.*
 
 $$P(A \mid B) = \frac{P(A \cap B)}{P(B)}, \qquad P(B) > 0$$
 
@@ -74,7 +74,7 @@ Faldgrube: $P(A \mid B) \ne P(B \mid A)$ i almindelighed. Brug Bayes til at vend
 
 ## Uafhængighed {#uafhaengighed}
 
-*Bogen: 1.4.1 Independence.*
+*[IPSR] Independence.*
 
 $A$ og $B$ er uafhængige hvis $P(A \cap B) = P(A)\,P(B)$. Ækvivalent (når $P(B) > 0$): $P(A \mid B) = P(A)$.
 
@@ -87,7 +87,7 @@ Nyttigt: for uafhængige hændelser er $P(\text{mindst én}) = 1 - \prod_i (1 - 
 
 ## Loven om total sandsynlighed {#total}
 
-*Bogen: 1.4.2 Law of total probability.*
+*[IPSR] Law of total probability.*
 
 Hvis $B_1, \ldots, B_n$ er en klassedeling af $S$:
 $$P(A) = \sum_{i=1}^n P(A \mid B_i)\,P(B_i)$$
@@ -96,7 +96,7 @@ Tegn et sandsynlighedstræ: første forgrening er $B_i$, anden er $A$ eller $A^c
 
 ## Bayes' regel {#bayes}
 
-*Bogen: 1.4.3 Bayes' rule.*
+*[IPSR] Bayes' rule.*
 
 $$P(B_j \mid A) = \frac{P(A \mid B_j)\,P(B_j)}{\sum_i P(A \mid B_i)\,P(B_i)}$$
 
@@ -110,7 +110,7 @@ Typisk eksamenstype: sygdomstest. $B$ = syg, $A$ = positiv test. Selv en god tes
 
 ## Betinget uafhængighed {#betinget-uafh}
 
-*Bogen: 1.4.4 Conditional independence.*
+*[IPSR] Conditional independence.*
 
 $A$ og $B$ er betinget uafhængige givet $C$, hvis $P(A \cap B \mid C) = P(A \mid C)\,P(B \mid C)$.
 

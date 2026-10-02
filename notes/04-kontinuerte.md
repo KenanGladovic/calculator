@@ -70,7 +70,7 @@ Faldgrube: står der "middelventetid 5 minutter", er $\lambda = 1/5$, ikke 5.
 
 ## Normalfordeling {#normal}
 
-$X \sim N(\mu, \sigma^2)$. Bogen skriver **variansen** $\sigma^2$ som parameter.
+$X \sim N(\mu, \sigma^2)$. [IPSR] skriver **variansen** $\sigma^2$ som parameter.
 
 | | |
 |---|---|
@@ -111,7 +111,7 @@ Faldgrube: R's `dgamma` har også en `scale`-parameter ($= 1/\lambda$). Skriv al
 
 ## R: kontinuerte fordelinger {#r-kontinuert}
 
-| Bogen | $F_X(x) = P(X \le x)$ | Fraktil $x_q$ |
+| [IPSR] | $F_X(x) = P(X \le x)$ | Fraktil $x_q$ |
 |---|---|---|
 | $\text{Uniform}(a, b)$ | `punif(x, a, b)` | `qunif(q, a, b)` |
 | $\text{Exponential}(\lambda)$ | `pexp(x, rate = lambda)` | `qexp(q, rate = lambda)` |
@@ -191,4 +191,4 @@ u <- runif(N, a, b)
 
 To trin, fx $X \sim \text{Exp}(1)$ og $Y \mid X = x \sim N(x, 1)$: simulér først $X$, derefter $Y$ med $X$'s værdier som middelværdi: `x <- rexp(N); y <- rnorm(N, mean = x, sd = 1)`.
 
-R's simulations-funktioner med bogens parametrisering: `rbinom`, `rpois`, `rgeom(N, p) + 1` (bogen tæller forsøg), `rnbinom(N, m, p) + m`, `rhyper`, `runif`, `rexp`, `rnorm(N, mu, sqrt(sigma2))`, `rgamma(N, alpha, rate = lambda)`.
+R's simulations-funktioner med parametriseringen fra [IPSR]: `rbinom`, `rpois`, `rgeom(N, p) + 1` ([IPSR] tæller forsøg), `rnbinom(N, m, p) + m`, `rhyper`, `runif`, `rexp`, `rnorm(N, mu, sqrt(sigma2))`, `rgamma(N, alpha, rate = lambda)`.

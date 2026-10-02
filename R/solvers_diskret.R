@@ -51,7 +51,7 @@ DISC_DISTS <- list(
     var_tex = function(P) tpl("\\operatorname{Var}(X) = \\frac{1-p}{p^2} = \\frac{`q`}{`p`^2} = `v`", q = 1 - P$p, p = P$p, v = (1 - P$p) / P$p^2),
     r_d = function(x, P) sprintf("dgeom(%s - 1, prob = %s)", x, rnum(P$p)),
     r_p = function(x, P) sprintf("pgeom(%s - 1, prob = %s)", x, rnum(P$p)),
-    r_note = "R's dgeom() tæller antal fiaskoer før første succes. Bogens X tæller forsøg, så der trækkes 1 fra: P(X = x) = dgeom(x - 1, p)."
+    r_note = "R's dgeom() tæller antal fiaskoer før første succes. X i [IPSR] tæller forsøg, så der trækkes 1 fra: P(X = x) = dgeom(x - 1, p)."
   ),
   pascal = list(
     label = "Pascal(m, p) – antal forsøg til m'te succes",
@@ -68,7 +68,7 @@ DISC_DISTS <- list(
     var_tex = function(P) tpl("\\operatorname{Var}(X) = \\frac{m(1-p)}{p^2} = \\frac{`m` \\cdot `q`}{`p`^2} = `v`", m = P$m, q = 1 - P$p, p = P$p, v = P$m * (1 - P$p) / P$p^2),
     r_d = function(x, P) sprintf("dnbinom(%s - %s, size = %s, prob = %s)", x, P$m, P$m, rnum(P$p)),
     r_p = function(x, P) sprintf("pnbinom(%s - %s, size = %s, prob = %s)", x, P$m, P$m, rnum(P$p)),
-    r_note = "R's dnbinom() tæller antal fiaskoer før m'te succes. Bogens X tæller forsøg, så der trækkes m fra: P(X = x) = dnbinom(x - m, m, p)."
+    r_note = "R's dnbinom() tæller antal fiaskoer før m'te succes. X i [IPSR] tæller forsøg, så der trækkes m fra: P(X = x) = dnbinom(x - m, m, p)."
   ),
   hypergeometric = list(
     label = "Hypergeometric(b, r, k)",

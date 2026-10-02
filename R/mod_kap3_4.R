@@ -24,7 +24,7 @@ query_help_tag <- function(txt) {
 
 # Påmindelse om fiaskoer/forsøg for Geometric og Pascal
 fail_note <- function(dist) {
-  if (isTRUE(R_FUNS[[dist]]$star)) " Husk: R tæller antal fiaskoer, bogen tæller antal forsøg." else ""
+  if (isTRUE(R_FUNS[[dist]]$star)) " Husk: R tæller antal fiaskoer, [IPSR] tæller antal forsøg." else ""
 }
 
 disc_query_help <- function(query, x, a, b, dist = "binomial", q = "") {

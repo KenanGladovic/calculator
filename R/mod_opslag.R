@@ -35,7 +35,7 @@ r_table_ui <- function() {
     list(tags$tr(class = "r-group", tags$th(colspan = 5, title)), lapply(keys, row))
   }
   tags$div(class = "start-help r-table-page",
-    tags$p(class = "page-intro", "R-funktionerne for kursets fordelinger, skrevet med bogens parametre. Første bogstav fortæller, hvad funktionen giver: p = CDF, d = PMF/PDF, q = fraktil, r = simulering."),
+    tags$p(class = "page-intro", "R-funktionerne for kursets fordelinger, skrevet med parametrene fra [IPSR]. Første bogstav fortæller, hvad funktionen giver: p = CDF, d = PMF/PDF, q = fraktil, r = simulering."),
     tags$div(class = "table-wrap",
       tags$table(class = "rules r-table",
         tags$thead(tags$tr(tags$th("Fordeling"), tags$th("CDF  P(X ≤ x)"), tags$th("PMF/PDF"), tags$th("Fraktil"), tags$th("Simulering"))),
@@ -44,13 +44,13 @@ r_table_ui <- function() {
           group("Kontinuerte", c("uniform", "exponential", "normal", "gamma", "chisq", "t"))))),
     tags$h3("Bemærkninger"),
     tags$ul(class = "r-notes",
-      tags$li(tags$b("* Geometric og Pascal: R tæller antal fiaskoer, bogen tæller antal forsøg."),
+      tags$li(tags$b("* Geometric og Pascal: R tæller antal fiaskoer, [IPSR] tæller antal forsøg."),
               " Derfor trækkes 1 (eller m) fra x i p- og d-funktionen, og der lægges 1 (eller m) til i q- og r-funktionen. Alle beregnere i appen gør det automatisk."),
       tags$li(tags$code("x"), ": værdien du sætter ind. ", tags$code("q"), ": sandsynligheden i fraktilen. ", tags$code("N"), ": antal gentagelser ved simulering."),
       tags$li(tags$code("fg"), ": frihedsgrader. Det er bare parameteren, se fordelingens definition."),
       tags$li("Normal: R vil have spredningen σ, ikke variansen σ². Kender du σ², så skriv ", tags$code("sqrt(σ²)"), "."),
-      tags$li("Gamma og Exponential bruger raten λ, som i bogen. Skriv gerne ", tags$code("rate = λ"), " for at være sikker."),
-      tags$li("Hypergeometric: bogens b, r, k svarer til R's m, n, k."),
+      tags$li("Gamma og Exponential bruger raten λ, som i [IPSR]. Skriv gerne ", tags$code("rate = λ"), " for at være sikker."),
+      tags$li("Hypergeometric: b, r, k i [IPSR] svarer til R's m, n, k."),
       tags$li("Halesandsynlighed P(X > x): ", tags$code("1 - pnorm(x, μ, σ)"), " eller ", tags$code("pnorm(x, μ, σ, lower.tail = FALSE)"), "."))
   )
 }

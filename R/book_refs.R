@@ -1,26 +1,27 @@
-# Henvisninger til bogen (Pishro-Nik, Introduction to Probability, Statistics and Random Processes) ---
+# Henvisninger til [IPSR] -------------------------------------------------------------
 #
-# Bogens engelske navn og afsnitsnummer, så mellemregningerne kan slås op i bogen.
-# Afsnitsnumrene følger onlineudgaven (probabilitycourse.com) og er IKKE tjekket mod
-# Kenans udgave endnu. Ret dem her; de bruges i mellemregningerne via book_ref().
-# Noterne (notes/*.md) har de samme henvisninger skrevet direkte i teksten.
+# [IPSR] = Pishro-Nik, Introduction to Probability, Statistics and Random Processes.
+# name er bogens egen engelske betegnelse, så den kan søges frem i bogen.
+# nr er definitions-/afsnitsnummeret. Det står kun, når det er tjekket mod Kenans pensum;
+# indtil da er det tomt, og henvisningen viser kun navnet. Numrene skrives ind her.
+# Noterne (notes/*.md) har de samme henvisninger skrevet som "*[IPSR] …*".
 
 BOOK_REFS <- list(
-  maengder     = list(name = "set operations, De Morgan's law", sec = "1.2.2"),
-  aksiomer     = list(name = "axioms of probability", sec = "1.3.2"),
-  inklusion    = list(name = "inclusion-exclusion principle", sec = "1.3.3"),
-  lige         = list(name = "finite sample spaces with equally likely outcomes", sec = "1.3.4"),
-  betinget     = list(name = "conditional probability", sec = "1.4.0"),
-  kaede        = list(name = "chain rule for conditional probability", sec = "1.4.0"),
-  uafh         = list(name = "independence", sec = "1.4.1"),
-  total        = list(name = "law of total probability", sec = "1.4.2"),
-  bayes        = list(name = "Bayes' rule", sec = "1.4.3"),
-  betinget_uafh = list(name = "conditional independence", sec = "1.4.4")
+  maengder      = list(name = "Review of set theory", nr = ""),
+  aksiomer      = list(name = "Axioms of probability", nr = ""),
+  inklusion     = list(name = "Inclusion-exclusion principle", nr = ""),
+  lige          = list(name = "Finite sample spaces with equally likely outcomes", nr = ""),
+  betinget      = list(name = "Conditional probability", nr = ""),
+  kaede         = list(name = "Chain rule for conditional probability", nr = ""),
+  uafh          = list(name = "Independence", nr = ""),
+  total         = list(name = "Law of total probability", nr = ""),
+  bayes         = list(name = "Bayes' rule", nr = ""),
+  betinget_uafh = list(name = "Conditional independence", nr = "")
 )
 
-# "(bogen: law of total probability, 1.4.2)"
+# "([IPSR] Law of total probability)" eller med nummer "([IPSR] 1.4.2 Law of total probability)"
 book_ref <- function(key) {
   r <- BOOK_REFS[[key]]
   if (is.null(r)) return("")
-  sprintf("(bogen: %s, %s)", r$name, r$sec)
+  sprintf("([IPSR] %s)", if (nzchar(r$nr)) paste(r$nr, r$name) else r$name)
 }

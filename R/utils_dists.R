@@ -7,8 +7,8 @@
 DIST_SAMPLERS <- list(
   bernoulli = list(r = function(n, P) rbinom(n, 1, P$p), code = function(P) sprintf("rbinom(N, size = 1, prob = %s)", rnum(P$p))),
   binomial = list(r = function(n, P) rbinom(n, P$n, P$p), code = function(P) sprintf("rbinom(N, size = %s, prob = %s)", P$n, rnum(P$p))),
-  geometric = list(r = function(n, P) rgeom(n, P$p) + 1, code = function(P) sprintf("rgeom(N, prob = %s) + 1   # + 1: bogen tæller forsøg", rnum(P$p))),
-  pascal = list(r = function(n, P) rnbinom(n, P$m, P$p) + P$m, code = function(P) sprintf("rnbinom(N, size = %s, prob = %s) + %s   # + m: bogen tæller forsøg", P$m, rnum(P$p), P$m)),
+  geometric = list(r = function(n, P) rgeom(n, P$p) + 1, code = function(P) sprintf("rgeom(N, prob = %s) + 1   # + 1: [IPSR] tæller forsøg", rnum(P$p))),
+  pascal = list(r = function(n, P) rnbinom(n, P$m, P$p) + P$m, code = function(P) sprintf("rnbinom(N, size = %s, prob = %s) + %s   # + m: [IPSR] tæller forsøg", P$m, rnum(P$p), P$m)),
   hypergeometric = list(r = function(n, P) rhyper(n, P$b, P$r, P$k), code = function(P) sprintf("rhyper(N, m = %s, n = %s, k = %s)", P$b, P$r, P$k)),
   poisson = list(r = function(n, P) rpois(n, P$lambda), code = function(P) sprintf("rpois(N, lambda = %s)", rnum(P$lambda))),
   uniform = list(r = function(n, P) runif(n, P$a, P$b), code = function(P) sprintf("runif(N, min = %s, max = %s)", rnum(P$a), rnum(P$b))),
