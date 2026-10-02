@@ -289,6 +289,7 @@ Hyppighed er ud fra de gamle eksamenssæt.
 
 ## Arbejdsstil (til Claude Code)
 
+- Arbejd direkte på `main` og push dertil. Der skal ikke laves feature-grene eller pull requests, medmindre Kenan beder om det.
 - Kenan foretrækker **guidet opdagelse** frem for færdige løsninger, når målet er at lære. Spørg, om han selv vil prøve et trin, før du skriver det hele.
 - Han kan lide **forklaringer i almindeligt sprog med konkrete eksempler og tabeller** frem for tæt symbolsk notation.
 - Skriv tests med bogens løste opgaver som facit **før** eller sammen med ny solver-kode.
