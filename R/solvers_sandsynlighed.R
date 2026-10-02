@@ -75,7 +75,7 @@ solve_two_events <- function(pA, pB, known, v = NA) {
 
   tab <- data.frame(
     check.names = FALSE,
-    " " = c("A", "A<sup>c</sup>", "Sum"),
+    " " = c("A", "Aᶜ", "Sum"),
     "B" = c(pAB, pnotAB, pB),
     "B<sup>c</sup>" = c(pAnotB, pNone, 1 - pB),
     "Sum" = c(pA, 1 - pA, 1)
