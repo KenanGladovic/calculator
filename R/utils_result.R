@@ -66,9 +66,9 @@ table_tag <- function(df) {
   tags$div(class = "table-wrap", tags$table(class = cls, tags$thead(head), tags$tbody(rows)))
 }
 
-code_tag <- function(code) {
+code_tag <- function(code, open = FALSE) {
   if (is.null(code)) return(NULL)
-  tags$details(class = "r-code",
+  tags$details(class = "r-code", open = if (open) NA,
     tags$summary("R-kode"),
     tags$div(class = "code-box",
       tags$button(type = "button", class = "copy-code", "Kopiér"),
@@ -91,6 +91,8 @@ render_calc <- function(res) {
         if (length(res$answers)) answer_tag(res$answers[[k]], main = TRUE),
         if (length(res$answers) > 1) tags$div(class = "answers-rest", lapply(res$answers[-k], answer_tag)))
     },
+    # res$code_first: R-koden er en del af svaret (fx "angiv R-koden"), så den står åben under svarene
+    if (isTRUE(res$code_first)) code_tag(res$code, open = TRUE),
     if (length(res$notes)) tags$div(class = "calc-notes", lapply(res$notes, tags$p)),
     tags$h3(class = "steps-title", "Mellemregninger"),
     steps_tag(res$steps),
@@ -105,7 +107,7 @@ render_extra <- function(res) {
     if (!is.null(res$table) && !is.null(res$table_caption)) tags$p(class = "table-caption", res$table_caption),
     table_tag(res$table),
     lapply(res$extra, function(t) tagList(tags$h3(class = "steps-title", t$title), table_tag(t$df))),
-    code_tag(res$code)
+    if (!isTRUE(res$code_first)) code_tag(res$code)
   )
 }
 

@@ -14,7 +14,7 @@ normal_param_inputs <- function(ns) {
   tagList(
     layout_columns(col_widths = c(6, 6),
       num_input(ns("mu"), "μ", "0"),
-      num_input(ns("sigma2"), "σ² (varians)", "1")),
+      num_input(ns("sigma2"), "σ² = Var(X)", "1")),
     tags$p(class = "input-hint", "Lad μ = 0 og σ² = 1 stå for standardnormalfordelingen Z. Andre værdier standardiseres automatisk.")
   )
 }

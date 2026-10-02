@@ -50,6 +50,7 @@ PARTS <- list(
     reg_chapter("3", "Diskrete stokastiske variable", "PMF, CDF, middelværdi, varians og standardfordelinger.", menu = "3 Diskrete", list(
       reg_page("disc", "Standardfordelinger", mod_disc_ui, mod_disc_server, list(
         qt("Binomial, Poisson, Geometric …: P(X ≤ x), E[X], Var(X)"),
+        qt("Argumentér for, hvilken fordeling du vil vælge til at beskrive antallet", "begrundelsen i første trin"),
         qt("Mindste antal forsøg, så P(…) ≥ q", "Fraktil"))),
       reg_page("cdisc", "Egen fordeling", mod_custom_disc_ui, mod_custom_disc_server, list(
         qt("P(X = x) = c·x: find c, E[g(X)] og fordelingen af g(X)"),
@@ -62,6 +63,7 @@ PARTS <- list(
     reg_chapter("4", "Kontinuerte stokastiske variable", "Tætheder, standardfordelinger og transformationer.", menu = "4 Kontinuerte", list(
       reg_page("cont", "Standardfordelinger", mod_cont_ui, mod_cont_server, list(
         qt("Normal, eksponential, gamma: P(X ≤ x), fraktil, f(x)"),
+        qt("Argumentér for, hvilken fordeling du vil vælge (kontinuert)", "begrundelsen i første trin"),
         qt("Hukommelsesløshed: P(X > s + t | X > s)"))),
       reg_page("ccont", "Egen tæthed", mod_custom_cont_ui, mod_custom_cont_server, list(
         qt("f(x) = c·…: find c, F(x), P(a < X < b), E[X], median"),
@@ -110,8 +112,11 @@ PARTS <- list(
 # Værktøjer på tværs af kapitlerne
 TOOLS <- list(
   reg_page("sim", "Simulering", mod_sim_ui, mod_sim_server, list(
-    qt("Skriv R-kode, der simulerer E[g(X)] eller Var(g(X))"),
-    qt("Approksimér et integral med Monte Carlo", "Integral"))),
+    qt("Bestem E[g(X)] ved simulering i R, og angiv R-koden", "E[g(X)]"),
+    qt("Bestem EY og Var(Y) ved simulering af N udfald af Y = g(X)", "E[g(X)]"),
+    qt("Givet X = x er Y normalfordelt med middelværdi x: simuler Y", "I to trin"),
+    qt("Beregn integralet ved hjælp af Monte Carlo simulation i R", "Integral"),
+    qt("Hvad siger de store tals lov, og hvordan bruges den her?", "sætningen under mellemregningerne"))),
   reg_page("quick", "Hurtige opslag", mod_quick_ui, mod_quick_server, list(
     qt("Φ(x), Φ⁻¹(p) og binomialkoefficient"),
     qt("Tjek et eksakt integral, fx ∫ x sin x dx", "∫ g(x) dx", tab = "integral"),

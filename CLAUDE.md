@@ -230,7 +230,7 @@ Fra oktober 2026 gennemgås værktøjet én side ad gangen, så det passer til K
 | 2 Kombinatorik | Næste |
 | 3 Diskrete (3 sider) | ✓ Gennemgået med Kenan 2.10.2026: tabel som standard, spørgsmål som rækker ("+ Tilføj spørgsmål", komponent `question_rows_ui/_server` i `R/ui_helpers.R`), intet hovedsvar, svarnavne med funktionen (E[X²]), begrundelse for modellen, [IPSR]-henvisninger, interval med < eller ≤, Cov(U, V) |
 | 4 Kontinuerte (3 sider) | ✓ Gennemgået med Kenan 2.10.2026: formler tjekket mod bogen, variansens definition E[(X − μ)²] i noter og trin, σ = √σ² ved standardisering, modelbegrundelse (`CONT_MODEL_WHY`), [IPSR]-henvisninger, interval med < eller ≤ (`interval_row_ui`), spørgsmål som rækker på Egen tæthed, X som standardfordeling på Transformation (`cont_density_expr`), f_Y(y) først |
-| Værktøjer (Simulering, Hurtige opslag), Start, Noter | Næste |
+| Værktøjer (Simulering, Hurtige opslag), Start, Noter | ✓ Gennemgået med Kenan 2.10.2026: simulering i to trin (`solve_mc_two_stage`, Vinter 2024/25), R-koden åben under svaret (`res$code_first`), sætning om store tals lov (`lln_step`), N = 100 000 som standard, eksamensformuleringer i søgningen, kapitel med én side har titlen som link, integration og simulering flyttet til `notes/09-vaerktoejer.md`, kun den aktive side understreget i menuen |
 
 ### Bogen og henvisninger
 
@@ -286,9 +286,9 @@ Ca. 175 forventninger i `tests/testthat/test-solvers.R`, mange med facit fra de 
 | 4 Kontinuerte | Standardfordelinger | Uniform, Exponential, Normal, Gamma. CDF, hale, interval, fraktil, P(X > s+t \| X > s), f(x) |
 | | Egen tæthed | Tæthed eller CDF som input. c, E, Var, F(x) som formel ved genkendelse, eksakte svar som e^{−8} − e^{−20}, P(A \| B), symbolske parametre med testværdi |
 | | Transformation Y = g(X) | Monotone stykker automatisk, f_Y(y) som færdigt udtryk med "0 ellers", R_Y, F_Y, genkendelse af standardfordeling |
-| Simulering | | Monte Carlo for E[g(X)] og integraler, seed, SE, eksakt værdi, R-kode |
+| Simulering | | Monte Carlo for E[g(X)], i to trin (Y givet X) og integraler. Seed, SE, store tals lov som sætning, eksakt værdi, R-koden åben under svaret |
 | Hurtige opslag | | Φ(x), Φ⁻¹(p), (n k), ∫ g(x) dx, mindste n |
-| Noter | | Søgbare noter for kapitel 1–4 (uden 4.3), inkl. delvis integration og simulering |
+| Noter | | Søgbare noter for kapitel 1–4 (uden 4.3) og et sidste afsnit "Værktøjer: integration og simulering" (ikke fra [IPSR]) |
 
 Filer tilføjet siden arkitekturtabellen: `R/utils_dists.R` (fordelinger samlet, `make_fun_vars`, `event_intervals`), `R/solvers_genkend.R` (genkendelse og lukkede former), `R/mod_dist_picker.R`, `R/mod_nye.R` (Start og de nye sider), `R/solvers_{opslag,simulering,blanding,to_variable,udfaldsrum}.R`. `answer()` har `exact_tex` og `rel`. Nye svar tilføjes sidst i listen, fordi tests finder svar ud fra placering.
 

@@ -479,3 +479,19 @@ test_that("kapitel 4: spørgsmål som rækker, model, [IPSR] og X som standardfo
   d <- cont_density_expr("gamma", list(alpha = 3, lambda = 0.5))
   expect_equal(make_fun(d$f, "x")(2), dgamma(2, 3, 0.5), tolerance = 1e-12)
 })
+
+test_that("simulering i to trin (Vinter 2024/25, opg. 10) og R-kode under svaret", {
+  # X ~ Exponential(3), Y | X = x ~ N(x, 1): E[Y] = 1/3, Var(Y) = 1 + 1/9
+  r <- solve_mc_two_stage("exponential", list(lambda = 3), "normal", list(mu = "x", sigma2 = "1"), N = 20000, seed = 1)
+  expect_equal(ans(r, "E[Y]"), 1 / 3, tolerance = 1e-8)
+  expect_equal(ans(r, "eksakt}"), 1 / 3, tolerance = 1e-8)
+  expect_equal(r$answers[[5]]$value, 1 + 1 / 9, tolerance = 1e-8)   # Var(Y) eksakt
+  expect_lt(abs(v(r) - 1 / 3), 5 * ans(r, "SE"))
+  expect_true(r$code_first)
+  expect_match(paste(r$code, collapse = "\n"), "rnorm(N, mean = x, sd = sqrt(1))", fixed = TRUE)
+  expect_error(solve_mc_two_stage("exponential", list(lambda = 3), "normal", list(mu = "x", sigma2 = ""), N = 100), "sigma2")
+  # Store tals lov står som en sætning i mellemregningerne
+  r <- solve_mc_expect("exponential", list(lambda = 2), "sin(x)", N = 1000)
+  expect_true(any(grepl("store tals lov går gennemsnittet", vapply(r$steps, function(s) s$text %||% "", ""), fixed = TRUE)))
+  expect_true(r$code_first)
+})
