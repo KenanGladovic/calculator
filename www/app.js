@@ -111,6 +111,15 @@
     }
   });
 
+  // Intervallets tegn (≤ / <) skifter ved klik i stedet for at åbne en liste.
+  // Med tastaturet virker den almindelige select stadig (piletaster).
+  $(document).on("mousedown", ".interval-row select", function (e) {
+    e.preventDefault();
+    this.value = this.value === "le" ? "lt" : "le";
+    $(this).trigger("change");
+    this.focus();
+  });
+
   // Knappen "Tegn plot" skifter tekst. Selve visningen styres af Shiny (antal klik ulige = vist).
   $(document).on("click", ".plot-toggle", function () {
     var on = this.classList.toggle("on");
