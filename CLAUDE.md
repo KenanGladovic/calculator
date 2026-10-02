@@ -24,6 +24,10 @@ Den bruges som **lommeregner og opslagsværk til eksamen**, og til at øve under
 
 Stokastiske variable, uafhængighed, fordelinger, middelværdi, varians, kovarians, transformerede variable, standardfordelinger (normal, eksponential, Poisson, binomial), estimation, hypotesetest, konfidensintervaller, simpel regression, Markovkæder og R. Den præcise liste over kapitler og afsnit kommer senere.
 
+**Ikke pensum** (fjernet fra værktøjet):
+
+- 4.3 Blandede stokastiske variable (mixed random variables, deltafunktionen). Byg ikke beregnere eller noter til det. Siden "Total sandsynlighed og Bayes med fordelinger" (kap. 1) er ikke 4.3: den bruger loven om total sandsynlighed med fordelinger som komponenter.
+
 ## Kør og test
 
 ```r
@@ -91,6 +95,7 @@ I et modul: `res <- reactive(safe_solve(...)) |> debounce(300)` og derefter `bin
 Værktøjet bruges under en 4-timers eksamen, med tidspres og nerver. Designet er derfor ikke pynt, men en del af funktionen: Kenan skal kunne finde den rigtige beregner, taste ind og aflæse og skrive svaret af uden at tænke over selve værktøjet. Det skal kunne bruges uden forklaring, og alt der læses skal være klart og tydeligt.
 
 Principperne her bygger på HCI-kurset (uge 39, *Visual Design*, Elmqvist & Klokmose) og skal følges ved **al** ny UI.
+De suppleres af Refactoring UI, *7 Practical Tips for Cheating at Design* (farve og vægt frem for størrelse, ingen grå tekst på farvet baggrund, færre rammer) og Anthony Hobday, *Visual design rules you can safely follow every time* (næsten-sort, mættede neutraler, alt flugter, indlejrede hjørner, alt bevidst valgt).
 
 ### Mentale modeller
 
@@ -181,6 +186,13 @@ Løst 29.9.2026 (se tokens øverst i `www/app.css`):
 - ✓ Kun paletfarver i CSS og plots (`#F3F6FA`, `#DCE4EE` og `#4A5568` er fjernet). Færre rammer: ingen venstrekanter på hjælpebokse og plotforklaringer.
 - ✓ Kopiér-knappen ligger i flowet over koden i stedet for at være absolut positioneret.
 
+Løst 2.10.2026:
+
+- ✓ Menulinjen fylder én række: kort titel "Eksamensberegner" og "Øvetilstand" som lille afkrydsning. Det giver ca. 45 px mere plads til hovedsvaret.
+- ✓ Ingen ydre ramme om beregnersiderne. Kun én tynd linje mellem input og papir, så papiret er den eneste ramme om resultatet.
+- ✓ Feltnavne står tæt på deres felt (4 px), med 16 px mellem felterne.
+- ✓ Menuen har ét punkt pr. kapitel ("1 Sandsynlighed", "2 Kombinatorik", "3 Diskrete" …) i stedet for dele som "1–2 Sandsynlighed". Et kapitel med én side er et direkte link. Det korte menunavn sættes med `menu =` i `reg_chapter()`. Delene i `PARTS` bruges kun til at gruppere kortene på forsiden.
+
 Stadig åbent:
 
 - "Tegn plot" er en knap, man skal trykke på. Den er bevidst (plottet er valgfrit og koster strøm), men strider mod "ingen knapper man skal huske".
@@ -217,7 +229,7 @@ Stadig åbent:
 | | Transformation Y = g(X) | Monotone stykker automatisk, f_Y(y) som færdigt udtryk med "0 ellers", R_Y, F_Y, genkendelse af standardfordeling |
 | Simulering | | Monte Carlo for E[g(X)] og integraler, seed, SE, eksakt værdi, R-kode |
 | Hurtige opslag | | Φ(x), Φ⁻¹(p), (n k), ∫ g(x) dx, mindste n |
-| Noter | | Søgbare noter for kapitel 1–4, inkl. delvis integration og simulering |
+| Noter | | Søgbare noter for kapitel 1–4 (uden 4.3), inkl. delvis integration og simulering |
 
 Filer tilføjet siden arkitekturtabellen: `R/utils_dists.R` (fordelinger samlet, `make_fun_vars`, `event_intervals`), `R/solvers_genkend.R` (genkendelse og lukkede former), `R/mod_dist_picker.R`, `R/mod_nye.R` (Start og de nye sider), `R/solvers_{opslag,simulering,blanding,to_variable,udfaldsrum}.R`. `answer()` har `exact_tex` og `rel`. Nye svar tilføjes sidst i listen, fordi tests finder svar ud fra placering.
 

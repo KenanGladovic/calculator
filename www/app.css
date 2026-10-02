@@ -43,8 +43,11 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 .navbar { border-bottom: 1px solid var(--grid); }
 .navbar-brand { font-size: var(--fs-md); font-weight: 600; }
 .navbar .nav-link, .dropdown-item { font-size: var(--fs-md); }
-.practice-toggle .form-group { margin: 0; }
+.practice-toggle { display: flex; align-items: center; height: 100%; }
+.practice-toggle .form-group { margin: 0; width: auto; }
 .practice-toggle .checkbox { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
+.practice-toggle .checkbox label { display: flex; align-items: center; gap: var(--s2); cursor: pointer; }
+.practice-toggle input { margin: 0; }
 
 /* Tekst uden for papiret */
 .page-intro { color: var(--muted); max-width: 72ch; margin: 0 0 var(--s3); }
@@ -57,8 +60,15 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 }
 .query-help code { color: var(--ink); background: transparent; }
 
-/* Sidepanelet */
-.sidebar .form-group { margin-bottom: var(--s3); }
+/* Beregnersiden: input og papir står direkte på siden. Én tynd skillelinje mellem dem,
+   ingen ydre ramme (papiret er den eneste ramme om resultatet). */
+.bslib-sidebar-layout { border: 0 !important; border-radius: 0 !important; --_border: none; }
+.bslib-sidebar-layout > .sidebar { background: transparent; border-right: 1px solid var(--grid) !important; }
+.bslib-sidebar-layout > .main { padding-top: var(--s4); }
+
+/* Sidepanelet. Feltnavn tæt på feltet (nærhed), mere luft mellem felterne. */
+.sidebar .form-group { margin-bottom: var(--s4); }
+.sidebar label, .sidebar .control-label { font-weight: 500; margin-bottom: var(--s1); }
 .sidebar .bslib-grid { margin-bottom: 0; gap: var(--s3); }
 .sidebar .bslib-grid .form-group { margin-bottom: var(--s3); }
 .sidebar .shiny-input-radiogroup { margin-bottom: var(--s2); }
