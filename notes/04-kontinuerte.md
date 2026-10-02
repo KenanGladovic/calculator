@@ -109,15 +109,6 @@ Gammafunktionen: $\Gamma(\alpha) = \int_0^\infty x^{\alpha-1}e^{-x}\,dx$, med $\
 
 Faldgrube: R's `dgamma` har også en `scale`-parameter ($= 1/\lambda$). Skriv altid `rate =` eksplicit.
 
-## Blandede stokastiske variable {#blandet}
-
-En blandet variabel har både spring (punktmasser) og en kontinuert del. CDF'en har spring, men er ikke en ren trappefunktion.
-
-Skriv $X$'s fordeling som diskret del $\sum_k a_k \delta(x - x_k)$ plus kontinuert del $g(x)$, hvor $\sum_k a_k + \int g(x)\,dx = 1$. Så er
-$$E[X] = \sum_k x_k a_k + \int x\,g(x)\,dx$$
-
-Typisk eksempel: $Y = \min(X, c)$ eller $Y = \max(X, 0)$, hvor en del af sandsynligheden samles i ét punkt.
-
 ## R: kontinuerte fordelinger {#r-kontinuert}
 
 | Bogen | $F_X(x) = P(X \le x)$ | Fraktil $x_q$ |

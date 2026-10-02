@@ -24,6 +24,10 @@ Den bruges som **lommeregner og opslagsværk til eksamen**, og til at øve under
 
 Stokastiske variable, uafhængighed, fordelinger, middelværdi, varians, kovarians, transformerede variable, standardfordelinger (normal, eksponential, Poisson, binomial), estimation, hypotesetest, konfidensintervaller, simpel regression, Markovkæder og R. Den præcise liste over kapitler og afsnit kommer senere.
 
+**Ikke pensum** (fjernet fra værktøjet):
+
+- 4.3 Blandede stokastiske variable (mixed random variables, deltafunktionen). Byg ikke beregnere eller noter til det. Siden "Total sandsynlighed og Bayes med fordelinger" (kap. 1) er ikke 4.3: den bruger loven om total sandsynlighed med fordelinger som komponenter.
+
 ## Kør og test
 
 ```r
@@ -224,7 +228,7 @@ Stadig åbent:
 | | Transformation Y = g(X) | Monotone stykker automatisk, f_Y(y) som færdigt udtryk med "0 ellers", R_Y, F_Y, genkendelse af standardfordeling |
 | Simulering | | Monte Carlo for E[g(X)] og integraler, seed, SE, eksakt værdi, R-kode |
 | Hurtige opslag | | Φ(x), Φ⁻¹(p), (n k), ∫ g(x) dx, mindste n |
-| Noter | | Søgbare noter for kapitel 1–4, inkl. delvis integration og simulering |
+| Noter | | Søgbare noter for kapitel 1–4 (uden 4.3), inkl. delvis integration og simulering |
 
 Filer tilføjet siden arkitekturtabellen: `R/utils_dists.R` (fordelinger samlet, `make_fun_vars`, `event_intervals`), `R/solvers_genkend.R` (genkendelse og lukkede former), `R/mod_dist_picker.R`, `R/mod_nye.R` (Start og de nye sider), `R/solvers_{opslag,simulering,blanding,to_variable,udfaldsrum}.R`. `answer()` har `exact_tex` og `rel`. Nye svar tilføjes sidst i listen, fordi tests finder svar ud fra placering.
 
