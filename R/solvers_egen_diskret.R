@@ -102,7 +102,7 @@ solve_custom_disc <- function(xs, mode = "liste", probs = NULL, p_expr = NULL,
     step("Andet moment:",
          sprintf("E[X^2] = \\sum_x x^2\\,P(X = x) = %s = %s",
                  sum_tex(sprintf("%s^2 \\cdot %s", fmtp(xs), fmt(p))), fmt(EX2))),
-    step(paste("Varians via genvejsformlen", book_ref("varians")) |> paste0(":"),
+    step(paste("Varians. Definitionen Var(X) = E[(X − μ_X)²] omskrives til genvejsformlen", book_ref("varians")) |> paste0(":"),
          tpl("\\operatorname{Var}(X) = E[X^2] - (E[X])^2 = `a` - `b`^2 = `v`, \\quad \\sigma = `s`",
              a = EX2, b = fmtp(EX), v = V, s = sqrt(max(V, 0))))
   ))

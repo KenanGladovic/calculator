@@ -52,7 +52,7 @@ CONT_DISTS <- list(
     label = "Normal N(μ, σ²)",
     about = "Klokkeformet og symmetrisk om μ. Andet parameter er variansen σ², ikke spredningen σ. Bruges til målefejl, højder og summer af mange variable (CLT).",
     params = list(mu = list(label = "μ (middelværdi)", default = "0", type = "num"),
-                  sigma2 = list(label = "σ² (VARIANS – ikke spredning)", default = "1", type = "pos")),
+                  sigma2 = list(label = "σ² = Var(X) (variansen, ikke σ)", default = "1", type = "pos")),
     check = function(P) NULL,
     range = function(P) P$mu + c(-4, 4) * sqrt(P$sigma2),
     d = function(x, P) dnorm(x, P$mu, sqrt(P$sigma2)), p = function(x, P) pnorm(x, P$mu, sqrt(P$sigma2)),
@@ -61,8 +61,9 @@ CONT_DISTS <- list(
     pdf_tex = "f_X(x) = \\frac{1}{\\sigma\\sqrt{2\\pi}} e^{-\\frac{(x-\\mu)^2}{2\\sigma^2}}",
     cdf_step = function(x, P) {
       s <- sqrt(P$sigma2); z <- (x - P$mu) / s
-      tpl("F_X(`x`) = \\Phi\\left(\\frac{x-\\mu}{\\sigma}\\right) = \\Phi\\left(\\frac{`x` - `m`}{`s`}\\right) = \\Phi(`z`) = `v`",
-          x = x, m = fmtp(P$mu), s = s, z = round(z, 4), v = pnorm(z))
+      # Spredningen σ = √σ² skrives ud, så det er tydeligt, at der divideres med σ og ikke σ²
+      tpl("\\sigma = \\sqrt{`s2`} = `s`, \\quad F_X(`x`) = \\Phi\\left(\\frac{x-\\mu}{\\sigma}\\right) = \\Phi\\left(\\frac{`x` - `m`}{`s`}\\right) = \\Phi(`z`) = `v`",
+          s2 = P$sigma2, x = x, m = fmtp(P$mu), s = s, z = round(z, 4), v = pnorm(z))
     },
     q_step = function(u, P) {
       s <- sqrt(P$sigma2); z <- qnorm(u)

@@ -83,10 +83,11 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
   EX2 <- integ_or_inf(function(x) x^2 * f(x), lo, hi)
   V <- if (is.finite(EX) && is.finite(EX2)) EX2 - EX^2 else Inf
   steps <- c(steps, list(
-    step("Middelværdi:", tpl("E[X] = \\int_{`lo`}^{`hi`} x \\cdot f_X(x)\\,dx = \\int_{`lo`}^{`hi`} x \\cdot `f` \\,dx = `v`",
+    step(paste("Middelværdi", book_ref("kont_forv")) |> paste0(":"), tpl("E[X] = \\int_{`lo`}^{`hi`} x \\cdot f_X(x)\\,dx = \\int_{`lo`}^{`hi`} x \\cdot `f` \\,dx = `v`",
                              lo = B[1], hi = B[2], f = if (is.null(dens$cval)) dens$ftex else sub("\\bc\\b", fmt(dens$cval), dens$ftex), v = EX)),
     step("Andet moment:", tpl("E[X^2] = \\int_{`lo`}^{`hi`} x^2 f_X(x)\\,dx = `v`", lo = B[1], hi = B[2], v = EX2)),
-    step("Varians via genvejsformlen:", tpl("\\operatorname{Var}(X) = E[X^2] - (E[X])^2 = `a` - `b`^2 = `v`, \\quad \\sigma = `s`",
+    step("Varians. Definitionen Var(X) = E[(X − μ_X)²] omskrives til genvejsformlen:",
+         tpl("\\operatorname{Var}(X) = E\\big[(X - \\mu_X)^2\\big] = E[X^2] - (E[X])^2 = `a` - `b`^2 = `v`, \\quad \\sigma = `s`",
                                              a = EX2, b = fmtp(EX), v = V, s = sqrt(max(V, 0))))
   ))
   answers <- list()

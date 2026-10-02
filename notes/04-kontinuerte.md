@@ -18,7 +18,10 @@ $$P(a \le X \le b) = \int_a^b f_X(x)\,dx, \qquad \int_{-\infty}^{\infty} f_X(x)\
 
 $$E[X] = \int_{-\infty}^{\infty} x\,f_X(x)\,dx, \qquad E[g(X)] = \int_{-\infty}^{\infty} g(x)\,f_X(x)\,dx \;\text{(LOTUS)}$$
 
-$$\operatorname{Var}(X) = E[X^2] - (E[X])^2$$
+Variansen er defineret som for diskrete variable, med $\mu_X = E[X]$:
+$$\operatorname{Var}(X) = E\big[(X - \mu_X)^2\big] = \int_{-\infty}^{\infty} (x - \mu_X)^2 f_X(x)\,dx$$
+
+I praksis regnes den med genvejsformlen $\operatorname{Var}(X) = E[X^2] - (E[X])^2$. Spredningen er $\sigma_X = \sqrt{\operatorname{Var}(X)}$.
 
 Samme regneregler som i det diskrete tilfælde: $E[aX + b] = aE[X] + b$ og $\operatorname{Var}(aX + b) = a^2\operatorname{Var}(X)$.
 
@@ -66,7 +69,7 @@ $X \sim \text{Exponential}(\lambda)$, $\lambda > 0$ er en rate:
 | | |
 |---|---|
 | Tæthed | $f_X(x) = \lambda e^{-\lambda x}$ for $x > 0$ |
-| CDF | $F_X(x) = 1 - e^{-\lambda x}$ |
+| CDF | $F_X(x) = 1 - e^{-\lambda x}$ for $x \ge 0$, og $0$ for $x < 0$ |
 | Hale | $P(X > x) = e^{-\lambda x}$ |
 | $E[X]$ | $\frac{1}{\lambda}$ |
 | $\operatorname{Var}(X)$ | $\frac{1}{\lambda^2}$ |
@@ -82,7 +85,7 @@ Faldgrube: står der "middelventetid 5 minutter", er $\lambda = 1/5$, ikke 5.
 
 *[IPSR] 4.2.3 Normal (Gaussian) distribution.*
 
-$X \sim N(\mu, \sigma^2)$. [IPSR] skriver **variansen** $\sigma^2$ som parameter.
+$X \sim N(\mu, \sigma^2)$. [IPSR] skriver **variansen** $\sigma^2 = \operatorname{Var}(X)$ som parameter. Spredningen er $\sigma = \sqrt{\sigma^2}$, og det er den, der står i nævneren, når man standardiserer.
 
 | | |
 |---|---|
