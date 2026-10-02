@@ -8,8 +8,8 @@ mod_two_events_ui <- function(id) {
       num_input(ns("pA"), "P(A)", "0.5"),
       num_input(ns("pB"), "P(B)", "0.4"),
       selectInput(ns("known"), "Hvad kender du ellers?", TWO_KNOWN, selected = "forening"),
-      conditionalPanel(sprintf("['snit','forening','a_givet_b','b_givet_a'].includes(input['%s'])", ns("known")),
-                       num_input(ns("v"), "Værdi", "0.7")),
+      conditionalPanel(sprintf("!['uafh','disjunkt'].includes(input['%s'])", ns("known")),
+                       num_input(ns("v"), two_known_label("forening"), "0.7")),
       input_hint
     ),
     note_ids = c("aksiomer", "inklusion", "betinget", "uafhaengighed"), plot = FALSE,
@@ -19,10 +19,15 @@ mod_two_events_ui <- function(id) {
 
 mod_two_events_server <- function(id) {
   moduleServer(id, function(input, output, session) {
+    # Feltnavnet viser, hvad tallet er, fx "P(A | B) ="
+    observeEvent(input$known, {
+      lab <- two_known_label(input$known)
+      if (!is.null(lab)) updateTextInput(session, "v", label = lab)
+    })
     res <- reactive({
       safe_solve({
         known <- input$known
-        v <- if (known %in% c("uafh", "disjunkt")) NA else parse_prob(input$v, "Værdi")
+        v <- if (known %in% c("uafh", "disjunkt")) NA else parse_prob(input$v, sub(" =$", "", two_known_label(known)))
         solve_two_events(parse_prob(input$pA, "P(A)"), parse_prob(input$pB, "P(B)"), known, v)
       })
     }) |> debounce(300)

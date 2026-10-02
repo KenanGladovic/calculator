@@ -23,7 +23,7 @@ Distributive love: $A \cap (B \cup C) = (A \cap B) \cup (A \cap C)$ og $A \cup (
 2. $P(S) = 1$.
 3. For parvist disjunkte $A_1, A_2, \ldots$ gælder $P\left(\bigcup_i A_i\right) = \sum_i P(A_i)$.
 
-Konsekvenser, der bruges hele tiden:
+Konsekvenser fra eksempel 1.10:
 
 - $P(A^c) = 1 - P(A)$ og $P(\emptyset) = 0$
 - $P(A) \le P(B)$ hvis $A \subseteq B$

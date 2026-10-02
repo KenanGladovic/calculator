@@ -112,6 +112,9 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 .answers { margin-bottom: var(--s4); }
 .answer { color: var(--ink); max-width: 100%; overflow-x: auto; overflow-y: hidden; background: var(--paper); }
 .answer-main { display: inline-block; font-size: var(--fs-lg); padding-bottom: var(--s1); border-bottom: 4px double var(--ink); }
+/* Intet hovedsvar: alle svar i et gitter, så hver sandsynlighed står for sig selv og er let at finde */
+.answers-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: var(--s3) var(--s6); }
+.table-caption { font-size: var(--fs-sm); max-width: 75ch; margin: var(--s4) 0 0; background: var(--paper); }
 .answers-rest { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s2) var(--s6); margin-top: var(--s3); font-size: var(--fs-md); }
 
 /* Bemærkninger (faldgruber): rød = opmærksomhed */

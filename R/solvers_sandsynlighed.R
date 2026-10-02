@@ -1,13 +1,26 @@
 # Kapitel 1: Sandsynligheder, betinget sandsynlighed og Bayes ---------------------
 
+# Den ekstra oplysning ud over P(A) og P(B). Navnet er både menuvalg og feltnavn ("P(A ∪ B) =")
 TWO_KNOWN <- c(
   "P(A ∩ B)" = "snit",
   "P(A ∪ B)" = "forening",
   "P(A | B)" = "a_givet_b",
   "P(B | A)" = "b_givet_a",
+  "P(A | Bᶜ)" = "a_givet_bc",
+  "P(B | Aᶜ)" = "b_givet_ac",
+  "P(Aᶜ ∩ Bᶜ), ingen af dem" = "ingen",
+  "P(A ∩ Bᶜ), kun A" = "kun_a",
+  "P(Aᶜ ∩ B), kun B" = "kun_b",
+  "P(præcis én af dem)" = "praecis_en",
   "A og B er uafhængige" = "uafh",
   "A og B er disjunkte" = "disjunkt"
 )
+
+# Feltnavnet til værdien, fx "P(A ∪ B) =". NULL når der ikke skal indtastes et tal
+two_known_label <- function(known) {
+  if (known %in% c("uafh", "disjunkt")) return(NULL)
+  paste(sub(",.*$", "", names(TWO_KNOWN)[TWO_KNOWN == known]), "=")
+}
 
 TOL <- 1e-9
 
@@ -32,6 +45,38 @@ solve_two_events <- function(pA, pB, known, v = NA) {
       steps[[1]] <- step("Multiplikationsreglen: P(A ∩ B) = P(B | A) · P(A).",
                          tpl("P(A \\cap B) = `v` \\cdot `a` = `r`", v = v, a = pA, r = r)); r
     },
+    a_givet_bc = {
+      if (pB >= 1) stop("P(A | Bᶜ) kræver P(B) < 1.", call. = FALSE)
+      r <- pA - v * (1 - pB)
+      steps[[1]] <- step("Multiplikationsreglen giver kun-A-feltet: P(A ∩ Bᶜ) = P(A | Bᶜ) · P(Bᶜ). Træk det fra P(A).",
+                         tpl("P(A \\cap B) = P(A) - P(A \\mid B^c)\\,(1 - P(B)) = `a` - `v` \\cdot `nb` = `r`", a = pA, v = v, nb = 1 - pB, r = r)); r
+    },
+    b_givet_ac = {
+      if (pA >= 1) stop("P(B | Aᶜ) kræver P(A) < 1.", call. = FALSE)
+      r <- pB - v * (1 - pA)
+      steps[[1]] <- step("Multiplikationsreglen giver kun-B-feltet: P(Aᶜ ∩ B) = P(B | Aᶜ) · P(Aᶜ). Træk det fra P(B).",
+                         tpl("P(A \\cap B) = P(B) - P(B \\mid A^c)\\,(1 - P(A)) = `b` - `v` \\cdot `na` = `r`", b = pB, v = v, na = 1 - pA, r = r)); r
+    },
+    ingen = {
+      r <- pA + pB - 1 + v
+      steps[[1]] <- step("Ingen af dem er komplementet til foreningen: P(A ∪ B) = 1 − P(Aᶜ ∩ Bᶜ). Brug så additionsreglen.",
+                         tpl("P(A \\cap B) = P(A) + P(B) - (1 - P(A^c \\cap B^c)) = `a` + `b` - `u` = `r`", a = pA, b = pB, u = 1 - v, r = r)); r
+    },
+    kun_a = {
+      r <- pA - v
+      steps[[1]] <- step("A består af kun-A-feltet og fællesmængden: P(A) = P(A ∩ Bᶜ) + P(A ∩ B).",
+                         tpl("P(A \\cap B) = P(A) - P(A \\cap B^c) = `a` - `v` = `r`", a = pA, v = v, r = r)); r
+    },
+    kun_b = {
+      r <- pB - v
+      steps[[1]] <- step("B består af kun-B-feltet og fællesmængden: P(B) = P(Aᶜ ∩ B) + P(A ∩ B).",
+                         tpl("P(A \\cap B) = P(B) - P(A^c \\cap B) = `b` - `v` = `r`", b = pB, v = v, r = r)); r
+    },
+    praecis_en = {
+      r <- (pA + pB - v) / 2
+      steps[[1]] <- step("Præcis én = kun A + kun B = P(A) + P(B) − 2·P(A ∩ B). Isolér fællesmængden.",
+                         tpl("P(A \\cap B) = \\frac{P(A) + P(B) - P(\\text{præcis én})}{2} = \\frac{`a` + `b` - `v`}{2} = `r`", a = pA, b = pB, v = v, r = r)); r
+    },
     uafh = {
       r <- pA * pB
       steps[[1]] <- step("Uafhængighed betyder per definition P(A ∩ B) = P(A) · P(B).",
@@ -53,6 +98,7 @@ solve_two_events <- function(pA, pB, known, v = NA) {
   pnotAB <- pB - pAB
   pNone <- 1 - pU
   pAgnotB <- if (pB < 1) pAnotB / (1 - pB) else NA
+  pOne <- pAnotB + pnotAB
   indep <- abs(pAB - pA * pB) < 1e-9
 
   steps <- c(steps, list(
@@ -67,6 +113,8 @@ solve_two_events <- function(pA, pB, known, v = NA) {
     step("Komplementer og de fire \"felter\" i Venn-diagrammet:",
          tpl("\\begin{aligned} P(A \\cap B^c) &= P(A) - P(A \\cap B) = `a1` \\\\ P(A^c \\cap B) &= P(B) - P(A \\cap B) = `a2` \\\\ P(A^c \\cap B^c) &= 1 - P(A \\cup B) = `a3` \\end{aligned}",
              a1 = pAnotB, a2 = pnotAB, a3 = pNone)),
+    step("Præcis én af dem er kun A plus kun B:",
+         tpl("P(\\text{præcis én}) = P(A \\cap B^c) + P(A^c \\cap B) = `a1` + `a2` = `r`", a1 = pAnotB, a2 = pnotAB, r = pOne)),
     step(if (indep) "Uafhængighed: P(A ∩ B) = P(A)·P(B), så A og B er uafhængige." else
            "Uafhængighed: P(A ∩ B) ≠ P(A)·P(B), så A og B er afhængige.",
          tpl("P(A)P(B) = `a` \\cdot `b` = `p` \\;`rel`\\; `ab` = P(A \\cap B)",
@@ -81,11 +129,14 @@ solve_two_events <- function(pA, pB, known, v = NA) {
     "Sum" = c(pA, 1 - pA, 1)
   )
 
-  new_result(
+  res <- new_result(
     answers = list(
       answer("P(A \\cap B)", pAB), answer("P(A \\cup B)", pU),
       answer("P(A \\mid B)", pAgB), answer("P(B \\mid A)", pBgA),
-      answer("P(A \\mid B^c)", pAgnotB)
+      answer("P(A \\mid B^c)", pAgnotB),
+      answer("P(A^c)", 1 - pA), answer("P(B^c)", 1 - pB),
+      answer("P(\\text{ingen}) = P(A^c \\cap B^c)", pNone),
+      answer("P(\\text{præcis én})", pOne)
     ),
     steps = steps,
     table = tab,
@@ -96,9 +147,19 @@ solve_two_events <- function(pA, pB, known, v = NA) {
       "pAB / pB            # P(A | B)",
       "pAB / pA            # P(B | A)",
       "(pA - pAB) / (1 - pB)  # P(A | B^c)",
+      "1 - (pA + pB - pAB)    # P(ingen)",
+      "pA + pB - 2 * pAB      # P(præcis én)",
       "isTRUE(all.equal(pAB, pA * pB))  # uafhængige?"
     )
   )
+  # Ingen af svarene er vigtigere end de andre: opgaven kan spørge om hvilken som helst
+  res$main <- 0
+  res$table_caption <- paste(
+    "Tabellen deler udfaldsrummet i fire felter: begge (A og B), kun A, kun B og ingen.",
+    "Hver celle er sandsynligheden for, at rækken og søjlen sker samtidig, fx står P(A ∩ Bᶜ) i rækken A og søjlen Bᶜ.",
+    "Sum-søjlen og sum-rækken er P(A), P(Aᶜ), P(B) og P(Bᶜ), og alt i alt giver det 1.",
+    "Kender du tre af tallene, kan resten findes ved at lægge sammen og trække fra.")
+  res
 }
 
 solve_three_events <- function(pA, pB, pC, pAB, pAC, pBC, pABC) {

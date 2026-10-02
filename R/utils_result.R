@@ -8,7 +8,8 @@
 #   plot:    valgfri funktion uden argumenter der tegner et plot
 #   plot_caption: valgfri tekst (afsnit) der forklarer plottet. \( \) giver matematik
 #   notes:   valgfrie bemærkninger (fx faldgruber)
-#   main:    (sættes efter new_result) nummeret på hovedsvaret, hvis det ikke er det første
+#   main:    (sættes efter new_result) nummeret på hovedsvaret, hvis det ikke er det første. 0 = intet hovedsvar
+#   table_caption: (sættes efter new_result) kort forklaring vist over tabellen
 
 # exact_tex: valgfri eksakt form i TeX, fx "e^{-8} - e^{-20}", vist før decimaltallet
 # rel: tegnet mellem label og værdi, fx "\\sim" i "Y ~ Exponential(4)"
@@ -79,7 +80,8 @@ render_calc <- function(res) {
   }
   tags$div(class = "result",
     # Hovedsvaret (res$main, ellers det første) er størst og det eneste dobbeltunderstregede
-    {
+    # res$main = 0: intet hovedsvar, alle svar vises ens i et gitter (fx To hændelser)
+    if (identical(res$main, 0)) tags$div(class = "answers answers-grid", lapply(res$answers, answer_tag)) else {
       k <- if (!is.null(res$main) && res$main <= length(res$answers)) res$main else 1
       tags$div(class = "answers",
         if (length(res$answers)) answer_tag(res$answers[[k]], main = TRUE),
@@ -96,6 +98,7 @@ render_calc <- function(res) {
 render_extra <- function(res) {
   if (inherits(res, "calc_error")) return(NULL)
   tags$div(class = "result-extra",
+    if (!is.null(res$table) && !is.null(res$table_caption)) tags$p(class = "table-caption", res$table_caption),
     table_tag(res$table),
     lapply(res$extra, function(t) tagList(tags$h3(class = "steps-title", t$title), table_tag(t$df))),
     code_tag(res$code)

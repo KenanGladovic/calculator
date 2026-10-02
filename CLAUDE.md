@@ -177,7 +177,7 @@ Paletten har seks farver. Nye farver kræver en god grund.
 Løst 29.9.2026 (se tokens øverst i `www/app.css`):
 
 - ✓ Tre tekststørrelser: `--fs-lg` (hovedsvar, sidetitler), `--fs-md`, `--fs-sm`. KaTeX står i 1.1em, fordi dens x-højde er lavere end systemfontens.
-- ✓ Kun hovedsvaret er stort og dobbeltunderstreget (`answer-main`). Solveren kan vælge hovedsvaret med `res$main`, fx f_Y(y) under Transformation.
+- ✓ Kun hovedsvaret er stort og dobbeltunderstreget (`answer-main`). Solveren kan vælge hovedsvaret med `res$main`, fx f_Y(y) under Transformation. Med `res$main <- 0` er der intet hovedsvar, og alle svar vises ens i et gitter (bruges under To hændelser, hvor opgaven kan spørge om hvad som helst).
 - ✓ Tabeller har kun vandrette linjer.
 - ✓ Startsiden "Start" har (1) opgavetype → side med filter, (2) inputregler, (3) sådan læses resultatet. `input_hint` er kortet ned til én linje med henvisning dertil.
 - ✓ Heltals-ticks under "Egen fordeling".
@@ -215,7 +215,7 @@ Stadig åbent:
 | Menu | Side | Dækker |
 |---|---|---|
 | Start | | Opgavetype → side (filter), inputregler, sådan læses resultatet |
-| 1 Sandsynlighed | To hændelser | P(A), P(B) plus snit, forening, P(A\|B), P(B\|A), uafhængig eller disjunkt → alt andet, 2×2-tabel og tjek af uafhængighed |
+| 1 Sandsynlighed | To hændelser | P(A), P(B) plus én af: snit, forening, P(A\|B), P(B\|A), P(A\|Bᶜ), P(B\|Aᶜ), ingen, kun A, kun B, præcis én, uafhængig, disjunkt → alle sandsynligheder i et gitter uden hovedsvar (`res$main <- 0`), 2×2-tabel med forklaring (`res$table_caption`) og tjek af uafhængighed |
 | | Tre hændelser | Inklusion–eksklusion, P(ingen), P(præcis én), parvis og gensidig uafhængighed |
 | | Endeligt udfaldsrum | Terninger/mønter (`expand.grid`), hændelser i x1, x2, … og s, uafhængighed og betinget uafhængighed, brøker |
 | | Total sandsynlighed og Bayes | Klassedeling, posterior-tabel, også givet Aᶜ |

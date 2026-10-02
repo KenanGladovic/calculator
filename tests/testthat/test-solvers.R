@@ -32,6 +32,18 @@ test_that("to hændelser og Bayes", {
   expect_equal(v(r, 3), 0.5)
   expect_true(abs(v(solve_two_events(0.5, 0.4, "uafh"), 1) - 0.2) < 1e-12)
   expect_error(solve_two_events(0.3, 0.3, "snit", 0.5), "hænger ikke sammen")
+  # afhængigt eksempel: P(A) = 0.5, P(B) = 0.4, P(A ∩ B) = 0.1. Alle oplysningstyper skal give samme snit
+  for (k in list(list("snit", 0.1), list("forening", 0.8), list("a_givet_b", 0.25), list("b_givet_a", 0.2),
+                 list("a_givet_bc", 2/3), list("b_givet_ac", 0.6), list("ingen", 0.2),
+                 list("kun_a", 0.4), list("kun_b", 0.3), list("praecis_en", 0.7))) {
+    expect_equal(v(solve_two_events(0.5, 0.4, k[[1]], k[[2]]), 1), 0.1, info = k[[1]])
+  }
+  r2 <- solve_two_events(0.5, 0.4, "snit", 0.1)
+  expect_equal(v(r2, 6), 0.5)   # P(Aᶜ)
+  expect_equal(v(r2, 7), 0.6)   # P(Bᶜ)
+  expect_equal(v(r2, 8), 0.2)   # P(ingen) = P(Aᶜ ∩ Bᶜ)
+  expect_equal(v(r2, 9), 0.7)   # P(præcis én)
+  expect_identical(r2$main, 0)  # intet hovedsvar: alle svar vises ens
   # klassisk test: prævalens 1 %, sensitivitet 0.95, falsk positiv 0.05 (bogen 1.4.3-type)
   b <- solve_bayes(c(0.01, 0.99), c(0.95, 0.05))
   expect_equal(v(b, 1), 0.059)
