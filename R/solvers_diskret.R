@@ -107,6 +107,17 @@ DISC_DISTS <- list(
   )
 )
 
+# Kort begrundelse for hver model, så den kan skrives af, når opgaven siger
+# "argumentér for, hvilken fordeling du vælger".
+DISC_MODEL_WHY <- list(
+  bernoulli = "Model: ét forsøg med to udfald, succes (1) med sandsynlighed p og fiasko (0). Derfor Bernoulli.",
+  binomial = "Model: et fast antal n uafhængige forsøg med samme sandsynlighed p for succes, og X tæller antal succeser. Derfor Binomial.",
+  geometric = "Model: uafhængige forsøg med samme sandsynlighed p for succes, og X tæller antal forsøg til og med første succes. Derfor Geometric.",
+  pascal = "Model: uafhængige forsøg med samme sandsynlighed p for succes, og X tæller antal forsøg til og med den m'te succes. Derfor Pascal.",
+  hypergeometric = "Model: k udtrækninger uden tilbagelægning fra b blå og r røde, og X tæller antal blå. Forsøgene er ikke uafhængige, så det er Hypergeometric og ikke Binomial.",
+  poisson = "Model: X tæller antal hændelser i et fast tidsrum, hændelserne sker uafhængigt af hinanden, og gennemsnittet λ er kendt. Derfor Poisson (også en god tilnærmelse til Binomial med stort n og lille p, λ = np)."
+)
+
 DISC_QUERIES <- c(
   "P(X = x)" = "eq", "P(X ≤ x)" = "le", "P(X < x)" = "lt",
   "P(X ≥ x)" = "ge", "P(X > x)" = "gt", "Interval, fx P(a < X ≤ b)" = "between",
@@ -141,7 +152,7 @@ cum_steps <- function(D, P, lo, hi, what) {
               sprintf("\\sum_{x=%s}^{%s} P(X = x) = %s = %s", lo, hi,
                       paste(fmt(vals), collapse = " + "), fmt(sum(vals)))))
   } else {
-    s <- list(step(sprintf("Summen over %s har %s led, så brug fordelingsfunktionen F(x) = P(X ≤ x) (i R: p-funktionen).", what, if (is.finite(n)) n else "uendeligt mange")))
+    s <- list(step(sprintf("Summen over %s har %s led, så brug fordelingsfunktionen F(x) = P(X ≤ x) (i R: p-funktionen). %s", what, if (is.finite(n)) n else "uendeligt mange", book_ref("cdf"))))
     if (!is.null(D$cdf_closed) && lo <= D$support(P)[1]) s <- c(s, list(step("Lukket udtryk:", D$cdf_closed(hi, P))))
     s
   }
@@ -152,7 +163,10 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
   sup <- D$support(P)
   lo <- sup[1]
   Fx <- function(t) if (t < lo) 0 else D$p(t, P)
-  steps <- list(step("Sandsynlighedsfunktionen (PMF):", D$pmf_tex))
+  # Første trin: en begrundelse for modellen, som kan skrives af ("argumentér for fordelingen")
+  steps <- list(
+    step(paste(DISC_MODEL_WHY[[dist]], book_ref("speciel_disk")), sprintf("X \\sim %s", dist_name_tex(dist, P))),
+    step(paste("Sandsynlighedsfunktionen (PMF)", book_ref("pmf")) |> paste0(":"), D$pmf_tex))
   notes <- if (!is.null(D$r_note)) list(D$r_note) else NULL
 
   # Diskret fraktil: mindste x med F(x) >= q. Svaret bliver x, og resten beregnes som P(X <= x)
@@ -258,8 +272,8 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
 
   m <- D$mean(P); vv <- D$var(P)
   steps <- c(steps, list(
-    step("Middelværdi:", D$mean_tex(P)),
-    step("Varians og spredning:", paste0(D$var_tex(P), tpl(", \\quad \\sigma = \\sqrt{`v`} = `s`", v = vv, s = sqrt(vv))))
+    step(paste("Middelværdi", book_ref("forventning")) |> paste0(":"), D$mean_tex(P)),
+    step(paste("Varians og spredning", book_ref("varians")) |> paste0(":"), paste0(D$var_tex(P), tpl(", \\quad \\sigma = \\sqrt{`v`} = `s`", v = vv, s = sqrt(vv))))
   ))
 
   # Tabel og plot

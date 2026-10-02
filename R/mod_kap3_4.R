@@ -131,42 +131,50 @@ mod_custom_disc_ui <- function(id) {
     tagList(
       input_section("Fordelingen",
         radioButtons(ns("mode"), NULL,
-                     c("Formel i x" = "formel", "Liste af sandsynligheder" = "liste", "Trappe-CDF (springpunkter)" = "cdf"),
-                     selected = "formel"),
-        textInput(ns("xs"), "Værdier af x (springpunkter ved CDF)", "1:4"),
+                     c("Tabel: x og P(X = x)" = "liste", "Formel med c" = "formel", "Trappe-CDF: x og F(x)" = "cdf"),
+                     selected = "liste"),
+        # Hver måde har sine egne felter, så feltnavnene altid siger præcis, hvad der tastes
         conditionalPanel(sprintf("input['%s'] == 'liste'", ns("mode")),
-          textInput(ns("probs"), "P(X = x)", "0.1, 0.2, 0.3, 0.4")),
+          layout_columns(col_widths = c(5, 7),
+            textInput(ns("xs_l"), "x", "-1, 0, 1"),
+            textInput(ns("probs"), "P(X = x)", "0.2, 0.3, 0.5")),
+          tags$p(class = "input-hint", "Skriv værdierne i samme rækkefølge i begge felter.")),
         conditionalPanel(sprintf("input['%s'] == 'formel'", ns("mode")),
-          textInput(ns("p_expr"), "P(X = x) som udtryk (c findes automatisk)", "c*x")),
+          textInput(ns("xs_f"), "x", "1:4"),
+          textInput(ns("p_expr"), "P(X = x) =", "c*x"),
+          tags$p(class = "input-hint", "c findes, så sandsynlighederne summerer til 1. 1:4 betyder 1, 2, 3, 4.")),
         conditionalPanel(sprintf("input['%s'] == 'cdf'", ns("mode")),
-          textInput(ns("Fv"), "F(x) i springpunkterne", "0.1, 0.3, 0.6, 1"),
-          tags$p(class = "input-hint", "Aflæs F lige efter hvert spring. PMF'en findes som springenes højde."))
+          layout_columns(col_widths = c(5, 7),
+            textInput(ns("xs_c"), "x (spring)", "0, 1, 2"),
+            textInput(ns("Fv"), "F(x)", "0.2, 0.7, 1")),
+          tags$p(class = "input-hint", "Aflæs F lige efter hvert spring. P(X = x) er springets højde."))
       ),
-      input_section("Funktion af X",
-        textInput(ns("g"), "g(x) til E[g(X)] og fordelingen af g(X)", "x^2")),
-      input_section("Hændelser og betingelser", open = TRUE,
-        textInput(ns("event"), "Hændelse A", "x >= 3"),
-        textInput(ns("cond"), "Betinget af B (valgfrit)", ""),
-        tags$p(class = "input-hint", "Skriv betingelser i x: x >= 3, x == 1 | x == 4 eller x %% 2 == 0 (lige tal). Med B beregnes P(A | B) og E[X | B].")),
+      input_section("Spørgsmål",
+        question_rows_ui(ns, CDISC_QUESTIONS,
+          hint = "E[X], Var(X) og σ gives altid. Tilføj kun det, opgaven spørger om. Skriv i x, fx x > 0, x == 1 | x == 4 eller x^2.")),
       input_hint
     ),
     note_ids = c("pmf", "cdf", "middelvaerdi", "varians", "funktion-sv", "betinget"),
-    intro = "Til opgaver af typen \"P(X = x) = c·x for x = 1, …, 4\": find c, E[X], Var(X), E[g(X)], fordelingen af g(X) og betingede sandsynligheder. Fordelingen kan også gives som trappe-CDF."
+    intro = "Til opgaver, hvor X har sin egen PMF, fx en tabel som \"P(X = −1) = 0.2, P(X = 0) = 0.3, P(X = 1) = 0.5\" eller \"P(X = x) = c·x\". Giver E[X] og Var(X), og det, du tilføjer under Spørgsmål."
   )
 }
 
+CDISC_QUESTIONS <- list(
+  prob = list(label = "Sandsynlighed P(A)", a = c("A:", "fx x > 0")),
+  cond = list(label = "Betinget P(A | B)", a = c("A:", "fx x == 1"), b = c("givet B:", "fx x > 0")),
+  eg   = list(label = "E[g(X)] og Var(g(X))", a = c("g(x) =", "fx x^2 eller x + 8")),
+  dist = list(label = "Fordelingen af Y = g(X)", a = c("g(x) =", "fx abs(x)"))
+)
+
 mod_custom_disc_server <- function(id) {
   moduleServer(id, function(input, output, session) {
+    qs <- question_rows_server(input, session, CDISC_QUESTIONS)
     res <- reactive({
       safe_solve({
-        xs <- parse_vec(input$xs, "Værdier af x")
         switch(input$mode,
-          liste = solve_custom_disc(xs, "liste", probs = parse_vec(input$probs, "P(X = x)"),
-                                    g_expr = input$g, event_expr = input$event, cond_expr = input$cond),
-          cdf = solve_custom_disc(xs, "cdf", probs = parse_vec(input$Fv, "F(x)"),
-                                  g_expr = input$g, event_expr = input$event, cond_expr = input$cond),
-          solve_custom_disc(xs, "formel", p_expr = input$p_expr, g_expr = input$g,
-                            event_expr = input$event, cond_expr = input$cond))
+          liste = solve_custom_disc(parse_vec(input$xs_l, "x"), "liste", probs = parse_vec(input$probs, "P(X = x)"), questions = qs()),
+          cdf = solve_custom_disc(parse_vec(input$xs_c, "x"), "cdf", probs = parse_vec(input$Fv, "F(x)"), questions = qs()),
+          solve_custom_disc(parse_vec(input$xs_f, "x"), "formel", p_expr = input$p_expr, questions = qs()))
       })
     }) |> debounce(400)
     bind_result(output, res)

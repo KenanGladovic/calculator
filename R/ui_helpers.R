@@ -36,6 +36,67 @@ opt_num <- function(txt, what) {
   if (is.null(txt) || !nzchar(trimws(txt))) NA else parse_num(txt, what)
 }
 
+# Spørgsmål som rækker ----------------------------------------------------------------
+# Brugeren tilføjer kun de spørgsmål, opgaven stiller ("+ Tilføj spørgsmål"), og fjerner
+# dem med ×. types er en navngiven liste: værdi -> list(label, a = c(forled, eksempel),
+# b = c(forled, eksempel) eller NULL). Forled og eksempel skifter med typen (www/app.js).
+q_row <- function(ns, i, types, type = names(types)[1], a = "", b = "") {
+  sel <- ns(paste0("qtype", i))
+  opts <- lapply(names(types), function(k) {
+    t <- types[[k]]
+    tags$option(value = k, selected = if (k == type) NA,
+                `data-pa` = t$a[1], `data-pha` = t$a[2],
+                `data-pb` = if (is.null(t$b)) "" else t$b[1], `data-phb` = if (is.null(t$b)) "" else t$b[2], t$label)
+  })
+  t0 <- types[[type]]
+  field <- function(key, pre, ph, val, hidden = FALSE) {
+    tags$div(class = "q-field", `data-field` = key, hidden = if (hidden) NA,
+      tags$span(class = "q-pre", pre),
+      tags$input(id = ns(paste0("q", key, i)), type = "text", class = "form-control shiny-input-text",
+                 value = val, placeholder = ph, `aria-label` = pre))
+  }
+  tags$div(id = ns(paste0("qrow", i)), class = "q-row",
+    tags$div(class = "q-top",
+      tags$select(id = sel, class = "form-select q-type", `aria-label` = sprintf("Spørgsmål %d", i), opts),
+      tags$button(id = ns(paste0("qrm", i)), type = "button", class = "btn action-button fact-rm",
+                  `aria-label` = sprintf("Fjern spørgsmål %d", i), title = "Fjern", "×")),
+    field("a", t0$a[1], t0$a[2], a),
+    field("b", if (is.null(t0$b)) "" else t0$b[1], if (is.null(t0$b)) "" else t0$b[2], b, hidden = is.null(t0$b)))
+}
+
+question_rows_ui <- function(ns, types, defaults = list(), hint = NULL) {
+  tagList(
+    tags$div(id = ns("questions"), class = "q-rows",
+      lapply(seq_along(defaults), function(i) q_row(ns, i, types, defaults[[i]]$type, defaults[[i]]$a %||% "", defaults[[i]]$b %||% ""))),
+    actionButton(ns("qadd"), "+ Tilføj spørgsmål", class = "btn-sm btn-outline-primary fact-add"),
+    if (!is.null(hint)) tags$p(class = "input-hint", hint))
+}
+
+# Returnerer en reaktiv liste af list(type, a, b) for de rækker, der står på siden
+question_rows_server <- function(input, session, types, n_default = 0) {
+  ns <- session$ns
+  rows <- reactiveVal(seq_len(n_default))
+  watch_rm <- function(i) {
+    force(i)
+    observeEvent(input[[paste0("qrm", i)]], {
+      removeUI(paste0("#", ns(paste0("qrow", i))))
+      rows(setdiff(rows(), i))
+    }, ignoreInit = TRUE, once = TRUE)
+  }
+  for (i in seq_len(n_default)) watch_rm(i)
+  n_made <- n_default
+  observeEvent(input$qadd, {
+    n_made <<- n_made + 1
+    insertUI(paste0("#", ns("questions")), "beforeEnd", q_row(ns, n_made, types))
+    rows(c(rows(), n_made))
+    watch_rm(n_made)
+  })
+  reactive(lapply(rows(), function(i) {
+    type <- input[[paste0("qtype", i)]] %||% names(types)[1]
+    list(type = type, a = input[[paste0("qa", i)]] %||% "", b = if (is.null(types[[type]]$b)) "" else input[[paste0("qb", i)]] %||% "")
+  }))
+}
+
 # Kort påmindelse. Alle inputregler står samlet på startsiden.
 input_hint <- tags$p(class = "input-hint", "Brøker og udtryk virker, fx 1/3. Alle inputregler står under Start.")
 

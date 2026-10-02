@@ -7,16 +7,16 @@
 # Fejl i felterne kastes først, når værdien læses inde i safe_solve().
 
 dist_picker_ui <- function(id, label = "Fordeling", selected = "binomial", disc = TRUE, cont = TRUE,
-                           allow_list = FALSE) {
+                           allow_list = FALSE, list_x = "0, 1, 2", list_p = "1/4, 1/2, 1/4", var = "X") {
   ns <- NS(id)
   choices <- dist_choices(disc, cont)
-  if (allow_list) choices <- c(list("Egen" = c("Egen liste af værdier" = "liste")), choices)
+  if (allow_list) choices <- c(list("Egen" = c("Tabel: værdier og sandsynligheder" = "liste")), choices)
   tagList(
     selectInput(ns("dist"), label, choices, selected = selected),
     conditionalPanel(sprintf("input['%s'] == 'liste'", ns("dist")),
       layout_columns(col_widths = c(6, 6),
-        textInput(ns("lx"), "Værdier", "0, 1, 2"),
-        textInput(ns("lp"), "Sandsynligheder", "1/4, 1/2, 1/4"))),
+        textInput(ns("lx"), tolower(var), list_x),
+        textInput(ns("lp"), sprintf("P(%s = %s)", var, tolower(var)), list_p))),
     uiOutput(ns("params"))
   )
 }

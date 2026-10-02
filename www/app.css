@@ -117,6 +117,21 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 .fact-rm:hover, .fact-rm:focus-visible { color: var(--text); background: var(--grid); }
 .fact-add { margin-bottom: var(--s3); }
 
+/* Spørgsmålsrækker: [type ▾] [×] og derunder felterne med forled */
+.q-rows { display: flex; flex-direction: column; gap: var(--s3); margin-bottom: var(--s3); }
+.q-rows:empty { display: none; }
+.q-row { display: flex; flex-direction: column; gap: var(--s1); padding-bottom: var(--s3); border-bottom: 1px solid var(--grid); }
+.q-top { display: flex; align-items: center; gap: var(--s2); }
+.q-type { flex: 1 1 auto; min-width: 0; }
+.q-field { display: flex; align-items: center; gap: var(--s2); }
+.q-field[hidden] { display: none; }
+.q-pre { flex: none; width: 64px; font-size: var(--fs-sm); color: var(--muted); text-align: right; }
+.q-field input { flex: 1 1 auto; min-width: 0; }
+
+/* Simultan tabel: marginalerne (sidste søjle og række) adskilles og står i fed */
+.calc-table.with-margins td:last-child, .calc-table.with-margins th:last-child { border-left: 1px solid var(--muted); font-weight: 600; }
+.calc-table.with-margins tbody tr:last-child td { border-top: 1px solid var(--muted); font-weight: 600; }
+
 /* Komponenter i en blanding: adskilt med luft og en lille overskrift */
 .mix-comp { margin: var(--s2) 0 var(--s4); }
 .mix-comp-head { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); margin-bottom: var(--s1); }

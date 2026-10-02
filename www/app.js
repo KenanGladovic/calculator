@@ -111,6 +111,19 @@
     }
   });
 
+  // Spørgsmålsrækker: forled og eksempel skifter med typen, og felt b vises kun når det bruges
+  function updateQRow(sel) {
+    var o = sel.options[sel.selectedIndex], row = sel.closest(".q-row");
+    if (!o || !row) return;
+    var fa = row.querySelector('[data-field="a"]'), fb = row.querySelector('[data-field="b"]');
+    fa.querySelector(".q-pre").textContent = o.dataset.pa;
+    fa.querySelector("input").placeholder = o.dataset.pha;
+    fb.hidden = !o.dataset.pb;
+    fb.querySelector(".q-pre").textContent = o.dataset.pb;
+    fb.querySelector("input").placeholder = o.dataset.phb;
+  }
+  $(document).on("change", ".q-type", function () { updateQRow(this); });
+
   // Intervallets tegn (≤ / <) skifter ved klik i stedet for at åbne en liste.
   // Med tastaturet virker den almindelige select stadig (piletaster).
   $(document).on("mousedown", ".interval-row select", function (e) {

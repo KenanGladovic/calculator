@@ -6,9 +6,32 @@
 #             findes c så sandsynlighederne summerer til 1.
 #   "cdf":    springpunkterne x og CDF-værdierne F(x) i dem (en trappe-CDF).
 #             PMF'en er springene: P(X = x_i) = F(x_i) - F(x_{i-1}).
+#
+# Uden spørgsmål gives kun c (ved formel), E[X], Var(X) og σ. Spørgsmål er en liste af
+# list(type, a, b), hvor type er
+#   "prob": P(A) med A = a          "cond": P(A | B) med A = a og B = b
+#   "eg":   E[g(X)] og Var(g(X))    "dist": fordelingen af Y = g(X), g = a
+# Den gamle form med g_expr, event_expr og cond_expr virker stadig.
+
+# Udtryk i x (og y) som TeX med store bogstaver: x^2 -> {X}^{2}
+var_tex <- function(expr) {
+  gsub("\\by\\b", "Y", gsub("\\bx\\b", "X", to_tex(str2lang(expr)), perl = TRUE), perl = TRUE)
+}
+
+legacy_questions <- function(g_expr, event_expr, cond_expr) {
+  qs <- list()
+  if (nzchar(trimws(g_expr))) qs <- c(qs, list(list(type = "eg", a = g_expr)))
+  has_A <- nzchar(trimws(event_expr)); has_B <- nzchar(trimws(cond_expr))
+  if (has_A) qs <- c(qs, list(list(type = "prob", a = event_expr)))
+  if (has_B) qs <- c(qs, list(list(type = "prob", a = cond_expr)))
+  if (has_A && has_B) qs <- c(qs, list(list(type = "cond", a = event_expr, b = cond_expr)))
+  if (nzchar(trimws(g_expr))) qs <- c(qs, list(list(type = "dist", a = g_expr)))
+  qs
+}
 
 solve_custom_disc <- function(xs, mode = "liste", probs = NULL, p_expr = NULL,
-                              g_expr = "", event_expr = "", cond_expr = "") {
+                              g_expr = "", event_expr = "", cond_expr = "", questions = NULL) {
+  if (is.null(questions)) questions <- legacy_questions(g_expr, event_expr, cond_expr)
   steps <- list()
   code <- c(sprintf("x <- c(%s)", paste(rnum(xs), collapse = ", ")))
   cval <- NULL
@@ -70,16 +93,16 @@ solve_custom_disc <- function(xs, mode = "liste", probs = NULL, p_expr = NULL,
   EX <- sum(xs * p); EX2 <- sum(xs^2 * p); V <- EX2 - EX^2
 
   steps <- c(steps, list(
-    step(if (is.null(cval)) "Tjek at det er en sandsynlighedsfunktion: alle værdier ≥ 0 og summen er 1." else
-           "Kontrol: med denne c summerer sandsynlighederne til 1.",
+    step(paste(if (is.null(cval)) "Tjek at det er en sandsynlighedsfunktion: alle værdier ≥ 0 og summen er 1." else
+           "Kontrol: med denne c summerer sandsynlighederne til 1.", book_ref("pmf")),
          tpl("\\sum_x P(X = x) = `s`", s = sum(p))),
-    step("Middelværdi (vægtet gennemsnit):",
+    step(paste("Middelværdi (vægtet gennemsnit)", book_ref("forventning")) |> paste0(":"),
          sprintf("E[X] = \\sum_x x\\,P(X = x) = %s = %s",
                  sum_tex(sprintf("%s \\cdot %s", fmtp(xs), fmt(p))), fmt(EX))),
     step("Andet moment:",
          sprintf("E[X^2] = \\sum_x x^2\\,P(X = x) = %s = %s",
                  sum_tex(sprintf("%s^2 \\cdot %s", fmtp(xs), fmt(p))), fmt(EX2))),
-    step("Varians via genvejsformlen:",
+    step(paste("Varians via genvejsformlen", book_ref("varians")) |> paste0(":"),
          tpl("\\operatorname{Var}(X) = E[X^2] - (E[X])^2 = `a` - `b`^2 = `v`, \\quad \\sigma = `s`",
              a = EX2, b = fmtp(EX), v = V, s = sqrt(max(V, 0))))
   ))
@@ -90,79 +113,68 @@ solve_custom_disc <- function(xs, mode = "liste", probs = NULL, p_expr = NULL,
   answers <- c(answers, list(answer("E[X]", EX), answer("\\operatorname{Var}(X)", V),
                              answer("\\sigma_X", sqrt(max(V, 0)), exact = FALSE)))
   tab <- data.frame(check.names = FALSE, x = xs, "P(X = x)" = p, "F(x) = P(X ≤ x)" = Fx)
-  y_tab <- NULL
-
-  if (nzchar(trimws(g_expr))) {
-    g <- make_fun(g_expr, "x")
-    gx <- g(xs)
-    EG <- sum(gx * p)
-    gt <- to_tex(str2lang(g_expr))
-    steps <- c(steps, list(
-      step("E[g(X)] med LOTUS: indsæt g(x) i stedet for x – man behøver ikke først finde fordelingen af Y = g(X).",
-           sprintf("E[g(X)] = \\sum_x g(x)\\,P(X = x) = %s = %s",
-                   sum_tex(sprintf("%s \\cdot %s", fmtp(gx), fmt(p))), fmt(EG)))
-    ))
-    ys <- sort(unique(round(gx, 12)))
-    py <- vapply(ys, function(y) sum(p[abs(gx - y) < 1e-9]), numeric(1))
-    VY <- sum(ys^2 * py) - EG^2
-    steps <- c(steps, list(
-      step("Fordelingen af Y = g(X): saml sandsynligheden for alle x med samme g(x).",
-           sprintf("P(Y = y) = \\sum_{x:\\, g(x) = y} P(X = x), \\quad g(x) = %s", gt)),
-      step("Varians af Y:", tpl("\\operatorname{Var}(Y) = E[Y^2] - (E[Y])^2 = `a` - `b`^2 = `v`",
-                                a = sum(ys^2 * py), b = fmtp(EG), v = VY))
-    ))
-    answers <- c(answers, list(answer("E[g(X)]", EG), answer("\\operatorname{Var}(g(X))", VY)))
-    y_tab <- data.frame(check.names = FALSE, y = ys, "P(Y = y)" = py)
-    code <- c(code, sprintf("g <- function(x) %s", g_expr), "EgX <- sum(g(x) * p)",
-              "pY <- tapply(p, g(x), sum)   # fordelingen af Y = g(X)")
+  extra <- list()
+  in_ev <- rep(TRUE, length(xs))
+  hits <- function(expr, what) {
+    h <- as.logical(make_fun(expr, "x")(xs))
+    if (anyNA(h)) stop(sprintf("%s skal være en betingelse i x, fx x > 0, x >= 2 eller x == 1 | x == 3.", what), call. = FALSE)
+    h
   }
+  empty <- function(s) is.null(s) || !nzchar(trimws(s))
 
-  if (nzchar(trimws(event_expr))) {
-    ev <- make_fun(event_expr, "x")
-    hit <- as.logical(ev(xs))
-    if (anyNA(hit)) stop("Hændelsen skal være en betingelse, fx x >= 2 eller x == 1 | x == 3.", call. = FALSE)
-    pe <- sum(p[hit])
-    ev_tex <- gsub("\\bx\\b", "X", to_tex(str2lang(event_expr)), perl = TRUE)
-    steps <- c(steps, list(
-      step(sprintf("Hændelsen %s indeholder x ∈ {%s}:", event_expr, paste(fmt_txt(xs[hit]), collapse = ", ")),
-           sprintf("P(%s) = %s = %s", ev_tex,
-                   if (any(hit)) sum_tex(fmt(p[hit])) else "0", fmt(pe)))
-    ))
-    answers <- c(answers, list(answer(sprintf("P(%s)", ev_tex), pe)))
-    code <- c(code, sprintf("sum(p[%s])", gsub("\\bx\\b", "x", event_expr)))
-  }
-
-  # Betingelse B: P(A | B) = P(A ∩ B) / P(B) og den betingede PMF
-  hitB <- NULL
-  if (nzchar(trimws(cond_expr))) {
-    evB <- make_fun(cond_expr, "x")
-    hitB <- as.logical(evB(xs))
-    if (anyNA(hitB)) stop("Betingelsen skal skrives som en betingelse, fx x > 0 eller x >= 1.", call. = FALSE)
-    pB <- sum(p[hitB])
-    if (pB <= 0) stop("P(B) = 0, så der kan ikke betinges på B.", call. = FALSE)
-    B_tex <- gsub("\\bx\\b", "X", to_tex(str2lang(cond_expr)), perl = TRUE)
-    steps <- c(steps, list(step(sprintf("Betingelsen B = {%s} indeholder x ∈ {%s}:", cond_expr, paste(fmt_txt(xs[hitB]), collapse = ", ")),
-                                sprintf("P(B) = %s = %s", sum_tex(fmt(p[hitB])), fmt(pB)))))
-    answers <- c(answers, list(answer(sprintf("P(%s)", B_tex), pB)))
-    if (nzchar(trimws(event_expr))) {
-      pAB <- sum(p[hit & hitB])
-      steps <- c(steps, list(step("Betinget sandsynlighed: tæl kun de x, der ligger i både A og B, og del med P(B):",
-        sprintf("P(%s \\mid %s) = \\frac{P(A \\cap B)}{P(B)} = \\frac{%s}{%s} = %s", ev_tex, B_tex, fmt(pAB), fmt(pB), fmt(pAB / pB)))))
-      answers <- c(answers, list(answer(sprintf("P(%s \\mid %s)", ev_tex, B_tex), pAB / pB)))
-      code <- c(code, sprintf("sum(p[(%s) & (%s)]) / sum(p[%s])", event_expr, cond_expr, cond_expr))
+  for (qq in questions) {
+    a <- qq$a %||% ""; b <- qq$b %||% ""
+    if (qq$type %in% c("prob", "cond", "eg", "dist") && empty(a)) next
+    if (qq$type == "prob") {
+      hit <- hits(a, "Hændelsen")
+      in_ev <- hit
+      pe <- sum(p[hit]); ev_tex <- var_tex(a)
+      steps <- c(steps, list(
+        step(sprintf("Hændelsen %s indeholder x ∈ {%s}. Læg deres sandsynligheder sammen:", a, paste(fmt_txt(xs[hit]), collapse = ", ")),
+             sprintf("P(%s) = %s = %s", ev_tex, if (any(hit)) sum_tex(fmt(p[hit])) else "0", fmt(pe)))))
+      answers <- c(answers, list(answer(sprintf("P(%s)", ev_tex), pe)))
+      code <- c(code, sprintf("sum(p[%s])", a))
+    } else if (qq$type == "cond") {
+      if (empty(b)) next
+      hA <- hits(a, "Hændelsen A"); hB <- hits(b, "Betingelsen B")
+      pB <- sum(p[hB])
+      if (pB <= 0) stop("P(B) = 0, så der kan ikke betinges på B.", call. = FALSE)
+      pAB <- sum(p[hA & hB]); A_tex <- var_tex(a); B_tex <- var_tex(b)
+      steps <- c(steps, list(
+        step(paste("Betinget sandsynlighed", book_ref("betinget"), "Tæl kun de x, der ligger i både A og B, og del med P(B):"),
+             sprintf("P(%s \\mid %s) = \\frac{P(%s,\\ %s)}{P(%s)} = \\frac{%s}{%s} = %s", A_tex, B_tex, A_tex, B_tex, B_tex,
+                     fmt(pAB), fmt(pB), fmt(pAB / pB)))))
+      answers <- c(answers, list(answer(sprintf("P(%s \\mid %s)", A_tex, B_tex), pAB / pB)))
+      code <- c(code, sprintf("sum(p[(%s) & (%s)]) / sum(p[%s])", a, b, b))
+    } else if (qq$type %in% c("eg", "dist")) {
+      gx <- make_fun(a, "x")(xs)
+      if (length(gx) != length(xs) || any(!is.finite(gx))) stop(sprintf("g(x) = %s giver ikke et tal for alle x.", a), call. = FALSE)
+      gT <- var_tex(a)
+      if (qq$type == "eg") {
+        EG <- sum(gx * p); VG <- round(sum(gx^2 * p) - EG^2, 12)
+        steps <- c(steps, list(
+          step(paste("LOTUS", book_ref("lotus"), "Indsæt g(x) i stedet for x. Man behøver ikke først finde fordelingen af g(X):"),
+               sprintf("E[%s] = \\sum_x g(x)\\,P(X = x) = %s = %s", gT, sum_tex(sprintf("%s \\cdot %s", fmtp(gx), fmt(p))), fmt(EG))),
+          step(NULL, tpl("\\operatorname{Var}(`g`) = E[(`g`)^2] - (E[`g`])^2 = `a` - `b`^2 = `v`",
+                         g = gT, a = sum(gx^2 * p), b = fmtp(EG), v = VG))))
+        answers <- c(answers, list(answer(sprintf("E[%s]", gT), EG), answer(sprintf("\\operatorname{Var}(%s)", gT), VG)))
+        code <- c(code, sprintf("sum((%s) * p)   # E[g(X)]", a))
+      } else {
+        ys <- sort(unique(round(gx, 12)))
+        py <- vapply(ys, function(y) sum(p[abs(gx - y) < 1e-9]), numeric(1))
+        steps <- c(steps, list(
+          step(paste("Fordelingen af Y =", a, book_ref("lotus"), "Værdimængden er alle g(x), og sandsynligheden for hver y er summen over de x, der giver y:"),
+               sprintf("R_Y = \\{%s\\}, \\quad P(Y = y) = \\sum_{x:\\, %s = y} P(X = x)", paste(fmt(ys), collapse = ", "), to_tex(str2lang(a))))))
+        answers <- c(answers, list(answer("R_Y", sprintf("\\{%s\\}", paste(fmt(ys), collapse = ", ")))))
+        extra <- c(extra, list(list(title = sprintf("Fordelingen af Y = %s", a), df = data.frame(check.names = FALSE, y = ys, "P(Y = y)" = py))))
+        code <- c(code, sprintf("tapply(p, %s, sum)   # fordelingen af Y = g(X)", a))
+      }
     }
-    pc <- ifelse(hitB, p / pB, 0)
-    EXB <- sum(xs * pc)
-    steps <- c(steps, list(step("Den betingede PMF er P(X = x | B) = P(X = x)/P(B) for x i B og 0 ellers. Betinget middelværdi:",
-                                tpl("E[X \\mid B] = \\sum_{x \\in B} x \\frac{P(X = x)}{P(B)} = `v`", v = EXB))))
-    answers <- c(answers, list(answer("E[X \\mid B]", EXB)))
-    tab[["P(X = x | B)"]] <- pc
   }
 
-  in_ev <- if (nzchar(trimws(event_expr))) hit else rep(TRUE, length(xs))
   res <- new_result(answers, steps, code = code, table = tab,
     plot_caption = c(
-      "<b>Venstre: sandsynlighedsfunktionen (PMF).</b> Stolpens højde er \\(P(X = x)\\), og alle stolperne tilsammen giver 1. Mørke stolper er med i hændelsen A.",
+      "<b>Venstre: sandsynlighedsfunktionen (PMF).</b> Stolpens højde er \\(P(X = x)\\), og alle stolperne tilsammen giver 1. Har du spurgt til en sandsynlighed, er stolperne i hændelsen mørke.",
       "<b>Højre: fordelingsfunktionen (CDF)</b> \\(F(x) = P(X \\le x)\\), en trappe der springer med stolpens højde i hver værdi."),
     plot = function() {
       par(mfrow = c(1, 2))
@@ -184,6 +196,7 @@ solve_custom_disc <- function(xs, mode = "liste", probs = NULL, p_expr = NULL,
       points(xs, c(0, head(Fx, -1)), pch = 21, bg = "white", col = COL_INK, cex = 0.8)
       points(xs, Fx, pch = 19, col = COL_INK, cex = 0.8)
     })
-  if (!is.null(y_tab)) res$extra <- list(list(title = "Fordelingen af Y = g(X)", df = y_tab))
+  res$extra <- extra
+  res$main <- 0
   res
 }

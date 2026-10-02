@@ -97,26 +97,33 @@ mod_twoindep_ui <- function(id) {
   ns <- NS(id)
   calc_page(ns,
     tagList(
-      input_section("X", dist_picker_ui(ns("X"), NULL, selected = "poisson", cont = FALSE, allow_list = TRUE)),
-      input_section("Y (uafhængig af X)", dist_picker_ui(ns("Y"), NULL, selected = "geometric", cont = FALSE, allow_list = TRUE)),
+      input_section("X", dist_picker_ui(ns("X"), NULL, selected = "liste", cont = FALSE, allow_list = TRUE,
+                                        list_x = "0, 1, 2", list_p = "0.2, 0.3, 0.5", var = "X")),
+      input_section("Y (uafhængig af X)", dist_picker_ui(ns("Y"), NULL, selected = "liste", cont = FALSE, allow_list = TRUE,
+                                                         list_x = "0, 1, 2", list_p = "0.4, 0.3, 0.3", var = "Y")),
       input_section("Spørgsmål",
-        textInput(ns("event"), "Hændelse A", "y == 2"),
-        textInput(ns("cond"), "Betinget af B (valgfri)", "x + y == 2"),
-        textInput(ns("z"), "Z = g(x, y): fordeling og E[Z] (valgfri)", "x + y"),
-        tags$p(class = "input-hint", "Skriv i x og y, fx x < 2 & y > 1, x < 1 | y > 0, x + y == 2, abs(x) + y.")
-      ),
+        question_rows_ui(ns, TWOINDEP_QUESTIONS,
+          hint = "E[X], Var(X), E[Y], Var(Y) og den simultane tabel gives altid. Tilføj kun det, opgaven spørger om. Skriv i x og y: & er og, | er eller.")),
       input_hint
     ),
     note_ids = c("uafh-sv", "betinget", "funktion-sv"), plot = FALSE,
-    intro = "Når X og Y er uafhængige, er P(X = x, Y = y) = P(X = x)P(Y = y). Vælg marginalerne, og spørg til hændelser i x og y eller til fordelingen af Z = g(X, Y)."
+    intro = "Til opgaver, hvor X og Y er uafhængige og har hver sin PMF. Så er P(X = x, Y = y) = P(X = x)·P(Y = y). Tilføj spørgsmål om hændelser i x og y, betingede sandsynligheder, fordelingen af Z = g(X, Y) eller en kovarians."
   )
 }
 
+TWOINDEP_QUESTIONS <- list(
+  prob = list(label = "Sandsynlighed P(A)", a = c("A:", "fx x < 2 & y > 1")),
+  cond = list(label = "Betinget P(A | B)", a = c("A:", "fx x == 1"), b = c("givet B:", "fx x + y >= 0")),
+  dist = list(label = "Fordelingen af Z = g(X, Y)", a = c("Z =", "fx x + y eller y / x")),
+  cov  = list(label = "Kovarians Cov(U, V)", a = c("U =", "fx 2*x - 5*y"), b = c("V =", "fx 7*x + 4*y + 1"))
+)
+
 mod_twoindep_server <- function(id) {
   moduleServer(id, function(input, output, session) {
-    X <- dist_picker_server("X", defaults = list(lambda = "1"), selected = "poisson")
-    Y <- dist_picker_server("Y", defaults = list(p = "1/2"), selected = "geometric")
-    res <- reactive(safe_solve(solve_two_indep(X(), Y(), input$event, input$cond, input$z))) |> debounce(400)
+    X <- dist_picker_server("X")
+    Y <- dist_picker_server("Y")
+    qs <- question_rows_server(input, session, TWOINDEP_QUESTIONS)
+    res <- reactive(safe_solve(solve_two_indep(X(), Y(), questions = qs()))) |> debounce(400)
     bind_result(output, res)
   })
 }

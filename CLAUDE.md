@@ -208,6 +208,7 @@ Siderne gennemgås én ad gangen med Kenan. Det, der blev besluttet på "To hæn
 3. **Feltnavne siger præcis, hvad der tastes**, fx `P(A ∪ B) =` og `P(A ∩ B)` med mellemrum.
 4. **Fleksibelt input**, hvor eksamen giver forskellige kombinationer (rækker med "+ Tilføj oplysning" og ×).
 5. **Tabeller med ord i cellerne og en kort forklaring** (`res$table_caption`), fx "begge: P(A ∩ B) = 0.1" og "Prior P(Bᵢ)". Ingen HTML i celler (de escapes); brug Unicode som ᶜ og ᵢ.
+7. **Spørgsmål som rækker.** Siden giver kun det, der altid skal bruges (fx E og Var). Resten tilføjes med "+ Tilføj spørgsmål" (`question_rows_ui`), så siden aldrig viser svar, opgaven ikke spørger om. Svarnavne bruger brugerens udtryk (E[X²], ikke E[g(X)]).
 6. **Henvisninger til [IPSR]** (= Pishro-Nik) i mellemregninger (`book_ref("total")` → "([IPSR] Law of total probability)") og øverst i hvert noteafsnit ("*[IPSR] Law of total probability.*"). Brug bogens egne engelske navne, så Kenan kan søge på dem. Definitions-/afsnitsnumre skrives kun på, når de er tjekket mod Kenans pensum: feltet `nr` i `R/book_refs.R` (tomt indtil da). I brugervendt tekst skrives "[IPSR]", ikke "bogen".
 
 ### Gennemgang side for side: fremgangsmåde og status
@@ -227,7 +228,8 @@ Fra oktober 2026 gennemgås værktøjet én side ad gangen, så det passer til K
 | 1 Sandsynlighed → To hændelser | ✓ Gennemgået med Kenan (alle seks principper kommer herfra) |
 | 1 → Tre hændelser, Endeligt udfaldsrum, Total sandsynlighed og Bayes, Blanding | ✓ Principperne overført af Claude. Kenan har endnu ikke prøvet dem |
 | 2 Kombinatorik | Næste |
-| 3 Diskrete (3 sider), 4 Kontinuerte (3 sider) | Mangler |
+| 3 Diskrete (3 sider) | ✓ Gennemgået med Kenan 2.10.2026: tabel som standard, spørgsmål som rækker ("+ Tilføj spørgsmål", komponent `question_rows_ui/_server` i `R/ui_helpers.R`), intet hovedsvar, svarnavne med funktionen (E[X²]), begrundelse for modellen, [IPSR]-henvisninger, interval med < eller ≤, Cov(U, V) |
+| 4 Kontinuerte (3 sider) | Næste |
 | Værktøjer (Simulering, Hurtige opslag), Start, Noter | Mangler |
 
 ### Bogen og henvisninger
@@ -278,9 +280,9 @@ Ca. 175 forventninger i `tests/testthat/test-solvers.R`, mange med facit fra de 
 | | Total sandsynlighed og Bayes | Klassedeling. Svar i gitter: P(A), P(Bᵢ \| A), P(Aᶜ), P(Bᵢ \| Aᶜ) med trin for begge. Tabel med prior, likelihood, gren og posterior |
 | | Blanding og Bayes med fordelinger | 2–4 komponenter med hver sin fordeling, P(a ≤ X ≤ b), posterior, E og Var |
 | 2 Kombinatorik | | Ordnet/uordnet, med/uden tilbagelægning, multinomial |
-| 3 Diskrete | Standardfordelinger | Bernoulli, Binomial, Geometric, Pascal, Hypergeometric, Poisson. =, ≤, <, ≥, >, intervaller, diskret fraktil, E, Var, tabel, PMF- og CDF-plot |
-| | Egen fordeling | Formel med c, liste eller trappe-CDF. E, Var, E[g(X)], fordelingen af g(X), P(A \| B), E[X \| B] |
-| | To uafhængige variable | Marginaler (standard eller liste), simultan tabel, hændelser i x og y, fordelingen af Z = g(X, Y) |
+| 3 Diskrete | Standardfordelinger | Bernoulli, Binomial, Geometric, Pascal, Hypergeometric, Poisson. =, ≤, <, ≥, >, interval med < eller ≤ ved hver grænse, diskret fraktil, E, Var, tabel, PMF- og CDF-plot. Første trin er en begrundelse for modellen (`DISC_MODEL_WHY`), som eksamen beder om |
+| | Egen fordeling | Tabel (standard), formel med c eller trappe-CDF, hver med egne felter. Altid E, Var, σ. Spørgsmål som rækker: P(A), P(A \| B), E[g(X)] og Var(g(X)), fordelingen af Y = g(X). Intet hovedsvar |
+| | To uafhængige variable | Marginaler som tabel (standard) eller standardfordeling. Altid E og Var af X og Y og den simultane tabel med marginaler og forklaring. Spørgsmål som rækker: P(A), P(A \| B), fordelingen af Z = g(X, Y), Cov(U, V) (regnereglen vises, når U og V er lineære) |
 | 4 Kontinuerte | Standardfordelinger | Uniform, Exponential, Normal, Gamma. CDF, hale, interval, fraktil, P(X > s+t \| X > s), f(x) |
 | | Egen tæthed | Tæthed eller CDF som input. c, E, Var, F(x) som formel ved genkendelse, eksakte svar som e^{−8} − e^{−20}, P(A \| B), symbolske parametre med testværdi |
 | | Transformation Y = g(X) | Monotone stykker automatisk, f_Y(y) som færdigt udtryk med "0 ellers", R_Y, F_Y, genkendelse af standardfordeling |

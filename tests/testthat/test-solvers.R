@@ -329,7 +329,7 @@ test_that("to uafhængige variable (19/20)", {
   r <- solve_two_indep(list(kind = "liste", x = c(-1, 0, 1), p = c(0.25, 0.5, 0.25)),
                        list(kind = "liste", x = c(0, 1), p = c(0.5, 0.5)),
                        event_expr = "x < 1 | y > 0", z_expr = "abs(x) + y")
-  expect_equal(v(r), 1 - 0.25 * 0.5)
+  expect_equal(ans(r, "eller"), 1 - 0.25 * 0.5)
   expect_false(is.null(r$table))
 })
 
@@ -404,4 +404,39 @@ test_that("diskret interval med < eller ≤ ved hver grænse ([IPSR] 3.3 Problem
   expect_equal(v(solve_disc("poisson", P, "between", a = 10, b = 15, a_strict = TRUE, b_strict = TRUE)), ppois(14, 15) - ppois(10, 15))
   expect_equal(v(solve_disc("poisson", P, "between", a = 10, b = 15, b_strict = TRUE)), ppois(14, 15) - ppois(9, 15))
   expect_equal(v(solve_disc("poisson", P, "between", a = 5, b = 5, a_strict = TRUE)), 0)
+})
+
+test_that("kapitel 3: spørgsmål som rækker, intet hovedsvar og [IPSR]-henvisninger", {
+  q <- function(type, a = "", b = "") list(type = type, a = a, b = b)
+  # Sommer 2018, opg. 1: P(-1) = 0.2, P(0) = 0.3, P(1) = 0.5
+  r <- solve_custom_disc(c(-1, 0, 1), "liste", probs = c(0.2, 0.3, 0.5), questions = list())
+  expect_equal(ans(r, "E[X]"), 0.3)
+  expect_equal(ans(r, "{Var}(X)"), 0.61)
+  expect_equal(length(r$answers), 3)                      # kun E, Var og σ uden spørgsmål
+  expect_identical(r$main, 0)
+  r <- solve_custom_disc(c(-1, 0, 1), "liste", probs = c(0.2, 0.3, 0.5), questions = list(
+    q("prob", "x > 0"), q("cond", "x == 1", "x >= 0"), q("eg", "x^2"), q("dist", "abs(x)")))
+  expect_equal(ans(r, "P(X > 0)"), 0.5)
+  expect_equal(ans(r, "\\mid"), 0.625)
+  expect_equal(ans(r, "E[{X}^{2}]"), 0.7)                 # svarnavnet bruger funktionen, ikke g
+  expect_equal(r$extra[[1]]$df[["P(Y = y)"]], c(0.3, 0.7))
+  expect_match(paste(vapply(r$steps, function(s) s$text %||% "", ""), collapse = " "), "[IPSR] 3.2.3", fixed = TRUE)
+
+  # Standardfordelinger: begrundelse for modellen og henvisning
+  r <- solve_disc("poisson", list(lambda = 200), "le", x = 180)
+  expect_match(r$steps[[1]]$text, "Poisson", fixed = TRUE)
+  expect_match(r$steps[[1]]$text, "[IPSR] 3.1.5", fixed = TRUE)
+
+  # Vinter 2017/18, opg. 1: X og Y uafhængige
+  X <- list(kind = "liste", x = 0:2, p = c(0.2, 0.3, 0.5)); Y <- list(kind = "liste", x = 0:2, p = c(0.4, 0.3, 0.3))
+  r <- solve_two_indep(X, Y, questions = list(
+    q("prob", "x < 2 & y > 1"), q("prob", "x < 2 | y < 2"), q("cov", "2*x - 5*y", "7*x + 4*y + 1")))
+  expect_equal(ans(r, "E[X]"), 1.3)
+  expect_equal(ans(r, "{Var}(X)"), 0.61, tolerance = 1e-12)
+  expect_equal(ans(r, "{Var}(Y)"), 0.69, tolerance = 1e-12)
+  expect_equal(ans(r, "\\text{og}"), 0.15)
+  expect_equal(ans(r, "\\text{eller}"), 0.85)
+  expect_equal(ans(r, "Cov"), 14 * 0.61 - 20 * 0.69, tolerance = 1e-12)
+  expect_identical(r$main, 0)
+  expect_false(is.null(r$table_caption))
 })

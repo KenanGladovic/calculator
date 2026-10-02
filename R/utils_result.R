@@ -60,7 +60,9 @@ table_tag <- function(df) {
     }))
   })
   # attr(df, "align") <- "left": celler med tekst (fx "begge: P(A ∩ B) = 0.1") venstrestilles
-  cls <- paste("calc-table", if (identical(attr(df, "align"), "left")) "cells-left")
+  # attr(df, "margins") <- TRUE: sidste søjle og række er marginaler og fremhæves
+  cls <- paste("calc-table", if (identical(attr(df, "align"), "left")) "cells-left",
+               if (isTRUE(attr(df, "margins"))) "with-margins")
   tags$div(class = "table-wrap", tags$table(class = cls, tags$thead(head), tags$tbody(rows)))
 }
 
