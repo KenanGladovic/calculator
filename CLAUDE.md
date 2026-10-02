@@ -57,7 +57,7 @@ testthat::test_dir("tests/testthat")
 | `R/notes.R` | Indlæser `notes/*.md`, beskytter matematik mod markdown, søgning, `formula_panel(ids)` |
 | `notes/*.md` | Noter. Hvert afsnit skrives `## Titel {#id}`. Matematik med `$...$` og `$$...$$` |
 | `www/` | KaTeX lokalt (`www/katex/`), `app.css` og `app.js` (KaTeX-rendering, øvetilstand, kopiér-knap, notefilter) |
-| `tests/testthat/test-solvers.R` | 60 tests mod kendte værdier |
+| `tests/testthat/test-solvers.R` | 23 testblokke med ca. 175 forventninger mod kendte værdier (bogen og gamle eksamenssæt) |
 
 ### Resultat-kontrakten
 
@@ -113,7 +113,7 @@ Brugeren har allerede en mental model af faget: bogens kapitler, bogens notation
 - Alle felter har et fornuftigt eksempel udfyldt, så siden viser et resultat med det samme, og man kan se, hvad inputtet skal være.
 - Fejl vises i klart dansk på resultatets plads ("Tjek input: …"), med hvad der er galt, og hvordan det rettes. Aldrig rå R-fejl.
 - Resultater opdateres live. Der må ikke være skjult tilstand eller knapper, man skal huske at trykke på.
-- **Mangler: en startside "Sådan bruger du værktøjet"** med (1) en tabel fra eksamensformulering til side ("Givet en simultan tabel …" → Kap. 5 → Simultan PMF), (2) inputregler (brøker, `Inf`, `*` mellem tal og x, `;` ved decimalkomma) samlet ét sted, og (3) forklaring af øvetilstand og R-kode. Så kan de gentagne input-hints på hver side kortes ned.
+- Startsiden "Start" samler (1) opgavetype → side, (2) inputregler og (3) hvordan resultatet læses. Nye opgavetyper tilføjes som `qt()` i registret, så de dukker op i søgningen.
 
 ### Visuel organisering: grid og justering
 
@@ -210,6 +210,48 @@ Siderne gennemgås én ad gangen med Kenan. Det, der blev besluttet på "To hæn
 5. **Tabeller med ord i cellerne og en kort forklaring** (`res$table_caption`), fx "begge: P(A ∩ B) = 0.1" og "Prior P(Bᵢ)". Ingen HTML i celler (de escapes); brug Unicode som ᶜ og ᵢ.
 6. **Bogens navne og afsnit** i mellemregninger (`book_ref("total")` → "(bogen: law of total probability, 1.4.2)") og øverst i hvert noteafsnit ("*Bogen: 1.4.2 Law of total probability.*"). Numrene står i `R/book_refs.R` og er fra onlineudgaven, **ikke tjekket mod Kenans bog endnu**.
 
+### Gennemgang side for side: fremgangsmåde og status
+
+Fra oktober 2026 gennemgås værktøjet én side ad gangen, så det passer til Kenans niveau og måde at arbejde på. Fremgangsmåde for hver side:
+
+1. Kør appen og tag et screenshot af hele siden (1366 × 768, som en 13" laptop). Læs også solveren og modulet.
+2. Skriv en kort tabel til Kenan: observation → forslag, med nummererede punkter. Ret åbenlyse fejl med det samme (fx rå HTML i en tabel), men spørg før større ændringer.
+3. Kenan svarer punkt for punkt i almindeligt sprog. Han kommer ofte med egne idéer (plus-knap, tabel med ord i cellerne); de vejer tungere end forslagene.
+4. Skriv tests først (de fejler), så koden, så tests igen.
+5. Kør appen, tjek ændringen med et screenshot, og send det til Kenan med en kort før/efter-beskrivelse.
+6. Opdater CLAUDE.md (statustabellen og principperne), commit og push til `main`.
+7. Forklar begreber, Kenan ikke forstår, med en konkret tabel med tal (fx 2×2-tabellen med "begge, kun A, kun B, ingen"), og overvej om forklaringen også skal stå på siden.
+
+| Side | Status |
+|---|---|
+| 1 Sandsynlighed → To hændelser | ✓ Gennemgået med Kenan (alle seks principper kommer herfra) |
+| 1 → Tre hændelser, Endeligt udfaldsrum, Total sandsynlighed og Bayes, Blanding | ✓ Principperne overført af Claude. Kenan har endnu ikke prøvet dem |
+| 2 Kombinatorik | Næste |
+| 3 Diskrete (3 sider), 4 Kontinuerte (3 sider) | Mangler |
+| Værktøjer (Simulering, Hurtige opslag), Start, Noter | Mangler |
+
+### Bogen og henvisninger
+
+- Claude har **ikke adgang til bogen**. Kenan kan ikke vedhæfte PDF'en, og probabilitycourse.com (bogens onlineudgave) er blokeret fra cloud-miljøet.
+- Bogens engelske navne (law of total probability, Bayes' rule, chain rule for conditional probability, inclusion-exclusion principle …) er sikre nok at bruge. **Afsnitsnumrene er fra hukommelsen af onlineudgaven og ikke tjekket.** De står samlet i `R/book_refs.R` og som "*Bogen: …*"-linjer i `notes/*.md`.
+- Når Kenan har tid, kan han skrive indholdsfortegnelsen for et kapitel ind som tekst (fx i chatten eller i en fil `notes/bogens-indhold.md`). Ret så numrene i `R/book_refs.R` og noterne på én gang.
+- Kenan nævnte selv "eksempel 1.10" (konsekvenser af aksiomerne), så den henvisning er fra bogen.
+
+### Udviklingsmiljø i skyen (til Claude)
+
+R er ikke installeret i cloud-containeren fra start. Sådan kan appen køres og ses:
+
+```bash
+apt-get install -y r-base-core r-cran-shiny r-cran-bslib r-cran-testthat   # ca. 5 min
+LANG=C.UTF-8 LC_ALL=C.UTF-8 Rscript -e 'testthat::test_dir("tests/testthat")'
+LANG=C.UTF-8 LC_ALL=C.UTF-8 nohup Rscript -e 'shiny::runApp(port=8765, launch.browser=FALSE)' &
+```
+
+- **`LANG=C.UTF-8` er nødvendig.** Uden den vises ≥, æ og ∪ som `<U+2265>` i menuer og feltnavne. Det er en fejl i miljøet, ikke i koden.
+- Screenshots: Playwright fra `$(npm root -g)/playwright` med Chromium i `/opt/pw-browsers`. Gå til en side med `document.querySelector('a[data-value="two"]').click()`. Selectize-felter sættes med `$('#id')[0].selectize.setValue(...)`, almindelige `<select>` med `page.selectOption`.
+- Stop appen med en gemt PID, ikke `pkill -f runApp`: mønsteret rammer også den shell, der kører kommandoen.
+- Shiny genindlæser ikke `app.R` og `R/` af sig selv, så genstart appen efter ændringer. CSS i `www/` kræver kun en ny side.
+
 ### Tjekliste før en UI-ændring committes
 
 1. Har siden en intro, eksempelværdier og en klar fejlbesked?
@@ -222,7 +264,7 @@ Siderne gennemgås én ad gangen med Kenan. Det, der blev besluttet på "To hæn
 
 ## Status: færdigt (kapitel 1–4)
 
-135 tests i `tests/testthat/test-solvers.R`, mange med facit fra de gamle eksamenssæt. Punkt A1–A14 under "Mangler" er implementeret.
+Ca. 175 forventninger i `tests/testthat/test-solvers.R`, mange med facit fra de gamle eksamenssæt. Punkt A1–A14 under "Mangler" er implementeret.
 
 | Menu | Side | Dækker |
 |---|---|---|
@@ -302,7 +344,9 @@ Hyppighed er ud fra de gamle eksamenssæt.
 ## Arbejdsstil (til Claude Code)
 
 - Arbejd direkte på `main` og push dertil. Der skal ikke laves feature-grene eller pull requests, medmindre Kenan beder om det.
-- Kenan foretrækker **guidet opdagelse** frem for færdige løsninger, når målet er at lære. Spørg, om han selv vil prøve et trin, før du skriver det hele.
+- Kenan foretrækker **guidet opdagelse** frem for færdige løsninger, når målet er at lære. Spørg, om han selv vil prøve et trin, før du skriver det hele. Når han beder om en ændring af værktøjet, så lav den, og forklar bagefter.
+- Han svarer hellere i fritekst end i spørgeskemaer med knapper. Stil spørgsmål som en nummereret liste i almindelig tekst.
+- Han arbejder på sin egen computer med `git pull` på `main` og genstarter selv appen. Mind ham om at genstarte og opdatere browseren (Ctrl+F5), når `app.R` eller `R/` er ændret.
 - Han kan lide **forklaringer i almindeligt sprog med konkrete eksempler og tabeller** frem for tæt symbolsk notation.
 - Skriv tests med bogens løste opgaver som facit **før** eller sammen med ny solver-kode.
 - Hold solvers fri for Shiny-afhængigheder, så de kan testes direkte.
