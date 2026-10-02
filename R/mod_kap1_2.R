@@ -79,12 +79,12 @@ mod_three_events_ui <- function(id) {
       layout_columns(col_widths = c(4, 4, 4),
         num_input(ns("pA"), "P(A)", "0.5"), num_input(ns("pB"), "P(B)", "0.4"), num_input(ns("pC"), "P(C)", "0.3")),
       layout_columns(col_widths = c(4, 4, 4),
-        num_input(ns("pAB"), "P(A∩B)", "0.2"), num_input(ns("pAC"), "P(A∩C)", "0.15"), num_input(ns("pBC"), "P(B∩C)", "0.1")),
-      num_input(ns("pABC"), "P(A∩B∩C)", "0.05"),
+        num_input(ns("pAB"), "P(A ∩ B)", "0.2"), num_input(ns("pAC"), "P(A ∩ C)", "0.15"), num_input(ns("pBC"), "P(B ∩ C)", "0.1")),
+      num_input(ns("pABC"), "P(A ∩ B ∩ C)", "0.05"),
       input_hint
     ),
     note_ids = c("inklusion", "uafhaengighed"), plot = FALSE,
-    intro = "Inklusion–eksklusion for tre hændelser, plus sandsynligheden for ingen og for præcis én."
+    intro = "Giv P(A), P(B), P(C), de tre parvise snit og snittet af alle tre. Så findes P(mindst én) med inklusion–eksklusion, og sandsynlighederne for ingen, præcis én, præcis to og alle tre."
   )
 }
 
@@ -93,8 +93,8 @@ mod_three_events_server <- function(id) {
     res <- reactive({
       safe_solve(solve_three_events(
         parse_prob(input$pA, "P(A)"), parse_prob(input$pB, "P(B)"), parse_prob(input$pC, "P(C)"),
-        parse_prob(input$pAB, "P(A∩B)"), parse_prob(input$pAC, "P(A∩C)"), parse_prob(input$pBC, "P(B∩C)"),
-        parse_prob(input$pABC, "P(A∩B∩C)")))
+        parse_prob(input$pAB, "P(A ∩ B)"), parse_prob(input$pAC, "P(A ∩ C)"), parse_prob(input$pBC, "P(B ∩ C)"),
+        parse_prob(input$pABC, "P(A ∩ B ∩ C)")))
     }) |> debounce(300)
     bind_result(output, res)
   })

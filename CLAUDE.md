@@ -53,6 +53,7 @@ testthat::test_dir("tests/testthat")
 | `R/utils_format.R` | `fmt()` (tal som TeX), `fmt_txt()`, `frac_tex()`, `tpl()`-skabeloner og `to_tex()` (R-udtryk → TeX) |
 | `R/utils_result.R` | `new_result`, `answer`, `step`, rendering, `safe_solve`, `bind_result`, `result_area` |
 | `R/ui_helpers.R` | `calc_page`, `num_input`, `dist_param_inputs`, `opt_num`, `input_hint` |
+| `R/book_refs.R` | Bogens engelske navne og afsnitsnumre (`BOOK_REFS`, `book_ref()`), brugt i mellemregningerne |
 | `R/notes.R` | Indlæser `notes/*.md`, beskytter matematik mod markdown, søgning, `formula_panel(ids)` |
 | `notes/*.md` | Noter. Hvert afsnit skrives `## Titel {#id}`. Matematik med `$...$` og `$$...$$` |
 | `www/` | KaTeX lokalt (`www/katex/`), `app.css` og `app.js` (KaTeX-rendering, øvetilstand, kopiér-knap, notefilter) |
@@ -198,6 +199,17 @@ Stadig åbent:
 - "Tegn plot" er en knap, man skal trykke på. Den er bevidst (plottet er valgfrit og koster strøm), men strider mod "ingen knapper man skal huske".
 - Valgfrie felter under "Hændelser og betingelser" og "Symbolske parametre" har kun eksempler som placeholder, ikke udfyldte værdier. Udfyldte værdier ville ændre resultatet uden at brugeren kan se hvorfor, fordi sektionerne er lukkede.
 
+### Principper fra gennemgangen af siderne (oktober 2026)
+
+Siderne gennemgås én ad gangen med Kenan. Det, der blev besluttet på "To hændelser", gælder for alle sider:
+
+1. **Intet hovedsvar, når opgaven kan spørge om flere ting.** Sæt `res$main <- 0`, så alle svar står ens i et gitter øverst. Hovedsvar med dobbelt understregning bruges kun, hvor der er ét oplagt svar.
+2. **Alle typiske eksamensspørgsmål som svar**, ikke kun inde i mellemregningerne (fx P(ingen), P(præcis én), P(Bᵢ | Aᶜ)). Korte svarnavne, så de ikke knækker i gitteret.
+3. **Feltnavne siger præcis, hvad der tastes**, fx `P(A ∪ B) =` og `P(A ∩ B)` med mellemrum.
+4. **Fleksibelt input**, hvor eksamen giver forskellige kombinationer (rækker med "+ Tilføj oplysning" og ×).
+5. **Tabeller med ord i cellerne og en kort forklaring** (`res$table_caption`), fx "begge: P(A ∩ B) = 0.1" og "Prior P(Bᵢ)". Ingen HTML i celler (de escapes); brug Unicode som ᶜ og ᵢ.
+6. **Bogens navne og afsnit** i mellemregninger (`book_ref("total")` → "(bogen: law of total probability, 1.4.2)") og øverst i hvert noteafsnit ("*Bogen: 1.4.2 Law of total probability.*"). Numrene står i `R/book_refs.R` og er fra onlineudgaven, **ikke tjekket mod Kenans bog endnu**.
+
 ### Tjekliste før en UI-ændring committes
 
 1. Har siden en intro, eksempelværdier og en klar fejlbesked?
@@ -216,9 +228,9 @@ Stadig åbent:
 |---|---|---|
 | Start | | Opgavetype → side (filter), inputregler, sådan læses resultatet |
 | 1 Sandsynlighed | To hændelser | Oplysninger som rækker med "+ Tilføj oplysning" og × (P(A), P(B), P(Aᶜ), P(Bᶜ), snit, forening, P(A\|B), P(B\|A), P(A\|Bᶜ), P(B\|Aᶜ), ingen, kun A, kun B, præcis én, uafhængig, disjunkt). Hver oplysning er en ligning i de fire felter a, b, c, d (`solve_two_facts`); uafhængighed løses som andengradsligning. P(A), P(B) og én mere bruger de korte trin i `solve_two_events`. Alle sandsynligheder i et gitter uden hovedsvar (`res$main <- 0`), 2×2-tabel med "begge/kun A/kun B/ingen" i cellerne |
-| | Tre hændelser | Inklusion–eksklusion, P(ingen), P(præcis én), parvis og gensidig uafhængighed |
-| | Endeligt udfaldsrum | Terninger/mønter (`expand.grid`), hændelser i x1, x2, … og s, uafhængighed og betinget uafhængighed, brøker |
-| | Total sandsynlighed og Bayes | Klassedeling, posterior-tabel, også givet Aᶜ |
+| | Tre hændelser | Inklusion–eksklusion. Svar i gitter: P(mindst én), P(ingen), P(præcis én), P(alle tre), P(præcis to), P(mindst to). Parvis og gensidig uafhængighed |
+| | Endeligt udfaldsrum | Terninger/mønter (`expand.grid`), hændelser i x1, x2, … og s, uafhængighed og betinget uafhængighed, brøker. Svar i gitter |
+| | Total sandsynlighed og Bayes | Klassedeling. Svar i gitter: P(A), P(Bᵢ \| A), P(Aᶜ), P(Bᵢ \| Aᶜ) med trin for begge. Tabel med prior, likelihood, gren og posterior |
 | | Blanding og Bayes med fordelinger | 2–4 komponenter med hver sin fordeling, P(a ≤ X ≤ b), posterior, E og Var |
 | 2 Kombinatorik | | Ordnet/uordnet, med/uden tilbagelægning, multinomial |
 | 3 Diskrete | Standardfordelinger | Bernoulli, Binomial, Geometric, Pascal, Hypergeometric, Poisson. =, ≤, <, ≥, >, intervaller, diskret fraktil, E, Var, tabel, PMF- og CDF-plot |

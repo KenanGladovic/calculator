@@ -72,6 +72,17 @@ test_that("to hændelser og Bayes", {
   expect_error(solve_bayes(c(0.5, 0.4), c(0.1, 0.2)), "summere til 1")
   t3 <- solve_three_events(.5, .5, .5, .25, .25, .25, .125)
   expect_equal(v(t3, 1), 0.875)
+  # Kapitel 1 følger To hændelser: intet hovedsvar, alle typiske spørgsmål som svar
+  b2 <- solve_bayes(c(0.01, 0.99), c(0.95, 0.05))
+  expect_identical(b2$main, 0)
+  expect_equal(v(b2, 4), 0.941)                       # P(Aᶜ)
+  expect_equal(v(b2, 5), 0.01 * 0.05 / 0.941)         # P(B₁ | Aᶜ)
+  t4 <- solve_three_events(.5, .4, .3, .2, .15, .1, .05)
+  expect_identical(t4$main, 0)
+  expect_equal(v(t4, 4), 0.05)   # P(alle tre)
+  expect_equal(v(t4, 5), 0.3)    # P(præcis to) = 0.45 − 3 · 0.05
+  expect_equal(v(t4, 6), 0.35)   # P(mindst to) = 0.45 − 2 · 0.05
+  expect_identical(solve_sample_space(1:6, 2, A = "x1 %% 2 == 0", B = "s >= 10")$main, 0)
 })
 
 test_that("diskrete fordelinger følger bogens parametrisering", {

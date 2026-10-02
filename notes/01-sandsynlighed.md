@@ -2,6 +2,8 @@
 
 ## Mængdelære og regneregler for mængder {#maengder}
 
+*Bogen: 1.2 Review of set theory (Venn diagrams, set operations, De Morgan's law, distributive law).*
+
 | Begreb | Skrives | Betyder |
 |---|---|---|
 | Udfaldsrum | $S$ | Alle mulige udfald af eksperimentet |
@@ -19,6 +21,8 @@ Distributive love: $A \cap (B \cup C) = (A \cap B) \cup (A \cap C)$ og $A \cup (
 
 ## Sandsynlighedsaksiomerne {#aksiomer}
 
+*Bogen: 1.3.2 Axioms of probability.*
+
 1. $P(A) \ge 0$ for alle hændelser $A$.
 2. $P(S) = 1$.
 3. For parvist disjunkte $A_1, A_2, \ldots$ gælder $P\left(\bigcup_i A_i\right) = \sum_i P(A_i)$.
@@ -32,6 +36,8 @@ Konsekvenser fra eksempel 1.10:
 
 ## Inklusion–eksklusion {#inklusion}
 
+*Bogen: 1.3.3 Inclusion-exclusion principle.*
+
 To hændelser: $P(A \cup B) = P(A) + P(B) - P(A \cap B)$
 
 Tre hændelser:
@@ -39,7 +45,14 @@ $$P(A \cup B \cup C) = P(A) + P(B) + P(C) - P(A \cap B) - P(A \cap C) - P(B \cap
 
 Generelt skifter fortegnet: læg enkelte til, træk par fra, læg tripletter til, træk firere fra osv.
 
+Afledt for tre hændelser:
+
+- $P(\text{præcis én}) = \sum P(\text{enkelt}) - 2\sum P(\text{par}) + 3P(A \cap B \cap C)$
+- $P(\text{præcis to}) = \sum P(\text{par}) - 3P(A \cap B \cap C)$
+
 ## Endelige og kontinuerte modeller {#modeller}
+
+*Bogen: 1.3.4 Discrete probability models og 1.3.5 Continuous probability models.*
 
 **Lige sandsynlige udfald** (endeligt $S$): $P(A) = \dfrac{|A|}{|S|} = \dfrac{\text{gunstige}}{\text{mulige}}$. Tæl med kombinatorik (kapitel 2).
 
@@ -47,17 +60,21 @@ Generelt skifter fortegnet: læg enkelte til, træk par fra, læg tripletter til
 
 ## Betinget sandsynlighed {#betinget}
 
+*Bogen: 1.4.0 Conditional probability, med chain rule for conditional probability.*
+
 $$P(A \mid B) = \frac{P(A \cap B)}{P(B)}, \qquad P(B) > 0$$
 
 Intuition: $B$ er det nye udfaldsrum. $P(\cdot \mid B)$ opfylder selv aksiomerne, så alle regneregler gælder, fx $P(A^c \mid B) = 1 - P(A \mid B)$.
 
-**Multiplikationsreglen**: $P(A \cap B) = P(A \mid B)\,P(B) = P(B \mid A)\,P(A)$.
+**Multiplikationsreglen** (kædereglen for to hændelser): $P(A \cap B) = P(A \mid B)\,P(B) = P(B \mid A)\,P(A)$.
 
-Kæderegel: $P(A_1 \cap A_2 \cap A_3) = P(A_1)\,P(A_2 \mid A_1)\,P(A_3 \mid A_1 \cap A_2)$.
+**Kædereglen** (chain rule for conditional probability): $P(A_1 \cap A_2 \cap A_3) = P(A_1)\,P(A_2 \mid A_1)\,P(A_3 \mid A_1 \cap A_2)$.
 
 Faldgrube: $P(A \mid B) \ne P(B \mid A)$ i almindelighed. Brug Bayes til at vende om.
 
 ## Uafhængighed {#uafhaengighed}
+
+*Bogen: 1.4.1 Independence.*
 
 $A$ og $B$ er uafhængige hvis $P(A \cap B) = P(A)\,P(B)$. Ækvivalent (når $P(B) > 0$): $P(A \mid B) = P(A)$.
 
@@ -70,12 +87,16 @@ Nyttigt: for uafhængige hændelser er $P(\text{mindst én}) = 1 - \prod_i (1 - 
 
 ## Loven om total sandsynlighed {#total}
 
+*Bogen: 1.4.2 Law of total probability.*
+
 Hvis $B_1, \ldots, B_n$ er en klassedeling af $S$:
 $$P(A) = \sum_{i=1}^n P(A \mid B_i)\,P(B_i)$$
 
 Tegn et sandsynlighedstræ: første forgrening er $B_i$, anden er $A$ eller $A^c$. Gang langs grenene, læg grenene med $A$ sammen.
 
 ## Bayes' regel {#bayes}
+
+*Bogen: 1.4.3 Bayes' rule.*
 
 $$P(B_j \mid A) = \frac{P(A \mid B_j)\,P(B_j)}{\sum_i P(A \mid B_i)\,P(B_i)}$$
 
@@ -88,6 +109,8 @@ $$P(B_j \mid A) = \frac{P(A \mid B_j)\,P(B_j)}{\sum_i P(A \mid B_i)\,P(B_i)}$$
 Typisk eksamenstype: sygdomstest. $B$ = syg, $A$ = positiv test. Selv en god test giver lav $P(B \mid A)$, når sygdommen er sjælden.
 
 ## Betinget uafhængighed {#betinget-uafh}
+
+*Bogen: 1.4.4 Conditional independence.*
 
 $A$ og $B$ er betinget uafhængige givet $C$, hvis $P(A \cap B \mid C) = P(A \mid C)\,P(B \mid C)$.
 
