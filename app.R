@@ -26,13 +26,13 @@ head_tags <- tags$head(
 
 # Menuen bygges ud fra registret i R/registry.R. Nye sider og kapitler tilføjes dér.
 ui <- do.call(page_navbar, c(
-  list(title = "Introduktion til sandsynlighedsteori og statistik", window_title = "Sandsynlighedsteori og statistik", id = "nav", theme = theme, header = head_tags, fillable = FALSE,
+  list(title = "Eksamensberegner", window_title = "Sandsynlighedsteori og statistik", id = "nav", theme = theme, header = head_tags, fillable = FALSE,
        nav_panel("Start", mod_guide_ui("guide"), value = "guide")),
   registry_nav(),
   list(nav_panel("Noter", mod_notes_ui("notes"), value = "notes"),
        nav_spacer(),
        nav_item(tags$div(class = "practice-toggle",
-         checkboxInput("practice", "Øvetilstand: ét trin ad gangen", FALSE))))
+         checkboxInput("practice", "Øvetilstand", FALSE))))
 ))
 
 server <- function(input, output, session) {

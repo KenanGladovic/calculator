@@ -91,6 +91,7 @@ I et modul: `res <- reactive(safe_solve(...)) |> debounce(300)` og derefter `bin
 Værktøjet bruges under en 4-timers eksamen, med tidspres og nerver. Designet er derfor ikke pynt, men en del af funktionen: Kenan skal kunne finde den rigtige beregner, taste ind og aflæse og skrive svaret af uden at tænke over selve værktøjet. Det skal kunne bruges uden forklaring, og alt der læses skal være klart og tydeligt.
 
 Principperne her bygger på HCI-kurset (uge 39, *Visual Design*, Elmqvist & Klokmose) og skal følges ved **al** ny UI.
+De suppleres af Refactoring UI, *7 Practical Tips for Cheating at Design* (farve og vægt frem for størrelse, ingen grå tekst på farvet baggrund, færre rammer) og Anthony Hobday, *Visual design rules you can safely follow every time* (næsten-sort, mættede neutraler, alt flugter, indlejrede hjørner, alt bevidst valgt).
 
 ### Mentale modeller
 
@@ -180,6 +181,12 @@ Løst 29.9.2026 (se tokens øverst i `www/app.css`):
 - ✓ Rød er fjernet fra plots. Markeringer er tykke og næsten-sorte (`COL_MARK`), så de kan skelnes fra blå i gråtoner.
 - ✓ Kun paletfarver i CSS og plots (`#F3F6FA`, `#DCE4EE` og `#4A5568` er fjernet). Færre rammer: ingen venstrekanter på hjælpebokse og plotforklaringer.
 - ✓ Kopiér-knappen ligger i flowet over koden i stedet for at være absolut positioneret.
+
+Løst 2.10.2026:
+
+- ✓ Menulinjen fylder én række: kort titel "Eksamensberegner" og "Øvetilstand" som lille afkrydsning. Det giver ca. 45 px mere plads til hovedsvaret.
+- ✓ Ingen ydre ramme om beregnersiderne. Kun én tynd linje mellem input og papir, så papiret er den eneste ramme om resultatet.
+- ✓ Feltnavne står tæt på deres felt (4 px), med 16 px mellem felterne.
 
 Stadig åbent:
 
