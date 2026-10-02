@@ -66,6 +66,11 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 .bslib-sidebar-layout > .sidebar { background: transparent; border-right: 1px solid var(--grid) !important; }
 .bslib-sidebar-layout > .main { padding-top: var(--s4); }
 
+/* Interval a [< / ≤] X [< / ≤] b på én linje */
+.interval-row { display: grid; grid-template-columns: minmax(0, 1fr) 56px auto 56px minmax(0, 1fr); gap: var(--s2); align-items: end; }
+.interval-row select { padding-left: var(--s2); padding-right: var(--s1); }
+.interval-x { font-weight: 600; color: var(--ink); align-self: end; padding-bottom: calc(var(--s4) + 6px); }
+
 /* Sidepanelet. Feltnavn tæt på feltet (nærhed), mere luft mellem felterne. */
 .sidebar .form-group { margin-bottom: var(--s4); }
 .sidebar label, .sidebar .control-label { font-weight: 500; margin-bottom: var(--s1); }

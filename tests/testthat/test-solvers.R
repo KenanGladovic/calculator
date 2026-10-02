@@ -391,3 +391,17 @@ test_that("stamfunktioner med reglerne fra Kiderlens overblik over integrationsr
   r <- solve_integral("x*sin(x)")
   expect_match(r$answers[[1]]$value, "\\sin", fixed = TRUE)
 })
+
+test_that("diskret interval med < eller ≤ ved hver grænse ([IPSR] 3.3 Problem 6)", {
+  P <- list(lambda = 15)
+  # P(10 < X <= 15) = F(15) - F(10)
+  r <- solve_disc("poisson", P, "between", a = 10, b = 15, a_strict = TRUE)
+  expect_equal(v(r), ppois(15, 15) - ppois(10, 15))
+  expect_match(r$answers[[1]]$label, "10 < X \\le 15", fixed = TRUE)
+  # standard er stadig ≤ ved begge grænser
+  expect_equal(v(solve_disc("poisson", P, "between", a = 10, b = 15)), ppois(15, 15) - ppois(9, 15))
+  # P(10 < X < 15) og P(10 <= X < 15)
+  expect_equal(v(solve_disc("poisson", P, "between", a = 10, b = 15, a_strict = TRUE, b_strict = TRUE)), ppois(14, 15) - ppois(10, 15))
+  expect_equal(v(solve_disc("poisson", P, "between", a = 10, b = 15, b_strict = TRUE)), ppois(14, 15) - ppois(9, 15))
+  expect_equal(v(solve_disc("poisson", P, "between", a = 5, b = 5, a_strict = TRUE)), 0)
+})

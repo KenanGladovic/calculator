@@ -109,7 +109,7 @@ DISC_DISTS <- list(
 
 DISC_QUERIES <- c(
   "P(X = x)" = "eq", "P(X ≤ x)" = "le", "P(X < x)" = "lt",
-  "P(X ≥ x)" = "ge", "P(X > x)" = "gt", "P(a ≤ X ≤ b)" = "between",
+  "P(X ≥ x)" = "ge", "P(X > x)" = "gt", "Interval, fx P(a < X ≤ b)" = "between",
   "Fraktil: mindste x med P(X ≤ x) ≥ q" = "quantile"
 )
 
@@ -147,7 +147,7 @@ cum_steps <- function(D, P, lo, hi, what) {
   }
 }
 
-solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA) {
+solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict = FALSE, b_strict = FALSE) {
   D <- DISC_DISTS[[dist]]
   sup <- D$support(P)
   lo <- sup[1]
@@ -233,17 +233,25 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA) {
     between = {
       if (is.na(a) || is.na(b)) stop("Angiv både a og b.", call. = FALSE)
       if (a > b) stop("a skal være mindre end eller lig med b.", call. = FALSE)
-      ac <- ceiling(a - 1e-9); bf <- floor(b + 1e-9)
-      v <- max(0, Fx(bf) - Fx(ac - 1))
-      steps <- c(steps, list(step("Skriv som forskel af fordelingsfunktioner:",
-                                  tpl("P(`a` \\le X \\le `b`) = P(X \\le `b`) - P(X \\le `a1`) = `fb` - `fa` = `v`",
-                                      a = a, b = b, a1 = ac - 1, fb = Fx(bf), fa = Fx(ac - 1), v = v))),
+      # Mindste og største heltal i intervallet: a < X betyder X ≥ ⌊a⌋ + 1, X < b betyder X ≤ ⌈b⌉ − 1
+      ac <- if (a_strict) floor(a + 1e-9) + 1 else ceiling(a - 1e-9)
+      bf <- if (b_strict) ceiling(b - 1e-9) - 1 else floor(b + 1e-9)
+      v <- if (bf >= ac) max(0, Fx(bf) - Fx(ac - 1)) else 0
+      ra <- if (a_strict) "<" else "\\le"; rb <- if (b_strict) "<" else "\\le"
+      ev <- tpl("`a` `ra` X `rb` `b`", a = a, b = b, ra = ra, rb = rb)
+      if (a_strict || b_strict) {
+        steps <- c(steps, list(step("X tager kun heltal. Skriv intervallet om, så begge grænser er med (≤):",
+                                    tpl("P(`ev`) = P(`ac` \\le X \\le `bf`)", ev = ev, ac = ac, bf = bf))))
+      }
+      steps <- c(steps, list(step("Skriv som forskel af fordelingsfunktioner. Der trækkes F af tallet lige under den nederste værdi fra:",
+                                  tpl("P(`ac` \\le X \\le `bf`) = F(`bf`) - F(`a1`) = `fb` - `fa` = `v`",
+                                      ac = ac, bf = bf, a1 = ac - 1, fb = Fx(bf), fa = Fx(ac - 1), v = v))),
                  cum_steps(D, P, max(ac, lo), bf, tpl("x = `a`, …, `b`", a = max(ac, lo), b = bf)))
-      list(lab = tpl("P(`a` \\le X \\le `b`)", a = a, b = b), v = v,
+      list(lab = sprintf("P(%s)", ev), v = v,
            code = sprintf("%s - %s", D$r_p(bf, P), D$r_p(ac - 1, P)),
            mark = if (bf >= ac) list(x = bf, y0 = Fx(ac - 1), y1 = Fx(bf)),
-           cap = sprintf("Tyk sort streg: fra \\(F(%s)\\) op til \\(F(%s)\\). Længden er \\(F(%s) - F(%s) = P(%s \\le X \\le %s)\\). Bemærk at der trækkes \\(F(%s)\\) fra, ikke \\(F(%s)\\), ellers mister man \\(P(X = %s)\\).",
-                         fmt_txt(ac - 1), fmt_txt(bf), fmt_txt(bf), fmt_txt(ac - 1), fmt_txt(a), fmt_txt(b),
+           cap = sprintf("Tyk sort streg: fra \\(F(%s)\\) op til \\(F(%s)\\). Længden er \\(F(%s) - F(%s) = P(%s)\\). Bemærk at der trækkes \\(F(%s)\\) fra, ikke \\(F(%s)\\), ellers mister man \\(P(X = %s)\\).",
+                         fmt_txt(ac - 1), fmt_txt(bf), fmt_txt(bf), fmt_txt(ac - 1), ev,
                          fmt_txt(ac - 1), fmt_txt(ac), fmt_txt(ac)))
     }
   )
@@ -262,7 +270,8 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA) {
   if (hi_tab - lo > 60) hi_tab <- lo + 60
   xs <- seq(lo, hi_tab)
   in_event <- switch(query, eq = xs == round(x), le = xs <= fl, lt = xs < x,
-                     ge = xs >= x, gt = xs > x, between = xs >= a & xs <= b)
+                     ge = xs >= x, gt = xs > x,
+                     between = (if (a_strict) xs > a else xs >= a) & (if (b_strict) xs < b else xs <= b))
   tab <- data.frame(check.names = FALSE, x = xs, "P(X = x)" = D$d(xs, P), "P(X ≤ x)" = D$p(xs, P))
 
   new_result(

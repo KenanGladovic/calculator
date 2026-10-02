@@ -27,7 +27,16 @@ fail_note <- function(dist) {
   if (isTRUE(R_FUNS[[dist]]$star)) " Husk: R tæller antal fiaskoer, [IPSR] tæller antal forsøg." else ""
 }
 
-disc_query_help <- function(query, x, a, b, dist = "binomial", q = "") {
+disc_query_help <- function(query, x, a, b, dist = "binomial", q = "", a_strict = FALSE, b_strict = FALSE) {
+  if (query == "between") {
+    A <- help_num(a, "a"); B <- help_num(b, "b")
+    lo <- if (a_strict) help_num(a, "a", 1) else A          # mindste heltal med i intervallet
+    hi <- if (b_strict) help_num(b, "b", -1) else B
+    lo1 <- if (a_strict) A else help_num(a, "a", -1)         # tallet lige under
+    return(sprintf("<b>%s %s X %s %s.</b> X tager kun heltal, så det er værdierne %s, …, %s. Beregnes som \\(F(%s) - F(%s)\\): alt til og med %s minus alt til og med %s. Tjek grænserne i opgaven: &lt; betyder, at tallet ikke er med. I R: <code>%s - %s</code>.%s",
+                   A, if (a_strict) "&lt;" else "≤", if (b_strict) "&lt;" else "≤", B, lo, hi, hi, lo1, hi, lo1,
+                   r_call(dist, "cdf", hi), r_call(dist, "cdf", lo1), fail_note(dist)))
+  }
   if (query == "quantile") {
     return(sprintf("<b>Diskret fraktil.</b> Den mindste værdi x, hvor P(X ≤ x) når op på mindst %s. Bruges fx til \"hvor mange kast skal der til, før sandsynligheden er mindst 1/2?\". Da F springer, rammer man sjældent q præcist, så man tager første værdi over. I R: <code>%s</code>.%s",
                    help_num(q, "q"), r_call(dist, "q"), fail_note(dist)))
@@ -69,8 +78,14 @@ mod_disc_ui <- function(id) {
       uiOutput(ns("params")),
       selectInput(ns("query"), "Beregn", DISC_QUERIES, selected = "ge"),
       conditionalPanel(cond_js(ns, "query", c("eq", "le", "lt", "ge", "gt")), num_input(ns("x"), "x", "3")),
+      # Intervallet skrives som i opgaven: a < X ≤ b, med < eller ≤ ved hver grænse
       conditionalPanel(cond_js(ns, "query", "between"),
-        layout_columns(col_widths = c(6, 6), num_input(ns("a"), "a", "2"), num_input(ns("b"), "b", "4"))),
+        tags$div(class = "interval-row",
+          num_input(ns("a"), "a", "2"),
+          selectInput(ns("a_op"), "", c("≤" = "le", "<" = "lt"), selectize = FALSE),
+          tags$span(class = "interval-x", "X"),
+          selectInput(ns("b_op"), "", c("≤" = "le", "<" = "lt"), selectize = FALSE),
+          num_input(ns("b"), "b", "4"))),
       conditionalPanel(cond_js(ns, "query", "quantile"), num_input(ns("q"), "q (sandsynlighed)", "0.5")),
       uiOutput(ns("query_help")),
       input_hint
@@ -86,7 +101,8 @@ mod_disc_server <- function(id) {
     output$about <- renderUI(dist_about_tag(DISC_DISTS[[input$dist]]))
     output$query_help <- renderUI({
       req(input$query, input$dist)
-      query_help_tag(disc_query_help(input$query, input$x, input$a, input$b, input$dist, input$q))
+      query_help_tag(disc_query_help(input$query, input$x, input$a, input$b, input$dist, input$q,
+                                     identical(input$a_op, "lt"), identical(input$b_op, "lt")))
     })
     res <- reactive({
       req(input$dist)
@@ -98,7 +114,8 @@ mod_disc_server <- function(id) {
                    x = if (!q %in% c("between", "quantile")) parse_num(input$x, "x") else NA,
                    a = if (q == "between") parse_num(input$a, "a") else NA,
                    b = if (q == "between") parse_num(input$b, "b") else NA,
-                   q = if (q == "quantile") parse_num(input$q, "q") else NA)
+                   q = if (q == "quantile") parse_num(input$q, "q") else NA,
+                   a_strict = identical(input$a_op, "lt"), b_strict = identical(input$b_op, "lt"))
       })
     }) |> debounce(300)
     bind_result(output, res)
