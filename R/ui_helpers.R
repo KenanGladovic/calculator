@@ -36,6 +36,20 @@ opt_num <- function(txt, what) {
   if (is.null(txt) || !nzchar(trimws(txt))) NA else parse_num(txt, what)
 }
 
+# Interval skrevet som en ulighed: [ a ] [≤] X [<] [ b ]. Tegnene skifter ved klik (www/app.js).
+# Inputs: a, b, a_op og b_op ("le" eller "lt").
+interval_row_ui <- function(ns, a = "", b = "", a_op = "le", b_op = "le") {
+  ops <- c("≤" = "le", "<" = "lt")
+  tags$div(class = "form-group interval",
+    tags$label(class = "control-label", `for` = ns("a"), "Interval"),
+    tags$div(class = "interval-row",
+      tags$div(class = "iv-num", num_input(ns("a"), NULL, a, placeholder = "a")),
+      tags$div(class = "iv-op", selectInput(ns("a_op"), NULL, ops, selected = a_op, selectize = FALSE, width = "40px")),
+      tags$span(class = "interval-x", "X"),
+      tags$div(class = "iv-op", selectInput(ns("b_op"), NULL, ops, selected = b_op, selectize = FALSE, width = "40px")),
+      tags$div(class = "iv-num", num_input(ns("b"), NULL, b, placeholder = "b"))))
+}
+
 # Spørgsmål som rækker ----------------------------------------------------------------
 # Brugeren tilføjer kun de spørgsmål, opgaven stiller ("+ Tilføj spørgsmål"), og fjerner
 # dem med ×. types er en navngiven liste: værdi -> list(label, a = c(forled, eksempel),

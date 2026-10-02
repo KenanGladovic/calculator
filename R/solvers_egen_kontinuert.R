@@ -72,8 +72,23 @@ event_tex <- function(expr, iv) {
   sprintf("\\{x : %s\\} = %s", to_tex(str2lang(expr)), intervals_tex(iv))
 }
 
+# questions: liste af list(type, a, b) som i kapitel 3. Typerne er
+#   "point": F(x) i x = a        "interval": P(a < X < b)     "quantile": fraktil q = a
+#   "eg": E[g(X)] og Var(g(X))   "prob": P(A)                  "cond": P(A | B)
+# Uden questions bruges de gamle argumenter x0, a, b, q, g_expr, event_expr og cond_expr.
 solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g_expr = "",
-                              event_expr = "", cond_expr = "", consts = list(), check_expr = "") {
+                              event_expr = "", cond_expr = "", consts = list(), check_expr = "",
+                              questions = NULL) {
+  # Spørgsmålene om et punkt, et interval og en fraktil bruger de samme beregninger som før
+  numq <- function(s, what) if (is.null(s) || !nzchar(trimws(s))) NA else parse_num_c(s, what, consts)
+  extra_q <- list()
+  for (qq in questions %||% list()) {
+    switch(qq$type,
+      point = if (is.na(x0)) x0 <- numq(qq$a, "x"),
+      interval = if (is.na(a)) { a <- numq(qq$a, "a"); b <- numq(qq$b, "b") },
+      quantile = if (is.na(q)) q <- numq(qq$a, "q"),
+      extra_q <- c(extra_q, list(qq)))
+  }
   dens <- build_density(f_expr, lo, hi, consts)
   f <- dens$f; B <- dens$b
   steps <- c(consts_step(consts), dens$steps)
@@ -188,6 +203,41 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
     }
   }
 
+  # Spørgsmål som rækker: E[g(X)], P(A) og P(A | B), med brugerens udtryk i svarnavnet
+  empty <- function(s) is.null(s) || !nzchar(trimws(s))
+  for (qq in extra_q) {
+    if (empty(qq$a)) next
+    if (qq$type == "eg") {
+      g <- make_fun(qq$a, "x", consts)
+      EG <- integ_or_inf(function(x) g(x) * f(x), lo, hi)
+      EG2 <- integ_or_inf(function(x) g(x)^2 * f(x), lo, hi)
+      VG <- if (is.finite(EG) && is.finite(EG2)) EG2 - EG^2 else Inf
+      gT <- var_tex(qq$a)
+      steps <- c(steps, list(
+        step(paste("LOTUS", book_ref("kont_forv"), "Integrér g(x)·f(x). Man behøver ikke først finde fordelingen af g(X):"),
+             tpl("E[`g`] = \\int_{`lo`}^{`hi`} `gx` \\cdot f_X(x)\\,dx = `v`", g = gT, gx = to_tex(str2lang(qq$a)), lo = B[1], hi = B[2], v = EG)),
+        step(NULL, tpl("\\operatorname{Var}(`g`) = E[(`g`)^2] - (E[`g`])^2 = `v`", g = gT, v = VG))))
+      answers <- c(answers, list(answer(sprintf("E[%s]", gT), EG), answer(sprintf("\\operatorname{Var}(%s)", gT), VG)))
+      code <- c(code, sprintf("integrate(function(x) (%s) * f(x), lo, hi)$value   # E[g(X)]", qq$a))
+    } else if (qq$type == "prob") {
+      IA <- event_intervals(qq$a, lo, hi, consts)
+      pA <- integ_intervals(f, IA)
+      steps <- c(steps, list(step("Hændelsen som et område på x-aksen. Sandsynligheden er arealet under tætheden over området:",
+                                  paste0(event_tex(qq$a, IA), ", \\quad P(", var_tex(qq$a), ") = `v`") |> tpl(v = pA))))
+      answers <- c(answers, list(answer(sprintf("P(%s)", var_tex(qq$a)), pA)))
+    } else if (qq$type == "cond") {
+      if (empty(qq$b)) next
+      IA <- event_intervals(qq$a, lo, hi, consts); IB <- event_intervals(qq$b, lo, hi, consts)
+      pB <- integ_intervals(f, IB)
+      if (pB <= 0) stop("P(B) = 0, så der kan ikke betinges på B.", call. = FALSE)
+      pAB <- integ_intervals(f, intersect_intervals(IA, IB))
+      At <- var_tex(qq$a); Bt <- var_tex(qq$b)
+      steps <- c(steps, list(step(paste("Betinget sandsynlighed", book_ref("betinget"), "Arealet over både A og B delt med arealet over B:"),
+        tpl("P(`A` \\mid `B`) = \\frac{P(`A`,\\ `B`)}{P(`B`)} = \\frac{`n`}{`d`} = `v`", A = At, B = Bt, n = pAB, d = pB, v = pAB / pB))))
+      answers <- c(answers, list(answer(sprintf("P(%s \\mid %s)", At, Bt), pAB / pB)))
+    }
+  }
+
   xs_all <- NULL
   plo <- if (is.finite(lo)) lo else find_quantile(Fn, 0.001, lo, hi)
   phi <- if (is.finite(hi)) hi else find_quantile(Fn, 0.999, lo, hi)
@@ -246,6 +296,7 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
       draw_cdf_marks(marks)
     })
   res$recognized <- rec$key
+  res$main <- 0
   res
 }
 
@@ -329,7 +380,7 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   EY2 <- integ_or_inf(function(x) g(x)^2 * f(x), lo, hi)
   VY <- if (is.finite(EY) && is.finite(EY2)) EY2 - EY^2 else Inf
   steps <- c(steps, list(
-    step("Middelværdi af Y med LOTUS (kræver ikke fordelingen af Y):",
+    step(paste("Middelværdi af Y med LOTUS (kræver ikke fordelingen af Y)", book_ref("kont_forv")) |> paste0(":"),
          tpl("E[Y] = \\int_{`lo`}^{`hi`} `g` \\cdot f_X(x)\\,dx = `v`", lo = B[1], hi = B[2], g = gtex, v = EY)),
     step(NULL, tpl("E[Y^2] = \\int g(x)^2 f_X(x)\\,dx = `a`, \\quad \\operatorname{Var}(Y) = `a` - `b`^2 = `v`", a = EY2, b = fmtp(EY), v = VY))
   ))
@@ -384,8 +435,8 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   one <- length(pieces) == 1
   if (one) {
     steps <- c(steps, list(
-      step(sprintf("g er %s på støtten, så Y har værdimængden R_Y = (%s, %s). Transformationsformlen med den inverse x = h(y):",
-                   if (pieces[[1]]$incr) "voksende" else "aftagende", txt_inf(ylo), txt_inf(yhi)),
+      step(sprintf("g er %s på støtten, så Y har værdimængden R_Y = (%s, %s). Transformationsformlen med den inverse x = h(y) %s:",
+                   if (pieces[[1]]$incr) "voksende" else "aftagende", txt_inf(ylo), txt_inf(yhi), book_ref("transformation")),
            "f_Y(y) = f_X\\big(h(y)\\big)\\,\\left|h'(y)\\right| = \\frac{f_X(x)}{|g'(x)|}\\bigg|_{x = h(y)}")))
   } else {
     steps <- c(steps, list(
@@ -436,15 +487,21 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   }
   if (!is.null(FY_tex)) steps <- c(steps, list(step("Fordelingsfunktionen for Y:", paste0("F_Y(y) = ", FY_tex))))
 
+  # Rækkefølge som i opgaverne: f_Y(y), værdimængden, kendt fordeling, F_Y(y), derefter E og Var
+  moments <- answers
+  ry <- sprintf("(%s,\\ %s)", fmt(ylo), fmt(yhi))
+  answers <- c(
+    if (!is.null(fY_tex)) list(answer("f_Y(y)", fY_tex)),
+    list(answer("R_Y", ry)),
+    if (!is.null(rec)) list(answer("Y", rec$name, rel = "\\sim")),
+    if (!is.null(FY_tex)) list(answer("F_Y(y)", FY_tex)),
+    moments)
   if (!is.na(y0)) {
     v <- fY(y0)
     FY <- if (y0 <= ylo) 0 else if (y0 >= yhi) 1 else min(1, max(0, integ(fY, ylo, y0)))
     steps <- c(steps, list(step("I punktet y:", tpl("f_Y(`y`) = `v`, \\quad F_Y(`y`) = P(Y \\le `y`) = `F`", y = y0, v = v, F = FY))))
     answers <- c(answers, list(answer(tpl("f_Y(`y`)", y = y0), v, exact = FALSE), answer(tpl("F_Y(`y`)", y = y0), FY)))
   }
-  if (!is.null(fY_tex)) answers <- c(answers, list(answer("f_Y(y)", fY_tex)))
-  if (!is.null(rec)) answers <- c(answers, list(answer("Y", rec$name, rel = "\\sim")))
-  if (!is.null(FY_tex)) answers <- c(answers, list(answer("F_Y(y)", FY_tex)))
 
   # Plotområde: Y-værdierne når X ligger mellem sin 0.5 %- og 99.5 %-fraktil
   yplot <- c(ylo, yhi)

@@ -33,7 +33,7 @@ BOOK_REFS <- list(
   kont_forv     = list(name = "Expected value and variance", nr = "4.1.2"),
   transformation = list(name = "Functions of continuous random variables", nr = "4.1.3"),
   uniform       = list(name = "Uniform distribution", nr = "4.2.1"),
-  eksponential  = list(name = "Exponential distribution", nr = "4.2.2"),
+  exponential   = list(name = "Exponential distribution", nr = "4.2.2"),
   normal        = list(name = "Normal (Gaussian) distribution", nr = "4.2.3"),
   gamma         = list(name = "Gamma distribution", nr = "4.2.4")
 )

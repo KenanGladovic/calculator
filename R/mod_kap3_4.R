@@ -79,15 +79,7 @@ mod_disc_ui <- function(id) {
       selectInput(ns("query"), "Beregn", DISC_QUERIES, selected = "ge"),
       conditionalPanel(cond_js(ns, "query", c("eq", "le", "lt", "ge", "gt")), num_input(ns("x"), "x", "3")),
       # Intervallet skrives som i opgaven: a < X ≤ b, med < eller ≤ ved hver grænse
-      conditionalPanel(cond_js(ns, "query", "between"),
-        tags$div(class = "form-group interval",
-          tags$label(class = "control-label", `for` = ns("a"), "Interval"),
-          tags$div(class = "interval-row",
-            tags$div(class = "iv-num", num_input(ns("a"), NULL, "2", placeholder = "a")),
-            tags$div(class = "iv-op", selectInput(ns("a_op"), NULL, c("≤" = "le", "<" = "lt"), selectize = FALSE, width = "40px")),
-            tags$span(class = "interval-x", "X"),
-            tags$div(class = "iv-op", selectInput(ns("b_op"), NULL, c("≤" = "le", "<" = "lt"), selectize = FALSE, width = "40px")),
-            tags$div(class = "iv-num", num_input(ns("b"), NULL, "4", placeholder = "b"))))),
+      conditionalPanel(cond_js(ns, "query", "between"), interval_row_ui(ns, "2", "4")),
       conditionalPanel(cond_js(ns, "query", "quantile"), num_input(ns("q"), "q (sandsynlighed)", "0.5")),
       uiOutput(ns("query_help")),
       input_hint
@@ -192,8 +184,7 @@ mod_cont_ui <- function(id) {
       uiOutput(ns("params")),
       selectInput(ns("query"), "Beregn", CONT_QUERIES),
       conditionalPanel(cond_js(ns, "query", c("le", "gt")), num_input(ns("x"), "x", "1.5")),
-      conditionalPanel(cond_js(ns, "query", "between"),
-        layout_columns(col_widths = c(6, 6), num_input(ns("a"), "a", "-1"), num_input(ns("b"), "b", "1"))),
+      conditionalPanel(cond_js(ns, "query", "between"), interval_row_ui(ns, "-1", "1", "lt", "lt")),
       conditionalPanel(cond_js(ns, "query", "quantile"), num_input(ns("q"), "q (sandsynlighed)", "0.975")),
       conditionalPanel(cond_js(ns, "query", "cond"),
         layout_columns(col_widths = c(6, 6), num_input(ns("s"), "s", "1"), num_input(ns("t"), "t", "2"))),
@@ -225,7 +216,8 @@ mod_cont_server <- function(id) {
                    b = if (q == "between") parse_num(input$b, "b") else NA,
                    q = if (q == "quantile") parse_num(input$q, "q") else NA,
                    s = if (q == "cond") parse_num(input$s, "s") else NA,
-                   t = if (q == "cond") parse_num(input$t, "t") else NA)
+                   t = if (q == "cond") parse_num(input$t, "t") else NA,
+                   a_strict = !identical(input$a_op, "le"), b_strict = !identical(input$b_op, "le"))
       })
     }) |> debounce(300)
     bind_result(output, res)
@@ -263,36 +255,34 @@ mod_custom_cont_ui <- function(id) {
         layout_columns(col_widths = c(6, 6), num_input(ns("lo"), "Fra", "0"), num_input(ns("hi"), "Til", "1")),
         tags$p(class = "input-hint", "Uendelig: skriv Inf eller -Inf. Uden for intervallet er f(x) = 0.")
       ),
-      input_section("Beregn",
-        num_input(ns("x0"), "F(x) i punktet x", "0.5"),
-        layout_columns(col_widths = c(6, 6),
-          num_input(ns("a"), "P(a < X < b): a", "0.5"), num_input(ns("b"), "b", "1")),
-        num_input(ns("q"), "Fraktil q (0.5 = median)", "0.5"),
-        textInput(ns("g"), "g(x) til E[g(X)]", ""),
-        tags$p(class = "input-hint", "Lad et felt stå tomt for at springe det over.")
-      ),
-      input_section("Hændelser og betingelser", open = FALSE, hint = "P(A | B)",
-        textInput(ns("event"), "Hændelse A", "", placeholder = "fx x > 3/4"),
-        textInput(ns("cond"), "Betinget af B", "", placeholder = "fx x > 1/2"),
-        tags$p(class = "input-hint", "Skriv betingelser i x, fx x > 1/2, x <= 1 | x >= 3. Giver P(A), P(B), P(A | B) og E[X | B].")
-      ),
+      input_section("Spørgsmål",
+        question_rows_ui(ns, CCONT_QUESTIONS,
+          hint = "c, E[X], Var(X), σ og F(x) som formel gives altid. Tilføj kun det, opgaven spørger om. Skriv i x, fx x > 1/2 eller x^2.")),
       params_section(ns),
       input_hint
     ),
     note_ids = c("pdf", "kont-middel", "betinget", "delvis-integration"),
-    intro = "Til opgaver af typen \"f(x) = c·x² på (0, 1)\" eller \"F(x) = x³\": find c, F(x) som formel, sandsynligheder, E[X], median og betingede sandsynligheder."
+    intro = "Til opgaver af typen \"f(x) = c·x² på (0, 1)\" eller \"F(x) = x³\". Giver c, E[X], Var(X) og F(x) som formel, og det, du tilføjer under Spørgsmål: sandsynligheder, median, E[g(X)] og betingede sandsynligheder."
   )
 }
 
+CCONT_QUESTIONS <- list(
+  interval = list(label = "Sandsynlighed P(a < X < b)", a = c("a:", "fx 1/2"), b = c("b:", "fx 1")),
+  point    = list(label = "F(x) i et punkt", a = c("x =", "fx 0.5")),
+  quantile = list(label = "Fraktil eller median", a = c("q =", "0.5 = median")),
+  eg       = list(label = "E[g(X)] og Var(g(X))", a = c("g(x) =", "fx 1/x eller x^2")),
+  prob     = list(label = "Sandsynlighed for en hændelse P(A)", a = c("A:", "fx x > 1/2")),
+  cond     = list(label = "Betinget P(A | B)", a = c("A:", "fx x > 3/4"), b = c("givet B:", "fx x > 1/2"))
+)
+
 mod_custom_cont_server <- function(id) {
   moduleServer(id, function(input, output, session) {
+    qs <- question_rows_server(input, session, CCONT_QUESTIONS)
     res <- reactive({
       safe_solve({
         K <- parse_consts(input$consts)
         lo <- parse_num_c(input$lo, "Fra", K); hi <- parse_num_c(input$hi, "Til", K)
-        args <- list(x0 = opt_num_c(input$x0, "x", K), a = opt_num_c(input$a, "a", K), b = opt_num_c(input$b, "b", K),
-                     q = opt_num(input$q, "q"), g_expr = input$g, event_expr = input$event, cond_expr = input$cond,
-                     consts = K, check_expr = input$check)
+        args <- list(questions = qs(), consts = K, check_expr = input$check)
         if (input$mode == "cdf") do.call(solve_custom_cont_cdf, c(list(input$Fx, lo, hi), args))
         else do.call(solve_custom_cont, c(list(input$f, lo, hi), args))
       })
@@ -306,29 +296,61 @@ mod_transform_ui <- function(id) {
   ns <- NS(id)
   calc_page(ns,
     tagList(
-      input_section("X og dens tæthed", density_inputs(ns, "4*x^3", "0", "1")),
+      input_section("X",
+        selectInput(ns("xdist"), "X følger",
+                    c(setNames(names(CONT_DISTS), vapply(CONT_DISTS, `[[`, "", "label")), "Egen tæthed f(x)" = "egen"),
+                    selected = "exponential"),
+        uiOutput(ns("xparams")),
+        conditionalPanel(sprintf("input['%s'] == 'egen'", ns("xdist")), density_inputs(ns, "4*x^3", "0", "1"))),
       input_section("Transformationen",
-        textInput(ns("g"), "Y = g(x)", "-log(x)"),
-        textInput(ns("h"), "Invers x = h(y) (valgfri)", "", placeholder = "fx exp(-y)"),
-        tags$p(class = "input-hint", "Den inverse findes automatisk. Skriv den kun, hvis du vil se indsættelsen f_X(h(y))·|h'(y)| symbolsk."),
-        num_input(ns("y0"), "f_Y og F_Y i punktet y (valgfrit)", "1")
-      ),
+        textInput(ns("g"), "Y = g(x)", "exp(2*x)"),
+        textInput(ns("h"), "Invers x = h(y) (valgfri)", "", placeholder = "fx log(y)/2"),
+        tags$p(class = "input-hint", "Den inverse findes automatisk. Skriv den kun, hvis du vil se indsættelsen f_X(h(y))·|h'(y)| symbolsk.")),
+      input_section("Spørgsmål",
+        question_rows_ui(ns, TRANS_QUESTIONS,
+          hint = "f_Y(y), værdimængden, F_Y(y), kendt fordeling og E[Y], Var(Y) gives altid.")),
       params_section(ns, check = FALSE),
-      tags$p(class = "input-hint", "Standardfordelinger skrives som tæthed, fx Exponential(2): 2*exp(-2*x) fra 0 til Inf."),
       input_hint
     ),
     note_ids = c("transformation", "kont-middel"),
-    intro = "Giver f_Y(y) som færdigt udtryk med \"0 ellers\", værdimængden, F_Y(y) og om Y har en kendt standardfordeling. Ikke-monotone g, som x² og |x|, deles automatisk op i monotone stykker."
+    intro = "Til opgaver af typen \"Lad X ~ Exponential(3) og Y = e^{2X}. Find f_Y(y)\". Giver f_Y(y) som færdigt udtryk med \"0 ellers\", værdimængden, F_Y(y) og om Y har en kendt standardfordeling. Ikke-monotone g, som x² og |x|, deles automatisk op."
   )
 }
 
+TRANS_QUESTIONS <- list(
+  point = list(label = "f_Y og F_Y i et punkt", a = c("y =", "fx 2"))
+)
+
+# Startværdier for X's parametre, så eksemplet er opgaven fra 17/18: X ~ Exponential(3)
+TRANS_X_DEFAULTS <- list(exponential = list(lambda = "3"))
+
 mod_transform_server <- function(id) {
   moduleServer(id, function(input, output, session) {
+    spec_for <- function(d) {
+      spec <- CONT_DISTS[[d]]
+      for (nm in names(TRANS_X_DEFAULTS[[d]])) spec$params[[nm]]$default <- TRANS_X_DEFAULTS[[d]][[nm]]
+      spec
+    }
+    output$xparams <- renderUI({
+      req(input$xdist)
+      if (input$xdist == "egen") return(NULL)
+      dist_param_inputs(session$ns, spec_for(input$xdist))
+    })
+    qs <- question_rows_server(input, session, TRANS_QUESTIONS)
     res <- reactive({
       safe_solve({
+        req(input$xdist)
         K <- parse_consts(input$consts)
-        solve_transform(input$f, parse_num_c(input$lo, "Fra", K), parse_num_c(input$hi, "Til", K),
-                        input$g, input$h, y0 = opt_num(input$y0, "y"), consts = K)
+        if (input$xdist == "egen") {
+          f <- input$f; lo <- parse_num_c(input$lo, "Fra", K); hi <- parse_num_c(input$hi, "Til", K)
+        } else {
+          spec <- spec_for(input$xdist)
+          d <- cont_density_expr(input$xdist, parse_params(spec, read_dist_params(input, spec)))
+          f <- d$f; lo <- d$lo; hi <- d$hi
+        }
+        pts <- Filter(function(q) nzchar(trimws(q$a)), qs())
+        y0 <- if (length(pts)) parse_num(pts[[1]]$a, "y") else NA
+        solve_transform(f, lo, hi, input$g, input$h, y0 = y0, consts = K)
       })
     }) |> debounce(500)
     bind_result(output, res)

@@ -8,6 +8,14 @@ setwd(old)
 
 v <- function(res, i = 1) res$answers[[i]]$value
 
+# Hjælper: find et svar ud fra dets label
+ans <- function(r, pat) {
+  lbl <- vapply(r$answers, function(a) a$label, "")
+  i <- grep(pat, lbl, fixed = TRUE)
+  if (!length(i)) stop("Intet svar med label ", pat)
+  r$answers[[i[1]]]$value
+}
+
 test_that("input accepterer brøker, komma og lister", {
   expect_equal(parse_num("1/3"), 1 / 3)
   expect_equal(parse_num("0,25"), 0.25)
@@ -131,12 +139,12 @@ test_that("egen tæthed: f(x) = c x^2 på [0, 1]", {
 
 test_that("transformation: X ~ Unif(0,1), Y = -log(X) er Exp(1)", {
   r <- solve_transform("1", 0, 1, "-log(x)", "exp(-y)", y0 = 1)
-  expect_equal(v(r, 1), 1, tolerance = 1e-6)
-  expect_equal(v(r, 3), exp(-1), tolerance = 1e-6)      # f_Y(1)
-  expect_equal(v(r, 4), 1 - exp(-1), tolerance = 1e-6)  # F_Y(1)
+  expect_equal(ans(r, "E[Y]"), 1, tolerance = 1e-6)
+  expect_equal(ans(r, "f_Y(1)"), exp(-1), tolerance = 1e-6)
+  expect_equal(ans(r, "F_Y(1)"), 1 - exp(-1), tolerance = 1e-6)
   r2 <- solve_transform("1/2", -1, 1, "x^2", "", y0 = 0.25)  # ikke monoton: delt i to stykker
-  expect_equal(v(r2, 3), 1, tolerance = 1e-6)                 # f_Y(1/4) = 1/(2·sqrt(1/4))
-  expect_equal(v(r2, 4), 0.5, tolerance = 1e-6)               # F_Y(1/4) = P(|X| <= 1/2)
+  expect_equal(ans(r2, "f_Y(0.25)"), 1, tolerance = 1e-6)      # f_Y(1/4) = 1/(2·sqrt(1/4))
+  expect_equal(ans(r2, "F_Y(0.25)"), 0.5, tolerance = 1e-6)    # F_Y(1/4) = P(|X| <= 1/2)
 })
 
 test_that("to_tex og brøker", {
@@ -210,13 +218,6 @@ test_that("egen tæthed: genkend fordelingen og giv CDF og eksakte svar", {
   expect_false(is.null(r$table))
 })
 
-# Hjælper: find et svar ud fra dets label
-ans <- function(r, pat) {
-  lbl <- vapply(r$answers, function(a) a$label, "")
-  i <- grep(pat, lbl, fixed = TRUE)
-  if (!length(i)) stop("Intet svar med label ", pat)
-  r$answers[[i[1]]]$value
-}
 
 test_that("transformation: færdigt udtryk for f_Y og genkendelse (gamle eksamenssæt)", {
   # 17/18: Y = e^{2X}, X ~ Exp(3) -> f_Y(y) = 3/2 y^{-5/2} for y > 1, E[Y] = 3
@@ -439,4 +440,42 @@ test_that("kapitel 3: spørgsmål som rækker, intet hovedsvar og [IPSR]-henvisn
   expect_equal(ans(r, "Cov"), 14 * 0.61 - 20 * 0.69, tolerance = 1e-12)
   expect_identical(r$main, 0)
   expect_false(is.null(r$table_caption))
+})
+
+test_that("kapitel 4: spørgsmål som rækker, model, [IPSR] og X som standardfordeling", {
+  q <- function(type, a = "", b = "") list(type = type, a = a, b = b)
+  # Standardfordelinger: begrundelse og henvisning først, interval med < eller ≤
+  r <- solve_cont("exponential", list(lambda = 2), "le", x = 1)
+  expect_match(r$steps[[1]]$text, "Exponential", fixed = TRUE)
+  expect_match(r$steps[[1]]$text, "[IPSR] 4.2.2", fixed = TRUE)
+  r <- solve_cont("normal", list(mu = 0, sigma2 = 1), "between", a = -1, b = 1, a_strict = FALSE, b_strict = TRUE)
+  expect_match(r$answers[[1]]$label, "-1 \\le X < 1", fixed = TRUE)
+  expect_equal(v(r), pnorm(1) - pnorm(-1))
+
+  # Egen tæthed uden spørgsmål: c, E, Var, σ og F som formel; intet hovedsvar
+  r <- solve_custom_cont("c*x^2", 0, 1, questions = list())
+  expect_identical(r$main, 0)
+  expect_equal(length(r$answers), 5)
+  expect_equal(ans(r, "c"), 3)
+  # Med spørgsmål
+  r <- solve_custom_cont("c*x^2", 0, 1, questions = list(
+    q("point", "0.5"), q("interval", "0.5", "1"), q("quantile", "0.5"), q("eg", "1/x"),
+    q("prob", "x > 1/2"), q("cond", "x > 3/4", "x > 1/2")))
+  expect_equal(ans(r, "F_X(0.5)"), 1 / 8, tolerance = 1e-8)
+  expect_equal(ans(r, "P(0.5 < X < 1)"), 7 / 8, tolerance = 1e-8)
+  expect_equal(ans(r, "median"), 0.5^(1 / 3), tolerance = 1e-6)
+  expect_equal(ans(r, "E[\\frac{1}{X}]"), 1.5, tolerance = 1e-8)
+  expect_equal(ans(r, "P(X > \\frac{1}{2})"), 7 / 8, tolerance = 1e-8)
+  expect_equal(ans(r, "\\mid"), (1 - (3/4)^3) / (1 - (1/2)^3), tolerance = 1e-8)
+
+  # Transformation: X som standardfordeling (17/18: X ~ Exp(3), Y = e^{2X})
+  d <- cont_density_expr("exponential", list(lambda = 3))
+  r <- solve_transform(d$f, d$lo, d$hi, "exp(2*x)")
+  expect_equal(r$answers[[1]]$label, "f_Y(y)")              # f_Y(y) står først
+  expect_match(r$answers[[1]]$value, "\\frac{3}{2} y^{-\\frac{5}{2}} & y > 1", fixed = TRUE)
+  expect_equal(r$main, 1)
+  d <- cont_density_expr("normal", list(mu = 2, sigma2 = 4))
+  expect_equal(integrate(make_fun(d$f, "x"), -Inf, Inf)$value, 1, tolerance = 1e-8)
+  d <- cont_density_expr("gamma", list(alpha = 3, lambda = 0.5))
+  expect_equal(make_fun(d$f, "x")(2), dgamma(2, 3, 0.5), tolerance = 1e-12)
 })

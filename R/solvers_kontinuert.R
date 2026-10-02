@@ -108,15 +108,37 @@ CONT_DISTS <- list(
 )
 
 CONT_QUERIES <- c(
-  "P(X ≤ x)" = "le", "P(X > x)" = "gt", "P(a < X < b)" = "between",
+  "P(X ≤ x)" = "le", "P(X > x)" = "gt", "Interval, fx P(a < X < b)" = "between",
   "Fraktil: find x med P(X ≤ x) = q" = "quantile",
   "Betinget: P(X > s + t | X > s)" = "cond"
 )
 
-solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t = NA) {
+# Kort begrundelse for hver model, til "argumentér for, hvilken fordeling du vælger"
+CONT_MODEL_WHY <- list(
+  uniform = "Model: X er lige sandsynlig overalt i intervallet [a, b] og kan ikke ligge udenfor. Derfor Uniform.",
+  exponential = "Model: X er en ventetid til første hændelse, når hændelser sker uafhængigt med konstant rate λ. Ventetiden er hukommelsesløs. Derfor Exponential.",
+  normal = "Model: X er symmetrisk og klokkeformet om μ, fx en målefejl eller en sum af mange uafhængige bidrag (CLT). Derfor Normal.",
+  gamma = "Model: X er ventetiden til den α'te hændelse med rate λ, dvs. summen af α uafhængige Exponential(λ). Derfor Gamma."
+)
+
+# Tætheden for en standardfordeling som udtryk i x med støtte, fx til Transformation
+cont_density_expr <- function(dist, P) {
+  switch(dist,
+    uniform = list(f = sprintf("1/(%s)", rnum(P$b - P$a)), lo = P$a, hi = P$b),
+    exponential = list(f = sprintf("%s*exp(-%s*x)", rnum(P$lambda), rnum(P$lambda)), lo = 0, hi = Inf),
+    normal = list(f = sprintf("exp(-(x - %s)^2/(2*%s))/sqrt(2*pi*%s)", rnum(P$mu), rnum(P$sigma2), rnum(P$sigma2)), lo = -Inf, hi = Inf),
+    gamma = list(f = sprintf("%s^%s*x^(%s - 1)*exp(-%s*x)/gamma(%s)", rnum(P$lambda), rnum(P$alpha), rnum(P$alpha), rnum(P$lambda), rnum(P$alpha)),
+                 lo = 0, hi = Inf),
+    stop("Ukendt fordeling.", call. = FALSE))
+}
+
+solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t = NA,
+                       a_strict = TRUE, b_strict = TRUE) {
   D <- CONT_DISTS[[dist]]
   D$check(P)
-  steps <- list(step("Tæthedsfunktion (PDF):", D$pdf_tex))
+  steps <- list(
+    step(paste(CONT_MODEL_WHY[[dist]], book_ref(dist)), sprintf("X \\sim %s", dist_name_tex(dist, P))),
+    step(paste("Tæthedsfunktion (PDF)", book_ref("pdf")) |> paste0(":"), D$pdf_tex))
   notes <- if (!is.null(D$r_note)) list(D$r_note) else NULL
   shade <- NULL
 
@@ -144,12 +166,13 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
     between = {
       if (a > b) stop("a skal være mindre end b.", call. = FALSE)
       v <- D$p(b, P) - D$p(a, P)
-      steps <- c(steps, list(step("Forskel af fordelingsfunktioner (grænserne er ligegyldige, da P(X = a) = 0):",
-                                  tpl("P(`a` < X < `b`) = F_X(`b`) - F_X(`a`)", a = a, b = b)),
+      ev <- tpl("`a` `ra` X `rb` `b`", a = a, b = b, ra = if (a_strict) "<" else "\\le", rb = if (b_strict) "<" else "\\le")
+      steps <- c(steps, list(step("Forskel af fordelingsfunktioner. For en kontinuert variabel er P(X = a) = 0, så det er ligegyldigt, om grænserne er < eller ≤:",
+                                  tpl("P(`ev`) = F_X(`b`) - F_X(`a`)", ev = ev, a = a, b = b)),
                              step(NULL, D$cdf_step(b, P)), step(NULL, D$cdf_step(a, P)),
-                             step(NULL, tpl("P(`a` < X < `b`) = `fb` - `fa` = `v`", a = a, b = b, fb = D$p(b, P), fa = D$p(a, P), v = v))))
+                             step(NULL, tpl("P(`ev`) = `fb` - `fa` = `v`", ev = ev, fb = D$p(b, P), fa = D$p(a, P), v = v))))
       shade <- c(a, b)
-      list(lab = tpl("P(`a` < X < `b`)", a = a, b = b), v = v,
+      list(lab = sprintf("P(%s)", ev), v = v,
            code = sprintf("%s - %s", D$r_p(b, P), D$r_p(a, P)),
            mark = list(list(x = a, y0 = 0, y1 = D$p(a, P), col = COL_FILL),
                        list(x = b, y0 = D$p(a, P), y1 = D$p(b, P))),
@@ -193,7 +216,7 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
   )
 
   m <- D$mean(P); vv <- D$var(P)
-  steps <- c(steps, list(step("Middelværdi:", D$mean_tex(P)),
+  steps <- c(steps, list(step(paste("Middelværdi", book_ref("kont_forv")) |> paste0(":"), D$mean_tex(P)),
                          step("Varians og spredning:", paste0(D$var_tex(P), tpl(", \\quad \\sigma = `s`", s = sqrt(vv))))))
 
   # Tætheden i punktet x (som bogens lommeregner viser)
