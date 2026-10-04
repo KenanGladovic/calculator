@@ -56,6 +56,7 @@ testthat::test_dir("tests/testthat")
 | `R/book_refs.R` | Bogens engelske navne og afsnitsnumre (`BOOK_REFS`, `book_ref()`), brugt i mellemregningerne |
 | `R/notes.R` | Indlæser `notes/*.md`, beskytter matematik mod markdown, søgning, `formula_panel(ids)` |
 | `notes/*.md` | Noter. Hvert afsnit skrives `## Titel {#id}`. Matematik med `$...$` og `$$...$$` |
+| `PRODUCT.md`, `DESIGN.md`, `.impeccable/design.json` | Til Impeccable-skillen (`/impeccable`): brugere og eksamensforhold, og designsystemet (farver, typografi, komponenter) med tokens. DESIGN.md beskriver det, der står i `www/app.css`; ændres designet, køres `/impeccable document` igen |
 | `www/` | KaTeX lokalt (`www/katex/`), `app.css` og `app.js` (KaTeX-rendering, øvetilstand, kopiér-knap, notefilter) |
 | `tests/testthat/test-solvers.R` | 23 testblokke med ca. 175 forventninger mod kendte værdier (bogen og gamle eksamenssæt) |
 
@@ -171,7 +172,7 @@ Paletten har seks farver. Nye farver kræver en god grund.
 
 - Siden skal kunne bruges med tastatur alene (tab mellem felter, synligt fokus).
 - Ingen animationer eller tunge effekter (ro under tidspres, ikke kun batteri).
-- Siden skal være læsbar på Kenans 14" laptop i 100 % zoom uden at scrolle for at se hovedsvaret. Indtil opløsningen er tjekket, testes med 1366 × 768 som den forsigtige grænse.
+- Siden skal være læsbar på Kenans 14" laptop (1920 × 1200, typisk 150 % skalering i Windows, dvs. ca. 1280 × 800 i browseren) i 100 % zoom uden at scrolle for at se hovedsvaret.
 
 ### Kendte designproblemer i den nuværende version
 
@@ -215,7 +216,7 @@ Siderne gennemgås én ad gangen med Kenan. Det, der blev besluttet på "To hæn
 
 Fra oktober 2026 gennemgås værktøjet én side ad gangen, så det passer til Kenans niveau og måde at arbejde på. Fremgangsmåde for hver side:
 
-1. Kør appen og tag et screenshot af hele siden (1366 × 768, den forsigtige grænse for en lille laptop). Læs også solveren og modulet.
+1. Kør appen og tag et screenshot af hele siden (1280 × 800, som Kenans 14" laptop med 150 % skalering). Læs også solveren og modulet.
 2. Skriv en kort tabel til Kenan: observation → forslag, med nummererede punkter. Ret åbenlyse fejl med det samme (fx rå HTML i en tabel), men spørg før større ændringer.
 3. Kenan svarer punkt for punkt i almindeligt sprog. Han kommer ofte med egne idéer (plus-knap, tabel med ord i cellerne); de vejer tungere end forslagene.
 4. Skriv tests først (de fejler), så koden, så tests igen.

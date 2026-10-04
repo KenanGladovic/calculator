@@ -47,7 +47,7 @@ The tool follows this course specifically: the chapters, notation and parametris
 - The UI text is in Danish. Notation and parameters follow [IPSR], for example N(μ, σ²) with the variance and Geometric counting trials. Where R differs, a note explains the difference; it is never hidden.
 - Results update live as the user types. There is no hidden state and no button the user must remember to press. The plot button is a known, deliberate exception.
 - Excluded from the syllabus: [IPSR] 4.3 (mixed random variables).
-- Not yet decided: the exact screen resolution and zoom on Kenan's 14" laptop. Until it is confirmed, 1366 × 768 at 100 % is used as the conservative check for "main answer visible without scrolling".
+- Kenan's laptop: 14", 1920 × 1200. Windows usually scales this to 150 %, so the browser sees about 1280 × 800. That is the check size for "main answer visible without scrolling" (the Windows scaling is not yet confirmed). Classmates' screens may be smaller, so the check stays conservative.
 
 ## Brand Commitments
 
