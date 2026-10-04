@@ -63,7 +63,10 @@ parse_num <- function(text, what = "værdi") {
   if (is.numeric(text)) return(text)
   text <- gsub(",", ".", trimws(text), fixed = TRUE)
   e <- tryCatch(parse_safe(text), error = function(err) {
-    stop(sprintf("%s: %s", what, conditionMessage(err)), call. = FALSE)
+    msg <- conditionMessage(err)
+    # Et ord i et talfelt (fx "ti"): sig hvad der skal stå
+    if (startsWith(msg, "Ukendt navn")) msg <- paste(msg, "Skriv et tal eller et udtryk, fx 10 eller 1/3.")
+    stop(sprintf("%s: %s", what, msg), call. = FALSE)
   })
   v <- eval(e, baseenv())
   if (!is.numeric(v) || length(v) != 1 || is.na(v)) {

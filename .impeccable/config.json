@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "times new roman",
+        "createdAt": "2026-10-04T14:13:43.119Z",
+        "reason": "Claude: existing italic serif X in the interval row (a < X ≤ b) imitates KaTeX math italic; documented in DESIGN.md Components > Inputs"
+      }
+    ]
+  }
+}

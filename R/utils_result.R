@@ -13,8 +13,9 @@
 
 # exact_tex: valgfri eksakt form i TeX, fx "e^{-8} - e^{-20}", vist før decimaltallet
 # rel: tegnet mellem label og værdi, fx "\\sim" i "Y ~ Exponential(4)"
-answer <- function(label, value, exact = TRUE, exact_tex = NULL, rel = "=") {
-  list(label = label, value = value, exact = exact, exact_tex = exact_tex, rel = rel)
+# approx: FALSE viser kun exact_tex (fx et heltal med tusindtalsskel), uden "≈ decimaltal" bagefter
+answer <- function(label, value, exact = TRUE, exact_tex = NULL, rel = "=", approx = TRUE) {
+  list(label = label, value = value, exact = exact, exact_tex = exact_tex, rel = rel, approx = approx)
 }
 
 step <- function(text, tex = NULL) list(text = text, tex = tex)
@@ -33,7 +34,10 @@ value_of <- function(res, i = 1) res$answers[[i]]$value
 answer_tag <- function(a, main = FALSE) {
   v <- a$value
   rhs <- if (is.numeric(v) && !is.null(a$exact_tex)) {
-    if (identical(a$exact_tex, fmt(v))) a$exact_tex else paste(a$exact_tex, "\\approx", fmt(v))
+    if (identical(a$exact_tex, fmt(v)) || isFALSE(a$approx)) a$exact_tex else {
+      rel <- if (isTRUE(all.equal(signif(v, DIGITS), v, tolerance = 1e-14))) "=" else "\\approx"
+      paste(a$exact_tex, rel, fmt(v))
+    }
   } else if (is.numeric(v)) {
     fr <- if (isTRUE(a$exact)) frac_tex(v) else NULL
     rel <- if (isTRUE(all.equal(signif(v, DIGITS), v, tolerance = 1e-14))) "=" else "\\approx"

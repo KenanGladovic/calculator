@@ -37,6 +37,9 @@
 }
 
 body { color: var(--text); background: var(--page); font-size: var(--fs-md); line-height: var(--lh); font-variant-numeric: tabular-nums; }
+/* Ingen bevægelse (se "Eksamensforhold" i CLAUDE.md). Bootstrap og bslib har små overgange på felter,
+   menupunkter og sidepanelet; de slås fra her, så intet glider eller toner frem. */
+*, *::before, *::after { transition: none !important; animation: none !important; }
 h1, h2, h3, h4 { font-size: var(--fs-md); font-weight: 600; }
 label, .form-label, .control-label { font-size: var(--fs-md); }
 
@@ -226,6 +229,12 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 .next-step { display: none; margin-top: var(--s1); }
 body.practice .next-step:not([hidden]) { display: inline-block; }
 .answer-hidden .answers, .answer-hidden .result-extra, .answer-hidden .shiny-plot-output, .answer-hidden .plot-caption { visibility: hidden; }
+/* Det skjulte svar efterlader et tomt felt; en linje siger hvorfor (visibility kan slås til igen på et barn) */
+.answer-hidden .answers::before {
+  content: "Svaret vises, når du har set alle trin."; visibility: visible; display: block;
+  color: var(--muted); font-size: var(--fs-sm); background: var(--paper); width: fit-content;
+}
+.answer-hidden .answers > * { display: none; }
 .steps > li[hidden] { display: none; }
 
 /* Startside: søgning øverst, ét kort pr. kapitel, vejledning i egne faner */

@@ -131,30 +131,45 @@ mod_bayes_server <- function(id) {
 }
 
 # Kombinatorik ------------------------------------------------------------------------
+# Typen vælges med de to spørgsmål fra noterne (rækkefølge? tilbagelægning?), ikke fem knapper.
 mod_komb_ui <- function(id) {
   ns <- NS(id)
+  udvalg <- sprintf("input['%s'] == 'udvalg'", ns("what"))
   calc_page(ns,
     tagList(
-      radioButtons(ns("type"), "Type", KOMB_TYPES),
-      conditionalPanel(sprintf("input['%s'] != 'multinomial'", ns("type")),
+      radioButtons(ns("what"), "Hvad tælles?", c(
+        "Udvalg af k elementer blandt n" = "udvalg",
+        "Ordninger, hvor nogle elementer er ens" = "multinomial")),
+      conditionalPanel(udvalg,
+        radioButtons(ns("orden"), "Betyder rækkefølgen noget?", c("Ja" = "ja", "Nej" = "nej"), inline = TRUE),
+        radioButtons(ns("igen"), "Må samme element vælges igen?", c("Ja" = "ja", "Nej" = "nej"), inline = TRUE)),
+      uiOutput(ns("about")),
+      conditionalPanel(udvalg,
         num_input(ns("n"), "n (antal at vælge imellem)", "10"),
         num_input(ns("k"), "k (antal der vælges)", "3")),
-      conditionalPanel(sprintf("input['%s'] == 'multinomial'", ns("type")),
-        textInput(ns("counts"), "Antal af hver type, n₁, n₂, …", "1, 4, 4, 2"))
+      conditionalPanel(sprintf("input['%s'] == 'multinomial'", ns("what")),
+        textInput(ns("counts"), "Antal af hver type, n₁, n₂, …", "1, 4, 4, 2")),
+      input_section("Spørgsmål",
+        question_rows_ui(ns, KOMB_QUESTIONS,
+          hint = "Tilføj P(A), når opgaven spørger om en sandsynlighed. Skriv antal med choose(n,k), factorial(n) og ^, fx choose(4,2)*choose(48,3).")),
+      input_hint
     ),
     note_ids = c("komb-oversigt", "binomial-koef", "multinomial", "komb-sandsynlighed"), plot = FALSE,
-    intro = "Vælg ud fra to spørgsmål: betyder rækkefølgen noget, og må samme element vælges igen?"
+    intro = "Antal måder at vælge eller ordne elementer på, og sandsynlighed ved optælling, P(A) = |A| / |S|. Svar på de to spørgsmål til venstre, så vælges formlen."
   )
 }
 
 mod_komb_server <- function(id) {
   moduleServer(id, function(input, output, session) {
+    type <- reactive(if (input$what == "multinomial") "multinomial" else komb_type(input$orden, input$igen))
+    output$about <- renderUI(tags$p(class = "input-hint dist-about", komb_about(type())))
+    qs <- question_rows_server(input, session, KOMB_QUESTIONS)
     res <- reactive({
       safe_solve({
-        if (input$type == "multinomial") {
-          solve_komb("multinomial", counts = parse_vec(input$counts, "Antal"))
+        if (type() == "multinomial") {
+          solve_komb("multinomial", counts = parse_vec(input$counts, "Antal"), questions = qs())
         } else {
-          solve_komb(input$type, parse_int(input$n, "n", 0), parse_int(input$k, "k", 0))
+          solve_komb(type(), parse_int(input$n, "n", 0), parse_int(input$k, "k", 0), questions = qs())
         }
       })
     }) |> debounce(300)
