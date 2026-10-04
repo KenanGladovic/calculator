@@ -18,7 +18,7 @@ Den bruges som **lommeregner og opslagsværk til eksamen**, og til at øve under
 - Egen computer må bruges som lommeregner. Noter og e-bøger på computeren er tilladt.
 - **Intet internet.** Alt skal virke offline: ingen CDN'er, ingen web-fonte, ingen netværkskald.
 - **Ingen generativ AI.** Appen skal være ren, deterministisk R. Der må aldrig komme API-kald til sprogmodeller i den.
-- Computeren skal køre på batteri, så der bruges ingen tunge animationer.
+- Der er opladere til eksamen, så batteriet er ikke den vigtigste begrænsning. Der bruges stadig ingen animationer eller tunge effekter: værktøjet skal være roligt og forudsigeligt under tidspres.
 
 ## Kursets pensum (fra kursusbeskrivelsen)
 
@@ -93,7 +93,7 @@ I et modul: `res <- reactive(safe_solve(...)) |> debounce(300)` og derefter `bin
 
 ## Visuelt design og brugervenlighed
 
-Værktøjet bruges under en 4-timers eksamen, med tidspres og nerver. Designet er derfor ikke pynt, men en del af funktionen: Kenan skal kunne finde den rigtige beregner, taste ind og aflæse og skrive svaret af uden at tænke over selve værktøjet. Det skal kunne bruges uden forklaring, og alt der læses skal være klart og tydeligt.
+Værktøjet bruges under en 4-timers eksamen, med tidspres og nerver. Designet er derfor ikke pynt, men en del af funktionen: Kenan og hans medstuderende skal kunne finde den rigtige beregner, taste ind og aflæse og skrive svaret af uden at tænke over selve værktøjet. Det skal kunne bruges uden forklaring, også af medstuderende, der ikke har set det blive bygget, og alt der læses skal være klart og tydeligt.
 
 Principperne her bygger på HCI-kurset (uge 39, *Visual Design*, Elmqvist & Klokmose) og skal følges ved **al** ny UI.
 De suppleres af Refactoring UI, *7 Practical Tips for Cheating at Design* (farve og vægt frem for størrelse, ingen grå tekst på farvet baggrund, færre rammer) og Anthony Hobday, *Visual design rules you can safely follow every time* (næsten-sort, mættede neutraler, alt flugter, indlejrede hjørner, alt bevidst valgt).
@@ -170,8 +170,8 @@ Paletten har seks farver. Nye farver kræver en god grund.
 ### Eksamensforhold
 
 - Siden skal kunne bruges med tastatur alene (tab mellem felter, synligt fokus).
-- Ingen animationer eller tunge effekter (batteri).
-- Siden skal være læsbar på en 13" laptop i 100 % zoom uden at scrolle for at se hovedsvaret.
+- Ingen animationer eller tunge effekter (ro under tidspres, ikke kun batteri).
+- Siden skal være læsbar på Kenans 14" laptop i 100 % zoom uden at scrolle for at se hovedsvaret. Indtil opløsningen er tjekket, testes med 1366 × 768 som den forsigtige grænse.
 
 ### Kendte designproblemer i den nuværende version
 
@@ -215,7 +215,7 @@ Siderne gennemgås én ad gangen med Kenan. Det, der blev besluttet på "To hæn
 
 Fra oktober 2026 gennemgås værktøjet én side ad gangen, så det passer til Kenans niveau og måde at arbejde på. Fremgangsmåde for hver side:
 
-1. Kør appen og tag et screenshot af hele siden (1366 × 768, som en 13" laptop). Læs også solveren og modulet.
+1. Kør appen og tag et screenshot af hele siden (1366 × 768, den forsigtige grænse for en lille laptop). Læs også solveren og modulet.
 2. Skriv en kort tabel til Kenan: observation → forslag, med nummererede punkter. Ret åbenlyse fejl med det samme (fx rå HTML i en tabel), men spørg før større ændringer.
 3. Kenan svarer punkt for punkt i almindeligt sprog. Han kommer ofte med egne idéer (plus-knap, tabel med ord i cellerne); de vejer tungere end forslagene.
 4. Skriv tests først (de fejler), så koden, så tests igen.
