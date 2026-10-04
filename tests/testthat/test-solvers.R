@@ -34,55 +34,6 @@ test_that("kombinatorik", {
   expect_error(solve_komb("ordnet_uden", 3, 5))
 })
 
-test_that("kombinatorik: eksakte heltal, ens svarnavne og trin", {
-  ex <- function(r, i = 1) r$answers[[i]]$exact_tex
-  # Store antal afrundes ikke (før: 1.13384 · 10^12)
-  expect_equal(ex(solve_komb("ordnet_uden", 26, 9)), "1\\,133\\,836\\,704\\,000")
-  expect_equal(ex(solve_komb("uordnet_uden", 30, 15)), "155\\,117\\,520")
-  expect_equal(ex(solve_komb("uordnet_uden", 100, 50)), "100\\,891\\,344\\,545\\,564\\,193\\,334\\,812\\,497\\,256")
-  expect_equal(ex(solve_komb("ordnet_uden", 20, 20)), "2\\,432\\,902\\,008\\,176\\,640\\,000")
-  expect_equal(ex(solve_komb("ordnet_med", 10, 3)), "1\\,000")
-  expect_equal(ex(solve_komb("multinomial", counts = c(1, 4, 4, 2))), "34\\,650")
-  expect_equal(ex(solve_komb("uordnet_med", 3, 5)), "21")
-  # Tal under 2^53 vises kun eksakt, uden "≈"
-  expect_false(grepl("approx", as.character(answer_tag(solve_komb("uordnet_uden", 30, 15)$answers[[1]]))))
-  # Svarnavnet er bogens størrelse med tallene sat ind, aldrig "antal"
-  expect_equal(solve_komb("ordnet_med", 10, 3)$answers[[1]]$label, "10^{3}")
-  expect_equal(solve_komb("ordnet_uden", 26, 9)$answers[[1]]$label, "P_{26,9}")
-  expect_equal(solve_komb("uordnet_uden", 52, 5)$answers[[1]]$label, "\\binom{52}{5}")
-  expect_equal(solve_komb("uordnet_med", 3, 5)$answers[[1]]$label, "\\binom{7}{5}")
-  expect_equal(solve_komb("multinomial", counts = c(1, 4, 4, 2))$answers[[1]]$label, "\\binom{11}{1,\\,4,\\,4,\\,2}")
-  # Samme tre trin for alle typer: model med [IPSR], generel formel, tal sat ind
-  for (r in list(solve_komb("ordnet_med", 10, 3), solve_komb("ordnet_uden", 10, 3), solve_komb("uordnet_uden", 10, 3),
-                 solve_komb("uordnet_med", 3, 5), solve_komb("multinomial", counts = c(1, 4, 4, 2)))) {
-    expect_length(r$steps, 3)
-    expect_match(r$steps[[1]]$text, "[IPSR]", fixed = TRUE)
-  }
-  # To ja/nej-spørgsmål -> type
-  expect_equal(komb_type("ja", "ja"), "ordnet_med")
-  expect_equal(komb_type("ja", "nej"), "ordnet_uden")
-  expect_equal(komb_type("nej", "nej"), "uordnet_uden")
-  expect_equal(komb_type("nej", "ja"), "uordnet_med")
-  # Fejl for tekst i et talfelt siger, hvad der skal skrives
-  expect_error(parse_int("ti", "n", 0), "fx 10")
-})
-
-test_that("kombinatorik: sandsynlighed ved optælling, P(A) = |A| / |S|", {
-  # 5 kort fra 52: P(præcis 2 esser) og P(mindst én es) = 1 - P(ingen esser)
-  r <- solve_komb("uordnet_uden", 52, 5, questions = list(
-    list(type = "prob", a = "choose(4,2)*choose(48,3)", b = "choose(52,5)"),
-    list(type = "comp", a = "choose(48,5)", b = "choose(52,5)")))
-  expect_identical(r$main, 0)                       # flere svar: intet hovedsvar
-  expect_equal(r$answers[[2]]$value, 103776 / 2598960)
-  expect_equal(r$answers[[2]]$exact_tex, "\\frac{2\\,162}{54\\,145}")   # tusindtalsskel, så store tal kan skrives af
-  expect_equal(r$answers[[3]]$value, 1 - 1712304 / 2598960)
-  expect_equal(r$answers[[3]]$exact_tex, "\\frac{18\\,472}{54\\,145}")
-  expect_true(any(grepl("samme måde", vapply(r$steps, function(s) s$text %||% "", ""))))
-  # Uden spørgsmål er antallet hovedsvaret
-  expect_null(solve_komb("uordnet_uden", 52, 5)$main)
-  expect_error(solve_komb("uordnet_uden", 52, 5, questions = list(list(type = "prob", a = "10", b = "5"))), "større")
-})
-
 test_that("to hændelser og Bayes", {
   r <- solve_two_events(0.5, 0.4, "forening", 0.7)
   expect_equal(v(r, 1), 0.2)

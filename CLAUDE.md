@@ -188,13 +188,6 @@ Løst 29.9.2026 (se tokens øverst i `www/app.css`):
 - ✓ Kun paletfarver i CSS og plots (`#F3F6FA`, `#DCE4EE` og `#4A5568` er fjernet). Færre rammer: ingen venstrekanter på hjælpebokse og plotforklaringer.
 - ✓ Kopiér-knappen ligger i flowet over koden i stedet for at være absolut positioneret.
 
-Løst 4.10.2026:
-
-- ✓ Ingen overgange eller animationer: `transition: none` og `animation: none` på alt i `www/app.css` (Bootstrap og bslib havde 0.15 s overgange på felter, menupunkter og sidepanel).
-- ✓ Brødteksten i resultatet var `#333945` (bslib blandede selv farven). Rettet med `"body-color" = "#1D2330"` i temaet i `app.R`.
-- ✓ I øvetilstand står der "Svaret vises, når du har set alle trin." i stedet for et tomt felt.
-- ✓ En fejl som "n: Ukendt navn 'ti'." siger nu også "Skriv et tal eller et udtryk, fx 10 eller 1/3."
-
 Løst 2.10.2026:
 
 - ✓ Menulinjen fylder én række: kort titel "Eksamensberegner" og "Øvetilstand" som lille afkrydsning. Det giver ca. 45 px mere plads til hovedsvaret.
@@ -235,7 +228,7 @@ Fra oktober 2026 gennemgås værktøjet én side ad gangen, så det passer til K
 |---|---|
 | 1 Sandsynlighed → To hændelser | ✓ Gennemgået med Kenan (alle seks principper kommer herfra) |
 | 1 → Tre hændelser, Endeligt udfaldsrum, Total sandsynlighed og Bayes, Blanding | ✓ Principperne overført af Claude. Kenan har endnu ikke prøvet dem |
-| 2 Kombinatorik | ✓ Gennemgået med Kenan 4.10.2026 (efter `/impeccable critique`, 26/40): eksakte heltal med tusindtalsskel i stedet for 1.13384·10¹², typen vælges med to ja/nej-spørgsmål (rækkefølge? samme element igen?) og en eksempellinje, svarnavne med bogens størrelse (10³, P₂₆,₉, (52 5)), samme tre trin for alle typer, P(A) = \|A\| / \|S\| og P(A) = 1 − \|Aᶜ\| / \|S\| som spørgsmålsrækker. Sidens titel er stadig "Kombinatorik". Kenan bruger mus og tastatur, så tab-rækkefølgen ændres ikke |
+| 2 Kombinatorik | Næste |
 | 3 Diskrete (3 sider) | ✓ Gennemgået med Kenan 2.10.2026: tabel som standard, spørgsmål som rækker ("+ Tilføj spørgsmål", komponent `question_rows_ui/_server` i `R/ui_helpers.R`), intet hovedsvar, svarnavne med funktionen (E[X²]), begrundelse for modellen, [IPSR]-henvisninger, interval med < eller ≤, Cov(U, V) |
 | 4 Kontinuerte (3 sider) | ✓ Gennemgået med Kenan 2.10.2026: formler tjekket mod bogen, variansens definition E[(X − μ)²] i noter og trin, σ = √σ² ved standardisering, modelbegrundelse (`CONT_MODEL_WHY`), [IPSR]-henvisninger, interval med < eller ≤ (`interval_row_ui`), spørgsmål som rækker på Egen tæthed, X som standardfordeling på Transformation (`cont_density_expr`), f_Y(y) først |
 | Værktøjer (Simulering, Hurtige opslag), Start, Noter | ✓ Gennemgået med Kenan 2.10.2026: simulering i to trin (`solve_mc_two_stage`, Vinter 2024/25), R-koden åben under svaret (`res$code_first`), sætning om store tals lov (`lln_step`), N = 100 000 som standard, eksamensformuleringer i søgningen, kapitel med én side har titlen som link, integration og simulering flyttet til `notes/09-vaerktoejer.md`, kun den aktive side understreget i menuen |
@@ -287,7 +280,7 @@ Ca. 175 forventninger i `tests/testthat/test-solvers.R`, mange med facit fra de 
 | | Endeligt udfaldsrum | Terninger/mønter (`expand.grid`), hændelser i x1, x2, … og s, uafhængighed og betinget uafhængighed, brøker. Svar i gitter |
 | | Total sandsynlighed og Bayes | Klassedeling. Svar i gitter: P(A), P(Bᵢ \| A), P(Aᶜ), P(Bᵢ \| Aᶜ) med trin for begge. Tabel med prior, likelihood, gren og posterior |
 | | Blanding og Bayes med fordelinger | 2–4 komponenter med hver sin fordeling, P(a ≤ X ≤ b), posterior, E og Var |
-| 2 Kombinatorik | | To ja/nej-spørgsmål vælger formlen (ordnet/uordnet, med/uden tilbagelægning) eller multinomial. Antal vises eksakt med tusindtalsskel (regnet med primfaktorer, så også over 2⁵³). Spørgsmål som rækker: P(A) = \|A\| / \|S\| og 1 − \|Aᶜ\| / \|S\|, med antal skrevet som udtryk (`choose(4,2)*choose(48,3)`) og svar som forkortet brøk |
+| 2 Kombinatorik | | Ordnet/uordnet, med/uden tilbagelægning, multinomial |
 | 3 Diskrete | Standardfordelinger | Bernoulli, Binomial, Geometric, Pascal, Hypergeometric, Poisson. =, ≤, <, ≥, >, interval med < eller ≤ ved hver grænse, diskret fraktil, E, Var, tabel, PMF- og CDF-plot. Første trin er en begrundelse for modellen (`DISC_MODEL_WHY`), som eksamen beder om |
 | | Egen fordeling | Tabel (standard), formel med c eller trappe-CDF, hver med egne felter. Altid E, Var, σ. Spørgsmål som rækker: P(A), P(A \| B), E[g(X)] og Var(g(X)), fordelingen af Y = g(X). Intet hovedsvar |
 | | To uafhængige variable | Marginaler som tabel (standard) eller standardfordeling. Altid E og Var af X og Y og den simultane tabel med marginaler og forklaring. Spørgsmål som rækker: P(A), P(A \| B), fordelingen af Z = g(X, Y), Cov(U, V) (regnereglen vises, når U og V er lineære) |
@@ -298,7 +291,7 @@ Ca. 175 forventninger i `tests/testthat/test-solvers.R`, mange med facit fra de 
 | Hurtige opslag | | Φ(x), Φ⁻¹(p), (n k), ∫ g(x) dx, mindste n |
 | Noter | | Søgbare noter for kapitel 1–4 (uden 4.3) og et sidste afsnit "Værktøjer: integration og simulering" (ikke fra [IPSR]) |
 
-Filer tilføjet siden arkitekturtabellen: `R/utils_dists.R` (fordelinger samlet, `make_fun_vars`, `event_intervals`), `R/solvers_genkend.R` (genkendelse og lukkede former), `R/mod_dist_picker.R`, `R/mod_nye.R` (Start og de nye sider), `R/solvers_{opslag,simulering,blanding,to_variable,udfaldsrum}.R`. `answer()` har `exact_tex`, `rel` og `approx` (`approx = FALSE` viser kun `exact_tex`, fx et heltal med tusindtalsskel). Nye svar tilføjes sidst i listen, fordi tests finder svar ud fra placering.
+Filer tilføjet siden arkitekturtabellen: `R/utils_dists.R` (fordelinger samlet, `make_fun_vars`, `event_intervals`), `R/solvers_genkend.R` (genkendelse og lukkede former), `R/mod_dist_picker.R`, `R/mod_nye.R` (Start og de nye sider), `R/solvers_{opslag,simulering,blanding,to_variable,udfaldsrum}.R`. `answer()` har `exact_tex` og `rel`. Nye svar tilføjes sidst i listen, fordi tests finder svar ud fra placering.
 
 ## Mangler
 

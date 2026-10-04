@@ -13,9 +13,7 @@ theme <- bs_theme(
   primary = "#1F3A8A", secondary = "#5B6576", danger = "#C73E48",
   base_font = font_collection("system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"),
   code_font = font_collection("ui-monospace", "SFMono-Regular", "Consolas", "Menlo", "monospace"),
-  "border-radius" = "4px", "navbar-bg" = "#FBFCFE",
-  # bslib blander ellers brødteksten til #333945, som ikke er i paletten
-  "body-color" = "#1D2330"
+  "border-radius" = "4px", "navbar-bg" = "#FBFCFE"
 )
 
 head_tags <- tags$head(

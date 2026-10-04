@@ -22,7 +22,6 @@ BOOK_REFS <- list(
   komb_ordnet_uden = list(name = "Ordered sampling without replacement: permutations", nr = "2.1.2"),
   komb_uordnet_uden = list(name = "Unordered sampling without replacement: combinations", nr = "2.1.3"),
   komb_uordnet_med = list(name = "Unordered sampling with replacement", nr = "2.1.4"),
-  komb_multinom = list(name = "Unordered sampling without replacement: combinations (multinomial coefficients)", nr = "2.1.3"),
   pmf           = list(name = "Probability mass function (PMF)", nr = "3.1.3"),
   uafh_sv       = list(name = "Independent random variables", nr = "3.1.4"),
   speciel_disk  = list(name = "Special distributions", nr = "3.1.5"),
