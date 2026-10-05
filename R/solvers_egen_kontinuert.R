@@ -371,17 +371,23 @@ monotone_pieces <- function(g, dgf, L, H) {
 }
 
 solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts = list()) {
+  # Navne som lambda får selv en testværdi, så man ikke skal huske feltet "Symbolske parametre"
+  consts <- auto_consts(c(f_expr, g_expr, h_expr), consts)
+  auto <- attr(consts, "auto")
   dens <- build_density(f_expr, lo, hi, consts)
   f <- dens$f; B <- dens$b
   g <- make_fun(g_expr, "x", consts)
-  gtex <- to_tex(str2lang(g_expr))
+  gl <- str2lang(g_expr)
+  gtex <- to_tex(gl)
+  # Parentes om g i LOTUS, når g er en sum: (e^{2x} - 1) · f_X(x), ikke e^{2x} - 1 · f_X(x)
+  gtex_f <- if (is_fn(strip_paren(gl), "+") || is_fn(strip_paren(gl), "-")) paste0("\\left(", gtex, "\\right)") else gtex
   steps <- c(consts_step(consts), dens$steps)
   EY <- integ_or_inf(function(x) g(x) * f(x), lo, hi)
   EY2 <- integ_or_inf(function(x) g(x)^2 * f(x), lo, hi)
   VY <- if (is.finite(EY) && is.finite(EY2)) EY2 - EY^2 else Inf
   steps <- c(steps, list(
     step(paste("Middelværdi af Y med LOTUS (kræver ikke fordelingen af Y)", book_ref("kont_forv")) |> paste0(":"),
-         tpl("E[Y] = \\int_{`lo`}^{`hi`} `g` \\cdot f_X(x)\\,dx = `v`", lo = B[1], hi = B[2], g = gtex, v = EY)),
+         tpl("E[Y] = \\int_{`lo`}^{`hi`} `g` \\cdot f_X(x)\\,dx = `v`", lo = B[1], hi = B[2], g = gtex_f, v = EY)),
     step(NULL, tpl("E[Y^2] = \\int g(x)^2 f_X(x)\\,dx = `a`, \\quad \\operatorname{Var}(Y) = `a` - `b`^2 = `v`", a = EY2, b = fmtp(EY), v = VY))
   ))
   answers <- list(answer("E[Y]", EY), answer("\\operatorname{Var}(Y)", VY))
@@ -447,7 +453,9 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   }
   if (!is.null(D1$expr)) steps <- c(steps, list(step("Differentiér g:", sprintf("g'(x) = %s", to_tex(D1$expr)))))
 
-  # Symbolsk indsættelse, når den inverse er givet
+  # Den inverse: given af brugeren, ellers fundet symbolsk ved at isolere x i y = g(x)
+  fl <- str2lang(f_expr)
+  hs <- NULL
   if (nzchar(trimws(h_expr))) {
     h <- make_fun(h_expr, "y", consts)
     hl <- str2lang(h_expr)
@@ -456,32 +464,65 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
     if (max(abs(h(g(xt)) - xt)) > 1e-6 * max(1, abs(xt))) {
       stop("h(y) ser ikke ud til at være den inverse af g(x) på støtten: h(g(x)) ≠ x.", call. = FALSE)
     }
-    dh <- tryCatch(D(hl, "y"), error = function(e) stop("Kan ikke differentiere h(y) symbolsk. Brug kun +, -, *, /, ^, exp, log og sqrt.", call. = FALSE))
-    fl <- str2lang(f_expr)
-    subs <- c(list(x = call("(", hl)), if (!is.null(dens$cval)) list(c = snap(dens$cval)))
-    fh <- do.call(substitute, list(fl, subs))
-    steps <- c(steps, list(
-      step("Den inverse og dens afledte:", sprintf("h(y) = %s \\;\\Rightarrow\\; h'(y) = %s", to_tex(hl), to_tex(dh))),
-      step("Indsæt i formlen:", sprintf("f_Y(y) = %s \\cdot \\left|%s\\right|", to_tex(fh), to_tex(dh)))))
-    code <- c(code, sprintf("h <- function(y) %s", h_expr),
-              sprintf("dh <- D(quote(%s), \"y\")   # %s", h_expr, paste(deparse(dh), collapse = "")),
+    tryCatch(D(hl, "y"), error = function(e) stop("Kan ikke differentiere h(y) symbolsk. Brug kun +, -, *, /, ^, exp, log og sqrt.", call. = FALSE))
+    if (one) hs <- list(hl)
+    inv_eqs <- NULL
+  } else {
+    cands <- tryCatch(sym_inverse(gl), error = function(e) list())
+    picked <- lapply(pieces, function(pc) pick_inverse(cands, g, pc, consts))
+    if (length(cands) && !any(vapply(picked, is.null, logical(1)))) {
+      hs <- lapply(picked, `[[`, "h")
+      inv_eqs <- picked[[1]]$eqs
+    }
+  }
+
+  if (!is.null(hs)) {
+    if (!is.null(inv_eqs) && one) {
+      steps <- c(steps, list(step("Find den inverse: isolér x i y = g(x), ét trin ad gangen:", inverse_tex(inv_eqs))))
+    } else if (!one) {
+      steps <- c(steps, list(step("Den inverse på hvert stykke (isolér x i y = g(x)):",
+        paste(vapply(seq_along(hs), function(i) sprintf("h_{%d}(y) = %s", i, to_tex(hs[[i]])), ""), collapse = ", \\quad "))))
+    }
+    subst <- lapply(hs, function(h) {
+      dh <- D(h, "y")
+      fh <- do.call(substitute, list(fl, c(list(x = call("(", h)), if (!is.null(dens$cval)) list(c = snap(dens$cval)))))
+      list(h = h, dh = dh, tex = sprintf("%s \\cdot \\left|%s\\right|", to_tex(fh), to_tex(dh)))
+    })
+    if (one) {
+      steps <- c(steps, list(
+        step("Den inverse og dens afledte:", sprintf("h(y) = %s \\;\\Rightarrow\\; h'(y) = %s", to_tex(hs[[1]]), to_tex(subst[[1]]$dh)))))
+    }
+    steps <- c(steps, list(step("Indsæt i formlen:", paste("f_Y(y) =", paste(vapply(subst, `[[`, "", "tex"), collapse = " + ")))))
+    hdef <- paste(deparse(hs[[1]]), collapse = "")
+    code <- c(code, sprintf("h <- function(y) %s", hdef),
+              sprintf("dh <- D(quote(%s), \"y\")   # %s", hdef, paste(deparse(subst[[1]]$dh), collapse = "")),
               "fY <- function(y) f(h(y)) * abs(eval(dh, list(y = y)))")
   } else {
     code <- c(code, "# f_Y(y) = f(h(y)) / |g'(h(y))|, hvor h er den inverse af g på hvert monotone stykke")
   }
 
+  # Symbolsk forenkling (virker også med parametre som λ). Kun når alle stykker har samme værdimængde
+  same_range <- all(vapply(pieces, function(p) isTRUE(all.equal(c(p$ylo, p$yhi), c(ylo, yhi))), logical(1)))
+  sym <- if (!is.null(hs) && same_range) tryCatch(sym_fY(fl, hs, consts, ylo, yhi, fY, dens$cval), error = function(e) NULL)
+
   # Forenklet udtryk og genkendelse
   cf <- if (!length(consts)) tryCatch(fit_closed_form(fY, ylo, yhi, "y"), error = function(e) NULL)
   rec <- if (!length(consts) && is.finite(VY)) tryCatch(recognize_density(fY, ylo, yhi, EY, VY, "y"), error = function(e) NULL)
-  fY_tex <- if (!is.null(cf)) pdf_cases(cf$tex, ylo, yhi, "y")
+  fY_tex <- if (!is.null(cf)) pdf_cases(cf$tex, ylo, yhi, "y") else if (!is.null(sym)) pdf_cases(sym$tex, ylo, yhi, "y")
   if (!is.null(cf)) {
     steps <- c(steps, list(step("Forenklet (skriv \"0 ellers\" med, så støtten er tydelig):", paste0("f_Y(y) = ", fY_tex))))
+  } else if (!is.null(sym)) {
+    steps <- c(steps, list(step("Forenkl med potensreglerne, fx \\(e^{a \\ln b} = b^a\\) og \\(b^p \\cdot b^q = b^{p+q}\\). Skriv \"0 ellers\" med, så støtten er tydelig:",
+                                paste0("f_Y(y) = ", fY_tex))))
+    code <- c(code, sprintf("fY_forenklet <- function(y) %s   # samme som fY på støtten", paste(deparse(sym$expr), collapse = "")))
   } else {
     steps <- c(steps, list(step("Udtrykket kunne ikke skrives på en simpel form automatisk. Forenkl det i hånden, og tjek med plottet og f_Y(y) i et punkt.")))
   }
   FY_tex <- if (!is.null(rec)) rec$F_tex else if (!is.null(cf)) cf$F_tex
   if (!is.null(rec)) {
     steps <- c(steps, list(step(paste("Kendt fordeling:", rec$why), paste("Y \\sim", rec$name))))
+  } else if (length(consts)) {
+    steps <- c(steps, list(step("Med parametre som symboler tjekkes kendte standardfordelinger ikke automatisk. Skriv et tal i stedet for parameteren for at tjekke det.")))
   } else {
     steps <- c(steps, list(step("Y ligner ikke nogen af standardfordelingerne (uniform, eksponential, normal, gamma).")))
   }
@@ -520,6 +561,16 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
            ylim = c(0, max(top, 1e-9)))
       abline(h = 0, col = COL_GRID)
     })
+  if (length(auto)) {
+    res$notes <- c(res$notes, list(sprintf(
+      "\\(%s\\) står som symbol i formlerne. Tallene (E[Y], plottet og tjekket af f_Y) er regnet med testværdien \\(%s\\). Du kan vælge en anden under \"Symbolske parametre\".",
+      paste(vapply(auto, function(a) to_tex(as.symbol(a)), ""), collapse = ", "),
+      paste(sprintf("%s = %s", vapply(auto, function(a) to_tex(as.symbol(a)), ""), fmt_txt(unlist(consts[auto]))), collapse = ", "))))
+  }
+  if (length(consts)) {
+    res$notes <- c(res$notes, list(
+      "E[Y] og Var(Y) er regnet med testværdierne og kan afhænge af parametrene. De kan være ∞ for nogle værdier og endelige for andre (fx er \\(E[e^{2X}] = \\infty\\) for \\(X \\sim \\text{Exponential}(\\lambda)\\), når \\(\\lambda \\le 2\\))."))
+  }
   res$recognized <- rec$key
   res$fY <- fY
   # Opgaven spørger typisk efter f_Y(y), så det er hovedsvaret, når det findes

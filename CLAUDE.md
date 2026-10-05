@@ -285,12 +285,12 @@ Ca. 175 forventninger i `tests/testthat/test-solvers.R`, mange med facit fra de 
 | | To uafhængige variable | Marginaler som tabel (standard) eller standardfordeling. Altid E og Var af X og Y og den simultane tabel med marginaler og forklaring. Spørgsmål som rækker: P(A), P(A \| B), fordelingen af Z = g(X, Y), Cov(U, V) (regnereglen vises, når U og V er lineære) |
 | 4 Kontinuerte | Standardfordelinger | Uniform, Exponential, Normal, Gamma. CDF, hale, interval, fraktil, P(X > s+t \| X > s), f(x) |
 | | Egen tæthed | Tæthed eller CDF som input. c, E, Var, F(x) som formel ved genkendelse, eksakte svar som e^{−8} − e^{−20}, P(A \| B), symbolske parametre med testværdi |
-| | Transformation Y = g(X) | Monotone stykker automatisk, f_Y(y) som færdigt udtryk med "0 ellers", R_Y, F_Y, genkendelse af standardfordeling |
+| | Transformation Y = g(X) | Monotone stykker automatisk, f_Y(y) som færdigt udtryk med "0 ellers", R_Y, F_Y, genkendelse af standardfordeling. Den inverse findes symbolsk, når x kun står ét sted i g (isoleringen vises trin for trin), og f_X(h(y))·\|h'(y)\| forenkles med potensreglerne (e^{a ln b} = b^a). Parametre som λ må stå som navn, også i standardfordelingens felter (`lambda`), og får selv en testværdi (3). Øvelse A: X ~ Exp(λ), Y = e^{2X} − 1 giver λ/2 (y + 1)^{−λ/2 − 1} |
 | Simulering | | Monte Carlo for E[g(X)], i to trin (Y givet X) og integraler. Seed, SE, store tals lov som sætning, eksakt værdi, R-koden åben under svaret |
 | Hurtige opslag | | Φ(x), Φ⁻¹(p), (n k), ∫ g(x) dx, mindste n |
 | Noter | | Søgbare noter for kapitel 1–4 (uden 4.3) og et sidste afsnit "Værktøjer: integration og simulering" (ikke fra [IPSR]) |
 
-Filer tilføjet siden arkitekturtabellen: `R/utils_dists.R` (fordelinger samlet, `make_fun_vars`, `event_intervals`), `R/solvers_genkend.R` (genkendelse og lukkede former), `R/mod_dist_picker.R`, `R/mod_nye.R` (Start og de nye sider), `R/solvers_{opslag,simulering,blanding,to_variable,udfaldsrum}.R`. `answer()` har `exact_tex` og `rel`. Nye svar tilføjes sidst i listen, fordi tests finder svar ud fra placering.
+Filer tilføjet siden arkitekturtabellen: `R/solvers_symbolsk.R` (symbolsk invers `sym_inverse`, forenkling `sym_fY` med monomier og potensregler, parametre som symboler `auto_consts` og `split_params`; funktionsnavne med præfiks `slin_`, fordi `lin_of` findes i integrationsfilen), `R/utils_dists.R` (fordelinger samlet, `make_fun_vars`, `event_intervals`), `R/solvers_genkend.R` (genkendelse og lukkede former), `R/mod_dist_picker.R`, `R/mod_nye.R` (Start og de nye sider), `R/solvers_{opslag,simulering,blanding,to_variable,udfaldsrum}.R`. `answer()` har `exact_tex` og `rel`. Nye svar tilføjes sidst i listen, fordi tests finder svar ud fra placering.
 
 ## Mangler
 

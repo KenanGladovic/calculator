@@ -301,11 +301,13 @@ mod_transform_ui <- function(id) {
                     c(setNames(names(CONT_DISTS), vapply(CONT_DISTS, `[[`, "", "label")), "Egen tæthed f(x)" = "egen"),
                     selected = "exponential"),
         uiOutput(ns("xparams")),
+        conditionalPanel(sprintf("input['%s'] != 'egen'", ns("xdist")),
+          tags$p(class = "input-hint", "Står parameteren som et bogstav i opgaven, fx Exponential(λ), så skriv navnet: lambda.")),
         conditionalPanel(sprintf("input['%s'] == 'egen'", ns("xdist")), density_inputs(ns, "4*x^3", "0", "1"))),
       input_section("Transformationen",
         textInput(ns("g"), "Y = g(x)", "exp(2*x)"),
         textInput(ns("h"), "Invers x = h(y) (valgfri)", "", placeholder = "fx log(y)/2"),
-        tags$p(class = "input-hint", "Den inverse findes automatisk. Skriv den kun, hvis du vil se indsættelsen f_X(h(y))·|h'(y)| symbolsk.")),
+        tags$p(class = "input-hint", "Den inverse findes automatisk, når x kun står ét sted i g(x). Ellers kan du skrive den her.")),
       input_section("Spørgsmål",
         question_rows_ui(ns, TRANS_QUESTIONS,
           hint = "f_Y(y), værdimængden, F_Y(y), kendt fordeling og E[Y], Var(Y) gives altid.")),
@@ -342,10 +344,14 @@ mod_transform_server <- function(id) {
         req(input$xdist)
         K <- parse_consts(input$consts)
         if (input$xdist == "egen") {
+          K <- auto_consts(c(input$f, input$lo, input$hi), K)
           f <- input$f; lo <- parse_num_c(input$lo, "Fra", K); hi <- parse_num_c(input$hi, "Til", K)
         } else {
+          # En parameter må være et navn, fx lambda. Så står den som symbol i svaret
           spec <- spec_for(input$xdist)
-          d <- cont_density_expr(input$xdist, parse_params(spec, read_dist_params(input, spec)))
+          sp <- split_params(spec, read_dist_params(input, spec), K)
+          K <- sp$consts
+          d <- cont_density_expr(input$xdist, sp$P, K)
           f <- d$f; lo <- d$lo; hi <- d$hi
         }
         pts <- Filter(function(q) nzchar(trimws(q$a)), qs())

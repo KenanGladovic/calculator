@@ -122,12 +122,17 @@ CONT_MODEL_WHY <- list(
 )
 
 # Tætheden for en standardfordeling som udtryk i x med støtte, fx til Transformation
-cont_density_expr <- function(dist, P) {
+# En parameter må være et navn (tekst), fx "lambda". Så står den som symbol i f(x),
+# og consts giver dens testværdi, hvor der skal bruges et tal (grænserne for Uniform).
+cont_density_expr <- function(dist, P, consts = list()) {
+  pv <- function(v) if (is.character(v)) v else rnum(v)
+  nv <- function(v) if (is.character(v)) consts[[v]] else v
   switch(dist,
-    uniform = list(f = sprintf("1/(%s)", rnum(P$b - P$a)), lo = P$a, hi = P$b),
-    exponential = list(f = sprintf("%s*exp(-%s*x)", rnum(P$lambda), rnum(P$lambda)), lo = 0, hi = Inf),
-    normal = list(f = sprintf("exp(-(x - %s)^2/(2*%s))/sqrt(2*pi*%s)", rnum(P$mu), rnum(P$sigma2), rnum(P$sigma2)), lo = -Inf, hi = Inf),
-    gamma = list(f = sprintf("%s^%s*x^(%s - 1)*exp(-%s*x)/gamma(%s)", rnum(P$lambda), rnum(P$alpha), rnum(P$alpha), rnum(P$lambda), rnum(P$alpha)),
+    uniform = list(f = if (is.character(P$a) || is.character(P$b)) sprintf("1/(%s - %s)", pv(P$b), pv(P$a)) else sprintf("1/(%s)", rnum(P$b - P$a)),
+                   lo = nv(P$a), hi = nv(P$b)),
+    exponential = list(f = sprintf("%s*exp(-%s*x)", pv(P$lambda), pv(P$lambda)), lo = 0, hi = Inf),
+    normal = list(f = sprintf("exp(-(x - %s)^2/(2*%s))/sqrt(2*pi*%s)", pv(P$mu), pv(P$sigma2), pv(P$sigma2)), lo = -Inf, hi = Inf),
+    gamma = list(f = sprintf("%s^%s*x^(%s - 1)*exp(-%s*x)/gamma(%s)", pv(P$lambda), pv(P$alpha), pv(P$alpha), pv(P$lambda), pv(P$alpha)),
                  lo = 0, hi = Inf),
     stop("Ukendt fordeling.", call. = FALSE))
 }

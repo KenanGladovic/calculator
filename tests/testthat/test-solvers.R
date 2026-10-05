@@ -245,6 +245,46 @@ test_that("transformation: færdigt udtryk for f_Y og genkendelse (gamle eksamen
   expect_match(ans(r, "F_Y(y)"), "2\\Phi\\left(y\\right) - 1", fixed = TRUE)
 })
 
+test_that("transformation: symbolsk invers, forenkling og parametre som symboler", {
+  # Den inverse findes symbolsk, med trin der kan skrives af
+  inv <- sym_inverse(quote(exp(2*x) - 1))
+  expect_length(inv, 1)
+  expect_equal(eval(inv[[1]]$h, list(y = 3)), log(4) / 2)
+  expect_equal(inv[[1]]$eqs[[1]], c("y", "e^{2 \\cdot x} - 1"))
+  expect_equal(eval(sym_inverse(quote(1 + 1/x))[[1]]$h, list(y = 3)), 1 / 2)
+  expect_length(sym_inverse(quote(x^2)), 2)                          # ±√y, vælges pr. stykke
+  expect_length(sym_inverse(quote(x + exp(x))), 0)                   # x to steder: ingen pæn invers
+
+  # Øvelse A: X ~ Exponential(λ), Y = e^{2X} - 1 -> f_Y(y) = λ/2 (y + 1)^{-λ/2 - 1} for y > 0
+  r <- solve_transform("lambda*exp(-lambda*x)", 0, Inf, "exp(2*x) - 1")   # λ får selv en testværdi
+  fy <- ans(r, "f_Y(y)")
+  expect_match(fy, "\\frac{\\lambda}{2} \\left(y + 1\\right)^{-\\frac{\\lambda}{2} - 1} & y > 0", fixed = TRUE)
+  expect_match(fy, "\\text{ellers}", fixed = TRUE)
+  tx <- vapply(r$steps, function(s) s$tex %||% "", "")
+  expect_true(any(grepl("x &= \\frac{\\ln\\left(y + 1\\right)}{2}", tx, fixed = TRUE)))   # isoleringen af x
+  expect_true(any(grepl("\\left(e^{2 \\cdot x} - 1\\right) \\cdot f_X(x)", tx, fixed = TRUE)))  # parentes i LOTUS
+  nt <- paste(unlist(r$notes), collapse = " ")
+  expect_match(nt, "\\lambda = 3", fixed = TRUE)                  # testværdien nævnes
+  expect_match(nt, "afhænge af parametrene", fixed = TRUE)          # E[Y] kan være ∞ for nogle λ
+
+  # Standardfordeling med en parameter skrevet som navn
+  sp <- split_params(CONT_DISTS$exponential, list(lambda = "lambda"), list())
+  expect_equal(sp$consts$lambda, 3)
+  d <- cont_density_expr("exponential", sp$P, sp$consts)
+  expect_equal(d$f, "lambda*exp(-lambda*x)")
+  r2 <- solve_transform(d$f, d$lo, d$hi, "exp(2*x) - 1", consts = sp$consts)
+  expect_identical(ans(r2, "f_Y(y)"), fy)
+
+  # 2019 med θ: f(x) = θ x^{θ-1} på (0, 1), Y = -log X -> θ e^{-θ y}
+  r3 <- solve_transform("theta*x^(theta - 1)", 0, 1, "-log(x)", consts = list(theta = 4))
+  expect_match(ans(r3, "f_Y(y)"), "\\theta e^{-\\theta y} & y > 0", fixed = TRUE)
+
+  # Uden symboler: samme svar som før, nu også med isoleringen af x
+  r4 <- solve_transform("3*exp(-3*x)", 0, Inf, "exp(2*x)")
+  expect_match(ans(r4, "f_Y(y)"), "\\frac{3}{2} y^{-\\frac{5}{2}} & y > 1", fixed = TRUE)
+  expect_true(any(grepl("x &= \\frac{\\ln\\left(y\\right)}{2}", vapply(r4$steps, function(s) s$tex %||% "", ""), fixed = TRUE)))
+})
+
 test_that("egen tæthed: CDF som input, betingelser og symbolske parametre", {
   # 19/20: F(x) = x^3 på (0, 1) -> f(x) = 3x^2
   r <- solve_custom_cont_cdf("x^3", 0, 1, a = 0.5, b = 1)
