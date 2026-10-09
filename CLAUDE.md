@@ -235,7 +235,8 @@ Fra oktober 2026 gennemgås værktøjet én side ad gangen, så det passer til K
 
 ### Bogen og henvisninger
 
-- Claude har **ikke adgang til bogen**. Kenan kan ikke vedhæfte PDF'en, og probabilitycourse.com (bogens onlineudgave) er blokeret fra cloud-miljøet.
+- **Bogen ligger i projektmappen** som `[IPSR] Probability, Statistics and Random Processes.pdf`. Lokalt kan teksten trækkes ud med `pdftotext -layout` (følger med Git for Windows) og søges i, fx efter "Theorem 4.1" eller "Example 4.9". I cloud-miljøet er probabilitycourse.com blokeret.
+- **Bogens ord bruges i teksten**: "range" \(R_X = \{x \mid f_X(x) > 0\}\) ([IPSR] 4.1.1), ikke "støtte". "Continuous random variable with PDF …", "random variable with the following PMF".
 - Bogen kaldes **[IPSR]** i al tekst, Kenan ser.
 - **Pensum er kapitel 1–4 i [IPSR], undtagen 4.3 (mixed random variables)** (Kenan, 2.10.2026).
 - Henvisningerne bruger bogens afsnitsnumre og engelske navne, fx "[IPSR] 1.4.2 Law of total probability" og "[IPSR] 2.1.3 Unordered sampling without replacement: combinations". Numrene følger bogens afsnitsinddeling som i onlineudgaven (1.2 Review of set theory, 1.3 Random experiments and probabilities, 1.4 Conditional probability, 2.1 Counting, 3.1 Basic concepts, 3.2 More about discrete random variables, 4.1 Continuous random variables, 4.2 Special distributions). Definitionsnumre (fx "Definition 3.2") bruges ikke, fordi Claude ikke kan se dem.

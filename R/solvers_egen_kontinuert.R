@@ -312,7 +312,7 @@ solve_custom_cont_cdf <- function(F_expr, lo, hi, ..., consts = list()) {
   Fe <- suppressWarnings(Ffun(ends))
   warn <- NULL
   if (!all(is.finite(Fe)) || abs(Fe[1]) > 1e-4 || abs(Fe[2] - 1) > 1e-4) {
-    warn <- sprintf("Tjek: F(%s) = %s og F(%s) = %s. En fordelingsfunktion skal gå fra 0 til 1 på støtten.",
+    warn <- sprintf("Tjek: F(%s) = %s og F(%s) = %s. En fordelingsfunktion skal gå fra 0 til 1 på R_X.",
                     fmt_txt(lo), fmt_txt(Fe[1]), fmt_txt(hi), fmt_txt(Fe[2]))
   }
   res <- solve_custom_cont(f_expr, lo, hi, ..., consts = consts)
@@ -468,7 +468,7 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
 
   # 1. Værdimængden
   # Teksten i trinnene bruger \( \), så symbolerne vises som formler (KaTeX), ikke som x₁ og |g'(x₁)|
-  steps <- c(steps, list(step(sprintf("Værdimængden \\(R_Y\\): \\(X\\) ligger i \\(%s\\), så \\(Y = g(X)\\) ligger i \\(%s\\) %s.", supp_tex, ry_tex, ref),
+  steps <- c(steps, list(step(sprintf("Værdimængden (range) \\(R_Y\\): \\(X\\) ligger i \\(R_X = %s\\), så \\(Y = g(X)\\) ligger i \\(R_Y = %s\\) %s.", supp_tex, ry_tex, ref),
                               sprintf("R_Y = g\\big(%s\\big) = %s", supp_tex, ry_tex))))
 
   # 2. g' og monotoni. Fortegnet af g' afgør, om g er voksende eller aftagende
@@ -476,13 +476,13 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   if (one) {
     incr <- pieces[[1]]$incr
     steps <- c(steps, list(step(sprintf(
-      "Tjek monotoni: for \\(x \\in %s\\) er \\(g'(x) %s 0\\), så \\(g\\) er strengt %s og differentiabel. Derfor gælder Theorem 4.1 %s:",
+      "Tjek monotoni: for \\(x \\in R_X = %s\\) er \\(g'(x) %s 0\\), så \\(g\\) er strengt %s og differentiabel. Derfor gælder Theorem 4.1 %s:",
       supp_tex, if (incr) ">" else "<", if (incr) "voksende" else "aftagende", ref),
       paste0("\\begin{aligned} g'(x) &= ", if (!is.null(dg_tex)) dg_tex else "\\text{findes numerisk}",
              " \\\\ f_Y(y) &= \\begin{cases} \\dfrac{f_X(x_1)}{\\left|g'(x_1)\\right|}, & \\text{hvor } g(x_1) = y \\\\ 0, & \\text{hvis } g(x) = y \\text{ ingen løsning har} \\end{cases} \\end{aligned}"))))
   } else {
     steps <- c(steps, list(step(sprintf(
-      "Tjek monotoni: \\(g'(x)\\) skifter fortegn på \\(%s\\), så \\(g\\) er ikke monoton. Del støtten op i %d stykker, hvor \\(g\\) er monoton: %s. Hvert stykke giver et led %s:",
+      "Tjek monotoni: \\(g'(x)\\) skifter fortegn på \\(R_X = %s\\), så \\(g\\) er ikke monoton. Del \\(R_X\\) op i %d stykker, hvor \\(g\\) er monoton: %s. Hvert stykke giver et led %s:",
       supp_tex, length(pieces), paste(vapply(pieces, function(p) sprintf("\\((%s, %s)\\)", fmt(p$a), fmt(p$b)), ""), collapse = ", "), ref),
       paste0(if (!is.null(dg_tex)) paste0("g'(x) = ", dg_tex, ", \\qquad ") else "",
              "f_Y(y) = \\sum_{i} \\frac{f_X(x_i)}{\\left|g'(x_i)\\right|}, \\quad g(x_i) = y"))))
@@ -497,7 +497,7 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
     parse_safe(h_expr, c("y", names(consts)))
     xt <- seq(pieces[[1]]$a, pieces[[1]]$b, length.out = 6)[2:5]
     if (max(abs(h(g(xt)) - xt)) > 1e-6 * max(1, abs(xt))) {
-      stop("h(y) ser ikke ud til at være den inverse af g(x) på støtten: h(g(x)) ≠ x.", call. = FALSE)
+      stop("h(y) ser ikke ud til at være den inverse af g(x), når x er i R_X: h(g(x)) ≠ x.", call. = FALSE)
     }
     tryCatch(D(hl, "y"), error = function(e) stop("Kan ikke differentiere h(y) symbolsk. Brug kun +, -, *, /, ^, exp, log og sqrt.", call. = FALSE))
     if (one) hs <- list(hl)
@@ -528,7 +528,7 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
     f1 <- do.call(substitute, list(fl, c(list(x = x1), if (!is.null(cval)) list(c = cval))))
     sx1 <- sgn_at("x_1", y_pts(lo, hi))
     steps <- c(steps, list(step(sprintf(
-      "Tjek: \\(y \\in %s\\) giver \\(x_1 \\in %s\\). Det er støtten for \\(f_X\\), altså de \\(x\\), hvor \\(f_X(x) > 0\\). Derfor bruges den del af \\(f_X\\), der ikke er 0:",
+      "Tjek: \\(y \\in %s\\) giver \\(x_1 \\in %s = R_X\\), altså range af \\(X\\): de \\(x\\), hvor \\(f_X(x) > 0\\) ([IPSR] 4.1.1). Derfor bruges den del af \\(f_X\\), der ikke er 0:",
       ry_tex, supp_tex),
                                 paste0("f_X(x_1) = ", pretty_tex(f1, "x_1", sx1)))))
     code <- c(code, sprintf("h <- function(y) %s   # x_1 = g^{-1}(y)", paste(deparse(h1), collapse = "")),
@@ -647,7 +647,7 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   }
   ys <- seq(yplot[1], yplot[2], length.out = 300)
   res <- new_result(answers, steps, code = code,
-    plot_caption = "<b>Tætheden af Y = g(X)</b>, \\(f_Y(y)\\). Læg mærke til, at den ofte har en helt anden form end \\(f_X\\), og at støtten er billedet af X's støtte under g.",
+    plot_caption = "<b>Tætheden af Y = g(X)</b>, \\(f_Y(y)\\). Læg mærke til, at den ofte har en helt anden form end \\(f_X\\), og at \\(R_Y\\) er billedet af \\(R_X\\) under g.",
     plot = function() {
       yy <- fY(ys); yy[!is.finite(yy)] <- NA
       top <- quantile(yy, 0.98, na.rm = TRUE) * 1.3

@@ -250,7 +250,7 @@ mod_custom_cont_ui <- function(id) {
         conditionalPanel(sprintf("input['%s'] == 'pdf'", ns("mode")),
           textInput(ns("f"), "Tæthed f(x) (c findes automatisk)", "c*x^2")),
         conditionalPanel(sprintf("input['%s'] == 'cdf'", ns("mode")),
-          textInput(ns("Fx"), "Fordelingsfunktion F(x) på støtten", "x^3"),
+          textInput(ns("Fx"), "Fordelingsfunktion F(x) for x i R_X", "x^3"),
           tags$p(class = "input-hint", "Tætheden findes som f(x) = F'(x) ved symbolsk differentiation.")),
         layout_columns(col_widths = c(6, 6), num_input(ns("lo"), "Fra", "0"), num_input(ns("hi"), "Til", "1")),
         tags$p(class = "input-hint", "Uendelig: skriv Inf eller -Inf. Uden for intervallet er f(x) = 0.")

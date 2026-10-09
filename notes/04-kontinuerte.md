@@ -47,15 +47,15 @@ Det samme som $f_X(x_1)\left|\frac{dx_1}{dy}\right|$, fordi $\frac{dx_1}{dy} = \
 Fremgangsmåden i seks trin, som i Example 4.9:
 
 1. Find værdimængden $R_Y$.
-2. Differentiér $g$, og vis ud fra fortegnet af $g'$ på støtten, at $g$ er strengt monoton.
-3. Find $x_1 = g^{-1}(y)$ ved at isolere $x_1$ i $y = g(x_1)$. Tjek, at $x_1$ ligger i støtten for $f_X$.
+2. Differentiér $g$, og vis ud fra fortegnet af $g'$ på $R_X$, at $g$ er strengt monoton.
+3. Find $x_1 = g^{-1}(y)$ ved at isolere $x_1$ i $y = g(x_1)$. Tjek, at $x_1$ ligger i $R_X$ (range af $X$: de $x$, hvor $f_X(x) > 0$, [IPSR] 4.1.1).
 4. Sæt ind i $\frac{f_X(x_1)}{|g'(x_1)|}$, og forenkl, mens alt stadig er i $x_1$.
 5. Udtryk i $y$ med potensreglerne $(e^a)^b = e^{ab}$, $e^a e^b = e^{a+b}$ og $e^{a\ln b} = b^a$.
 6. Skriv svaret med "0 ellers", og sammenlign med standardfordelingerne i 4.2.
 
 Eksempel (Afleveringsopgave 7): $f_X(x) = 3x^2$ på $(0, 1)$ og $Y = -\frac{1}{2}\ln X$. Så er $R_Y = (0, \infty)$, $g'(x) = -\frac{1}{2x} < 0$, $x_1 = e^{-2y}$, $\frac{3x_1^2}{1/(2x_1)} = 6x_1^3 = 6e^{-6y}$ for $y > 0$, altså $Y \sim \text{Exponential}(6)$.
 
-Er $g$ ikke monoton, deles støtten op i monotone stykker, og leddene $\frac{f_X(x_i)}{|g'(x_i)|}$ lægges sammen.
+Er $g$ ikke monoton, deles $R_X$ op i monotone stykker, og leddene $\frac{f_X(x_i)}{|g'(x_i)|}$ lægges sammen.
 
 ## Uniform fordeling {#uniform}
 
