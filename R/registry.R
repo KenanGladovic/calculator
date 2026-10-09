@@ -52,10 +52,10 @@ PARTS <- list(
         qt("Binomial, Poisson, Geometric …: P(X ≤ x), E[X], Var(X)"),
         qt("Argumentér for, hvilken fordeling du vil vælge til at beskrive antallet", "begrundelsen i første trin"),
         qt("Mindste antal forsøg, så P(…) ≥ q", "Fraktil"))),
-      reg_page("cdisc", "Egen fordeling", mod_custom_disc_ui, mod_custom_disc_server, list(
+      reg_page("cdisc", "Diskret variabel med given PMF", mod_custom_disc_ui, mod_custom_disc_server, list(
         qt("P(X = x) = c·x: find c, E[g(X)] og fordelingen af g(X)"),
         qt("Fordeling givet som trappe-CDF", "Trappe-CDF"),
-        qt("Betinget sandsynlighed for en egen fordeling: P(X = x | X > 0), P(X ≤ 1 | X ≥ 1)", "Betinget af B"))),
+        qt("Betinget sandsynlighed for en variabel med given PMF: P(X = x | X > 0), P(X ≤ 1 | X ≥ 1)", "Betinget af B"))),
       reg_page("twoindep", "To uafhængige variable", mod_twoindep_ui, mod_twoindep_server, list(
         qt("X og Y uafhængige med givne marginaler: P(X < 2, Y > 1)"),
         qt("Betinget: P(Y = 2 | X + Y = 2), og fordelingen af Z = g(X, Y)")))
@@ -65,10 +65,10 @@ PARTS <- list(
         qt("Normal, eksponential, gamma: P(X ≤ x), fraktil, f(x)"),
         qt("Argumentér for, hvilken fordeling du vil vælge (kontinuert)", "begrundelsen i første trin"),
         qt("Hukommelsesløshed: P(X > s + t | X > s)"))),
-      reg_page("ccont", "Egen tæthed", mod_custom_cont_ui, mod_custom_cont_server, list(
+      reg_page("ccont", "Kontinuert variabel med given PDF", mod_custom_cont_ui, mod_custom_cont_server, list(
         qt("f(x) = c·…: find c, F(x), P(a < X < b), E[X], median"),
         qt("Fordeling givet som F(x) = x³", "Fordelingsfunktion"),
-        qt("Betinget sandsynlighed for en egen tæthed: P(X > 3/4 | X > 1/2)", "Hændelser og betingelser"),
+        qt("Betinget sandsynlighed for en variabel med given PDF: P(X > 3/4 | X > 1/2)", "Hændelser og betingelser"),
         qt("Svar med parametre λ, α, θ: tjek dit udtryk", "Symbolske parametre"))),
       reg_page("trans", "Transformation Y = g(X)", mod_transform_ui, mod_transform_server, list(
         qt("Y = g(X): find f_Y(y), og har Y en kendt standardfordeling?"),

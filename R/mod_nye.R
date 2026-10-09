@@ -209,7 +209,7 @@ INPUT_RULES <- list(
   c("e og exp", "exp(-4*x)   4*exp(-4*x)   exp(1)", "e^(…) skrives exp(…), altså med eksponenten inde i parentesen. exp^(-4*x) og e^(-4*x) virker ikke. Tallet e er exp(1)."),
   c("Funktioner", "sqrt exp log abs sin cos choose factorial", "log er den naturlige logaritme (ln)."),
   c("Betingelser", "x > 1/2   x >= 3 & x <= 5   x == 1 | x == 4   x %% 2 == 0", "& er og, | er eller, == er lig med, %% 2 == 0 er lige tal."),
-  c("Parametre", "lambda = 2, alpha = 3", "Under Egen tæthed og Transformation: parametre som navne med en testværdi."),
+  c("Parametre", "lambda = 2, alpha = 3", "Under Kontinuert variabel med given PDF og Transformation: parametre som navne med en testværdi."),
   c("Valgfrie felter", "", "Lad feltet stå tomt for at springe det over.")
 )
 

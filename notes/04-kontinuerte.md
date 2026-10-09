@@ -150,6 +150,6 @@ Faldgrube: R's `dgamma` har også en `scale`-parameter ($= 1/\lambda$). Skriv al
 | $N(\mu, \sigma^2)$ | `pnorm(x, mu, sqrt(sigma2))` | `qnorm(q, mu, sqrt(sigma2))` |
 | $\text{Gamma}(\alpha, \lambda)$ | `pgamma(x, alpha, rate = lambda)` | `qgamma(q, alpha, rate = lambda)` |
 
-Egen tæthed: `f <- function(x) 3 * x^2`, derefter `integrate(f, 0, 1)$value`. Middelværdi: `integrate(function(x) x * f(x), 0, 1)$value`.
+Variabel med given PDF: `f <- function(x) 3 * x^2`, derefter `integrate(f, 0, 1)$value`. Middelværdi: `integrate(function(x) x * f(x), 0, 1)$value`.
 
 Fraktil numerisk: `uniroot(function(x) integrate(f, 0, x)$value - 0.5, c(0, 1))$root`.

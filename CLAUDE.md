@@ -283,10 +283,10 @@ Ca. 175 forventninger i `tests/testthat/test-solvers.R`, mange med facit fra de 
 | | Blanding og Bayes med fordelinger | 2–4 komponenter med hver sin fordeling, P(a ≤ X ≤ b), posterior, E og Var |
 | 2 Kombinatorik | | Ordnet/uordnet, med/uden tilbagelægning, multinomial |
 | 3 Diskrete | Standardfordelinger | Bernoulli, Binomial, Geometric, Pascal, Hypergeometric, Poisson. =, ≤, <, ≥, >, interval med < eller ≤ ved hver grænse, diskret fraktil, E, Var, tabel, PMF- og CDF-plot. Første trin er en begrundelse for modellen (`DISC_MODEL_WHY`), som eksamen beder om |
-| | Egen fordeling | Tabel (standard), formel med c eller trappe-CDF, hver med egne felter. Altid E, Var, σ. Spørgsmål som rækker: P(A), P(A \| B), E[g(X)] og Var(g(X)), fordelingen af Y = g(X). Intet hovedsvar |
+| | Diskret variabel med given PMF | Tabel (standard), formel med c eller trappe-CDF, hver med egne felter. Altid E, Var, σ. Spørgsmål som rækker: P(A), P(A \| B), E[g(X)] og Var(g(X)), fordelingen af Y = g(X). Intet hovedsvar |
 | | To uafhængige variable | Marginaler som tabel (standard) eller standardfordeling. Altid E og Var af X og Y og den simultane tabel med marginaler og forklaring. Spørgsmål som rækker: P(A), P(A \| B), fordelingen af Z = g(X, Y), Cov(U, V) (regnereglen vises, når U og V er lineære) |
 | 4 Kontinuerte | Standardfordelinger | Uniform, Exponential, Normal, Gamma. CDF, hale, interval, fraktil, P(X > s+t \| X > s), f(x) |
-| | Egen tæthed | Tæthed eller CDF som input. c, E, Var, F(x) som formel ved genkendelse, eksakte svar som e^{−8} − e^{−20}, P(A \| B), symbolske parametre med testværdi |
+| | Kontinuert variabel med given PDF | Tæthed eller CDF som input. c, E, Var, F(x) som formel ved genkendelse, eksakte svar som e^{−8} − e^{−20}, P(A \| B), symbolske parametre med testværdi |
 | | Transformation Y = g(X) | Monotone stykker automatisk, f_Y(y) som færdigt udtryk med "0 ellers", R_Y, F_Y, genkendelse af standardfordeling. Den inverse findes symbolsk, når x kun står ét sted i g (isoleringen vises trin for trin), og f_X(h(y))·\|h'(y)\| forenkles med potensreglerne (e^{a ln b} = b^a). Parametre som λ må stå som navn, også i standardfordelingens felter (`lambda`), og får selv en testværdi (3). Øvelse A: X ~ Exp(λ), Y = e^{2X} − 1 giver λ/2 (y + 1)^{−λ/2 − 1}. Mellemregningerne følger [IPSR] Example 4.9 og Theorem 4.1 (Kenan, 9.10.2026): 1. R_Y, 2. g' og monotoni ud fra fortegnet af g', 3. x₁ = g⁻¹(y) isoleret og forenklet (e^{−2y}) og tjek af støtten, 4. f_X(x₁)/|g'(x₁)| forenklet i x₁ (3x₁²·2x₁ = 6x₁³), 5. udtrykt i y med netop de potensregler, der blev brugt, 6. svar med "0 ellers" og standardfordeling med [IPSR] 4.2.x. LOTUS står til sidst som valgfri kontrol med eksakte brøker. Afleveringsopgave 7 (3x², Y = −½ ln X → Exp(6)) er test |
 | Simulering | | Monte Carlo for E[g(X)], i to trin (Y givet X) og integraler. Seed, SE, store tals lov som sætning, eksakt værdi, R-koden åben under svaret |
 | Hurtige opslag | | Φ(x), Φ⁻¹(p), (n k), ∫ g(x) dx, mindste n |
@@ -340,7 +340,7 @@ Hyppighed er ud fra de gamle eksamenssæt.
 
 ### C. Tekniske forbedringer
 
-- Plottet under "Egen fordeling" viser ikke-heltallige ticks på x-aksen.
+- Plottet under "Diskret variabel med given PMF" viser ikke-heltallige ticks på x-aksen.
 - Transformation uden invers bruger et gitter på [-50, 50] ved uendelig støtte, og f_Y findes ved numerisk differentiation. Det er langsomt og kun omtrentligt. Ikke-monotone g (Y = X², Y = \|X\|) bør deles op i monotone stykker symbolsk.
 - `renv` bør låse pakkeversionerne inden eksamen.
 - Mørk tilstand mangler (kan spare batteri på OLED-skærme).

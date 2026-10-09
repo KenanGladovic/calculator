@@ -224,7 +224,7 @@ mod_cont_server <- function(id) {
   })
 }
 
-# Egen tæthed -----------------------------------------------------------------------------
+# Kontinuert variabel med given PDF -----------------------------------------------------------------------------
 density_inputs <- function(ns, f = "c*x^2", lo = "0", hi = "1") {
   tagList(
     textInput(ns("f"), "Tæthed f(x) (c findes automatisk)", f),
@@ -298,7 +298,7 @@ mod_transform_ui <- function(id) {
     tagList(
       input_section("X",
         selectInput(ns("xdist"), "X følger",
-                    c(setNames(names(CONT_DISTS), vapply(CONT_DISTS, `[[`, "", "label")), "Egen tæthed f(x)" = "egen"),
+                    c(setNames(names(CONT_DISTS), vapply(CONT_DISTS, `[[`, "", "label")), "Given PDF f_X(x)" = "egen"),
                     selected = "exponential"),
         uiOutput(ns("xparams")),
         conditionalPanel(sprintf("input['%s'] != 'egen'", ns("xdist")),
