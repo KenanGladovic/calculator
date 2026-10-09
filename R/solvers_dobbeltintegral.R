@@ -251,12 +251,10 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
     sprintf("integrate(Vectorize(indre), %s, %s)$value   # ydre integral", rnum(a), rnum(b)))
 
   # Plot: området D til venstre (med én fast værdi af den ydre variabel), fladen f over D til højre
-  # view: theta og phi drejer 3D-grafen, t0 er den faste værdi af den ydre variabel (den stiplede linje)
+  # view: theta og phi drejer 3D-grafen (skyderne under Plot)
   plot_fn <- function(view = list()) {
     theta <- view[["theta"]] %||% -35
     phi <- view[["phi"]] %||% 25
-    t0 <- view[["t0"]] %||% (rng[1] + 0.6 * diff(rng))
-    t0 <- min(max(t0, rng[1]), rng[2])
     op <- par(mfrow = c(1, 2), mar = c(4, 4, 1.5, 1))
     on.exit(par(op))
     os <- seq(rng[1], rng[2], length.out = 300)
@@ -268,17 +266,10 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
     polygon(px[ok], py[ok], col = COL_FILL, border = NA)
     if (order == "dydx") { lines(os, lo, col = COL_INK, lwd = 2); lines(os, hi, col = COL_INK, lwd = 2) }
     else { lines(lo, os, col = COL_INK, lwd = 2); lines(hi, os, col = COL_INK, lwd = 2) }
+    t0 <- rng[1] + 0.6 * diff(rng)
     l0 <- lo_f(t0); h0 <- hi_f(t0)
-    A0 <- tryCatch(inner_num(t0), error = function(e) NA)
-    A0_txt <- sprintf("A(%s) = %s", fmt_txt(signif(t0, 3)), fmt_txt(signif(A0, 4)))
     if (is.finite(l0) && is.finite(h0)) {
-      if (order == "dydx") {
-        segments(t0, l0, t0, h0, lty = 2, lwd = 2, col = COL_MARK)
-        text(t0, (l0 + h0) / 2, A0_txt, pos = 4, cex = 0.8, col = COL_MARK, xpd = NA)
-      } else {
-        segments(l0, t0, h0, t0, lty = 2, lwd = 2, col = COL_MARK)
-        text((l0 + h0) / 2, t0, A0_txt, pos = 3, cex = 0.8, col = COL_MARK, xpd = NA)
-      }
+      if (order == "dydx") segments(t0, l0, t0, h0, lty = 2, lwd = 2, col = COL_MARK) else segments(l0, t0, h0, t0, lty = 2, lwd = 2, col = COL_MARK)
     }
     cx <- mean(px[ok]); cy <- mean(py[ok])
     text(cx, cy, "D", font = 3, col = COL_MARK)
@@ -307,30 +298,16 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
       p1 <- trans3d(bx[idx][okz], by[idx][okz], bz[okz], pm)
       segments(p0$x, p0$y, p1$x, p1$y, col = COL_MUTED, lwd = 0.8)
     }
-    # Snittet ved den faste værdi t0: arealet af snittet er det indre integral A(t0)
-    if (is.finite(l0) && is.finite(h0) && h0 > l0) {
-      s <- seq(l0, h0, length.out = 60)
-      sx <- if (order == "dydx") rep(t0, 60) else s
-      sy <- if (order == "dydx") s else rep(t0, 60)
-      sz <- suppressWarnings(f2(list(x = sx, y = sy)))
-      if (all(is.finite(sz))) {
-        top <- trans3d(sx, sy, sz, pm); bot <- trans3d(rev(sx), rev(sy), 0, pm)
-        polygon(c(top$x, bot$x), c(top$y, bot$y), density = 40, angle = 45, col = COL_MARK, border = COL_MARK, lwd = 2)
-      }
-    }
-    title(main = sprintf("Grafen af f over D. Snit: %s", A0_txt), font.main = 1, cex.main = 0.85, col.main = COL_MARK)
+    title(main = "Grafen af f over D", font.main = 1, cex.main = 0.9, col.main = COL_MARK)
   }
 
   res <- new_result(
     list(answer("\\iint_D f(x, y)\\,dA", V, exact = FALSE, exact_tex = exact)),
     steps, code = code, plot = plot_fn,
     plot_caption = c(
-      sprintf("<b>Til venstre: området D.</b> Den stiplede linje er én fast værdi af \\(%s\\). Langs den regnes det indre integral fra \\(%s = %s\\) til \\(%s = %s\\). Flyt linjen med skyderen.", ov, iv, lot, iv, hit),
-      sprintf("<b>Til højre: grafen af \\(f\\) over D.</b> Det skraverede snit ved samme \\(%s\\) har arealet \\(A(%s)\\), det indre integral. Lægges alle snittene sammen (det ydre integral), fås rumfanget mellem grafen og \\(xy\\)-planen. Drej grafen med skyderne.", ov, ov),
+      sprintf("<b>Til venstre: området D.</b> Den stiplede linje er én fast værdi af \\(%s\\). Langs den regnes det indre integral fra \\(%s = %s\\) til \\(%s = %s\\).", ov, iv, lot, iv, hit),
+      "<b>Til højre: grafen af \\(f\\) over D.</b> Dobbeltintegralet er rumfanget mellem grafen og \\(xy\\)-planen (med fortegn, hvor \\(f < 0\\)). Drej grafen med skyderne.",
       if (!is.finite(a) || !is.finite(b)) "En uendelig grænse er skåret af i plottet. Integralet er stadig regnet til ∞."))
   res$plot_height <- 380
-  res$A_at <- inner_num          # det indre integral i ét punkt (til skyderen)
-  res$view_range <- rng          # skyderens område for den faste værdi
-  res$outer_var <- ov
   res
 }
