@@ -617,3 +617,12 @@ test_that("integraler: stamfunktion uden grænser og funktionen skrevet op førs
   txt <- vapply(r2$steps, function(s) s$text %||% "", "")
   expect_true(any(grepl("integrér \\(f(x, y) = x^{2} y^{2}\\) i \\(y\\)", txt, fixed = TRUE)))
 })
+
+test_that("integraler: plot med drejning og fast x0, og A(x0) som tal", {
+  r <- solve_double_integral("x^2*y^2", "dydx", "-1", "1", "x^2", "1")
+  # A(1/2) = 1/3 * (1/2)^2 - 1/3 * (1/2)^8
+  expect_equal(r$A_at(0.5), 1/3 * 0.25 - 1/3 * 0.5^8, tolerance = 1e-10)
+  expect_equal(r$view_range, c(-1, 1))
+  pdf(NULL); r$plot(view = list(theta = 30, phi = 10, t0 = -0.5)); dev.off()
+  pdf(NULL); r$plot(); dev.off()
+})

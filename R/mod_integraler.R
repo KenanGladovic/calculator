@@ -22,7 +22,11 @@ mod_integ_ui <- function(id) {
         layout_columns(col_widths = c(6, 6), num_input(ns("yc"), "y fra c =", "0"), num_input(ns("yd"), "til d =", "1")),
         layout_columns(col_widths = c(6, 6), textInput(ns("xlo"), "x fra u(y) =", "-sqrt(y)"), textInput(ns("xhi"), "til v(y) =", "sqrt(y)"))),
       conditionalPanel(sprintf("input['%s'] == 'double'", ns("kind")),
-        tags$p(class = "input-hint", "Uendelig: skriv Inf. Grænserne i det indre integral må afhænge af den ydre variabel, fx 0 til x.")),
+        tags$p(class = "input-hint", "Uendelig: skriv Inf. Grænserne i det indre integral må afhænge af den ydre variabel, fx 0 til x."),
+        input_section("Plot", hint = "efter \"Tegn plot\"",
+          uiOutput(ns("t0ui")),
+          sliderInput(ns("theta"), "Drej grafen (vinkel)", min = -180, max = 180, value = -35, step = 5, ticks = FALSE),
+          sliderInput(ns("phi"), "Hæld grafen (set oppefra)", min = 0, max = 90, value = 25, step = 5, ticks = FALSE))),
       input_hint
     ),
     note_ids = c("dobbeltintegral", "stamfunktioner", "delvis-integration"),
@@ -44,5 +48,29 @@ mod_integ_server <- function(id) {
       })
     }) |> debounce(500)
     bind_result(output, res)
+
+    # Skyderen for den faste værdi følger den ydre variabels grænser
+    output$t0ui <- renderUI({
+      r <- res()
+      req(!inherits(r, "calc_error"), !is.null(r$view_range))
+      rg <- r$view_range
+      sliderInput(session$ns("t0"), sprintf("Fast %s (stiplet linje og snit)", r$outer_var),
+                  min = signif(rg[1], 4), max = signif(rg[2], 4), value = signif(rg[1] + 0.6 * diff(rg), 3),
+                  step = signif(diff(rg) / 100, 2), ticks = FALSE)
+    })
+
+    # Plottet tegnes igen, når en skyder flyttes. Integralet regnes ikke om
+    view <- reactive(list(theta = input$theta, phi = input$phi, t0 = input$t0)) |> debounce(150)
+    output$plot <- renderPlot({
+      r <- res()
+      req(!inherits(r, "calc_error"), is.function(r$plot))
+      op <- par(mar = c(4, 4, 1, 1), family = "sans", col.axis = COL_MUTED, col.lab = COL_MARK, fg = COL_MUTED)
+      on.exit(par(op))
+      if (!is.null(r$view_range)) r$plot(view = view()) else r$plot()
+    }, height = function() {
+      r <- tryCatch(res(), error = function(e) NULL)
+      h <- if (is.list(r)) r[["plot_height"]]
+      if (is.null(h)) 300 else h
+    }, res = 96)
   })
 }
