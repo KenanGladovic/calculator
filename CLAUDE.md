@@ -235,7 +235,7 @@ Fra oktober 2026 gennemgås værktøjet én side ad gangen, så det passer til K
 
 ### Bogen og henvisninger
 
-- **Bogen ligger i projektmappen** som `[IPSR] Probability, Statistics and Random Processes.pdf`. Lokalt kan teksten trækkes ud med `pdftotext -layout` (følger med Git for Windows) og søges i, fx efter "Theorem 4.1" eller "Example 4.9". I cloud-miljøet er probabilitycourse.com blokeret.
+- **Bogen ligger i projektmappen** som `[IPSR] Probability, Statistics and Random Processes.pdf`, kun lokalt (`*.pdf` står i `.gitignore`, så den kommer ikke på GitHub). Lokalt kan teksten trækkes ud med `pdftotext -layout` (følger med Git for Windows) og søges i, fx efter "Theorem 4.1" eller "Example 4.9". I cloud-miljøet er probabilitycourse.com blokeret.
 - **Bogens ord bruges i teksten**: "range" \(R_X = \{x \mid f_X(x) > 0\}\) ([IPSR] 4.1.1), ikke "støtte". "Continuous random variable with PDF …", "random variable with the following PMF".
 - Bogen kaldes **[IPSR]** i al tekst, Kenan ser.
 - **Pensum er kapitel 1–4 i [IPSR], undtagen 4.3 (mixed random variables)** (Kenan, 2.10.2026).
