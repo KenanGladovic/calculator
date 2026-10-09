@@ -14,13 +14,44 @@ finite_range <- function(a, b, width = 6) {
   c(-width / 2, width / 2)
 }
 
+# Udtryk som TeX, som i hånden (x^2 y^2, ikke {x}^{2} · {y}^{2}). Ganges et produkt ud ved
+# forenklingen, fx (x + 1) ln(x), vises brugerens egen form i stedet, så man genkender den.
+show_tex <- function(e, v) {
+  e <- strip_paren(e)
+  ms <- tryCatch(with_var(v, ms_of(e, function(z) NA)), error = function(err) NULL)
+  if (is.null(ms) || (length(ms) > 1 && !is_fn(e, "+") && !is_fn(e, "-"))) return(to_tex(e))
+  with_var(v, ms_tex(ms))
+}
+
 # Enkeltintegral --------------------------------------------------------------------------
 
-solve_single_integral <- function(g_expr, a_txt, b_txt) {
-  a <- parse_num(a_txt, "a")
-  b <- parse_num(b_txt, "b")
+solve_single_integral <- function(g_expr, a_txt = "", b_txt = "") {
+  a <- opt_num(a_txt, "a")
+  b <- opt_num(b_txt, "b")
   res <- solve_integral(g_expr, a, b)
   g <- make_fun(g_expr, "x")
+  # Integranden skrevet op først, så man kan se, hvad der integreres
+  ftex <- show_tex(str2lang(g_expr), "x")
+  res$steps <- c(list(step("Funktionen, der integreres:", paste0("f(x) = ", ftex))), res$steps)
+
+  # Uden grænser: kun stamfunktionen. Plottet viser f og en stamfunktion F (med k = 0)
+  if (is.na(a) && is.na(b)) {
+    Fl <- antiderivative(str2lang(g_expr))$F
+    res$plot <- function() {
+      xs <- seq(-3, 3, length.out = 400)
+      fy <- suppressWarnings(g(xs)); fy[!is.finite(fy)] <- NA
+      Fy <- suppressWarnings(vapply(xs, function(t) as.numeric(eval(Fl, list2env(list(x = t), parent = baseenv()))), 0))
+      Fy[!is.finite(Fy)] <- NA
+      yl <- range(c(fy, Fy, 0), na.rm = TRUE)
+      plot(xs, fy, type = "n", xlab = "x", ylab = "", bty = "l", las = 1, ylim = yl)
+      abline(h = 0, col = COL_GRID)
+      lines(xs, fy, col = COL_INK, lwd = 2)
+      lines(xs, Fy, col = COL_MARK, lwd = 2, lty = 2)
+      legend("topleft", c("f(x)", "F(x), stamfunktion med k = 0"), col = c(COL_INK, COL_MARK), lty = c(1, 2), lwd = 2, bty = "n", cex = 0.85)
+    }
+    res$plot_caption <- "<b>Funktionen og en stamfunktion.</b> Hældningen af \\(F\\) i et punkt er lig med \\(f\\) i punktet, fordi \\(F'(x) = f(x)\\). Tilføj a og b for at se arealet."
+    return(res)
+  }
   rng <- finite_range(a, b)
   w <- diff(rng)
   res$plot <- function() {
@@ -130,7 +161,7 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
   hi_f <- make_fun(hi_txt, ov)
   fl <- str2lang(f_expr); lol <- str2lang(lo_txt); hil <- str2lang(hi_txt)
   # Pæn TeX som i hånden (x^2 y^2, ikke {x}^{2} · {y}^{2}), ellers to_tex()
-  nice <- function(e, v) tryCatch(with_var(v, ms_tex(ms_of(e, function(z) NA))), error = function(err) to_tex(e))
+  nice <- show_tex
   ftex <- nice(fl, iv); lot <- nice(lol, ov); hit <- nice(hil, ov)
   bt <- function(v) if (is.infinite(v)) fmt(v) else { rc <- recognize_constant(v); if (is.null(rc)) fmt(v) else rc }
   at <- bt(a); btt <- bt(b)
@@ -158,11 +189,15 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
 
   Dtex <- sprintf("D = \\{(x, y) : %s %s %s %s %s,\\; %s \\le %s \\le %s\\}", at, rel_a, ov, rel_b, btt, lot, iv, hit)
   Atex <- sprintf("A(%s)", ov)
+  # Integranden i parentes, når den er en sum: ∫ (x + y) dy, ikke ∫ x + y dy
+  is_sum <- tryCatch(length(with_var(iv, ms_of(fl, function(z) NA))) > 1, error = function(e) FALSE)
+  fint <- if (is_sum) paste0("\\left(", ftex, "\\right)") else ftex
   steps <- list(
-    step("Tegn området \\(D\\) først (se plottet). Den ydre variabel har faste grænser, den indre afhænger af den ydre:", Dtex),
+    step("Funktionen, der integreres:", paste0("f(x, y) = ", ftex)),
+    step("Tegn området \\(D\\) (se plottet). Den ydre variabel har faste grænser, den indre afhænger af den ydre:", Dtex),
     step(sprintf("Regn indefra og ud, som på Kiderlens slides \"Rumfangberegning ved brug af integraler\". Rækkefølgen er lige meget, når \\(f\\) er kontinuert (Fubinis sætning):"),
          sprintf("\\iint_D f(x, y)\\,dA = \\int_{%s}^{%s} \\left( \\int_{%s}^{%s} %s\\,d%s \\right) d%s = \\int_{%s}^{%s} %s\\,d%s",
-                 at, btt, lot, hit, ftex, iv, ov, at, btt, Atex, ov)))
+                 at, btt, lot, hit, fint, iv, ov, at, btt, Atex, ov)))
 
   # Symbolsk: indre integral med den ydre variabel som konstant, derefter det ydre
   sym_ok <- FALSE
@@ -177,9 +212,10 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
       Ftex <- with_var(iv, ms_tex(inner$F))
       A_tex <- with_var(ov, ms_tex(A))
       steps <- c(steps, list(step(
-        sprintf("Indre integral: hold \\(%s\\) fast, og integrér i \\(%s\\) med %s. Sæt grænserne ind:", ov, iv, int_rules_text(inner$rules, iv)),
+        sprintf("Indre integral: integrér \\(f(x, y) = %s\\) i \\(%s\\), mens \\(%s\\) holdes fast. Brug %s, og sæt grænserne ind:",
+                ftex, iv, ov, int_rules_text(inner$rules, iv)),
         sprintf("%s = \\int_{%s}^{%s} %s\\,d%s = \\Big[ %s \\Big]_{%s = %s}^{%s = %s} = %s",
-                Atex, lot, hit, ftex, iv, Ftex, iv, lot, iv, hit, A_tex))))
+                Atex, lot, hit, fint, iv, Ftex, iv, lot, iv, hit, A_tex))))
       outer <- tryCatch(ms_integrate(A, ov), error = function(e) NULL)
       if (!is.null(outer)) {
         G <- outer$F
@@ -192,7 +228,7 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
           exact <- val_tex(val)
           Gtex <- with_var(ov, ms_tex(G))
           steps <- c(steps, list(step(
-            sprintf("Ydre integral: integrér \\(%s\\) i \\(%s\\) med %s, og sæt grænserne ind:", Atex, ov, int_rules_text(outer$rules, ov)),
+            sprintf("Ydre integral: integrér \\(%s = %s\\) i \\(%s\\) med %s, og sæt grænserne ind:", Atex, A_tex, ov, int_rules_text(outer$rules, ov)),
             sprintf("\\int_{%s}^{%s} %s\\,d%s = \\Big[ %s \\Big]_{%s}^{%s} = %s - \\left(%s\\right) = %s",
                     at, btt, if (length(A) > 1) paste0("\\left(", A_tex, "\\right)") else A_tex, ov, Gtex, at, btt,
                     val_tex(Gb), val_tex(Ga), exact))))

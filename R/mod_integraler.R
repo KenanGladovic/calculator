@@ -6,11 +6,12 @@ mod_integ_ui <- function(id) {
   calc_page(ns,
     tagList(
       radioButtons(ns("kind"), "Integral", c(
-        "Enkelt: ∫ f(x) dx (areal)" = "single",
+        "Enkelt: ∫ f(x) dx (stamfunktion eller areal)" = "single",
         "Dobbelt: ∬ f(x, y) dA over D (rumfang)" = "double"), selected = "double"),
       conditionalPanel(sprintf("input['%s'] == 'single'", ns("kind")),
         textInput(ns("g"), "f(x) =", "x*sin(x)"),
-        layout_columns(col_widths = c(6, 6), num_input(ns("a1"), "x fra a =", "0"), num_input(ns("b1"), "til b =", "pi/2"))),
+        layout_columns(col_widths = c(6, 6), num_input(ns("a1"), "x fra a =", "0"), num_input(ns("b1"), "til b =", "pi/2")),
+        tags$p(class = "input-hint", "Lad a og b stå tomme for kun at få stamfunktionen. Grænser må være udtryk som pi/2, exp(1) og Inf.")),
       conditionalPanel(sprintf("input['%s'] == 'double'", ns("kind")),
         textInput(ns("f2"), "f(x, y) =", "x^2*y^2"),
         radioButtons(ns("order"), "Rækkefølge", c("dy dx (x yderst)" = "dydx", "dx dy (y yderst)" = "dxdy"), inline = TRUE)),
@@ -20,11 +21,12 @@ mod_integ_ui <- function(id) {
       conditionalPanel(dxdy,
         layout_columns(col_widths = c(6, 6), num_input(ns("yc"), "y fra c =", "0"), num_input(ns("yd"), "til d =", "1")),
         layout_columns(col_widths = c(6, 6), textInput(ns("xlo"), "x fra u(y) =", "-sqrt(y)"), textInput(ns("xhi"), "til v(y) =", "sqrt(y)"))),
-      tags$p(class = "input-hint", "Uendelig: skriv Inf. Grænserne i det indre integral må afhænge af den ydre variabel, fx 0 til x."),
+      conditionalPanel(sprintf("input['%s'] == 'double'", ns("kind")),
+        tags$p(class = "input-hint", "Uendelig: skriv Inf. Grænserne i det indre integral må afhænge af den ydre variabel, fx 0 til x.")),
       input_hint
     ),
     note_ids = c("dobbeltintegral", "stamfunktioner", "delvis-integration"),
-    intro = "Areal under en graf og rumfang under en flade over et område D, som på Kiderlens slides. Giver værdien, mellemregningerne indefra og ud og et plot af området og grafen."
+    intro = "Alt om integration samlet: stamfunktion med reglerne fra overblikket over integrationsregler, areal under en graf og rumfang under en flade over et område D som på Kiderlens slides. Med mellemregninger og plot."
   )
 }
 

@@ -121,10 +121,10 @@ TOOLS <- list(
     qt("Beregn et dobbeltintegral over et område D, fx 0 < y < x < 1", "Dobbelt"),
     qt("Rumfang under grafen af f(x, y): ∬ f(x, y) dy dx", "Dobbelt"),
     qt("Areal under grafen: ∫ f(x) dx fra a til b, med plot", "Enkelt"),
+    qt("Stamfunktion ∫ g(x) dx, og tjek af et eksakt integral, fx ∫ x sin x dx", "Enkelt, uden grænser"),
     qt("Byt integrationsrækkefølgen (Fubini): dy dx eller dx dy", "Rækkefølge"))),
   reg_page("quick", "Hurtige opslag", mod_quick_ui, mod_quick_server, list(
     qt("Φ(x), Φ⁻¹(p) og binomialkoefficient"),
-    qt("Tjek et eksakt integral, fx ∫ x sin x dx", "∫ g(x) dx", tab = "integral"),
     qt("Mindste n, så 1 − (5/6)ⁿ ≥ 1/2", "Mindste n", tab = "minn"),
     qt("R-funktioner for fordelingerne: pnorm, dbinom, qgeom, rexp …", "Fordelinger i R", tab = "rfun")))
 )

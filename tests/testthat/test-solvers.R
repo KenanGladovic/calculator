@@ -605,3 +605,15 @@ test_that("integraler: enkelt med plot og dobbelt i begge rækkefølger (Kiderle
   # Fejl: nedre grænse over øvre
   expect_error(solve_double_integral("1", "dydx", "0", "1", "1", "x"), "mindre end")
 })
+
+test_that("integraler: stamfunktion uden grænser og funktionen skrevet op først", {
+  r <- solve_single_integral("x^2", "", "")
+  expect_match(r$answers[[1]]$value, "+ k", fixed = TRUE)            # stamfunktion
+  expect_true(is.function(r$plot))
+  pdf(NULL); r$plot(); dev.off()
+  expect_match(r$steps[[1]]$tex, "f(x) = ", fixed = TRUE)            # integranden står først
+  r2 <- solve_double_integral("x^2*y^2", "dydx", "-1", "1", "x^2", "1")
+  expect_match(r2$steps[[1]]$tex, "f(x, y) = x^{2} y^{2}", fixed = TRUE)
+  txt <- vapply(r2$steps, function(s) s$text %||% "", "")
+  expect_true(any(grepl("integrér \\(f(x, y) = x^{2} y^{2}\\) i \\(y\\)", txt, fixed = TRUE)))
+})

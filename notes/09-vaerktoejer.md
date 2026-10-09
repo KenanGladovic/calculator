@@ -47,7 +47,7 @@ Kig efter en faktor, der er (et tal gange) den afledte af det indre udtryk. Husk
 
 Nyttige integraler: $\int_0^\infty x^n e^{-\lambda x}\,dx = \frac{n!}{\lambda^{n+1}}$ og $\int_{-\infty}^\infty e^{-x^2/2}\,dx = \sqrt{2\pi}$.
 
-Når du har fundet en stamfunktion: gør prøve ved at differentiere. Hurtige opslag → ∫ g(x) dx gør det samme og viser trinnene.
+Når du har fundet en stamfunktion: gør prøve ved at differentiere. Værktøjer → Integraler gør det samme og viser trinnene.
 
 ## Dobbeltintegraler {#dobbeltintegral}
 
