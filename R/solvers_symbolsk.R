@@ -50,7 +50,21 @@ strip_paren <- function(e) {
 }
 has_var <- function(e, v) v %in% all.vars(e)
 
-# Byggeklodser, der folder tal sammen, så trinnene ser pæne ud
+# Byggeklodser, der folder tal sammen, så trinnene ser pæne ud.
+# Et rent tal-udtryk som -1/2 regnes ud først, så y / (-1/2) bliver til -2y
+as_num <- function(e) {
+  if (is_num(e)) return(e)
+  if (is.call(e) && !length(all.vars(e))) {
+    v <- tryCatch(eval(e, baseenv()), error = function(err) NULL)
+    if (is_num(v) && is.finite(v)) return(v)
+  }
+  NULL
+}
+num_lang <- function(v) {
+  r <- rat(abs(v))
+  e <- if (is.null(r) || r[2] == 1) abs(v) else call("/", r[1], r[2])
+  if (v < 0) call("-", e) else e
+}
 sx_plus <- function(a, b) {
   if (is_num(a) && is_num(b)) return(a + b)
   if (is_num(b) && b == 0) return(a)
@@ -69,14 +83,25 @@ sx_neg <- function(a) {
   call("-", a)
 }
 sx_mul <- function(a, b) {
-  if (is_num(a) && a == 1) return(b)
-  if (is_num(b) && b == 1) return(a)
-  if (is_num(a) && is_num(b)) return(a * b)
+  av <- as_num(a); bv <- as_num(b)
+  if (!is.null(av) && !is.null(bv)) return(av * bv)
+  if (!is.null(bv)) { tmp <- a; a <- b; b <- tmp; av <- bv }     # tallet først: -2y, ikke y · (-2)
+  if (!is.null(av) && av == 1) return(b)
+  if (!is.null(av) && av == -1) return(sx_neg(b))
+  if (!is.null(av)) return(call("*", av, b))
   call("*", a, b)
 }
 sx_div <- function(a, b) {
-  if (is_num(b) && b == 1) return(a)
-  if (is_num(a) && is_num(b) && b != 0 && (a / b) == round(a / b)) return(a / b)
+  bv <- as_num(b)
+  if (!is.null(bv) && bv == 1) return(a)
+  if (!is.null(bv) && bv != 0) {
+    inv <- 1 / bv
+    if (abs(inv - round(inv)) < 1e-12) return(sx_mul(round(inv), a))   # y / (1/2) = 2y
+    av <- as_num(a)
+    if (!is.null(av)) return(num_lang(av / bv))
+    if (bv < 0) return(sx_neg(call("/", a, num_lang(-bv))))
+    return(call("/", a, num_lang(bv)))
+  }
   call("/", a, b)
 }
 sx_pow <- function(a, p) if (is_num(p) && p == 1) a else call("^", a, p)
@@ -141,12 +166,38 @@ pick_inverse <- function(cands, g, pc, consts = list()) {
 # Ligningerne som én blok, venstrestillet ved lighedstegnet
 inverse_tex <- function(eqs) {
   rows <- vapply(eqs, function(p) paste(p[1], "&=", p[2]), "")
+  if (length(eqs) == 1) return(sprintf("\\begin{aligned} %s \\end{aligned}", rows))
   last <- eqs[[length(eqs)]]
   rows[length(rows)] <- paste(last[2], "&=", last[1])
   sprintf("\\begin{aligned} %s \\end{aligned}", paste(rows, collapse = " \\\\ "))
 }
 
 # 3. Forenkling -------------------------------------------------------------------------
+
+# Variablen, der forenkles i (y, eller x_1 før der skiftes til y), og de potensregler,
+# der faktisk blev brugt, så trinnet kan nævne netop dem
+SYMV <- new.env()
+SYMV$v <- "y"
+SYMV$rules <- character()
+with_var <- function(v, expr) {
+  old <- SYMV$v
+  SYMV$v <- v
+  on.exit(SYMV$v <- old)
+  expr
+}
+use_rule <- function(r) SYMV$rules <- union(SYMV$rules, r)
+RULE_TEX <- c(
+  pow_exp = "\\((e^a)^b = e^{ab}\\)",
+  mul_exp = "\\(e^a \\cdot e^b = e^{a+b}\\)",
+  eln     = "\\(e^{a \\ln b} = b^a\\)",
+  mul_pow = "\\(b^p \\cdot b^q = b^{p+q}\\)",
+  pow_pow = "\\((b^p)^q = b^{pq}\\)")
+rules_text <- function(r) {
+  r <- intersect(names(RULE_TEX), r)
+  if (!length(r)) return("")
+  s <- unname(RULE_TEX[r])
+  if (length(s) == 1) s else paste(paste(s[-length(s)], collapse = ", "), "og", s[length(s)])
+}
 # Et udtryk skrives som en sum af monomier. Et monomium er k · Π base^eksponent, hvor
 # eksponenten er en lineær kombination af symboler ("lin"), fx -λ/2 - 1. Faktoren ".EXP"
 # samler e^{…}. Samme base lægger eksponenterne sammen, og e^{a ln b} bliver til b^a.
@@ -154,7 +205,7 @@ inverse_tex <- function(eqs) {
 slin_c <- function(l) if ("." %in% names(l)) l[["."]] else 0
 slin_is_const <- function(l) all(names(l) == ".")
 slin_is_num <- function(l, v) slin_is_const(l) && abs(slin_c(l) - v) < 1e-12
-slin_has_y <- function(l) any(vapply(setdiff(names(l), "."), function(k) has_var(str2lang(k), "y"), logical(1)))
+slin_has_y <- function(l) any(vapply(setdiff(names(l), "."), function(k) has_var(str2lang(k), SYMV$v), logical(1)))
 
 slin_add <- function(a, b) {
   n <- union(names(a), names(b))
@@ -260,6 +311,7 @@ mono_mul <- function(a, b) {
   f <- a$f
   for (key in names(b$f)) {
     if (!is.null(f[[key]])) {
+      if (key == ".EXP") use_rule("mul_exp") else if (has_var(f[[key]]$base, SYMV$v)) use_rule("mul_pow")
       f[[key]][["e"]] <- slin_add(f[[key]][["e"]], b$f[[key]][["e"]])
       if (!length(f[[key]][["e"]])) f[[key]] <- NULL
     } else f[[key]] <- b$f[[key]]
@@ -268,6 +320,12 @@ mono_mul <- function(a, b) {
 }
 
 mono_pow <- function(m, lp) {
+  if (!slin_is_num(lp, 1)) {
+    for (fc in m$f) {
+      if (is.null(fc$base)) use_rule("pow_exp")
+      else if (has_var(fc$base, SYMV$v) && !slin_is_num(fc[["e"]], 1)) use_rule("pow_pow")
+    }
+  }
   if (slin_is_const(lp)) {
     p <- slin_c(lp)
     if (m$k < 0 && p != round(p)) return(NULL)
@@ -300,7 +358,7 @@ ms_neg <- function(ms) lapply(ms, function(m) { m$k <- -m$k; m })
 ms_add <- function(a, b) ms_combine(c(a, b))
 ms_mul <- function(a, b) ms_combine(unlist(lapply(a, function(x) lapply(b, function(y) mono_mul(x, y))), recursive = FALSE))
 
-fac_free <- function(fc) !is.null(fc$base) && !has_var(fc$base, "y") && !slin_has_y(fc[["e"]])
+fac_free <- function(fc) !is.null(fc$base) && !has_var(fc$base, SYMV$v) && !slin_has_y(fc[["e"]])
 mono_has_y <- function(m) !all(vapply(m$f, fac_free, logical(1)))
 
 fac_expr <- function(fc) {
@@ -334,29 +392,43 @@ base_tex <- function(b, paren) {
   if (is.symbol(b) || is_num(b) || !paren) t else paste0("\\left(", t, "\\right)")
 }
 
+# Faktorer sat sammen som i hånden: intet mellemrum efter et heltal (6x_1^{3}, 2x_1, 4e^{-4y})
+join_prod <- function(parts) {
+  out <- ""
+  for (p in parts) out <- if (!nzchar(out)) p else if (grepl("^-?[0-9]+$", out)) paste0(out, p) else paste(out, p)
+  out
+}
+
+sym_pow_tex <- function(base, e_tex) sprintf("%s^{%s}", base_tex(base, is.call(base)), e_tex)
+
 mono_tex <- function(m) {
   r <- rat(abs(m$k))
   kn <- if (is.null(r)) fmt(abs(m$k)) else as.character(r[1])
   kd <- if (is.null(r)) "1" else as.character(r[2])
   cnum <- character(); cden <- character(); rest <- character()
   for (fc in m$f) {
+    e <- fc[["e"]]
     if (is.null(fc$base)) {
-      rest <- c(rest, sprintf("e^{%s}", slin_tex(fc[["e"]])))
-    } else if (fac_free(fc) && slin_is_num(fc[["e"]], 1)) {
+      rest <- c(rest, sprintf("e^{%s}", slin_tex(e)))
+    } else if (fac_free(fc) && slin_is_num(e, 1)) {
       cnum <- c(cnum, base_tex(fc$base, is.call(fc$base)))
-    } else if (fac_free(fc) && slin_is_num(fc[["e"]], -1)) {
+    } else if (fac_free(fc) && slin_is_num(e, -1)) {
       cden <- c(cden, base_tex(fc$base, FALSE))
-    } else if (slin_is_num(fc[["e"]], 1)) {
+    } else if (is.symbol(fc$base) && slin_is_const(e) && slin_c(e) < 0 && slin_c(e) == round(slin_c(e))) {
+      # Negativ heltalspotens af et bogstav går i nævneren: \frac{1}{2x_1}, ikke \frac{1}{2} x_1^{-1}
+      p <- -slin_c(e)
+      cden <- c(cden, if (p == 1) to_tex(fc$base) else sym_pow_tex(fc$base, p))
+    } else if (slin_is_num(e, 1)) {
       rest <- c(rest, base_tex(fc$base, is.call(fc$base) && length(m$f) > 1))
     } else {
-      rest <- c(rest, sprintf("%s^{%s}", base_tex(fc$base, is.call(fc$base)), slin_tex(fc[["e"]])))
+      rest <- c(rest, sym_pow_tex(fc$base, slin_tex(e)))
     }
   }
   num <- c(if (kn != "1" || !length(cnum)) kn, cnum)
   den <- c(if (kd != "1") kd, cden)
-  coef <- if (length(den)) sprintf("\\frac{%s}{%s}", paste(num, collapse = " "), paste(den, collapse = " ")) else paste(num, collapse = " ")
+  coef <- if (length(den)) sprintf("\\frac{%s}{%s}", join_prod(num), join_prod(den)) else join_prod(num)
   if (coef == "1" && length(rest)) coef <- ""
-  out <- paste(c(if (nzchar(coef)) coef, rest), collapse = " ")
+  out <- join_prod(c(if (nzchar(coef)) coef, rest))
   paste0(if (m$k < 0) "-" else "", out)
 }
 
@@ -378,7 +450,7 @@ ms_inv <- function(ms) {
 }
 
 ms_pow <- function(b, p) {
-  if (has_var(p, "y")) return(list(atom(call("^", ms_expr(b), p))))
+  if (has_var(p, SYMV$v)) return(list(atom(call("^", ms_expr(b), p))))
   lp <- slin_of(p)
   if (!length(b)) return(list(mono(0)))
   if (length(b) == 1) {
@@ -397,6 +469,7 @@ ms_exp <- function(ms) {
     others <- m$f[!is_log]
     if (sum(is_log) == 1 && all(vapply(others, fac_free, logical(1)))) {
       lp <- slin_of(mono_expr(mono(m$k, others)))
+      use_rule("eln")
       out <- mono_mul(out, atom(m$f[is_log][[1]]$base[[2]], lp))
     } else {
       rest <- slin_add(rest, slin_of(mono_expr(m)))
@@ -413,6 +486,12 @@ ms_exp <- function(ms) {
 ms_of <- function(e, sgn) {
   e <- strip_paren(e)
   if (is_num(e)) return(list(mono(e)))
+  # Rene tal-udtryk: et pænt tal (fx 3/2), ellers én blok (fx √(2π)), så der ikke kommer decimaler
+  if (is.call(e) && all(all.vars(e) %in% "pi")) {
+    v <- tryCatch(eval(e, baseenv()), error = function(err) NA)
+    if (is_num(v) && is.finite(v) && !is.null(rat(v))) return(list(mono(rat(v)[1] / rat(v)[2])))
+    if (!is_fn(e, "-") && !is_fn(e, "/") && !is_fn(e, "*")) return(list(atom(e)))
+  }
   if (is.symbol(e)) return(list(atom(e)))
   f <- as.character(e[[1]])
   a <- as.list(e)[-1]

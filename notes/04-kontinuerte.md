@@ -29,7 +29,7 @@ Median $m$: løs $F_X(m) = \tfrac12$. Fraktil $x_q$: løs $F_X(x_q) = q$.
 
 ## Funktioner af kontinuerte variable {#transformation}
 
-*[IPSR] 4.1.3 Functions of continuous random variables (Method of transformations).*
+*[IPSR] 4.1.3 Functions of continuous random variables (The method of transformations, Theorem 4.1, Example 4.9).*
 
 **CDF-metoden** (virker altid):
 
@@ -39,10 +39,23 @@ Median $m$: løs $F_X(m) = \tfrac12$. Fraktil $x_q$: løs $F_X(x_q) = q$.
 
 Eksempel: $Y = X^2$ giver $F_Y(y) = P(-\sqrt{y} \le X \le \sqrt{y}) = F_X(\sqrt{y}) - F_X(-\sqrt{y})$ for $y \ge 0$.
 
-**Transformationsformlen** (når $g$ er strengt monoton og differentiabel, med invers $x = h(y)$):
-$$f_Y(y) = f_X\big(h(y)\big)\,\left|h'(y)\right| = \frac{f_X(x)}{|g'(x)|}\bigg|_{x = h(y)}$$
+**Transformationsformlen**, Theorem 4.1 (når $g$ er strengt monoton og differentiabel):
+$$f_Y(y) = \begin{cases} \dfrac{f_X(x_1)}{|g'(x_1)|}, & \text{hvor } g(x_1) = y \\ 0 & \text{hvis } g(x) = y \text{ ingen løsning har} \end{cases}$$
 
-Husk at finde værdimængden $R_Y$. Er $g$ ikke monoton, deles op i monotone stykker og bidragene lægges sammen.
+Det samme som $f_X(x_1)\left|\frac{dx_1}{dy}\right|$, fordi $\frac{dx_1}{dy} = \frac{1}{g'(x_1)}$. Med $f_X(x_1)/|g'(x_1)|$ differentieres den oprindelige $g$, og udregningen bliver ofte kortere.
+
+Fremgangsmåden i seks trin, som i Example 4.9:
+
+1. Find værdimængden $R_Y$.
+2. Differentiér $g$, og vis ud fra fortegnet af $g'$ på støtten, at $g$ er strengt monoton.
+3. Find $x_1 = g^{-1}(y)$ ved at isolere $x_1$ i $y = g(x_1)$. Tjek, at $x_1$ ligger i støtten for $f_X$.
+4. Sæt ind i $\frac{f_X(x_1)}{|g'(x_1)|}$, og forenkl, mens alt stadig er i $x_1$.
+5. Udtryk i $y$ med potensreglerne $(e^a)^b = e^{ab}$, $e^a e^b = e^{a+b}$ og $e^{a\ln b} = b^a$.
+6. Skriv svaret med "0 ellers", og sammenlign med standardfordelingerne i 4.2.
+
+Eksempel (Afleveringsopgave 7): $f_X(x) = 3x^2$ på $(0, 1)$ og $Y = -\frac{1}{2}\ln X$. Så er $R_Y = (0, \infty)$, $g'(x) = -\frac{1}{2x} < 0$, $x_1 = e^{-2y}$, $\frac{3x_1^2}{1/(2x_1)} = 6x_1^3 = 6e^{-6y}$ for $y > 0$, altså $Y \sim \text{Exponential}(6)$.
+
+Er $g$ ikke monoton, deles støtten op i monotone stykker, og leddene $\frac{f_X(x_i)}{|g'(x_i)|}$ lægges sammen.
 
 ## Uniform fordeling {#uniform}
 
