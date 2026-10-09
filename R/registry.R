@@ -117,7 +117,7 @@ TOOLS <- list(
     qt("Givet X = x er Y normalfordelt med middelværdi x: simuler Y", "I to trin"),
     qt("Beregn integralet ved hjælp af Monte Carlo simulation i R", "Integral"),
     qt("Hvad siger de store tals lov, og hvordan bruges den her?", "sætningen under mellemregningerne"))),
-  reg_page("cas", "Regn og forenkl", mod_cas_ui, mod_cas_server, list(
+  reg_page("cas", "Lommeregner", mod_cas_ui, mod_cas_server, list(
     qt("Forenkl et udtryk, fx exp(2 log x) · x³ eller (x²)³/x", "Forenkl"),
     qt("Gang en parentes ud, fx (x + 1)²", "Gang ud"),
     qt("Differentiér en funktion, fx x²e⁻ˣ, også flere gange", "Differentiér"),

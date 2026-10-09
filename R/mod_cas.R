@@ -1,4 +1,4 @@
-# Værktøjer → Regn og forenkl ------------------------------------------------------------------
+# Værktøjer → Lommeregner ------------------------------------------------------------------
 mod_cas_ui <- function(id) {
   ns <- NS(id)
   when <- function(...) sprintf("[%s].indexOf(input['%s']) >= 0", paste0("'", c(...), "'", collapse = ","), ns("mode"))
@@ -10,7 +10,7 @@ mod_cas_ui <- function(id) {
       actionButton(ns("next_ex"), "Vis et andet eksempel", class = "btn-sm btn-outline-primary fact-add"),
       conditionalPanel(when("simplify", "expand", "diff", "solve", "limit", "plot"),
         textInput(ns("var"), "Variabel", "", placeholder = "tom = x, eller den første")),
-      conditionalPanel(when("diff"), num_input(ns("n"), "Antal gange", "1")),
+      conditionalPanel(when("diff"), num_input(ns("n"), "Hvilken afledt (1 = f′, 2 = f″)", "1")),
       conditionalPanel(when("integrate"),
         layout_columns(col_widths = c(6, 6), num_input(ns("ia"), "x fra a =", "", placeholder = "tom"), num_input(ns("ib"), "til b =", "", placeholder = "tom"))),
       conditionalPanel(when("solve"),
@@ -24,7 +24,7 @@ mod_cas_ui <- function(id) {
       input_hint
     ),
     note_ids = c("stamfunktioner", "delvis-integration"),
-    intro = "En lille, lokal lommeregner til udtryk: forenkl, gang ud, beregn, differentiér, integrér, løs ligninger, summer og grænseværdier. Svarene tjekkes numerisk, og trinnene kan skrives af."
+    intro = "Virker som en lille, lokal udgave af Wolfram Alpha, helt uden internet: forenkl, gang ud, beregn, differentiér, integrér, løs ligninger, summer og grænseværdier. Svarene tjekkes numerisk, og trinnene kan skrives af."
   )
 }
 

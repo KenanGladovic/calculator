@@ -1,4 +1,4 @@
-# Værktøjer → Regn og forenkl: en lille, lokal "Wolfram Alpha" i base R ----------------------
+# Værktøjer → Lommeregner: en lille, lokal "Wolfram Alpha" i base R ----------------------
 # Forenkl og gang ud bruger den symbolske motor (solvers_symbolsk.R), differentiation bruger D(),
 # integration genbruger Integraler, og ligninger, summer og grænseværdier regnes numerisk med
 # symbolske trin, hvor det er muligt. Alt tjekkes numerisk, før det vises.
@@ -183,7 +183,7 @@ cas_value <- function(text) {
 cas_diff <- function(text, var, n_txt) {
   e <- cas_parse(text)
   v <- cas_var(e, var)
-  n <- parse_int(n_txt, "Antal gange", 1)
+  n <- parse_int(n_txt, "Hvilken afledt", 1)
   if (n > 6) stop("Højst 6 gange.", call. = FALSE)
   d <- e
   for (i in seq_len(n)) d <- tryCatch(D(d, v), error = function(err) stop("Udtrykket kan ikke differentieres med D(). Brug kun +, -, *, /, ^, exp, log, sqrt, sin og cos.", call. = FALSE))
