@@ -673,3 +673,18 @@ test_that("regn og forenkl: eksakt svar ved ligning og plots i hver funktion", {
   rs <- solve_cas("1/2^k", "sum", a = "1", b = "Inf")
   pdf(NULL); expect_no_error(rs$plot()); dev.off()
 })
+
+test_that("regn og forenkl: hver kategori har tre eksempler, og de kan alle regnes", {
+  for (m in unname(CAS_MODES)) {
+    exs <- CAS_EXAMPLE_SETS[[m]]
+    expect_length(exs, 3)
+    for (ex in exs) {
+      r <- solve_cas(ex$expr, m, var = ex$var %||% "", a = ex$a %||% "", b = ex$b %||% "",
+                     n = ex$n %||% "1", idx = ex$idx %||% "k")
+      expect_s3_class(r, "calc_result")
+    }
+  }
+  # Mindste antal kast, så P(mindst én sekser) ≥ 1/2: 1 - (5/6)^x = 1/2 giver x ≈ 3.8
+  r <- solve_cas("1 - (5/6)^x = 1/2", "solve", a = "0", b = "20")
+  expect_equal(value_of(r), log(1/2) / log(5/6), tolerance = 1e-8)
+})

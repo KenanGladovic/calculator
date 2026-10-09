@@ -7,6 +7,7 @@ mod_cas_ui <- function(id) {
       textInput(ns("expr"), "Udtryk eller ligning", "exp(2*log(x))*x^3"),
       radioButtons(ns("mode"), "Hvad skal der gøres?", CAS_MODES),
       uiOutput(ns("example")),
+      actionButton(ns("next_ex"), "Vis et andet eksempel", class = "btn-sm btn-outline-primary fact-add"),
       conditionalPanel(when("simplify", "expand", "diff", "solve", "limit", "plot"),
         textInput(ns("var"), "Variabel", "", placeholder = "tom = x, eller den første")),
       conditionalPanel(when("diff"), num_input(ns("n"), "Antal gange", "1")),
@@ -29,7 +30,34 @@ mod_cas_ui <- function(id) {
 
 mod_cas_server <- function(id) {
   moduleServer(id, function(input, output, session) {
-    output$example <- renderUI(tags$p(class = "input-hint", CAS_EXAMPLES[[input$mode %||% "simplify"]]))
+    # Eksempler: hver kategori har tre. Skift af kategori viser det første, knappen det næste
+    ex_i <- reactiveVal(1)
+    apply_example <- function(m, i) {
+      ex <- CAS_EXAMPLE_SETS[[m]][[i]]
+      updateTextInput(session, "expr", value = ex$expr)
+      updateTextInput(session, "var", value = ex$var %||% "")
+      if (!is.null(ex$n)) updateTextInput(session, "n", value = ex$n)
+      ids <- switch(m, integrate = c("ia", "ib"), solve = c("qa", "qb"), sum = c("sa", "sb"),
+                    limit = c("la", NA), plot = c("pa", "pb"), c(NA, NA))
+      if (!is.na(ids[1])) updateTextInput(session, ids[1], value = ex$a %||% "")
+      if (!is.na(ids[2])) updateTextInput(session, ids[2], value = ex$b %||% "")
+      if (!is.null(ex$idx)) updateTextInput(session, "idx", value = ex$idx)
+    }
+    observeEvent(input$mode, {
+      ex_i(1)
+      apply_example(input$mode, 1)
+    }, ignoreInit = TRUE)
+    observeEvent(input$next_ex, {
+      m <- input$mode
+      i <- ex_i() %% length(CAS_EXAMPLE_SETS[[m]]) + 1
+      ex_i(i)
+      apply_example(m, i)
+    })
+    output$example <- renderUI({
+      m <- input$mode %||% "simplify"
+      i <- ex_i()
+      tags$p(class = "input-hint", sprintf("Eksempel %d af %d: %s.", i, length(CAS_EXAMPLE_SETS[[m]]), CAS_EXAMPLE_ABOUT[[m]][i]))
+    })
     res <- reactive({
       safe_solve({
         m <- input$mode

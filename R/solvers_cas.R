@@ -19,6 +19,36 @@ CAS_EXAMPLES <- c(
   limit = "Fx sin(x)/x for x → 0, eller (1+1/n)^n for n → Inf",
   plot = "Fx x^2 - 2 fra -3 til 3")
 
+# Tre eksempler pr. kategori. Det første vises, når kategorien vælges; knappen skifter til de næste.
+# Felterne svarer til inputs på siden: expr, var, a, b, n (antal gange), idx (indeks i summen).
+CAS_EXAMPLE_SETS <- list(
+  simplify = list(list(expr = "exp(2*log(x))*x^3"), list(expr = "(x^2)^3/x"), list(expr = "sqrt(x)*x^(3/2)")),
+  expand = list(list(expr = "(x+1)^2"), list(expr = "(x-2)*(x+3)"), list(expr = "(2*x-1)^3")),
+  value = list(list(expr = "1/3 + 1/6"), list(expr = "choose(52,5)"), list(expr = "exp(-2)*2^3/factorial(3)")),
+  diff = list(list(expr = "x^2*exp(-x)", n = "1"), list(expr = "log(1 + x^2)", n = "1"), list(expr = "x^3", n = "2")),
+  integrate = list(list(expr = "x*sin(x)", a = "0", b = "pi/2"), list(expr = "x^2", a = "", b = ""),
+                   list(expr = "2*exp(-2*x)", a = "0", b = "Inf")),
+  solve = list(list(expr = "exp(2*x) - 1 = 3", a = "-10", b = "10"), list(expr = "x^2 = 4", a = "-10", b = "10"),
+               list(expr = "1 - (5/6)^x = 1/2", a = "0", b = "20")),
+  sum = list(list(expr = "1/2^k", idx = "k", a = "1", b = "Inf"),
+             list(expr = "choose(5,k)*0.3^k*0.7^(5-k)", idx = "k", a = "0", b = "5"),
+             list(expr = "k*exp(-2)*2^k/factorial(k)", idx = "k", a = "0", b = "Inf")),
+  limit = list(list(expr = "sin(x)/x", a = "0"), list(expr = "(1+1/n)^n", a = "Inf"), list(expr = "(exp(x)-1)/x", a = "0")),
+  plot = list(list(expr = "x^2 - 2", a = "-3", b = "3"), list(expr = "exp(-x^2/2)/sqrt(2*pi)", a = "-4", b = "4"),
+              list(expr = "3*x^2", a = "0", b = "1")))
+
+# Hvad eksemplet viser (står under kategorien på siden)
+CAS_EXAMPLE_ABOUT <- list(
+  simplify = c("Potensregler: e^{2 ln x} = x²", "(x²)³/x = x⁵", "√x · x^{3/2} = x²"),
+  expand = c("Kvadratsætning", "To parenteser", "Tredje potens"),
+  value = c("Brøker lægges sammen eksakt", "Antal pokerhænder", "Poisson(2): P(X = 3)"),
+  diff = c("Produktreglen", "Kædereglen", "Anden afledte"),
+  integrate = c("Partiel integration", "Stamfunktion (ingen grænser)", "Exponential(2) integrerer til 1"),
+  solve = c("Isolér x med ln", "To løsninger", "Mindste antal kast, så P(mindst én sekser) ≥ ½"),
+  sum = c("Geometrisk række", "Binomial(5, 0.3): summen af PMF'en er 1", "E[X] for Poisson(2)"),
+  limit = c("Kendt grænseværdi", "Definitionen af e", "Afledte af eˣ i 0"),
+  plot = c("Parabel", "Standardnormalfordelingens tæthed", "Tætheden 3x² på (0, 1)"))
+
 # Del "venstre = højre" ved et enkelt lighedstegn (ikke <=, >=, == eller !=)
 split_eq <- function(text) {
   m <- regexpr("(?<![<>=!])=(?!=)", text, perl = TRUE)
@@ -266,7 +296,18 @@ cas_sum <- function(text, idx, a_txt, b_txt) {
     note <- NULL
   } else {
     Ns <- 10^(1:6)
-    part <- vapply(Ns, function(N) sum(f(seq(a, a + N - 1)), na.rm = FALSE), 0)
+    tt <- f(seq(a, a + max(Ns) - 1))
+    bad <- which(!is.finite(tt))
+    if (length(bad)) {
+      # Fx 2^k/k!: både tæller og nævner bliver ∞ i R for store k, men leddene er da forsvindende små.
+      # Er de sidste endelige led praktisk talt 0, er resten af summen også 0. Ellers divergerer den
+      first <- bad[1]
+      prev <- if (first > 21) tt[(first - 20):(first - 1)] else NA
+      if (all(is.finite(prev)) && max(abs(prev)) < 1e-12 * max(1, abs(sum(tt[seq_len(first - 1)])))) {
+        tt <- tt[seq_len(first - 1)]
+      } else stop("Summen divergerer (et led er ikke endeligt).", call. = FALSE)
+    }
+    part <- vapply(Ns, function(N) sum(tt[seq_len(min(N, length(tt)))]), 0)
     S <- part[length(part)]
     conv <- is.finite(S) && abs(part[6] - part[5]) < 1e-9 * max(1, abs(S))
     if (!is.finite(S)) stop("Summen divergerer (et led er ikke endeligt).", call. = FALSE)
