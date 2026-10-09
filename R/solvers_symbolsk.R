@@ -54,9 +54,10 @@ has_var <- function(e, v) v %in% all.vars(e)
 # Et rent tal-udtryk som -1/2 regnes ud først, så y / (-1/2) bliver til -2y
 as_num <- function(e) {
   if (is_num(e)) return(e)
+  # Kun brøker foldes til tal (-1/2 bliver -0.5). ln(4), √2 osv. bliver stående, så svaret er eksakt
   if (is.call(e) && !length(all.vars(e))) {
     v <- tryCatch(eval(e, baseenv()), error = function(err) NULL)
-    if (is_num(v) && is.finite(v)) return(v)
+    if (is_num(v) && is.finite(v) && !is.null(rat(v))) return(v)
   }
   NULL
 }
@@ -111,7 +112,7 @@ sx_exp <- function(a) if (is_fn(a, "log") && length(a) == 2) a[[2]] else call("e
 # Løs y = g(x) for x. Giver en liste af kandidater list(h, eqs), hvor eqs er ligningerne
 # undervejs som par c(venstre, højre) i TeX. Lige potenser og |x| giver to kandidater (±).
 # x må kun stå ét sted i g; ellers er der ingen kandidater.
-sym_inverse <- function(g, v = "x") {
+sym_inverse <- function(g, v = "x", start = quote(y)) {
   out <- list()
   eq <- function(l, r) c(to_tex(l), if (is.symbol(r) && identical(as.character(r), v)) v else to_tex(r))
   go <- function(lhs, rhs, eqs) {
@@ -146,7 +147,7 @@ sym_inverse <- function(g, v = "x") {
       invisible())
   }
   g <- strip_paren(g)
-  go(quote(y), g, list(eq(quote(y), g)))
+  go(start, g, list(eq(start, g)))
   out
 }
 
@@ -456,6 +457,15 @@ ms_pow <- function(b, p) {
   if (length(b) == 1) {
     r <- mono_pow(b[[1]], lp)
     if (!is.null(r)) return(list(r))
+  }
+  # "Gang ud": (x + 1)^2 = (x + 1)(x + 1) ganges ud, når det er slået til (SYMV$expand)
+  if (isTRUE(SYMV$expand) && slin_is_const(lp)) {
+    p <- slin_c(lp)
+    if (p == round(p) && p >= 2 && p <= 10) {
+      out <- b
+      for (i in seq_len(p - 1)) out <- ms_mul(out, b)
+      return(out)
+    }
   }
   list(atom(ms_expr(b), lp))
 }

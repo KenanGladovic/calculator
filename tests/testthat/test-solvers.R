@@ -625,3 +625,51 @@ test_that("integraler: plot med drejning og hældning", {
   expect_no_error(r$plot())
   dev.off()
 })
+
+test_that("regn og forenkl: forenkl, gang ud, værdi, differentiér", {
+  r <- solve_cas("exp(2*log(x))*x^3", "simplify")
+  expect_equal(r$answers[[1]]$value, "x^{5}")
+  expect_match(r$steps[[1]]$tex, "e^{2\\ln", fixed = TRUE)                  # udtrykket som skrevet
+  r <- solve_cas("(x+1)^2", "expand")
+  expect_equal(r$answers[[1]]$value, "x^{2} + 2x + 1")
+  r <- solve_cas("1/3 + 1/6", "value")
+  expect_equal(value_of(r), 1 / 2)
+  expect_equal(r$answers[[1]]$exact_tex, "\\frac{1}{2}")
+  expect_equal(value_of(solve_cas("choose(52,5)", "value")), 2598960)
+  expect_error(solve_cas("x + 1", "value"), "indeholder")
+  r <- solve_cas("x^2*exp(-x)", "diff")
+  expect_match(r$answers[[1]]$value, "e^{-x}", fixed = TRUE)
+  expect_match(r$answers[[1]]$label, "f'(x)", fixed = TRUE)
+  r2 <- solve_cas("x^3", "diff", n = "2")
+  expect_equal(r2$answers[[1]]$value, "6x")
+})
+
+test_that("regn og forenkl: løs ligning, sum, grænseværdi, integrér, plot", {
+  r <- solve_cas("exp(2*x) - 1 = 3", "solve")
+  expect_equal(value_of(r), log(4) / 2, tolerance = 1e-10)
+  expect_true(any(grepl("x &=", vapply(r$steps, function(s) s$tex %||% "", ""), fixed = TRUE)))  # isoleringen
+  r <- solve_cas("x^2 = 4", "solve")
+  roots <- vapply(r$answers, function(a) as.numeric(a$value), 0)
+  expect_equal(sort(roots), c(-2, 2), tolerance = 1e-10)
+  expect_error(solve_cas("x^2 = -1", "solve"), "ingen løsning")
+  expect_equal(value_of(solve_cas("1/2^k", "sum", a = "1", b = "Inf")), 1, tolerance = 1e-10)
+  expect_equal(value_of(solve_cas("choose(5,k)*0.3^k*0.7^(5-k)", "sum", a = "0", b = "5")), 1, tolerance = 1e-12)
+  r <- solve_cas("(1+1/n)^n", "limit", a = "Inf")
+  expect_equal(value_of(r), exp(1), tolerance = 1e-5)
+  expect_equal(value_of(solve_cas("sin(x)/x", "limit", a = "0")), 1, tolerance = 1e-8)
+  expect_equal(value_of(solve_cas("x*sin(x)", "integrate", a = "0", b = "pi/2")), 1, tolerance = 1e-10)
+  r <- solve_cas("x^2 - 2", "plot", a = "-3", b = "3")
+  pdf(NULL); expect_no_error(r$plot()); dev.off()
+  expect_error(solve_cas("x = 2", "simplify"), "Lighedstegn")
+})
+
+test_that("regn og forenkl: eksakt svar ved ligning og plots i hver funktion", {
+  r <- solve_cas("exp(2*x) - 1 = 3", "solve")
+  expect_match(r$answers[[1]]$exact_tex, "ln", fixed = TRUE)                # ln(4)/2, ikke 0.693147
+  for (m in c("simplify", "diff", "solve", "limit")) {
+    rr <- solve_cas(if (m == "solve") "x^2 = 4" else if (m == "limit") "sin(x)/x" else "x^2*exp(-x)", m, a = if (m == "limit") "0" else "")
+    pdf(NULL); expect_no_error(rr$plot()); dev.off()
+  }
+  rs <- solve_cas("1/2^k", "sum", a = "1", b = "Inf")
+  pdf(NULL); expect_no_error(rs$plot()); dev.off()
+})

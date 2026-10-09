@@ -117,6 +117,14 @@ TOOLS <- list(
     qt("Givet X = x er Y normalfordelt med middelværdi x: simuler Y", "I to trin"),
     qt("Beregn integralet ved hjælp af Monte Carlo simulation i R", "Integral"),
     qt("Hvad siger de store tals lov, og hvordan bruges den her?", "sætningen under mellemregningerne"))),
+  reg_page("cas", "Regn og forenkl", mod_cas_ui, mod_cas_server, list(
+    qt("Forenkl et udtryk, fx exp(2 log x) · x³ eller (x²)³/x", "Forenkl"),
+    qt("Gang en parentes ud, fx (x + 1)²", "Gang ud"),
+    qt("Differentiér en funktion, fx x²e⁻ˣ, også flere gange", "Differentiér"),
+    qt("Løs en ligning, fx e^{2x} − 1 = 3 eller x² = 4", "Løs ligning"),
+    qt("Beregn en sum, fx Σ 1/2ᵏ eller summen af en PMF", "Sum Σ"),
+    qt("Grænseværdi, fx (1 + 1/n)ⁿ for n → ∞ eller sin(x)/x for x → 0", "Grænseværdi"),
+    qt("Regn et tal ud eksakt, fx 1/3 + 1/6 eller choose(52, 5)", "Beregn værdi"))),
   reg_page("integ", "Integraler", mod_integ_ui, mod_integ_server, list(
     qt("Beregn et dobbeltintegral over et område D, fx 0 < y < x < 1", "Dobbelt"),
     qt("Rumfang under grafen af f(x, y): ∬ f(x, y) dy dx", "Dobbelt"),
