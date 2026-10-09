@@ -296,7 +296,9 @@ test_that("transformation som i [IPSR] Example 4.9 (Afleveringsopgave 7)", {
   pos <- function(pat, v = txt) which(grepl(pat, v, fixed = TRUE))[1]
   # Bogens rækkefølge: R_Y, g' og monotoni, x_1, indsæt, udtryk i y, fordeling. LOTUS til sidst
   expect_true(pos("Værdimængden") < pos("monoton"))
-  expect_equal(pos("g'(x) = -\\frac{1}{2x}", tx), pos("monoton"))             # g' vist, før g kaldes aftagende
+  expect_equal(pos("g'(x) &= -\\frac{1}{2x}", tx), pos("monoton"))            # g' vist, før g kaldes aftagende
+  expect_match(txt[pos("Tjek:")], "f_X(x) > 0", fixed = TRUE)                     # støtten forklaret
+  expect_false(any(grepl("x₁", txt, fixed = TRUE)))                               # x_1 som formel, ikke x₁ som tekst
   expect_match(txt[pos("monoton")], "g'(x) < 0", fixed = TRUE)
   expect_match(txt[pos("monoton")], "Theorem 4.1", fixed = TRUE)
   expect_true(pos("monoton") < pos("x_1 &=", tx))

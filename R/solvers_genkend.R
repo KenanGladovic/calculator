@@ -307,7 +307,7 @@ recognize_density <- function(f, lo, hi, EX, V, v = "x") {
     if (dens_match(f, function(x) dexp(x, lam), pts)) {
       return(list(
         key = "exponential", name = tpl("\\text{Exponential}(\\lambda = `l`)", l = ntex(lam)),
-        why = sprintf("Tætheden har formen λe^{−λ%s} på [0, ∞). λ = 1/E = %s.", v, fmt_txt(lam)),
+        why = sprintf("Tætheden har formen \\(f(%s) = \\lambda e^{-\\lambda %s}\\) for \\(%s > 0\\), med \\(\\lambda = 1/E = %s\\).", v, v, v, ntex(lam)),
         F_tex = cdf_cases(sprintf("1 - e^{-%s}", lin_x(lam, v)), 0, Inf, v),
         r_code = sprintf("pexp(%s, rate = %s)", v, rnum(lam)),
         interval = function(a, b) {
@@ -333,8 +333,8 @@ recognize_density <- function(f, lo, hi, EX, V, v = "x") {
       }
       return(list(
         key = "gamma", name = tpl("\\text{Gamma}(\\alpha = `a`,\\ \\lambda = `l`)", a = ntex(alpha), l = ntex(lam)),
-        why = sprintf("Tætheden har formen %s^{α−1}e^{−λ%s} på [0, ∞). α = E²/Var = %s og λ = E/Var = %s.",
-                      v, v, fmt_txt(alpha), fmt_txt(lam)),
+        why = sprintf("Tætheden har formen \\(f(%s) \\propto %s^{\\alpha-1} e^{-\\lambda %s}\\) for \\(%s > 0\\), med \\(\\alpha = E^2/\\operatorname{Var} = %s\\) og \\(\\lambda = E/\\operatorname{Var} = %s\\).",
+                      v, v, v, v, ntex(alpha), ntex(lam)),
         F_tex = Ftex,
         r_code = sprintf("pgamma(%s, shape = %s, rate = %s)", v, rnum(alpha), rnum(lam)),
         interval = NULL
@@ -351,8 +351,8 @@ recognize_density <- function(f, lo, hi, EX, V, v = "x") {
       Ftex <- if (std) sprintf("\\Phi(%s)", v) else sprintf("\\Phi\\left(\\frac{%s}{%s}\\right)", x_minus(mu, v), fmt(sd))
       return(list(
         key = "normal", name = tpl("N(\\mu = `m`,\\ \\sigma^2 = `s`)", m = mu, s = s2),
-        why = sprintf("Tætheden har formen e^{−(%s−μ)²/(2σ²)} på hele den reelle akse. μ = E = %s og σ² = Var = %s.",
-                      v, fmt_txt(mu), fmt_txt(s2)),
+        why = sprintf("Tætheden har formen \\(f(%s) \\propto e^{-(%s-\\mu)^2/(2\\sigma^2)}\\) på hele den reelle akse, med \\(\\mu = E = %s\\) og \\(\\sigma^2 = \\operatorname{Var} = %s\\).",
+                      v, v, fmt(mu), fmt(s2)),
         F_tex = Ftex,
         r_code = sprintf("pnorm(%s, mean = %s, sd = %s)", v, rnum(mu), rnum(sd)),
         interval = function(a, b) {
