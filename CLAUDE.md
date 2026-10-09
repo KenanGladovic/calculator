@@ -86,6 +86,7 @@ I et modul: `res <- reactive(safe_solve(...)) |> debounce(300)` og derefter `bin
   - Hypergeometric(b, r, k): `dhyper(x, b, r, k)`
   - N(μ, σ²) bruger **varians**: `pnorm(x, mu, sqrt(sigma2))`
   - Exponential og Gamma bruger rate λ
+- **Matematik i tekst skrives altid med KaTeX**: i trinnenes tekst, noter, plotforklaringer og sidernes intro bruges `\(…\)` (fx `"Brug \(P(A \mid B) = P(A \cap B)/P(B)\)"`), aldrig `x^2`, `>=`, `exp(-2 * x)` eller `P(A ∩ B)` som almindelig tekst. Brugerens udtryk vises med `to_tex()`. Undtagelser: R-kode i noter om R, hjælpetekster der viser, hvad man skal taste (R-syntaks), feltnavne og valgmuligheder i menuer (kan ikke rendere KaTeX) samt tabelceller (Unicode). Gennemgået for hele projektet 9.10.2026.
 - `to_tex()` skriver tal foran et udtryk uden prik (2x, −½ln(x)) og minus foran brøken (−rac{1}{2}).
 - Inputfelter er tekstfelter, så brøker og udtryk virker. Komma accepteres som decimaltegn i enkelttal. I lister kan `;` bruges som skilletegn.
 - Brugerudtryk (fx f(x)) må kun bruge funktioner i `SAFE_FUNS`. Nye funktioner tilføjes dér, og gerne også i `to_tex()`.

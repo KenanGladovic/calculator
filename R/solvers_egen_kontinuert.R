@@ -101,7 +101,7 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
     step(paste("Middelværdi", book_ref("kont_forv")) |> paste0(":"), tpl("E[X] = \\int_{`lo`}^{`hi`} x \\cdot f_X(x)\\,dx = \\int_{`lo`}^{`hi`} x \\cdot `f` \\,dx = `v`",
                              lo = B[1], hi = B[2], f = if (is.null(dens$cval)) dens$ftex else sub("\\bc\\b", fmt(dens$cval), dens$ftex), v = EX)),
     step("Andet moment:", tpl("E[X^2] = \\int_{`lo`}^{`hi`} x^2 f_X(x)\\,dx = `v`", lo = B[1], hi = B[2], v = EX2)),
-    step("Varians. Definitionen Var(X) = E[(X − μ_X)²] omskrives til genvejsformlen:",
+    step("Varians. Definitionen \\(\\operatorname{Var}(X) = E[(X - \\mu_X)^2]\\) omskrives til genvejsformlen:",
          tpl("\\operatorname{Var}(X) = E\\big[(X - \\mu_X)^2\\big] = E[X^2] - (E[X])^2 = `a` - `b`^2 = `v`, \\quad \\sigma = `s`",
                                              a = EX2, b = fmtp(EX), v = V, s = sqrt(max(V, 0))))
   ))
@@ -138,7 +138,7 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
 
   if (!is.na(x0)) {
     v <- Fn(x0)
-    steps <- c(steps, list(step("Fordelingsfunktionen i x:", tpl("F_X(`x`) = P(X \\le `x`) = \\int_{`lo`}^{`x`} f_X(t)\\,dt = `v`", x = x0, lo = B[1], v = v))))
+    steps <- c(steps, list(step("Fordelingsfunktionen i \\(x\\):", tpl("F_X(`x`) = P(X \\le `x`) = \\int_{`lo`}^{`x`} f_X(t)\\,dt = `v`", x = x0, lo = B[1], v = v))))
     answers <- c(answers, list(answer(tpl("F_X(`x`)", x = x0), v)))
     code <- c(code, sprintf("integrate(f, lo, %s)$value   # F(%s)", rnum(x0), rnum(x0)))
   }
@@ -155,7 +155,7 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
   if (!is.na(q)) {
     if (q <= 0 || q >= 1) stop("q skal ligge strengt mellem 0 og 1.", call. = FALSE)
     v <- find_quantile(Fn, q, lo, hi)
-    steps <- c(steps, list(step(if (q == 0.5) "Medianen løser F(m) = 1/2:" else "Fraktilen løser F(x) = q:",
+    steps <- c(steps, list(step(if (q == 0.5) "Medianen løser \\(F(m) = 1/2\\):" else "Fraktilen løser \\(F(x) = q\\):",
                                 tpl("\\int_{`lo`}^{x} f_X(t)\\,dt = `q` \\;\\Rightarrow\\; x = `v`", lo = B[1], q = q, v = v))))
     answers <- c(answers, list(answer(if (q == 0.5) "\\text{median}" else tpl("x_{`q`}", q = q), v, exact = FALSE)))
     code <- c(code, sprintf("uniroot(function(x) integrate(f, lo, x)$value - %s, c(lo, hi))$root", rnum(q)))
@@ -163,7 +163,7 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
   if (nzchar(trimws(g_expr))) {
     g <- make_fun(g_expr, "x", consts)
     EG <- integ(function(x) g(x) * f(x), lo, hi)
-    steps <- c(steps, list(step("LOTUS: E[g(X)] = ∫ g(x) f(x) dx (uden først at finde fordelingen af g(X)):",
+    steps <- c(steps, list(step("LOTUS: \\(E[g(X)] = \\int g(x) f(x)\\,dx\\) (uden først at finde fordelingen af \\(g(X)\\)):",
                                 tpl("E[`g`] = \\int_{`lo`}^{`hi`} `g` \\cdot f_X(x)\\,dx = `v`",
                                     g = to_tex(str2lang(g_expr)), lo = B[1], hi = B[2], v = EG))))
     answers <- c(answers, list(answer("E[g(X)]", EG)))
@@ -184,20 +184,20 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
     if (has_B) {
       pB <- integ_intervals(f, IB)
       if (pB <= 0) stop("P(B) = 0, så der kan ikke betinges på B.", call. = FALSE)
-      steps <- c(steps, list(step("Betingelsen B:", paste0("B = ", event_tex(cond_expr, IB), ", \\quad P(B) = `v`") |> tpl(v = pB))))
+      steps <- c(steps, list(step("Betingelsen \\(B\\):", paste0("B = ", event_tex(cond_expr, IB), ", \\quad P(B) = `v`") |> tpl(v = pB))))
       answers <- c(answers, list(answer("P(B)", pB)))
       if (has_A) {
         IAB <- intersect_intervals(IA, IB)
         pAB <- integ_intervals(f, IAB)
         v <- pAB / pB
         steps <- c(steps, list(
-          step("Snittet A ∩ B:", tpl("A \\cap B = `iv`, \\quad P(A \\cap B) = `v`", iv = intervals_tex(IAB), v = pAB)),
+          step("Snittet \\(A \\cap B\\):", tpl("A \\cap B = `iv`, \\quad P(A \\cap B) = `v`", iv = intervals_tex(IAB), v = pAB)),
           step("Definitionen af betinget sandsynlighed:",
                tpl("P(A \\mid B) = \\frac{P(A \\cap B)}{P(B)} = \\frac{`n`}{`d`} = `v`", n = pAB, d = pB, v = v))))
         answers <- c(answers, list(answer("P(A \\mid B)", v)))
       }
       EXB <- integ_intervals(function(x) x * f(x), IB) / pB
-      steps <- c(steps, list(step("Betinget middelværdi: brug den betingede tæthed f(x)/P(B) på B:",
+      steps <- c(steps, list(step("Betinget middelværdi: brug den betingede tæthed \\(f(x)/P(B)\\) på \\(B\\):",
                                   tpl("E[X \\mid B] = \\frac{1}{P(B)} \\int_B x f_X(x)\\,dx = `v`", v = EXB))))
       answers <- c(answers, list(answer("E[X \\mid B]", EXB)))
     }
@@ -214,7 +214,7 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
       VG <- if (is.finite(EG) && is.finite(EG2)) EG2 - EG^2 else Inf
       gT <- var_tex(qq$a)
       steps <- c(steps, list(
-        step(paste("LOTUS", book_ref("kont_forv"), "Integrér g(x)·f(x). Man behøver ikke først finde fordelingen af g(X):"),
+        step(paste("LOTUS", book_ref("kont_forv"), "Integrér \\(g(x) f(x)\\). Man behøver ikke først finde fordelingen af \\(g(X)\\):"),
              tpl("E[`g`] = \\int_{`lo`}^{`hi`} `gx` \\cdot f_X(x)\\,dx = `v`", g = gT, gx = to_tex(str2lang(qq$a)), lo = B[1], hi = B[2], v = EG)),
         step(NULL, tpl("\\operatorname{Var}(`g`) = E[(`g`)^2] - (E[`g`])^2 = `v`", g = gT, v = VG))))
       answers <- c(answers, list(answer(sprintf("E[%s]", gT), EG), answer(sprintf("\\operatorname{Var}(%s)", gT), VG)))
@@ -232,7 +232,7 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
       if (pB <= 0) stop("P(B) = 0, så der kan ikke betinges på B.", call. = FALSE)
       pAB <- integ_intervals(f, intersect_intervals(IA, IB))
       At <- var_tex(qq$a); Bt <- var_tex(qq$b)
-      steps <- c(steps, list(step(paste("Betinget sandsynlighed", book_ref("betinget"), "Arealet over både A og B delt med arealet over B:"),
+      steps <- c(steps, list(step(paste("Betinget sandsynlighed", book_ref("betinget"), "Arealet over både \\(A\\) og \\(B\\) delt med arealet over \\(B\\):"),
         tpl("P(`A` \\mid `B`) = \\frac{P(`A`,\\ `B`)}{P(`B`)} = \\frac{`n`}{`d`} = `v`", A = At, B = Bt, n = pAB, d = pB, v = pAB / pB))))
       answers <- c(answers, list(answer(sprintf("P(%s \\mid %s)", At, Bt), pAB / pB)))
     }
@@ -392,7 +392,7 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   EY2 <- integ_or_inf(function(x) g(x)^2 * f(x), lo, hi)
   VY <- if (is.finite(EY) && is.finite(EY2)) EY2 - EY^2 else Inf
   lotus_steps <- list(
-    step(paste("Valgfri kontrol med LOTUS (kræver ikke fordelingen af Y)", book_ref("kont_forv")) |> paste0(":"),
+    step(paste("Valgfri kontrol med LOTUS (kræver ikke fordelingen af \\(Y\\))", book_ref("kont_forv")) |> paste0(":"),
          tpl("E[Y] = \\int_{`lo`}^{`hi`} `g` \\cdot f_X(x)\\,dx = `v`", lo = B[1], hi = B[2], g = gtex_f, v = val_tex(EY))),
     step(NULL, tpl("E[Y^2] = \\int g(x)^2 f_X(x)\\,dx = `a`, \\quad \\operatorname{Var}(Y) = E[Y^2] - E[Y]^2 = `a` - \\left(`b`\\right)^2 = `v`",
                    a = val_tex(EY2), b = val_tex(EY), v = val_tex(VY)))
@@ -618,7 +618,7 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   } else {
     steps <- c(steps, list(step("Y ligner ikke nogen af standardfordelingerne (uniform, eksponential, normal, gamma).")))
   }
-  if (!is.null(FY_tex)) steps <- c(steps, list(step("Fordelingsfunktionen for Y:", paste0("F_Y(y) = ", FY_tex))))
+  if (!is.null(FY_tex)) steps <- c(steps, list(step("Fordelingsfunktionen for \\(Y\\):", paste0("F_Y(y) = ", FY_tex))))
 
   # Rækkefølge som i opgaverne: f_Y(y), værdimængden, kendt fordeling, F_Y(y), derefter E og Var
   moments <- answers
@@ -632,7 +632,7 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   if (!is.na(y0)) {
     v <- fY(y0)
     FY <- if (y0 <= ylo) 0 else if (y0 >= yhi) 1 else min(1, max(0, integ(fY, ylo, y0)))
-    steps <- c(steps, list(step("I punktet y:", tpl("f_Y(`y`) = `v`, \\quad F_Y(`y`) = P(Y \\le `y`) = `F`", y = y0, v = v, F = FY))))
+    steps <- c(steps, list(step("I punktet \\(y\\):", tpl("f_Y(`y`) = `v`, \\quad F_Y(`y`) = P(Y \\le `y`) = `F`", y = y0, v = v, F = FY))))
     answers <- c(answers, list(answer(tpl("f_Y(`y`)", y = y0), v, exact = FALSE), answer(tpl("F_Y(`y`)", y = y0), FY)))
   }
   # LOTUS til sidst: et tjek af E[Y] og Var(Y), ikke en del af bogens metode
@@ -647,7 +647,7 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   }
   ys <- seq(yplot[1], yplot[2], length.out = 300)
   res <- new_result(answers, steps, code = code,
-    plot_caption = "<b>Tætheden af Y = g(X)</b>, \\(f_Y(y)\\). Læg mærke til, at den ofte har en helt anden form end \\(f_X\\), og at \\(R_Y\\) er billedet af \\(R_X\\) under g.",
+    plot_caption = "<b>Tætheden af \\(Y = g(X)\\)</b>, \\(f_Y(y)\\). Læg mærke til, at den ofte har en helt anden form end \\(f_X\\), og at \\(R_Y\\) er billedet af \\(R_X\\) under \\(g\\).",
     plot = function() {
       yy <- fY(ys); yy[!is.finite(yy)] <- NA
       top <- quantile(yy, 0.98, na.rm = TRUE) * 1.3

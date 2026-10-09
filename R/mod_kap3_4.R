@@ -147,7 +147,7 @@ mod_custom_disc_ui <- function(id) {
       input_hint
     ),
     note_ids = c("pmf", "cdf", "middelvaerdi", "varians", "funktion-sv", "betinget"),
-    intro = "Til opgaver, hvor X har sin egen PMF, fx en tabel som \"P(X = −1) = 0.2, P(X = 0) = 0.3, P(X = 1) = 0.5\" eller \"P(X = x) = c·x\". Giver E[X] og Var(X), og det, du tilføjer under Spørgsmål."
+    intro = "Til opgaver, hvor \\(X\\) har en given PMF, fx en tabel som \\(P(X = -1) = 0.2\\), \\(P(X = 0) = 0.3\\), \\(P(X = 1) = 0.5\\), eller \\(P(X = x) = cx\\). Giver \\(E[X]\\) og \\(\\operatorname{Var}(X)\\), og det, du tilføjer under Spørgsmål."
   )
 }
 
@@ -192,7 +192,7 @@ mod_cont_ui <- function(id) {
       input_hint
     ),
     note_ids = c("uniform", "eksponential", "normal", "gamma", "r-kontinuert"),
-    intro = "Uniform, eksponential, normal og gamma: P(X ≤ x), halesandsynligheder, intervaller, fraktiler og hukommelsesløshed."
+    intro = "Uniform, eksponential, normal og gamma: \\(P(X \\le x)\\), halesandsynligheder, intervaller, fraktiler og hukommelsesløshed."
   )
 }
 
@@ -262,7 +262,7 @@ mod_custom_cont_ui <- function(id) {
       input_hint
     ),
     note_ids = c("pdf", "kont-middel", "betinget", "delvis-integration"),
-    intro = "Til opgaver af typen \"f(x) = c·x² på (0, 1)\" eller \"F(x) = x³\". Giver c, E[X], Var(X) og F(x) som formel, og det, du tilføjer under Spørgsmål: sandsynligheder, median, E[g(X)] og betingede sandsynligheder."
+    intro = "Til opgaver af typen \\(f(x) = cx^2\\) på \\((0, 1)\\) eller \\(F(x) = x^3\\). Giver \\(c\\), \\(E[X]\\), \\(\\operatorname{Var}(X)\\) og \\(F(x)\\) som formel, og det, du tilføjer under Spørgsmål: sandsynligheder, median, \\(E[g(X)]\\) og betingede sandsynligheder."
   )
 }
 
@@ -315,7 +315,7 @@ mod_transform_ui <- function(id) {
       input_hint
     ),
     note_ids = c("transformation", "kont-middel"),
-    intro = "Til opgaver af typen \"Lad X ~ Exponential(3) og Y = e^{2X}. Find f_Y(y)\". Giver f_Y(y) som færdigt udtryk med \"0 ellers\", værdimængden, F_Y(y) og om Y har en kendt standardfordeling. Ikke-monotone g, som x² og |x|, deles automatisk op."
+    intro = "Til opgaver af typen \"Lad \\(X \\sim \\text{Exponential}(3)\\) og \\(Y = e^{2X}\\). Find \\(f_Y(y)\\)\". Giver \\(f_Y(y)\\) som færdigt udtryk med \"0 ellers\", værdimængden, \\(F_Y(y)\\) og om \\(Y\\) har en kendt standardfordeling. Ikke-monotone g, som x² og |x|, deles automatisk op."
   )
 }
 

@@ -13,7 +13,7 @@ mod_two_events_ui <- function(id) {
       input_hint
     ),
     note_ids = c("aksiomer", "inklusion", "betinget", "uafhaengighed"), plot = FALSE,
-    intro = "Skriv det, opgaven giver om A og B, fx P(A), P(B) og P(A ∪ B), eller P(A), P(B | A) og P(B | Aᶜ). Så findes alle andre sandsynligheder, de fire felter og om A og B er uafhængige."
+    intro = "Skriv det, opgaven giver om \\(A\\) og \\(B\\), fx \\(P(A)\\), \\(P(B)\\) og \\(P(A \\cup B)\\), eller \\(P(A)\\), \\(P(B \\mid A)\\) og \\(P(B \\mid A^c)\\). Så findes alle andre sandsynligheder, de fire felter og om \\(A\\) og \\(B\\) er uafhængige."
   )
 }
 
@@ -84,7 +84,7 @@ mod_three_events_ui <- function(id) {
       input_hint
     ),
     note_ids = c("inklusion", "uafhaengighed"), plot = FALSE,
-    intro = "Giv P(A), P(B), P(C), de tre parvise snit og snittet af alle tre. Så findes P(mindst én) med inklusion–eksklusion, og sandsynlighederne for ingen, præcis én, præcis to og alle tre."
+    intro = "Giv \\(P(A)\\), \\(P(B)\\), \\(P(C)\\), de tre parvise snit og snittet af alle tre. Så findes \\(P(\\text{mindst én})\\) med inklusion–eksklusion, og sandsynlighederne for ingen, præcis én, præcis to og alle tre."
   )
 }
 
@@ -111,7 +111,7 @@ mod_bayes_ui <- function(id) {
       input_hint
     ),
     note_ids = c("total", "bayes", "betinget"), plot = FALSE,
-    intro = "B'erne skal dele udfaldsrummet op (klassedeling). A er den observerede hændelse, fx en positiv test."
+    intro = "\\(B_i\\)\'erne skal dele udfaldsrummet op (klassedeling). \\(A\\) er den observerede hændelse, fx en positiv test."
   )
 }
 

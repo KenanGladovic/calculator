@@ -76,7 +76,7 @@ solve_komb <- function(type, n = NULL, k = NULL, counts = NULL) {
       new_result(
         list(answer("\\text{antal}", val)),
         list(
-          step(sprintf("I alt n = %s elementer fordelt på %d grupper med ens elementer inden for hver gruppe. Byt man om på ens elementer, får man samme ordning, så der divideres med hver gruppes fakultet.", N, length(counts))),
+          step(sprintf("I alt \\(n = %s\\) elementer fordelt på %d grupper med ens elementer inden for hver gruppe. Bytter man om på ens elementer, får man samme ordning, så der divideres med hver gruppes fakultet.", N, length(counts))),
           step(NULL, "\\frac{n!}{n_1!\\, n_2! \\cdots n_r!}"),
           step(NULL, tpl("\\frac{`N`!}{`den`} = `v`", N = N, den = den, v = val))
         ),

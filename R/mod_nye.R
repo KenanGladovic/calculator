@@ -19,7 +19,7 @@ mod_space_ui <- function(id) {
       )
     ),
     note_ids = c("modeller", "betinget", "uafhaengighed", "betinget-uafh"), plot = FALSE,
-    intro = "Til opgaver med terninger, mønter og lignende. Udfaldsrummet laves automatisk, og hændelser skrives som betingelser. Svarene gives som brøker |A|/|Ω|."
+    intro = "Til opgaver med terninger, mønter og lignende. Udfaldsrummet laves automatisk, og hændelser skrives som betingelser. Svarene gives som brøker \\(|A|/|\\Omega|\\)."
   )
 }
 
@@ -69,7 +69,7 @@ mod_mix_ui <- function(id) {
       input_hint
     ),
     note_ids = c("total", "bayes"), plot = FALSE,
-    intro = "Eksempel: kast en mønt. Krone giver X ~ Uniform(0, 5), plat giver X ~ Uniform(0, 10). Du ser, at X blev mellem 4 og 7. Hvad er P(krone | 4 ≤ X ≤ 7)? Siden finder P(A | Bᵢ) fra hver fordeling, P(A) med loven om total sandsynlighed og P(Bᵢ | A) med Bayes."
+    intro = "Eksempel: kast en mønt. Krone giver \\(X \\sim \\text{Uniform}(0, 5)\\), plat giver \\(X \\sim \\text{Uniform}(0, 10)\\). Du ser, at \\(X\\) blev mellem 4 og 7. Hvad er \\(P(\\text{krone} \\mid 4 \\le X \\le 7)\\)? Siden finder \\(P(A \\mid B_i)\\) fra hver fordeling, \\(P(A)\\) med loven om total sandsynlighed og P(Bᵢ | A) med Bayes."
   )
 }
 
@@ -107,7 +107,7 @@ mod_twoindep_ui <- function(id) {
       input_hint
     ),
     note_ids = c("uafh-sv", "betinget", "funktion-sv"), plot = FALSE,
-    intro = "Til opgaver, hvor X og Y er uafhængige og har hver sin PMF. Så er P(X = x, Y = y) = P(X = x)·P(Y = y). Tilføj spørgsmål om hændelser i x og y, betingede sandsynligheder, fordelingen af Z = g(X, Y) eller en kovarians."
+    intro = "Til opgaver, hvor \\(X\\) og \\(Y\\) er uafhængige og har hver sin PMF. Så er \\(P(X = x, Y = y) = P(X = x)P(Y = y)\\). Tilføj spørgsmål om hændelser i \\(x\\) og \\(y\\), betingede sandsynligheder, fordelingen af \\(Z = g(X, Y)\\) eller en kovarians."
   )
 }
 
@@ -157,7 +157,7 @@ mod_sim_ui <- function(id) {
       input_hint
     ),
     note_ids = c("simulering", "middelvaerdi", "kont-middel"),
-    intro = "Til opgaver af typen \"Bestem E[g(X)] ved simulering i R, og angiv R-koden\". Giver R-koden, estimatet med usikkerhed, en sætning om store tals lov og den eksakte værdi til sammenligning."
+    intro = "Til opgaver af typen \"Bestem \\(E[g(X)]\\) ved simulering i R, og angiv R-koden\". Giver R-koden, estimatet med usikkerhed, en sætning om store tals lov og den eksakte værdi til sammenligning."
   )
 }
 

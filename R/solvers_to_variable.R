@@ -45,7 +45,7 @@ solve_two_indep <- function(X, Y, event_expr = "", cond_expr = "", z_expr = "", 
     step(paste("Middelværdi og varians af hver variabel ud fra dens egen PMF", book_ref("forventning")) |> paste0(":"),
          tpl("E[X] = `ex`, \\ \\operatorname{Var}(X) = `vx`, \\qquad E[Y] = `ey`, \\ \\operatorname{Var}(Y) = `vy`", ex = EX, vx = VX, ey = EY, vy = VY)))
   if (mx$cut > 0 || my$cut > 0) {
-    steps <- c(steps, list(step(sprintf("X og Y kan tage uendeligt mange værdier. Beregningen bruger værdierne op til x = %s og y = %s, hvor resten har sandsynlighed under 10⁻¹².",
+    steps <- c(steps, list(step(sprintf("\\(X\\) og \\(Y\\) kan tage uendeligt mange værdier. Beregningen bruger værdierne op til \\(x = %s\\) og \\(y = %s\\), hvor resten har sandsynlighed under \\(10^{-12}\\).",
                                         fmt_txt(max(mx$x)), fmt_txt(max(my$x))))))
   }
   answers <- list(answer("E[X]", EX), answer("\\operatorname{Var}(X)", VX), answer("E[Y]", EY), answer("\\operatorname{Var}(Y)", VY))
@@ -109,7 +109,7 @@ solve_two_indep <- function(X, Y, event_expr = "", cond_expr = "", z_expr = "", 
       EZ <- sum(zs * pz); VZ <- sum(zs^2 * pz) - EZ^2
       zt <- var_tex(a)
       steps <- c(steps, list(
-        step(sprintf("Fordelingen af Z = %s: for hver mulig værdi z lægges sandsynlighederne for de par sammen, der giver z:", a),
+        step(sprintf("Fordelingen af \\(Z = %s\\): for hver mulig værdi \\(z\\) lægges sandsynlighederne for de par sammen, der giver \\(z\\):", to_tex(str2lang(a))),
              sprintf("P(Z = z) = \\sum_{(x, y):\\; %s = z} P(X = x)P(Y = y)", zt)),
         step("Middelværdi og varians af Z ud fra dens fordeling:",
              tpl("E[Z] = `e`, \\quad \\operatorname{Var}(Z) = E[Z^2] - (E[Z])^2 = `v`", e = EZ, v = VZ))))
@@ -134,12 +134,12 @@ solve_two_indep <- function(X, Y, event_expr = "", cond_expr = "", z_expr = "", 
       }
       ku <- lin(a); kv <- lin(b)
       if (!is.null(ku) && !is.null(kv)) {
-        steps <- c(steps, list(step("Kovarians-regnereglen. Konstanter forsvinder, og Cov(X, Y) = 0, fordi X og Y er uafhængige:",
+        steps <- c(steps, list(step("Kovarians-regnereglen. Konstanter forsvinder, og \\(\\operatorname{Cov}(X, Y) = 0\\), fordi \\(X\\) og \\(Y\\) er uafhængige:",
           tpl("\\operatorname{Cov}(`u`,\\ `v`) = `a``c`\\operatorname{Var}(X) + `b``d`\\operatorname{Var}(Y) = `ac` \\cdot `vx` + `bd` \\cdot `vy` = `r`",
               u = Ut, v = Vt, a = fmtp(ku[2]), c = paste0(" \\cdot ", fmtp(kv[2]), " \\, "), b = fmtp(ku[3]), d = paste0(" \\cdot ", fmtp(kv[3]), " \\, "),
               ac = fmtp(ku[2] * kv[2]), vx = VX, bd = fmtp(ku[3] * kv[3]), vy = VY, r = cv))))
       } else {
-        steps <- c(steps, list(step("Kovarians via definitionen Cov(U, V) = E[UV] − E[U]E[V], med middelværdierne regnet i den simultane tabel:",
+        steps <- c(steps, list(step("Kovarians via definitionen \\(\\operatorname{Cov}(U, V) = E[UV] - E[U]E[V]\\), med middelværdierne regnet i den simultane tabel:",
           tpl("\\operatorname{Cov}(`u`,\\ `v`) = `euv` - `eu` \\cdot `ev` = `r`", u = Ut, v = Vt, euv = EUV, eu = fmtp(EU), ev = fmtp(EV), r = cv))))
       }
       answers <- c(answers, list(answer(sprintf("\\operatorname{Cov}(%s,\\ %s)", Ut, Vt), cv)))

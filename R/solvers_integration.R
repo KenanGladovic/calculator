@@ -184,10 +184,10 @@ integ_rec <- function(e, st, d = 0) {
     F
   }
   if (is_call(e, "(")) return(integ_rec(e[[2]], st, d))
-  if (!has_x(e)) return(note("Konstant: regel 1 med α = 0.", s_mul(e, quote(x))))
+  if (!has_x(e)) return(note("Konstant: regel 1 med \\(\\alpha = 0\\).", s_mul(e, quote(x))))
 
   p <- poly_of(e)
-  if (!is.null(p)) return(note("Polynomium: regel 1 på hvert led, ∫ xⁿ dx = xⁿ⁺¹/(n + 1).", poly_expr(pint(p))))
+  if (!is.null(p)) return(note("Polynomium: regel 1 på hvert led, \\(\\int x^n\\,dx = \\frac{x^{n+1}}{n+1}\\).", poly_expr(pint(p))))
 
   if (is_call(e, "+") || is_call(e, "-")) {
     if (length(e) == 2) { A <- integ_rec(e[[2]], st, d + 1); return(if (is.null(A)) NULL else s_neg(A)) }
@@ -202,14 +202,14 @@ integ_rec <- function(e, st, d = 0) {
     if (!has_x(ex)) {
       n <- eval(ex, baseenv()); L <- lin_of(base)
       if (is.null(L)) return(NULL)
-      sub <- if (L[2] != 1 || L[1] != 0) " med substitution u = kx + m" else ""
-      if (abs(n + 1) < 1e-12) return(note(paste0("Regel 2: ∫ 1/x dx = log(x)", sub, "."), s_mul(num_expr(1 / L[2]), call("log", base))))
-      return(note(paste0("Regel 1 med α = ", frac_txt(n), sub, "."),s_mul(num_expr(1 / (L[2] * (n + 1))), call("^", base, num_expr(n + 1)))))
+      sub <- if (L[2] != 1 || L[1] != 0) " med substitution \\(u = kx + m\\)" else ""
+      if (abs(n + 1) < 1e-12) return(note(paste0("Regel 2: \\(\\int \\frac{1}{x}\\,dx = \\ln(x)\\)", sub, "."), s_mul(num_expr(1 / L[2]), call("log", base))))
+      return(note(paste0("Regel 1 med \\(\\alpha = ", ntex(n), "\\)", sub, "."),s_mul(num_expr(1 / (L[2] * (n + 1))), call("^", base, num_expr(n + 1)))))
     }
     if (!has_x(base)) {
       L <- lin_of(ex); if (is.null(L)) return(NULL)
       den <- if (L[2] == 1) call("log", base) else s_mul(num_expr(L[2]), call("log", base))
-      return(note("(c): ∫ aˣ dx = aˣ/log(a).", call("/", e, den)))
+      return(note("(c): \\(\\int a^x\\,dx = \\frac{a^x}{\\ln(a)}\\).", call("/", e, den)))
     }
     return(NULL)
   }
@@ -221,10 +221,10 @@ integ_rec <- function(e, st, d = 0) {
     if (is.null(L)) return(NULL)
     k <- L[2]; simple <- k == 1 && L[1] == 0
     return(switch(fn,
-      exp = note(if (simple) "Regel 3: ∫ eˣ dx = eˣ." else "(b): ∫ e^{kx} dx = e^{kx}/k (substitution u = kx).", s_mul(num_expr(1 / k), e)),
-      cos = note(if (simple) "Regel 4: ∫ cos(x) dx = sin(x)." else "(d): ∫ cos(kx) dx = sin(kx)/k.", s_mul(num_expr(1 / k), call("sin", arg))),
-      sin = note(if (simple) "Regel 5: ∫ sin(x) dx = −cos(x)." else "Som (d): ∫ sin(kx) dx = −cos(kx)/k.", s_mul(num_expr(-1 / k), call("cos", arg))),
-      log = note("(a): ∫ log(x) dx = x log(x) − x (regel 2 + partiel integration).",
+      exp = note(if (simple) "Regel 3: \\(\\int e^x\\,dx = e^x\\)." else "(b): \\(\\int e^{kx}\\,dx = \\frac{e^{kx}}{k}\\) (substitution \\(u = kx\\)).", s_mul(num_expr(1 / k), e)),
+      cos = note(if (simple) "Regel 4: \\(\\int \\cos(x)\\,dx = \\sin(x)\\)." else "(d): \\(\\int \\cos(kx)\\,dx = \\frac{\\sin(kx)}{k}\\).", s_mul(num_expr(1 / k), call("sin", arg))),
+      sin = note(if (simple) "Regel 5: \\(\\int \\sin(x)\\,dx = -\\cos(x)\\)." else "Som (d): \\(\\int \\sin(kx)\\,dx = -\\frac{\\cos(kx)}{k}\\).", s_mul(num_expr(-1 / k), call("cos", arg))),
+      log = note("(a): \\(\\int \\ln(x)\\,dx = x\\ln(x) - x\\) (regel 2 + partiel integration).",
                  s_mul(num_expr(1 / k), s_sub(s_mul(arg, call("log", arg)), arg)))))
   }
   NULL
@@ -251,12 +251,12 @@ integ_product <- function(e, st, d) {
     if (length(q) == 1) return(times_c(integ_rec(poly_expr(p / q), st, d + 1)))
     qx <- poly_expr(q)
     if (length(p) == 1 && length(q) == 2 && abs(q[1]) < 1e-14) {  # c/(kx): regel 2 direkte
-      return(note("Regel 2: ∫ 1/x dx = log(x).", times_c(s_mul(num_expr(p / q[2]), call("log", quote(x))))))
+      return(note("Regel 2: \\(\\int \\frac{1}{x}\\,dx = \\ln(x)\\).", times_c(s_mul(num_expr(p / q[2]), call("log", quote(x))))))
     }
     r <- poly_ratio(p, pderiv(q))
     if (!is.na(r)) {
       F <- s_mul(num_expr(r), call("log", qx))
-      return(note("Substitution u = nævneren: tælleren er u'(x), og ∫ u'/u dx = log(u) (regel 2).", times_c(F)))
+      return(note("Substitution \\(u\\) = nævneren: tælleren er \\(u'(x)\\), og \\(\\int \\frac{u'}{u}\\,dx = \\ln(u)\\) (regel 2).", times_c(F)))
     }
     if (length(q) == 2) {                                     # p/(kx + m): polynomiumsdivision
       dv <- pdiv_lin(p, q[1], q[2])
@@ -293,8 +293,8 @@ integ_product <- function(e, st, d) {
         rt <- to_tex(num_expr(r)); rt <- if (rt == "1") "" else paste(rt, "")
         tex <- sprintf("\\int %s\\,dx = %s\\int %s\\,du = %s%s = %s  \\quad \\text{med } u = %s,\\ du = %s\\,dx",
                        to_tex(e), rt, fu, rt, Fu, to_tex(times_c(F)), to_tex(ge[[2]]), par_tex(poly_expr(pderiv(hp))))
-        return(note(sprintf("Substitution: faktoren foran er %s gange u'(x), så integralet bliver et simpelt integral i u.",
-                            frac_txt(r)), times_c(F), tex))
+        return(note(sprintf("Substitution: faktoren foran er \\(%s\\) gange \\(u'(x)\\), så integralet bliver et simpelt integral i \\(u\\).",
+                            ntex(r)), times_c(F), tex))
       }
     }
   }
@@ -314,8 +314,8 @@ integ_product <- function(e, st, d) {
     F <- s_sub(s_mul(px, G), R)
     tex <- sprintf("\\int %s\\,dx = %s \\cdot \\left(%s\\right) - \\int %s \\cdot \\left(%s\\right)dx = %s",
                    to_tex(e), par_tex(px), to_tex(G), par_tex(dpx), to_tex(G), to_tex(times_c(F)))
-    return(note(sprintf("Partiel integration med f(x) = %s (differentieres) og g'(x) = %s (integreres): ∫ f g' dx = [f g] − ∫ f' g dx.",
-                        deparse(px), deparse(ge)), times_c(F), tex))
+    return(note(sprintf("Partiel integration med \\(f(x) = %s\\) (differentieres) og \\(g'(x) = %s\\) (integreres): \\(\\int f g'\\,dx = [f g] - \\int f' g\\,dx\\).",
+                        to_tex(px), to_tex(ge)), times_c(F), tex))
   }
   if (fn == "log") {
     L <- lin_of(ge[[2]]); if (is.null(L)) return(NULL)
@@ -326,9 +326,9 @@ integ_product <- function(e, st, d) {
     tex <- sprintf("\\int %s\\,dx = %s \\cdot %s - \\int %s \\cdot \\frac{%s}{%s}\\,dx = %s",
                    to_tex(e), par_tex(poly_expr(P)), to_tex(ge), par_tex(poly_expr(P)),
                    fmt(L[2]), to_tex(ge[[2]]), to_tex(times_c(F)))
-    fprime <- if (L[1] == 0 && L[2] == 1) "1/x" else sprintf("%s/(%s)", fmt_txt(L[2]), deparse(ge[[2]]))
-    return(note(sprintf("Partiel integration som i (a): f(x) = %s differentieres (f' = %s), og g'(x) = %s integreres.",
-                        deparse(ge), fprime, deparse(poly_expr(p))), times_c(F), tex))
+    fprime <- if (L[1] == 0 && L[2] == 1) "\\frac{1}{x}" else sprintf("\\frac{%s}{%s}", fmt(L[2]), to_tex(ge[[2]]))
+    return(note(sprintf("Partiel integration som i (a): \\(f(x) = %s\\) differentieres (\\(f' = %s\\)), og \\(g'(x) = %s\\) integreres.",
+                        to_tex(ge), fprime, to_tex(poly_expr(p))), times_c(F), tex))
   }
   NULL
 }
