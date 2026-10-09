@@ -180,10 +180,15 @@ cas_value <- function(text) {
 }
 
 # Differentiér ------------------------------------------------------------------------------
+# Navnet på den n'te afledte: f'(x), f''(x), f'''(x), derefter f^{(4)}(x) osv.
+deriv_label <- function(n, v = "x") {
+  if (n <= 3) sprintf("f%s(%s)", strrep("'", n), v) else sprintf("f^{(%d)}(%s)", n, v)
+}
+
 cas_diff <- function(text, var, n_txt) {
   e <- cas_parse(text)
   v <- cas_var(e, var)
-  n <- parse_int(n_txt, "Hvilken afledt", 1)
+  n <- parse_int(n_txt, "Antal gange", 1)
   if (n > 6) stop("Højst 6 gange.", call. = FALSE)
   d <- e
   for (i in seq_len(n)) d <- tryCatch(D(d, v), error = function(err) stop("Udtrykket kan ikke differentieres med D(). Brug kun +, -, *, /, ^, exp, log, sqrt, sin og cos.", call. = FALSE))
@@ -192,7 +197,7 @@ cas_diff <- function(text, var, n_txt) {
     if (same_values(d, with_var(v, ms_expr(ms)), v)) with_var(v, ms_tex(ms)) else NULL
   }, error = function(err) NULL)
   out <- pretty %||% to_tex(d)
-  lbl <- if (n == 1) sprintf("f'(%s)", v) else if (n == 2) sprintf("f''(%s)", v) else sprintf("f^{(%d)}(%s)", n, v)
+  lbl <- deriv_label(n, v)
   steps <- list(
     step("Funktionen:", sprintf("f(%s) = %s", v, to_tex(e))),
     step(sprintf("Differentiér%s med regnereglerne (sum, produkt, kvotient og kæderegel), som D() i R gør:", if (n > 1) sprintf(" %d gange", n) else ""),

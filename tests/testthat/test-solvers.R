@@ -688,3 +688,11 @@ test_that("regn og forenkl: hver kategori har tre eksempler, og de kan alle regn
   r <- solve_cas("1 - (5/6)^x = 1/2", "solve", a = "0", b = "20")
   expect_equal(value_of(r), log(1/2) / log(5/6), tolerance = 1e-8)
 })
+
+test_that("lommeregner: navnet på den afledte følger antal gange", {
+  expect_equal(deriv_label(1), "f'(x)")
+  expect_equal(deriv_label(2), "f''(x)")
+  expect_equal(deriv_label(3), "f'''(x)")
+  expect_equal(deriv_label(4), "f^{(4)}(x)")
+  expect_equal(solve_cas("x^4", "diff", n = "3")$answers[[1]]$label, "f'''(x)")
+})

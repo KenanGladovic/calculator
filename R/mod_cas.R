@@ -10,7 +10,7 @@ mod_cas_ui <- function(id) {
       actionButton(ns("next_ex"), "Vis et andet eksempel", class = "btn-sm btn-outline-primary fact-add"),
       conditionalPanel(when("simplify", "expand", "diff", "solve", "limit", "plot"),
         textInput(ns("var"), "Variabel", "", placeholder = "tom = x, eller den første")),
-      conditionalPanel(when("diff"), num_input(ns("n"), "Hvilken afledt (1 = f′, 2 = f″)", "1")),
+      conditionalPanel(when("diff"), num_input(ns("n"), "Antal gange", "1"), uiOutput(ns("n_hint"))),
       conditionalPanel(when("integrate"),
         layout_columns(col_widths = c(6, 6), num_input(ns("ia"), "x fra a =", "", placeholder = "tom"), num_input(ns("ib"), "til b =", "", placeholder = "tom"))),
       conditionalPanel(when("solve"),
@@ -30,6 +30,15 @@ mod_cas_ui <- function(id) {
 
 mod_cas_server <- function(id) {
   moduleServer(id, function(input, output, session) {
+    # Under "Antal gange": hvilken afledt tallet giver (1 → f′(x), 2 → f″(x) …)
+    output$n_hint <- renderUI({
+      n <- suppressWarnings(as.integer(trimws(input$n %||% "")))
+      txt <- if (is.na(n) || n < 1) "Skriv et helt tal: 1 giver \\(f'(x)\\), 2 giver \\(f''(x)\\)." else
+        sprintf("Giver %s den %s afledte.", sprintf("\\(%s\\),", deriv_label(n, "x")),
+                c("første", "anden", "tredje", "fjerde", "femte", "sjette")[min(n, 6)])
+      tags$p(class = "input-hint", HTML(txt))
+    })
+
     # Eksempler: hver kategori har tre. Skift af kategori viser det første, knappen det næste
     ex_i <- reactiveVal(1)
     apply_example <- function(m, i) {
