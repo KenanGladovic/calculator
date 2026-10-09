@@ -1,0 +1,46 @@
+# Værktøjer → Integraler: enkelt- og dobbeltintegraler med plot ---------------------------------
+mod_integ_ui <- function(id) {
+  ns <- NS(id)
+  dydx <- sprintf("input['%s'] == 'double' && input['%s'] == 'dydx'", ns("kind"), ns("order"))
+  dxdy <- sprintf("input['%s'] == 'double' && input['%s'] == 'dxdy'", ns("kind"), ns("order"))
+  calc_page(ns,
+    tagList(
+      radioButtons(ns("kind"), "Integral", c(
+        "Enkelt: ∫ f(x) dx (areal)" = "single",
+        "Dobbelt: ∬ f(x, y) dA over D (rumfang)" = "double"), selected = "double"),
+      conditionalPanel(sprintf("input['%s'] == 'single'", ns("kind")),
+        textInput(ns("g"), "f(x) =", "x*sin(x)"),
+        layout_columns(col_widths = c(6, 6), num_input(ns("a1"), "x fra a =", "0"), num_input(ns("b1"), "til b =", "pi/2"))),
+      conditionalPanel(sprintf("input['%s'] == 'double'", ns("kind")),
+        textInput(ns("f2"), "f(x, y) =", "x^2*y^2"),
+        radioButtons(ns("order"), "Rækkefølge", c("dy dx (x yderst)" = "dydx", "dx dy (y yderst)" = "dxdy"), inline = TRUE)),
+      conditionalPanel(dydx,
+        layout_columns(col_widths = c(6, 6), num_input(ns("xa"), "x fra a =", "-1"), num_input(ns("xb"), "til b =", "1")),
+        layout_columns(col_widths = c(6, 6), textInput(ns("ylo"), "y fra φ(x) =", "x^2"), textInput(ns("yhi"), "til ψ(x) =", "1"))),
+      conditionalPanel(dxdy,
+        layout_columns(col_widths = c(6, 6), num_input(ns("yc"), "y fra c =", "0"), num_input(ns("yd"), "til d =", "1")),
+        layout_columns(col_widths = c(6, 6), textInput(ns("xlo"), "x fra u(y) =", "-sqrt(y)"), textInput(ns("xhi"), "til v(y) =", "sqrt(y)"))),
+      tags$p(class = "input-hint", "Uendelig: skriv Inf. Grænserne i det indre integral må afhænge af den ydre variabel, fx 0 til x."),
+      input_hint
+    ),
+    note_ids = c("dobbeltintegral", "stamfunktioner", "delvis-integration"),
+    intro = "Areal under en graf og rumfang under en flade over et område D, som på Kiderlens slides. Giver værdien, mellemregningerne indefra og ud og et plot af området og grafen."
+  )
+}
+
+mod_integ_server <- function(id) {
+  moduleServer(id, function(input, output, session) {
+    res <- reactive({
+      safe_solve({
+        if (input$kind == "single") {
+          solve_single_integral(input$g, input$a1, input$b1)
+        } else if (input$order == "dydx") {
+          solve_double_integral(input$f2, "dydx", input$xa, input$xb, input$ylo, input$yhi)
+        } else {
+          solve_double_integral(input$f2, "dxdy", input$yc, input$yd, input$xlo, input$xhi)
+        }
+      })
+    }) |> debounce(500)
+    bind_result(output, res)
+  })
+}

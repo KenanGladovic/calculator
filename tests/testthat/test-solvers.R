@@ -572,3 +572,36 @@ test_that("simulering i to trin (Vinter 2024/25, opg. 10) og R-kode under svaret
   expect_true(any(grepl("store tals lov går gennemsnittet", vapply(r$steps, function(s) s$text %||% "", ""), fixed = TRUE)))
   expect_true(r$code_first)
 })
+
+test_that("integraler: enkelt med plot og dobbelt i begge rækkefølger (Kiderlens slides, Example 6.3.1-6.3.2)", {
+  # Enkeltintegral: areal under grafen, med plot
+  r <- solve_single_integral("x*sin(x)", 0, "pi/2")
+  expect_equal(value_of(r), 1, tolerance = 1e-10)
+  expect_true(is.function(r$plot))
+  pdf(NULL); r$plot(); dev.off()
+
+  # Example 6.3.2: ∬ x²y² over D = {-1 ≤ x ≤ 1, x² ≤ y ≤ 1} = 4/27
+  r <- solve_double_integral("x^2*y^2", "dydx", "-1", "1", "x^2", "1")
+  expect_equal(value_of(r), 4 / 27, tolerance = 1e-10)
+  expect_equal(r$answers[[1]]$exact_tex, "\\frac{4}{27}")
+  tx <- vapply(r$steps, function(s) s$tex %||% "", "")
+  expect_true(any(grepl("A(x) =", tx, fixed = TRUE)))                     # indre integral med x fast
+  expect_true(any(grepl("\\frac{1}{3} x^{2} - \\frac{1}{3} x^{8}", tx, fixed = TRUE)))
+  expect_true(is.function(r$plot))
+  pdf(NULL); r$plot(); dev.off()
+  # Samme område med y yderst: D = {0 ≤ y ≤ 1, -√y ≤ x ≤ √y}
+  r2 <- solve_double_integral("x^2*y^2", "dxdy", "0", "1", "-sqrt(y)", "sqrt(y)")
+  expect_equal(value_of(r2), 4 / 27, tolerance = 1e-10)
+  expect_true(any(grepl("A(y) =", vapply(r2$steps, function(s) s$tex %||% "", ""), fixed = TRUE)))
+
+  # Example 6.3.1: rektangel [-1, 1] × [0, 1], x³y giver 0
+  expect_equal(value_of(solve_double_integral("x^3*y", "dydx", "-1", "1", "0", "1")), 0, tolerance = 1e-12)
+  # Trekant 0 < y < x < 1 med f = 2: hele massen er 1
+  expect_equal(value_of(solve_double_integral("2", "dydx", "0", "1", "0", "x")), 1, tolerance = 1e-10)
+  # Uendelig grænse: ∫_0^∞ ∫_0^x e^{-x-y} dy dx = 1/2
+  r3 <- solve_double_integral("exp(-x-y)", "dydx", "0", "Inf", "0", "x")
+  expect_equal(value_of(r3), 1 / 2, tolerance = 1e-8)
+  pdf(NULL); r3$plot(); dev.off()
+  # Fejl: nedre grænse over øvre
+  expect_error(solve_double_integral("1", "dydx", "0", "1", "1", "x"), "mindre end")
+})

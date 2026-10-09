@@ -162,7 +162,7 @@ solve_integral <- function(g_expr, a = NA, b = NA) {
   steps <- c(steps, list(
     step("Kontrol med numerisk integration (integrate()):",
          tpl("\\int_{`a`}^{`b`} `g` \\,dx = `v` \\quad (\\text{numerisk usikkerhed højst } `err`)", a = a, b = b, g = gtex, v = v, err = signif(r$abs.error, 2)))))
-  if (!is.null(closed)) {
+  if (!is.null(closed) && closed != fmt(v)) {   # "1 = 1" giver ingen mening
     steps <- c(steps, list(step("Tallet genkendes som en pæn konstant, det eksakte svar:", sprintf("%s = %s", closed, fmt(v)))))
   } else if (is.null(sym)) {
     steps <- c(steps, list(step("Tallet ligner ikke en simpel brøk eller brøk gange π, e, ln 2 eller √2. Sammenlign med din egen eksakte værdi som decimaltal.")))

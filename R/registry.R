@@ -117,6 +117,11 @@ TOOLS <- list(
     qt("Givet X = x er Y normalfordelt med middelværdi x: simuler Y", "I to trin"),
     qt("Beregn integralet ved hjælp af Monte Carlo simulation i R", "Integral"),
     qt("Hvad siger de store tals lov, og hvordan bruges den her?", "sætningen under mellemregningerne"))),
+  reg_page("integ", "Integraler", mod_integ_ui, mod_integ_server, list(
+    qt("Beregn et dobbeltintegral over et område D, fx 0 < y < x < 1", "Dobbelt"),
+    qt("Rumfang under grafen af f(x, y): ∬ f(x, y) dy dx", "Dobbelt"),
+    qt("Areal under grafen: ∫ f(x) dx fra a til b, med plot", "Enkelt"),
+    qt("Byt integrationsrækkefølgen (Fubini): dy dx eller dx dy", "Rækkefølge"))),
   reg_page("quick", "Hurtige opslag", mod_quick_ui, mod_quick_server, list(
     qt("Φ(x), Φ⁻¹(p) og binomialkoefficient"),
     qt("Tjek et eksakt integral, fx ∫ x sin x dx", "∫ g(x) dx", tab = "integral"),
