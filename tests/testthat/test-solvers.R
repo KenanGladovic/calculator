@@ -788,6 +788,21 @@ test_that("kapitel 5: simultan PMF (eksamenssæt)", {
   expect_equal(sum(M[2, ]), 0.4)
 })
 
+test_that("tegn mængde: grænser, hjørner og areal", {
+  r <- solve_draw_region("0 <= y <= x <= 1", "y <= 2*x^2")
+  expect_equal(ans(r, "Areal}(D)"), 1 / 2, tolerance = 1e-9)
+  expect_equal(ans(r, "D \\cap A"), 1 / 2 - (1 / 8 - 1 / 12), tolerance = 1e-9)   # A dækker alt undtagen mellem 2x² og x for x < 1/2
+  expect_true(any(vapply(r$steps, function(s) grepl("0 \\le y \\le x", s$tex %||% "", fixed = TRUE), TRUE)))
+  expect_true(any(vapply(r$steps, function(s) grepl("(\\frac{1}{2}, \\frac{1}{2})", s$tex %||% "", fixed = TRUE), TRUE)))   # hvor y = 2x² skærer y = x
+  expect_true(is.function(r$plot))
+  pdf(NULL); r$plot(); dev.off()
+  # Kvartcirklen: areal π/4
+  r <- solve_draw_region("x^2 + y^2 <= 1, x >= 0, y >= 0")
+  expect_equal(ans(r, "Areal"), pi / 4, tolerance = 1e-8)
+  expect_identical(curve_label(region_atoms("y <= 2*x^2")[[1]]), "y = 2x²")
+  expect_error(solve_draw_region("x > 1, x < 0"), "tom")
+})
+
 test_that("kapitel 5: kovarians og total varians", {
   d <- function(dist, ...) list(kind = "dist", dist = dist, P = list(...))
   # Vinter 2017/18 med kendte varianser

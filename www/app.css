@@ -218,6 +218,7 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 /* Plot og beskrivelse */
 .plot-block { margin-top: var(--s6); }
 .plot-toggle { margin-bottom: var(--s2); }
+.plot-block.plot-open { margin-top: 0; margin-bottom: var(--s6); }   /* plottet er svaret (Tegn mængde) */
 .plot-toggle.on { background: var(--ink); color: var(--paper); }
 .plot-caption { font-size: var(--fs-sm); max-width: 100ch; margin-top: var(--s2); }
 .plot-caption p { margin-bottom: var(--s2); }

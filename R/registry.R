@@ -149,6 +149,11 @@ TOOLS <- list(
     qt("Areal under grafen: ∫ f(x) dx fra a til b, med plot", "Enkelt"),
     qt("Stamfunktion ∫ g(x) dx, og tjek af et eksakt integral, fx ∫ x sin x dx", "Enkelt, uden grænser"),
     qt("Byt integrationsrækkefølgen (Fubini): dy dx eller dx dy", "Rækkefølge"))),
+  reg_page("draw", "Tegn mængde", mod_draw_ui, mod_draw_server, list(
+    qt("Lav en skitse, der viser integrationsområdet"),
+    qt("Tegn mængden {(x, y) : 0 ≤ y ≤ x ≤ 1} eller enhedscirklen x² + y² ≤ 1"),
+    qt("Hvor skærer grænserne hinanden? Hjørnerne af området", "hjørnerne"),
+    qt("Areal af et område (til uniform fordeling: tæthed = 1/areal)", "Areal"))),
   reg_page("quick", "Hurtige opslag", mod_quick_ui, mod_quick_server, list(
     qt("Φ(x), Φ⁻¹(p) og binomialkoefficient"),
     qt("Mindste n, så 1 − (5/6)ⁿ ≥ 1/2", "Mindste n", tab = "minn"),
