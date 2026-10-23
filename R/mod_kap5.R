@@ -20,16 +20,33 @@ mod_jpmf_ui <- function(id) {
   calc_page(ns,
     tagList(
       input_section("Den simultane PMF",
-        radioButtons(ns("mode"), NULL, c("Tabel" = "tabel", "Formel i x og y" = "formel"), inline = TRUE),
-        layout_columns(col_widths = c(6, 6),
-          textInput(ns("xv"), "Værdier af x (rækker)", "0, 1, 2"),
-          textInput(ns("yv"), "Værdier af y (søjler)", "0, 1, 2")),
+        radioButtons(ns("mode"), NULL, c("Tabel" = "tabel", "Formel i x og y" = "formel",
+                                         "Punkt valgt tilfældigt fra en mængde C" = "maengde")),
         conditionalPanel(sprintf("input['%s'] == 'tabel'", ns("mode")),
+          layout_columns(col_widths = c(6, 6),
+            textInput(ns("xv"), "Værdier af x (rækker)", "0, 1, 2"),
+            textInput(ns("yv"), "Værdier af y (søjler)", "0, 1, 2")),
           textAreaInput(ns("tab"), "Tabel: én række pr. x", "0.05 0.10 0.15\n0.20 0.05 0.15\n0.05 0.15 0.10", rows = 4, resize = "vertical"),
           tags$p(class = "input-hint", "Tal adskilt med mellemrum. Skriv ? for en celle, der mangler, og giv marginalerne nedenfor.")),
         conditionalPanel(sprintf("input['%s'] == 'formel'", ns("mode")),
           textInput(ns("pexpr"), "p(x, y) =", "(2*x^2 + y^2 + 2*x^2*y + 1)/21"),
-          tags$p(class = "input-hint", "Står der en ukendt konstant, så skriv c, fx c*(x + y). Den findes ud fra, at summen er 1."))),
+          layout_columns(col_widths = c(6, 6),
+            textInput(ns("fxv"), "Værdier af x", "-1, 0, 1", placeholder = "tom: findes selv"),
+            textInput(ns("fyv"), "Værdier af y", "0, 1", placeholder = "tom: findes selv")),
+          tags$p(class = "input-hint", "Ukendt konstant: skriv c, fx c*(x + y). Den findes ud fra, at summen er 1. Lad værdierne stå tomme, så findes de heltal, hvor p ikke er 0.")),
+        conditionalPanel(sprintf("input['%s'] == 'maengde'", ns("mode")),
+          textInput(ns("setc"), "C = {(x, y) heltal :", "x^2 + abs(y) <= 2"),
+          tags$p(class = "input-hint", "Skriv betingelsen for C. Siden finder selv punkterne, og hvert punkt har sandsynlighed 1/(antal punkter).")),
+        tags$div(class = "input-hint cond-help",
+          tags$strong("Sådan skrives en betingelse"),
+          tags$table(class = "cond-table",
+            tags$tr(tags$td("x² + |y| ≤ 2"), tags$td(tags$code("x^2 + abs(y) <= 2"))),
+            tags$tr(tags$td("x = 1"), tags$td(tags$code("x == 1"))),
+            tags$tr(tags$td("x ≠ y"), tags$td(tags$code("x != y"))),
+            tags$tr(tags$td("og"), tags$td(tags$code("x >= 0 & y >= 0"))),
+            tags$tr(tags$td("eller"), tags$td(tags$code("x == 1 | y == 2"))),
+            tags$tr(tags$td("c på mængden"), tags$td(tags$code("c*(x^2 + abs(y) <= 2)")))),
+          "En betingelse i parentes er 1, når den er sand, og 0 ellers. Brug == for lig med (ét = virker ikke).")),
       input_section("Kendte marginaler", open = FALSE, hint = "til celler med ?",
         textInput(ns("px"), "P(X = x) for hver x", "", placeholder = "fx 1/2, 1/2"),
         textInput(ns("py"), "P(Y = y) for hver y", "", placeholder = "fx 1/9, 4/9, 4/9")),
@@ -39,7 +56,7 @@ mod_jpmf_ui <- function(id) {
       input_hint
     ),
     note_ids = c("simultan-pmf", "betinget-pmf", "uafh-to", "lotus-to", "kovarians"), plot = FALSE,
-    intro = "Til opgaver med en simultan PMF \\(p_{X,Y}(x, y)\\) givet som tabel eller formel. Giver marginalerne, \\(E\\), \\(\\operatorname{Var}\\), \\(\\operatorname{Cov}(X, Y)\\) og uafhængighed. Manglende celler (?) udfyldes ud fra marginalerne."
+    intro = "Til opgaver med en simultan PMF \\(p_{X,Y}(x, y)\\) givet som tabel, formel eller et punkt valgt tilfældigt fra en mængde. Giver marginalerne, \\(E\\), \\(\\operatorname{Var}\\), \\(\\operatorname{Cov}(X, Y)\\) og uafhængighed. Manglende celler (?) udfyldes ud fra marginalerne."
   )
 }
 
@@ -47,11 +64,13 @@ mod_jpmf_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     qs <- question_rows_server(input, session, JPMF_QUESTIONS)
     res <- reactive(safe_solve({
-      xv <- parse_vec(input$xv, "Værdier af x"); yv <- parse_vec(input$yv, "Værdier af y")
       opt_vec <- function(t, w) if (is.null(t) || !nzchar(trimws(t))) NULL else parse_vec(t, w)
-      if (identical(input$mode, "formel")) {
-        solve_joint_pmf(xv, yv, p_expr = input$pexpr, questions = qs())
+      if (identical(input$mode, "maengde")) {
+        solve_joint_pmf(set_cond = input$setc, questions = qs())
+      } else if (identical(input$mode, "formel")) {
+        solve_joint_pmf(opt_vec(input$fxv, "Værdier af x"), opt_vec(input$fyv, "Værdier af y"), p_expr = input$pexpr, questions = qs())
       } else {
+        xv <- parse_vec(input$xv, "Værdier af x"); yv <- parse_vec(input$yv, "Værdier af y")
         M <- parse_joint_table(input$tab, length(xv), length(yv))
         solve_joint_pmf(xv, yv, M, px = opt_vec(input$px, "P(X = x)"), py = opt_vec(input$py, "P(Y = y)"), questions = qs())
       }

@@ -788,6 +788,22 @@ test_that("kapitel 5: simultan PMF (eksamenssæt)", {
   expect_equal(sum(M[2, ]), 0.4)
 })
 
+test_that("kapitel 5: punkt valgt tilfældigt fra en mængde ([IPSR] 5.1.6 Problem 9)", {
+  r <- solve_joint_pmf(set_cond = "x^2 + abs(y) <= 2", questions = list(q5("condx", "1"), q5("expect", "x*y^2")))
+  expect_equal(r$table[["P(X = x)"]], c("3/11", "5/11", "3/11", "1"))
+  expect_equal(unname(unlist(r$table[4, 2:6])), c("1/11", "3/11", "3/11", "3/11", "1/11"))
+  expect_equal(r$extra[[1]]$df[[2]], c("1/3", "1/3", "1/3"))
+  expect_identical(ans(r, "uafhængige"), "\\text{nej}")
+  expect_equal(ans(r, "E[X \\cdot {Y}^{2}]"), 0)
+  # Formel uden værdier: x og y findes selv, og c findes
+  r <- solve_joint_pmf(p_expr = "c*(x^2 + abs(y) <= 2)")
+  expect_equal(ans(r, "c"), 1 / 11)
+  expect_equal(r$table[[1]][1:3], c("-1", "0", "1"))
+  expect_error(solve_joint_pmf(set_cond = "x >= 0 & y >= 0"), "uendelig")
+  expect_error(solve_joint_pmf(set_cond = "x = 1"), "==")
+  expect_error(solve_joint_pmf(set_cond = "x + y"), "betingelse")
+})
+
 test_that("tegn mængde: grænser, hjørner og areal", {
   r <- solve_draw_region("0 <= y <= x <= 1", "y <= 2*x^2")
   expect_equal(ans(r, "Areal}(D)"), 1 / 2, tolerance = 1e-9)

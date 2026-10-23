@@ -55,6 +55,11 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 /* Tekst uden for papiret */
 .page-intro { color: var(--muted); max-width: 72ch; margin: 0 0 var(--s3); }
 .input-hint { color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; margin: 0 0 var(--s3); }
+/* Sådan skrives en betingelse (Simultan PMF): matematik til venstre, R-syntaks til højre */
+.cond-help strong { display: block; color: var(--text); margin-bottom: var(--s1); }
+.cond-table { border-collapse: collapse; margin-bottom: var(--s2); }
+.cond-table td { padding: 0 var(--s3) var(--s1) 0; vertical-align: baseline; }
+.cond-table code { color: var(--ink); background: var(--grid); padding: 0 var(--s1); border-radius: 2px; white-space: nowrap; }
 .dist-about { margin: calc(-1 * var(--s1)) 0 var(--s3); }
 .query-help {
   font-size: var(--fs-sm); line-height: 1.45; color: var(--text);

@@ -82,6 +82,7 @@ PARTS <- list(
         qt("Lad Z = |X|. Angiv den simultane PMF for (Z, Y) ved hjælp af en tabel", "Simultan PMF for (Z, W)"),
         qt("Udfyld de manglende sandsynligheder i tabellen ud fra marginalerne", "? i tabellen"),
         qt("Simultan PMF givet ved en formel, fx (2x² + y² + 1)/21", "Formel i x og y"),
+        qt("Vælg et punkt helt tilfældigt fra mængden C = {(x, y) heltal : x² + |y| ≤ 2}", "Punkt valgt tilfældigt fra en mængde C"),
         qt("Er hændelserne {X = 1} og {Y = 2} uafhængige?", "Spørgsmål"))),
       reg_page("jpdf", "Simultan tæthed", mod_jpdf_ui, mod_jpdf_server, list(
         qt("Simultan tæthed på et område, fx 0 < y < x < 1: marginal tæthed f_X, er X og Y uafhængige?"),

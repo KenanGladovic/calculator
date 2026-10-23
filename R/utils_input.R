@@ -35,6 +35,8 @@ check_expr <- function(e, vars = character()) {
   if (is.call(e)) {
     if (!is.symbol(e[[1]])) stop("Ugyldigt udtryk.", call. = FALSE)
     fn <- as.character(e[[1]])
+    if (fn %in% c("=", "<-")) stop("Brug == for lig med, fx x == 1 (ét = virker ikke).", call. = FALSE)
+    if (fn %in% c("&&", "||")) stop(sprintf("Brug %s i stedet for %s, fx x >= 0 & y >= 0.", substr(fn, 1, 1), fn), call. = FALSE)
     if (!fn %in% SAFE_FUNS) {
       stop(sprintf("Funktionen '%s' er ikke tilladt her.", fn), call. = FALSE)
     }

@@ -282,14 +282,59 @@ joint_table <- function(M, xv, yv, rowlab = "x \\ y", fmtf = ptxt) {
   tab
 }
 
+# Find de heltal x og y, hvor f(x, y) ikke er 0 (eller er TRUE), ved at prøve alle heltal
+# fra -R til R. Rammer mængden kanten, er den for stor (eller uendelig), og der gives en fejl.
+INT_SEARCH_R <- 30
+find_int_support <- function(f, what) {
+  R <- INT_SEARCH_R
+  g <- expand.grid(x = -R:R, y = -R:R)
+  h <- suppressWarnings(f(g$x, g$y))
+  if (length(h) == 1) h <- rep(h, nrow(g))
+  nz <- !is.na(h) & h != 0
+  if (!any(nz)) stop(sprintf("%s: ingen heltal x og y mellem -%d og %d opfylder betingelsen. Tjek den.", what, R, R), call. = FALSE)
+  if (any(nz & (abs(g$x) == R | abs(g$y) == R))) {
+    stop(sprintf("%s: mængden når ud til x eller y = ±%d, så den er for stor eller uendelig. Skriv værdierne af x og y selv.", what, R), call. = FALSE)
+  }
+  list(x = sort(unique(g$x[nz])), y = sort(unique(g$y[nz])), pts = g[nz, ], R = R)
+}
+
 # M: matrix med length(xv) rækker og length(yv) søjler (NA = ukendt celle), eller
-# p_expr: formel i x og y (må indeholde c, som findes ud fra summen 1).
-solve_joint_pmf <- function(xv, yv, M = NULL, p_expr = NULL, px = NULL, py = NULL, questions = list()) {
-  if (anyDuplicated(xv) || anyDuplicated(yv)) stop("Værdierne af x og y må ikke gentages.", call. = FALSE)
+# p_expr: formel i x og y (må indeholde c, som findes ud fra summen 1). Er xv og yv NULL,
+#   findes de som de heltal, hvor formlen ikke er 0, eller
+# set_cond: et punkt vælges helt tilfældigt fra mængden C = {(x, y) heltal : betingelsen}
+#   (fx [IPSR] 5.1.6 Problem 9: x^2 + abs(y) <= 2). Så er p = 1/|C| i hvert punkt.
+solve_joint_pmf <- function(xv = NULL, yv = NULL, M = NULL, p_expr = NULL, px = NULL, py = NULL, questions = list(), set_cond = NULL) {
   steps <- list(); answers <- list()
   code_tab <- NULL
-  if (!is.null(p_expr)) {
+  if (!is.null(set_cond)) {
+    cl <- tryCatch(parse_safe(set_cond, c("x", "y")), error = function(e) stop(sprintf("Mængden C: %s", conditionMessage(e)), call. = FALSE))
+    test <- function(x, y) {
+      r <- eval(cl, list2env(list(x = x, y = y), parent = baseenv()))
+      if (!is.logical(r)) stop("Mængden C skal være en betingelse i x og y, fx x^2 + abs(y) <= 2.", call. = FALSE)
+      if (length(r) == 1) rep(r, length(x)) else r
+    }
+    sup <- find_int_support(test, "Mængden C")
+    xv <- sup$x; yv <- sup$y
+    n <- nrow(sup$pts)
+    M <- outer(xv, yv, function(x, y) as.numeric(test(x, y))) / n
+    pts <- sup$pts[order(sup$pts$x, sup$pts$y), ]
+    ctex <- if (n <= 30) sprintf("C = \\{%s\\}", paste(sprintf("(%s, %s)", fmt(pts$x), fmt(pts$y)), collapse = ",\\ ")) else sprintf("|C| = %d", n)
+    steps <- c(steps, list(
+      step(sprintf("Find punkterne i \\(C\\): \\(x\\) og \\(y\\) er hele tal, der opfylder \\(%s\\). Prøv alle heltal (her fra \\(-%d\\) til \\(%d\\)). Så kan \\(x\\) kun være \\(%s\\), og \\(y\\) kun \\(%s\\):",
+                   to_tex(cl), sup$R, sup$R, paste(fmt(xv), collapse = ", "), paste(fmt(yv), collapse = ", ")), ctex),
+      step(sprintf("Punktet vælges helt tilfældigt, så alle %d punkter har samme sandsynlighed %s:", n, book_ref("lige")),
+           sprintf("p_{X,Y}(x, y) = \\begin{cases} \\frac{1}{|C|} = \\frac{1}{%d} & (x, y) \\in C \\\\ 0 & \\text{ellers} \\end{cases}", n))))
+    code_tab <- sprintf("joint <- outer(x, y, function(x, y) %s) / %d   # 1/|C| i hvert punkt af C", set_cond, n)
+  } else if (!is.null(p_expr)) {
     pl <- tryCatch(parse_safe(p_expr, c("x", "y", "c")), error = function(e) stop(sprintf("p(x, y): %s", conditionMessage(e)), call. = FALSE))
+    if (is.null(xv) || is.null(yv)) {
+      f1 <- function(x, y) { r <- eval(pl, list2env(list(x = x, y = y, c = 1), parent = baseenv())); as.numeric(r) }
+      sup <- find_int_support(f1, "p(x, y)")
+      if (is.null(xv)) xv <- sup$x
+      if (is.null(yv)) yv <- sup$y
+      steps <- c(steps, list(step(sprintf("Værdierne af \\(x\\) og \\(y\\) er fundet ved at prøve alle heltal fra \\(-%d\\) til \\(%d\\) og beholde dem, hvor formlen ikke er 0:", sup$R, sup$R),
+                                  sprintf("R_X = \\{%s\\}, \\qquad R_Y = \\{%s\\}", paste(fmt(xv), collapse = ", "), paste(fmt(yv), collapse = ", ")))))
+    }
     ev <- function(cv) outer(xv, yv, function(x, y) {
       r <- eval(pl, list2env(list(x = x, y = y, c = cv), parent = baseenv()))
       if (length(r) == 1) rep(r, length(x)) else r
@@ -306,7 +351,9 @@ solve_joint_pmf <- function(xv, yv, M = NULL, p_expr = NULL, px = NULL, py = NUL
     } else {
       M <- ev(0)
     }
-    steps <- c(list(step(sprintf("Den simultane PMF %s er givet ved en formel. Sæt hvert par \\((x, y)\\) ind (se tabellen):", book_ref("simultan_pmf")),
+    has_cond <- any(c("<", "<=", ">", ">=", "==", "!=") %in% all.names(pl))
+    steps <- c(list(step(sprintf("Den simultane PMF %s er givet ved en formel. Sæt hvert par \\((x, y)\\) ind (se tabellen)%s:", book_ref("simultan_pmf"),
+                                 if (has_cond) ". En betingelse i parentes er 1, når den er sand, og 0 ellers" else ""),
                          sprintf("p_{X,Y}(x, y) = %s, \\quad x \\in \\{%s\\},\\ y \\in \\{%s\\}", ptex_f, paste(fmt(xv), collapse = ", "), paste(fmt(yv), collapse = ", ")))),
                steps)
     code_tab <- sprintf("joint <- outer(x, y, function(x, y) %s)", if ("c" %in% all.vars(pl)) sub("\\bc\\b", rnum(1 / sum(ev(1))), p_expr, perl = TRUE) else p_expr)
@@ -324,6 +371,7 @@ solve_joint_pmf <- function(xv, yv, M = NULL, p_expr = NULL, px = NULL, py = NUL
                                   sprintf("\\begin{aligned} %s \\end{aligned}", paste(fj$steps, collapse = " \\\\ ")))))
     }
   }
+  if (anyDuplicated(xv) || anyDuplicated(yv)) stop("Værdierne af x og y må ikke gentages.", call. = FALSE)
   if (any(!is.finite(M))) stop("Alle celler skal være tal.", call. = FALSE)
   if (any(M < -1e-12)) stop("Sandsynlighederne må ikke være negative. Tjek tabellen (og marginalerne, hvis celler er udfyldt ud fra dem).", call. = FALSE)
   M[M < 0] <- 0
