@@ -72,22 +72,24 @@ mod_draw_ui <- function(id) {
       input_section("Mængden",
         textInput(ns("D"), "D: uligheder i x og y", "0 <= y <= x <= 1"),
         textInput(ns("A"), "A (valgfri), fx hændelsen", "y <= 2*x^2"),
-        tags$p(class = "input-hint", "Skriv som på eksamen, fx 0 <= x <= 1, x^2 <= y <= 1 eller x^2 + y^2 <= 1. Komma betyder og. Lad A stå tom for kun at tegne D.")),
-      input_section("Tegningen", open = FALSE, hint = "vinduet",
-        layout_columns(col_widths = c(6, 6),
-          textInput(ns("xl"), "x fra, til", "", placeholder = "fx -1, 2"),
-          textInput(ns("yl"), "y fra, til", "", placeholder = "fx 0, 3")),
-        tags$p(class = "input-hint", "Tomt: vinduet vælges ud fra mængden.")),
+        tags$p(class = "input-hint", "Skriv som på eksamen, fx 0 <= x <= 1, x^2 <= y <= 1 eller x^2 + y^2 <= 1. Komma betyder og. Lad A stå tom for kun at tegne D."),
+        radioButtons(ns("kind"), "x og y er", c("reelle tal (et område)" = "real", "hele tal (punkter, fx et tilfældigt punkt fra C)" = "int"))),
+      conditionalPanel(sprintf("input['%s'] == 'real'", ns("kind")),
+        input_section("Tegningen", open = TRUE, hint = "vinduet",
+          layout_columns(col_widths = c(6, 6),
+            textInput(ns("xl"), "x fra, til", "", placeholder = "fx -1, 2"),
+            textInput(ns("yl"), "y fra, til", "", placeholder = "fx 0, 3")),
+          tags$p(class = "input-hint", "Tomt: vinduet vælges ud fra mængden."))),
       input_hint
     ),
     note_ids = c("omraade", "dobbeltintegral"), plot_open = TRUE,
-    intro = "Tegner en mængde i planen ud fra uligheder, fx integrationsområdet til \\(P(Y \\le 2X^2)\\). Viser randkurverne, hjørnerne, grænserne i begge rækkefølger og arealet."
+    intro = "Tegner en mængde i planen ud fra uligheder, fx integrationsområdet til \\(P(Y \\le 2X^2)\\), eller punkterne i en mængde af heltal. Viser randkurverne, hjørnerne, grænserne i begge rækkefølger og arealet (eller punkterne og værdierne af \\(x\\) og \\(y\\))."
   )
 }
 
 mod_draw_server <- function(id) {
   moduleServer(id, function(input, output, session) {
-    res <- reactive(safe_solve(solve_draw_region(input$D, input$A, input$xl, input$yl))) |> debounce(500)
+    res <- reactive(safe_solve(solve_draw_region(input$D, input$A, input$xl, input$yl, integers = identical(input$kind, "int")))) |> debounce(500)
     bind_result(output, res)
   })
 }

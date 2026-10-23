@@ -49,7 +49,84 @@ region_corners <- function(pcs, v, w) {
 point_tex <- function(p) sprintf("(%s, %s)", bound_tex(p[1]), bound_tex(p[2]))
 point_txt <- function(p) sprintf("(%s, %s)", ptxt(p[1]), ptxt(p[2]))
 
-solve_draw_region <- function(D_txt, A_txt = "", xlim_txt = "", ylim_txt = "") {
+# Mængden af heltalspunkter (x, y) i D, fx [IPSR] 5.1.6 Problem 9: x^2 + abs(y) <= 2.
+# Punkterne findes ved at prøve alle heltal fra -30 til 30 (find_int_support), og for hver
+# værdi af x skrives de y'er op, der hører med. Tegningen viser punkterne som prikker.
+solve_draw_lattice <- function(D_txt, A_txt = "") {
+  atoms <- region_atoms(D_txt, "Mængden D")
+  hasA <- nzchar(trimws(A_txt %||% ""))
+  atomsA <- if (hasA) region_atoms(A_txt, "Mængden A")
+  inD <- region_test(atoms)
+  inA <- if (hasA) region_test(atomsA) else function(x, y) rep(FALSE, length(x))
+  sup <- find_int_support(inD, "Mængden D")
+  pts <- sup$pts[order(sup$pts$x, sup$pts$y), ]
+  n <- nrow(pts)
+  inDA <- inA(pts$x, pts$y)
+  rows <- vapply(sup$x, function(x0) {
+    ys <- pts$y[pts$x == x0]
+    sprintf("x = %s: &\\quad y \\in \\{%s\\} &&(%d \\text{ punkt%s})", fmt(x0), paste(fmt(ys), collapse = ", "), length(ys), if (length(ys) == 1) "" else "er")
+  }, "")
+  steps <- list(
+    step("Mængden er de punkter \\((x, y)\\) med hele tal, der opfylder alle ulighederne:",
+         sprintf("D = \\{(x, y) \\in \\mathbb{Z}^2 : %s\\}", atoms_tex(atoms))),
+    step(sprintf("Find først de mulige værdier af \\(x\\): prøv heltallene (her fra \\(-%d\\) til \\(%d\\)), og behold dem, hvor mindst ét \\(y\\) passer. For hver \\(x\\) skrives de \\(y\\), der passer:", sup$R, sup$R),
+         sprintf("\\begin{aligned} %s \\end{aligned}", paste(rows, collapse = " \\\\ "))),
+    step(sprintf("I alt %d punkter:", n),
+         sprintf("D = \\{%s\\}", paste(sprintf("(%s, %s)", fmt(pts$x), fmt(pts$y)), collapse = ",\\ "))),
+    step("Værdimængderne er de \\(x\\) og \\(y\\), der forekommer:",
+         sprintf("R_X = \\{%s\\}, \\qquad R_Y = \\{%s\\}", paste(fmt(sup$x), collapse = ", "), paste(fmt(sup$y), collapse = ", "))))
+  answers <- list(answer("|D|", n), answer("R_X", sprintf("\\{%s\\}", paste(fmt(sup$x), collapse = ", ")), rel = "="),
+                  answer("R_Y", sprintf("\\{%s\\}", paste(fmt(sup$y), collapse = ", ")), rel = "="))
+  if (hasA) {
+    k <- sum(inDA)
+    steps <- c(steps, list(step(sprintf("Punkterne i \\(D\\), der også ligger i \\(A = \\{%s\\}\\) (firkanter på tegningen). Vælges et punkt helt tilfældigt, er sandsynligheden antal gunstige over antal mulige:", atoms_tex(atomsA)),
+      sprintf("P(A) = \\frac{|D \\cap A|}{|D|} = \\frac{%d}{%d}", k, n))))
+    answers <- c(answers, list(answer("|D \\cap A|", k), answer("P(A)", k / n)))
+  }
+  steps <- c(steps, list(step("Vælges et punkt helt tilfældigt fra \\(D\\), har hvert punkt sandsynlighed \\(1/|D|\\). Den simultane PMF, marginalerne og E fås under 5 To variable \\(\\to\\) Simultan PMF \\(\\to\\) Punkt valgt tilfældigt fra en mængde.")))
+  xl <- range(sup$x) + c(-1, 1); yl <- range(sup$y) + c(-1, 1)
+  plot_fn <- function() {
+    par(mar = c(4, 4, 1, 1))
+    plot(NA, xlim = xl, ylim = yl, xlab = "x", ylab = "y", bty = "l", las = 1, xaxt = "n", yaxt = "n", asp = 1)
+    axis(1, at = seq(xl[1], xl[2])); axis(2, at = seq(yl[1], yl[2]), las = 1)
+    abline(h = seq(yl[1], yl[2]), v = seq(xl[1], xl[2]), col = COL_GRID, lwd = 0.8)
+    abline(h = 0, v = 0, col = COL_MUTED, lwd = 0.8)
+    # Randkurverne svagt, så man kan se, hvorfor netop disse punkter er med
+    n2 <- 241
+    xs <- seq(xl[1], xl[2], length.out = n2); ys <- seq(yl[1], yl[2], length.out = n2)
+    gx <- rep(xs, n2); gy <- rep(ys, each = n2)
+    for (at in c(atoms, atomsA)) {
+      d <- tryCatch({
+        env <- list2env(list(x = gx, y = gy), parent = baseenv())
+        v <- suppressWarnings(eval(at$l, env) - eval(at$r, env)); if (length(v) == 1) rep(v, length(gx)) else v
+      }, error = function(e) NULL)
+      if (is.null(d)) next
+      cl <- tryCatch(contourLines(xs, ys, matrix(d, n2, n2), levels = 0), error = function(e) list())
+      for (ln in cl) lines(ln$x, ln$y, col = COL_FILL, lwd = 1.5, lty = 2)
+    }
+    # Alle heltalspunkter i vinduet: udenfor som små ringe, i D som prikker, i D ∩ A som firkanter
+    G <- expand.grid(x = seq(xl[1], xl[2]), y = seq(yl[1], yl[2]))
+    out <- !inD(G$x, G$y)
+    points(G$x[out], G$y[out], pch = 1, cex = 0.7, col = COL_MUTED)
+    points(pts$x[!inDA], pts$y[!inDA], pch = 19, cex = 1.6, col = COL_INK)
+    if (any(inDA)) points(pts$x[inDA], pts$y[inDA], pch = 15, cex = 1.8, col = COL_MARK)
+    if (n <= 30) text(pts$x, pts$y, sprintf("(%s, %s)", pts$x, pts$y), pos = 3, offset = 0.6, cex = 0.7, col = COL_MARK)
+  }
+  code <- c(sprintf("g <- expand.grid(x = -%d:%d, y = -%d:%d)", sup$R, sup$R, sup$R, sup$R),
+            sprintf("D <- subset(g, %s)   # punkterne i D", atoms_r(atoms)),
+            "nrow(D); sort(unique(D$x)); sort(unique(D$y))   # antal, R_X og R_Y",
+            "plot(D$x, D$y, pch = 19, asp = 1)")
+  res <- new_result(answers, steps, code = code, plot = plot_fn,
+    plot_caption = c(sprintf("<b>Punkterne i D</b> er de fyldte prikker%s. De små ringe er heltalspunkter uden for D.",
+                             if (hasA) ", og firkanterne er punkterne i D ∩ A" else ""),
+                     "Den stiplede kurve er randen (ulighederne med lighedstegn). Den viser, hvorfor netop disse punkter er med."))
+  res$plot_height <- 420
+  res$main <- 0
+  res
+}
+
+solve_draw_region <- function(D_txt, A_txt = "", xlim_txt = "", ylim_txt = "", integers = FALSE) {
+  if (isTRUE(integers)) return(solve_draw_lattice(D_txt, A_txt))
   atoms <- region_atoms(D_txt, "Mængden D")
   hasA <- nzchar(trimws(A_txt %||% ""))
   atomsA <- if (hasA) region_atoms(A_txt, "Mængden A")

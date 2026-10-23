@@ -817,6 +817,14 @@ test_that("tegn mængde: grænser, hjørner og areal", {
   expect_equal(ans(r, "Areal"), pi / 4, tolerance = 1e-8)
   expect_identical(curve_label(region_atoms("y <= 2*x^2")[[1]]), "y = 2x²")
   expect_error(solve_draw_region("x > 1, x < 0"), "tom")
+  # Hele tal ([IPSR] 5.1.6 Problem 9): 11 punkter, x ∈ {-1, 0, 1}
+  r <- solve_draw_region("x^2 + abs(y) <= 2", integers = TRUE)
+  expect_equal(ans(r, "|D|"), 11)
+  expect_identical(ans(r, "R_X"), "\\{-1, 0, 1\\}")
+  expect_identical(ans(r, "R_Y"), "\\{-2, -1, 0, 1, 2\\}")
+  pdf(NULL); r$plot(); dev.off()
+  r <- solve_draw_region("x^2 + abs(y) <= 2", "y >= 1", integers = TRUE)
+  expect_equal(ans(r, "P(A)"), 4 / 11)
 })
 
 test_that("kapitel 5: kovarians og total varians", {
