@@ -15,7 +15,8 @@
 
 # Udtryk i x (og y) som TeX med store bogstaver: x^2 -> {X}^{2}
 var_tex <- function(expr) {
-  gsub("\\by\\b", "Y", gsub("\\bx\\b", "X", to_tex(str2lang(expr)), perl = TRUE), perl = TRUE)
+  # x og y bliver til X og Y, også i 2x (men ikke i \max eller exp)
+  gsub("(?<![A-Za-z\\\\])y(?![A-Za-z])", "Y", gsub("(?<![A-Za-z\\\\])x(?![A-Za-z])", "X", to_tex(str2lang(expr)), perl = TRUE), perl = TRUE)
 }
 
 legacy_questions <- function(g_expr, event_expr, cond_expr) {

@@ -74,13 +74,31 @@ PARTS <- list(
         qt("Y = g(X): find f_Y(y), og har Y en kendt standardfordeling?"),
         qt("Y = X² eller |X| (ikke-monoton g)")))
     )),
-    reg_chapter("5", "To stokastiske variable", "Simultane fordelinger, kovarians og betingning.", menu = "5 To variable", planned = c(
-      "Simultan PMF-tabel: marginaler, P(X | Y), uafhængighed",
-      "Cov, korrelation og E[g(X, Y)]",
-      "Fordelingen af Z = g(X, Y) som ny tabel",
-      "Simultan tæthed på et område: marginaler og dobbeltintegral",
-      "Kovarians-regneregler: Cov(aX + bY, cX + dY)",
-      "Betinget forventning og lov om total varians")),
+    reg_chapter("5", "To stokastiske variable", "Simultane fordelinger, kovarians og betingning.", menu = "5 To variable", list(
+      reg_page("jpmf", "Simultan PMF (tabel)", mod_jpmf_ui, mod_jpmf_server, list(
+        qt("Simultan PMF givet i en tabel: marginale PMF'er, E[X], Cov(X, Y), er X og Y uafhængige?"),
+        qt("P(X = 1 eller Y = 2), P(X + Y = 2 | Y = 1)", "Spørgsmål"),
+        qt("Betinget PMF P_{X|Y}(x | y) og E[X | Y = y]", "Betinget PMF"),
+        qt("Lad Z = |X|. Angiv den simultane PMF for (Z, Y) ved hjælp af en tabel", "Simultan PMF for (Z, W)"),
+        qt("Udfyld de manglende sandsynligheder i tabellen ud fra marginalerne", "? i tabellen"),
+        qt("Simultan PMF givet ved en formel, fx (2x² + y² + 1)/21", "Formel i x og y"),
+        qt("Er hændelserne {X = 1} og {Y = 2} uafhængige?", "Spørgsmål"))),
+      reg_page("jpdf", "Simultan tæthed", mod_jpdf_ui, mod_jpdf_server, list(
+        qt("Simultan tæthed på et område, fx 0 < y < x < 1: marginal tæthed f_X, er X og Y uafhængige?"),
+        qt("Beregn P(Y ≤ 2X²). Lav en skitse, der viser integrationsområdet", "Sandsynlighed P(A)"),
+        qt("Beregn E[XY] eller E[X/Y] for en simultan tæthed", "Middelværdi"),
+        qt("Find konstanten c i f(x, y) = c·xy²", "skriv c i f"),
+        qt("Find marginalen f_Y(y) og den betingede tæthed f_{X|Y}(x | 1)", "Betinget tæthed"),
+        qt("Uniformt fordelt på enhedscirklen eller kvadratet", "f = 1/π eller 1"))),
+      reg_page("cov", "Kovarians og varians af summer", mod_cov_ui, mod_cov_server, list(
+        qt("Beregn Cov(2X − 5Y, 7X + 4Y + 1) og Var(2X − Y)"),
+        qt("Cov(X + Y, X − Y) med X ~ Exponential(1) og Y ~ Exponential(2) uafhængige"),
+        qt("Cov(X − Y², X + Y²) for uafhængige N(0, 1)", "momenter"),
+        qt("Er U og V positivt eller negativt korrelerede? ρ(U, V)", "Korrelation"))),
+      reg_page("totvar", "Betinget forventning og total varians", mod_totvar_ui, mod_totvar_server, list(
+        qt("Givet X = x er Y ~ N(x, 1): find E[Y] og Var(Y)"),
+        qt("Loven om total forventning og total varians, E[Y | X] og Var(Y | X)")))
+    )),
     reg_chapter("6", "Flere variable og grænser", "Summer af variable, MGF og uligheder.", menu = "6 Flere variable", planned = c(
       "E og Var af summer af variable",
       "Momentgenererende funktion (MGF)",

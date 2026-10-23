@@ -696,3 +696,121 @@ test_that("lommeregner: navnet på den afledte følger antal gange", {
   expect_equal(deriv_label(4), "f^{(4)}(x)")
   expect_equal(solve_cas("x^4", "diff", n = "3")$answers[[1]]$label, "f'''(x)")
 })
+
+# Kapitel 5 -------------------------------------------------------------------------------------
+q5 <- function(type, a, b = "") list(type = type, a = a, b = b)
+
+test_that("kapitel 5: områder deles op i stykker med grænser", {
+  p <- region_pieces(region_atoms("0 <= y <= x <= 1, y <= 2*x^2"), "y", "x")
+  expect_length(p, 2)
+  expect_equal(p[[1]]$b, 1 / 2)
+  p <- region_pieces(region_atoms("0 <= x <= 1, 0 <= y <= x^2"), "x", "y")
+  expect_length(p, 1)
+  expect_identical(deparse(p[[1]]$lo), "sqrt(y)")
+  p <- region_pieces(region_atoms("0 <= x <= 2, x <= y"), "x", "y")
+  expect_length(p, 2)
+  expect_true(is.infinite(p[[2]]$b))
+  expect_error(region_atoms("0 < y == x"), "<, <=")
+})
+
+test_that("kapitel 5: simultan tæthed (eksamenssæt)", {
+  # Vinter 2017/18: 2(x + y) på 0 < y < x < 1
+  r <- solve_joint_pdf("2*(x + y)", "0 < y < x < 1", list(q5("expect", "y"), q5("expect", "x*y")))
+  expect_match(ans(r, "f_X(x)"), "3x^{2}", fixed = TRUE)
+  expect_match(ans(r, "f_Y(y)"), "3y^{2}", fixed = TRUE)
+  expect_equal(ans(r, "E[Y]"), 5 / 12, tolerance = 1e-9)
+  expect_equal(ans(r, "E[X \\cdot Y]"), 1 / 3, tolerance = 1e-9)
+  expect_identical(ans(r, "uafhængige"), "\\text{nej}")
+  expect_identical(r$main, 0)
+  # Sommer 2019: uniform på enhedskvadratet, P(X < Y/2) = 1/4
+  r <- solve_joint_pdf("1", "0 < x < 1, 0 < y < 1", list(q5("prob", "x < y/2")))
+  expect_equal(ans(r, "P("), 1 / 4, tolerance = 1e-9)
+  expect_identical(ans(r, "uafhængige"), "\\text{ja}")
+  # Vinter 2022/23: 21y² på 0 ≤ x ≤ 1, 0 ≤ y ≤ x²
+  r <- solve_joint_pdf("21*y^2", "0 <= x <= 1, 0 <= y <= x^2", list(q5("prob", "y <= x^3"), q5("var", "1/x^3")))
+  expect_match(ans(r, "f_X(x)"), "7x^{6}", fixed = TRUE)
+  expect_equal(ans(r, "P("), 7 / 10, tolerance = 1e-9)
+  expect_equal(ans(r, "Var"), 63 / 16, tolerance = 1e-7)
+  # Sommer 2024: 6y på 0 ≤ y ≤ x ≤ 1, P(Y ≤ 2X²) med to stykker
+  r <- solve_joint_pdf("6*y", "0 <= y <= x <= 1", list(q5("prob", "y <= 2*x^2")))
+  expect_equal(ans(r, "P("), 19 / 20, tolerance = 1e-9)
+  # Sommer 2025: e^{x - y}/2 på 0 ≤ x ≤ 2, x ≤ y, betinget tæthed givet Y = 1
+  r <- solve_joint_pdf("exp(x - y)/2", "0 <= x <= 2, x <= y", list(q5("condx", "1")))
+  expect_match(ans(r, "f_{X|Y}"), "1 - e^{-1}", fixed = TRUE)
+  expect_equal(ans(r, "E[X \\mid Y"), 1 / (exp(1) - 1), tolerance = 1e-8)
+  # Sommer 2026 (reeksamen): y på [0, 2] × [0, 1], uafhængige, P(X² ≤ Y) = 2/5
+  r <- solve_joint_pdf("y", "0 <= x <= 2, 0 <= y <= 1", list(q5("prob", "x^2 <= y")))
+  expect_identical(ans(r, "uafhængige"), "\\text{ja}")
+  expect_match(Filter(function(a) identical(a$rel, "\\sim"), r$answers)[[1]]$value, "Uniform", fixed = TRUE)
+  expect_equal(ans(r, "P("), 2 / 5, tolerance = 1e-9)
+  # Sommer 2021: c·xy² på kvartcirklen giver c = 15 og E[XY] = 2/7
+  r <- solve_joint_pdf("c*x*y^2", "x^2 + y^2 <= 1, x >= 0, y >= 0", list(q5("expect", "x*y")))
+  expect_equal(ans(r, "c"), 15, tolerance = 1e-8)
+  expect_equal(ans(r, "E[X \\cdot Y]"), 2 / 7, tolerance = 1e-8)
+  # Klar fejl, når tætheden ikke integrerer til 1
+  expect_error(solve_joint_pdf("x", "0 < x < 1, 0 < y < 1"), "ikke 1")
+})
+
+test_that("kapitel 5: simultan PMF (eksamenssæt)", {
+  # Sommer 2018: tabel i tyvendedele
+  M <- parse_joint_table("1/20 3/20 2/20\n5/20 1/20 1/20\n3/20 2/20 2/20", 3, 3)
+  r <- solve_joint_pmf(0:2, 0:2, M, questions = list(q5("expect", "2*x + 1"), q5("var", "2*x + 1"),
+                                                     q5("cond", "x + y == 2", "y == 1"), q5("cond", "y == 1", "x + y == 2")))
+  expect_equal(r$table[["0"]][4], "0.45")
+  expect_equal(ans(r, "E[2X + 1]"), 3.1)
+  expect_equal(ans(r, "Var}(2X + 1)"), 2.59, tolerance = 1e-12)
+  expect_equal(v(r, 9), 1 / 6); expect_equal(v(r, 10), 1 / 6)
+  # Sommer 2019: kovarians -0.05, ikke uafhængige
+  M <- parse_joint_table("0.05 0.10 0.15; 0.20 0.05 0.15; 0.05 0.15 0.10", 3, 3)
+  r <- solve_joint_pmf(0:2, 0:2, M, questions = list(q5("condx", "1")))
+  expect_equal(ans(r, "Cov}(X, Y)"), -0.05, tolerance = 1e-12)
+  expect_identical(ans(r, "uafhængige"), "\\text{nej}")
+  expect_equal(ans(r, "E[X \\mid Y = 1]"), 0.35 / 0.3, tolerance = 1e-12)
+  # Sommer 2026 (reeksamen): udfyld tabellen ud fra marginalerne
+  M <- parse_joint_table("1/18 ? ?; ? ? 1/6", 2, 3)
+  r <- solve_joint_pmf(0:1, 0:2, M, px = c(1/2, 1/2), py = c(1/9, 4/9, 4/9))
+  expect_equal(r$table[["1"]][1:2], c("1/6", "5/18"))
+  expect_identical(ans(r, "uafhængige"), "\\text{nej}")
+  expect_error(solve_joint_pmf(0:1, 0:2, M), "entydigt")
+  # Vinter 2023/24: formel, P(X = -1, Y = 0) = 1/7 og P(|X| = Y) = 13/21
+  r <- solve_joint_pmf(c(-1, 0, 1), 0:1, p_expr = "(2*x^2 + y^2 + 2*x^2*y + 1)/21",
+                       questions = list(q5("prob", "x == -1 & y == 0"), q5("prob", "abs(x) == y")))
+  expect_equal(v(r, 7), 1 / 7); expect_equal(v(r, 8), 13 / 21)
+  expect_identical(ans(r, "uafhængige"), "\\text{ja}")
+  # Sommer 2024: A = {X = 1} og B = {Y = 2} uafhængige, Z = |X| + Y som tabel med Y
+  M <- parse_joint_table("0.03 0.05; 0.10 0.02; 0.25 0.25; 0.12 0.18", 4, 2)
+  r <- solve_joint_pmf(c(-2, -1, 1, 2), 2:3, M, questions = list(q5("indep", "x == 1", "y == 2"), q5("joint", "abs(x) + y", "y")))
+  expect_identical(ans(r, "\\{X = 1\\}"), "\\text{ja}")
+  expect_identical(ans(r, "X \\text{ og } Y"), "\\text{nej}")
+  expect_equal(r$extra[[1]]$df[["2"]][1:3], c("0.35", "0.15", "0"))
+  # Komma som decimaltegn
+  M <- parse_joint_table("0,20 0,30 0,10\n0,15 0,10 0,15", 2, 3)
+  expect_equal(sum(M[2, ]), 0.4)
+})
+
+test_that("kapitel 5: kovarians og total varians", {
+  d <- function(dist, ...) list(kind = "dist", dist = dist, P = list(...))
+  # Vinter 2017/18 med kendte varianser
+  r <- solve_cov("2*x - 5*y", "7*x + 4*y + 1", "tal", VX = 0.61, VY = 0.69, CXY = 0)
+  expect_equal(v(r), 14 * 0.61 - 20 * 0.69, tolerance = 1e-12)
+  # Sommer 2018: X ~ Exp(1), Y ~ Exp(2)
+  r <- solve_cov("x + y", "x - y", "fordelinger", dists = list(x = d("exponential", lambda = 1), y = d("exponential", lambda = 2)))
+  expect_equal(v(r), 3 / 4, tolerance = 1e-9)
+  # Vinter 2021/22: V = X - Y², W = X + Y² med N(0, 1)
+  r <- solve_cov("x - y^2", "x + y^2", "fordelinger", dists = list(x = d("normal", mu = 0, sigma2 = 1), y = d("normal", mu = 0, sigma2 = 1)))
+  expect_equal(v(r), -1, tolerance = 1e-8)
+  # Sommer 2024: tre uafhængige Geometric(1/2)
+  r <- solve_cov("3*x - 3*y + 2*z", "3*x + 2*y + z", "fordelinger",
+                 dists = list(x = d("geometric", p = 0.5), y = d("geometric", p = 0.5), z = d("geometric", p = 0.5)))
+  expect_equal(v(r), 10, tolerance = 1e-8)
+  # Afhængige: Var(2X - Y) = 4 + 2 - 4·0.5 = 4
+  r <- solve_cov("2*x - y", "x", "tal", VX = 1, VY = 2, CXY = 0.5)
+  expect_equal(ans(r, "Var}(2X - Y)"), 4)
+  expect_error(solve_cov("x^2", "y", "tal", VX = 1, VY = 1), "lineære")
+  # Total varians: X ~ Exp(3), Y | X = x ~ N(x, 1)
+  r <- solve_total_var("exponential", list(lambda = 3), "normal", list(mu = "x", sigma2 = "1"))
+  expect_equal(ans(r, "E[Y]"), 1 / 3, tolerance = 1e-9)
+  expect_equal(ans(r, "Var}(Y)"), 10 / 9, tolerance = 1e-9)
+  r <- solve_total_var("poisson", list(lambda = 2), "binomial", list(n = "x", p = "1/2"))
+  expect_equal(ans(r, "Var}(Y)"), 1, tolerance = 1e-9)
+})

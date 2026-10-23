@@ -2,7 +2,7 @@
 #
 # [IPSR] = Pishro-Nik, Introduction to Probability, Statistics and Random Processes.
 # name er bogens egen engelske betegnelse, så den kan søges frem i bogen.
-# nr er afsnitsnummeret. Pensum er kapitel 1-4 undtagen 4.3 (mixed random variables).
+# nr er afsnitsnummeret. Pensum er kapitel 1-5 undtagen 4.3 (mixed random variables).
 # Numrene følger bogens afsnitsinddeling (som i onlineudgaven); ret dem her, hvis Kenans
 # udgave afviger. Tomt nr giver en henvisning med kun navnet.
 # Noterne (notes/*.md) har de samme henvisninger skrevet som "*[IPSR] …*".
@@ -35,7 +35,23 @@ BOOK_REFS <- list(
   uniform       = list(name = "Uniform distribution", nr = "4.2.1"),
   exponential   = list(name = "Exponential distribution", nr = "4.2.2"),
   normal        = list(name = "Normal (Gaussian) distribution", nr = "4.2.3"),
-  gamma         = list(name = "Gamma distribution", nr = "4.2.4")
+  gamma         = list(name = "Gamma distribution", nr = "4.2.4"),
+  simultan_pmf  = list(name = "Joint probability mass function (PMF)", nr = "5.1.1"),
+  marginal_pmf  = list(name = "Marginal PMFs", nr = "5.1.1"),
+  betinget_pmf  = list(name = "Conditional PMF", nr = "5.1.3"),
+  uafh_disk2    = list(name = "Independent random variables", nr = "5.1.3"),
+  betinget_forv = list(name = "Conditional expectation", nr = "5.1.3"),
+  lotus2        = list(name = "LOTUS for two random variables", nr = "5.1.4"),
+  linearitet    = list(name = "Linearity of expectation", nr = "5.1.4"),
+  itereret      = list(name = "Law of iterated expectations", nr = "5.1.5"),
+  total_varians = list(name = "Law of total variance", nr = "5.1.5"),
+  simultan_pdf  = list(name = "Joint probability density function (PDF)", nr = "5.2.1"),
+  marginal_pdf  = list(name = "Marginal PDFs", nr = "5.2.1"),
+  betinget_pdf  = list(name = "Conditional PDF", nr = "5.2.3"),
+  uafh_kont     = list(name = "Independent random variables", nr = "5.2.3"),
+  kovarians     = list(name = "Covariance", nr = "5.3.1"),
+  korrelation   = list(name = "Correlation coefficient", nr = "5.3.1"),
+  varians_sum   = list(name = "Variance of a sum", nr = "5.3.1")
 )
 
 # "([IPSR] Law of total probability)" eller med nummer "([IPSR] 1.4.2 Law of total probability)"

@@ -4,7 +4,7 @@
 #   P(X = x, Y = y) = P(X = x) · P(Y = y)
 # Uden spørgsmål gives E[X], Var(X), E[Y], Var(Y) og den simultane tabel. Spørgsmål er en
 # liste af list(type, a, b), hvor type er
-#   "prob": P(A) med A = a i x og y      "cond": P(A | B)
+#   "prob": P(A) med A = a i x og y      "cond": P(A | B)   (se joint_questions i solvers_simultan_disk.R)
 #   "dist": fordelingen af Z = a          "cov":  Cov(U, V) med U = a og V = b
 # Den gamle form med event_expr, cond_expr og z_expr virker stadig.
 #
@@ -59,94 +59,8 @@ solve_two_indep <- function(X, Y, event_expr = "", cond_expr = "", z_expr = "", 
   code <- c(marg_code(X, mx, "x"), marg_code(Y, my, "y"),
             "joint <- outer(px, py)   # P(X = x, Y = y) ved uafhængighed")
 
-  ev_hits <- function(expr, what) {
-    h <- make_fun_vars(expr, vars)(list(x = grid$x, y = grid$y))
-    if (!is.logical(h)) stop(sprintf("%s skal være en betingelse i x og y, fx x < 2 & y > 1.", what), call. = FALSE)
-    h[is.na(h)] <- FALSE
-    h
-  }
-  num_vals <- function(expr, what) {
-    v <- make_fun_vars(expr, vars)(list(x = grid$x, y = grid$y))
-    if (!is.numeric(v)) stop(sprintf("%s skal være et taludtryk i x og y, fx x + y eller 2*x - 5*y.", what), call. = FALSE)
-    v
-  }
-  list_terms <- function(hit) {
-    idx <- which(hit & pj > 0)
-    if (!length(idx) || length(idx) > 6) return(NULL)
-    paste(sprintf("P(%s, %s)", fmt(grid$x[idx]), fmt(grid$y[idx])), collapse = " + ")
-  }
-  empty <- function(s) is.null(s) || !nzchar(trimws(s))
-
-  extra <- list()
-  for (qq in questions) {
-    a <- qq$a %||% ""; b <- qq$b %||% ""
-    if (empty(a)) next
-    if (qq$type == "prob") {
-      hit <- ev_hits(a, "Hændelsen")
-      pA <- sum(pj[hit]); lt <- list_terms(hit)
-      steps <- c(steps, list(step("Læg sandsynlighederne sammen for alle par (x, y), der opfylder hændelsen:",
-                                  paste0(sprintf("P(%s) = \\sum P(X = x)P(Y = y)", var_tex(a)),
-                                         if (!is.null(lt)) paste(" =", lt), " = ", fmt(pA)))))
-      answers <- c(answers, list(answer(sprintf("P(%s)", var_tex(a)), pA)))
-      code <- c(code, sprintf("sum(joint[outer(x, y, function(x, y) %s)])", a))
-    } else if (qq$type == "cond") {
-      if (empty(b)) next
-      hA <- ev_hits(a, "Hændelsen A"); hB <- ev_hits(b, "Betingelsen B")
-      pB <- sum(pj[hB])
-      if (pB <= 0) stop("P(B) = 0, så der kan ikke betinges på B.", call. = FALSE)
-      pAB <- sum(pj[hA & hB]); lt <- list_terms(hA & hB)
-      steps <- c(steps, list(step(paste("Betinget sandsynlighed", book_ref("betinget"), "Kun par, der opfylder både A og B, tæller i tælleren:"),
-        sprintf("P(%s \\mid %s) = \\frac{P(A \\cap B)}{P(B)} = \\frac{%s%s}{%s} = %s", var_tex(a), var_tex(b),
-                if (!is.null(lt)) paste(lt, "= ") else "", fmt(pAB), fmt(pB), fmt(pAB / pB)))))
-      answers <- c(answers, list(answer(sprintf("P(%s \\mid %s)", var_tex(a), var_tex(b)), pAB / pB)))
-      code <- c(code, sprintf("sum(joint[outer(x, y, function(x, y) (%s) & (%s))]) / sum(joint[outer(x, y, function(x, y) %s)])", a, b, b))
-    } else if (qq$type == "dist") {
-      z <- num_vals(a, "Z")
-      ok <- is.finite(z) & pj > 0
-      zr <- round(z[ok], 10)
-      zs <- sort(unique(zr))
-      pz <- vapply(zs, function(v) sum(pj[ok][zr == v]), numeric(1))
-      EZ <- sum(zs * pz); VZ <- sum(zs^2 * pz) - EZ^2
-      zt <- var_tex(a)
-      steps <- c(steps, list(
-        step(sprintf("Fordelingen af \\(Z = %s\\): for hver mulig værdi \\(z\\) lægges sandsynlighederne for de par sammen, der giver \\(z\\):", to_tex(str2lang(a))),
-             sprintf("P(Z = z) = \\sum_{(x, y):\\; %s = z} P(X = x)P(Y = y)", zt)),
-        step("Middelværdi og varians af Z ud fra dens fordeling:",
-             tpl("E[Z] = `e`, \\quad \\operatorname{Var}(Z) = E[Z^2] - (E[Z])^2 = `v`", e = EZ, v = VZ))))
-      answers <- c(answers, list(answer(sprintf("E[%s]", zt), EZ), answer(sprintf("\\operatorname{Var}(%s)", zt), VZ)))
-      shown <- seq_len(min(40, length(zs)))
-      extra <- c(extra, list(list(title = sprintf("Fordelingen af Z = %s%s", a, if (length(zs) > 40) " (de første 40 værdier)" else ""),
-                                  df = data.frame(check.names = FALSE, z = zs[shown], "P(Z = z)" = pz[shown]))))
-      code <- c(code, sprintf("z <- outer(x, y, function(x, y) %s)", a), "tapply(joint, z, sum)   # fordelingen af Z")
-    } else if (qq$type == "cov") {
-      if (empty(b)) next
-      U <- num_vals(a, "U"); V <- num_vals(b, "V")
-      EU <- sum(U * pj); EV <- sum(V * pj); EUV <- sum(U * V * pj)
-      cv <- EUV - EU * EV
-      Ut <- var_tex(a); Vt <- var_tex(b)
-      # Er U og V lineære i x og y? Så vises kovarians-regnereglen med Var(X) og Var(Y)
-      lin <- function(expr) {
-        f <- make_fun_vars(expr, vars)
-        e <- function(x, y) f(list(x = x, y = y))
-        k <- c(e(0, 0), e(1, 0) - e(0, 0), e(0, 1) - e(0, 0))
-        tx <- c(0.37, -1.3, 2.9); ty <- c(1.7, 0.4, -2.2)
-        if (max(abs(e(tx, ty) - (k[1] + k[2] * tx + k[3] * ty))) < 1e-9) k else NULL
-      }
-      ku <- lin(a); kv <- lin(b)
-      if (!is.null(ku) && !is.null(kv)) {
-        steps <- c(steps, list(step("Kovarians-regnereglen. Konstanter forsvinder, og \\(\\operatorname{Cov}(X, Y) = 0\\), fordi \\(X\\) og \\(Y\\) er uafhængige:",
-          tpl("\\operatorname{Cov}(`u`,\\ `v`) = `a``c`\\operatorname{Var}(X) + `b``d`\\operatorname{Var}(Y) = `ac` \\cdot `vx` + `bd` \\cdot `vy` = `r`",
-              u = Ut, v = Vt, a = fmtp(ku[2]), c = paste0(" \\cdot ", fmtp(kv[2]), " \\, "), b = fmtp(ku[3]), d = paste0(" \\cdot ", fmtp(kv[3]), " \\, "),
-              ac = fmtp(ku[2] * kv[2]), vx = VX, bd = fmtp(ku[3] * kv[3]), vy = VY, r = cv))))
-      } else {
-        steps <- c(steps, list(step("Kovarians via definitionen \\(\\operatorname{Cov}(U, V) = E[UV] - E[U]E[V]\\), med middelværdierne regnet i den simultane tabel:",
-          tpl("\\operatorname{Cov}(`u`,\\ `v`) = `euv` - `eu` \\cdot `ev` = `r`", u = Ut, v = Vt, euv = EUV, eu = fmtp(EU), ev = fmtp(EV), r = cv))))
-      }
-      answers <- c(answers, list(answer(sprintf("\\operatorname{Cov}(%s,\\ %s)", Ut, Vt), cv)))
-      code <- c(code, sprintf("U <- outer(x, y, function(x, y) %s); V <- outer(x, y, function(x, y) %s)", a, b),
-                "sum(U * V * joint) - sum(U * joint) * sum(V * joint)   # Cov(U, V)")
-    }
-  }
+  jq <- joint_questions(grid, pj, questions, list(term = "P(X = x)P(Y = y)", VX = VX, VY = VY, CXY = 0, indep = TRUE))
+  steps <- c(steps, jq$steps); answers <- c(answers, jq$answers); code <- c(code, jq$code); extra <- jq$extra
 
   # Simultan tabel med marginaler, når den er lille nok til at læse
   tab <- NULL
