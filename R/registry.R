@@ -52,10 +52,10 @@ PARTS <- list(
         qt("Binomial, Poisson, Geometric …: P(X ≤ x), E[X], Var(X)"),
         qt("Argumentér for, hvilken fordeling du vil vælge til at beskrive antallet", "begrundelsen i første trin"),
         qt("Mindste antal forsøg, så P(…) ≥ q", "Fraktil"))),
-      reg_page("cdisc", "Egen fordeling", mod_custom_disc_ui, mod_custom_disc_server, list(
+      reg_page("cdisc", "Diskret variabel med given PMF", mod_custom_disc_ui, mod_custom_disc_server, list(
         qt("P(X = x) = c·x: find c, E[g(X)] og fordelingen af g(X)"),
         qt("Fordeling givet som trappe-CDF", "Trappe-CDF"),
-        qt("Betinget sandsynlighed for en egen fordeling: P(X = x | X > 0), P(X ≤ 1 | X ≥ 1)", "Betinget af B"))),
+        qt("Betinget sandsynlighed for en variabel med given PMF: P(X = x | X > 0), P(X ≤ 1 | X ≥ 1)", "Betinget af B"))),
       reg_page("twoindep", "To uafhængige variable", mod_twoindep_ui, mod_twoindep_server, list(
         qt("X og Y uafhængige med givne marginaler: P(X < 2, Y > 1)"),
         qt("Betinget: P(Y = 2 | X + Y = 2), og fordelingen af Z = g(X, Y)")))
@@ -65,22 +65,41 @@ PARTS <- list(
         qt("Normal, eksponential, gamma: P(X ≤ x), fraktil, f(x)"),
         qt("Argumentér for, hvilken fordeling du vil vælge (kontinuert)", "begrundelsen i første trin"),
         qt("Hukommelsesløshed: P(X > s + t | X > s)"))),
-      reg_page("ccont", "Egen tæthed", mod_custom_cont_ui, mod_custom_cont_server, list(
+      reg_page("ccont", "Kontinuert variabel med given PDF", mod_custom_cont_ui, mod_custom_cont_server, list(
         qt("f(x) = c·…: find c, F(x), P(a < X < b), E[X], median"),
         qt("Fordeling givet som F(x) = x³", "Fordelingsfunktion"),
-        qt("Betinget sandsynlighed for en egen tæthed: P(X > 3/4 | X > 1/2)", "Hændelser og betingelser"),
+        qt("Betinget sandsynlighed for en variabel med given PDF: P(X > 3/4 | X > 1/2)", "Hændelser og betingelser"),
         qt("Svar med parametre λ, α, θ: tjek dit udtryk", "Symbolske parametre"))),
       reg_page("trans", "Transformation Y = g(X)", mod_transform_ui, mod_transform_server, list(
         qt("Y = g(X): find f_Y(y), og har Y en kendt standardfordeling?"),
         qt("Y = X² eller |X| (ikke-monoton g)")))
     )),
-    reg_chapter("5", "To stokastiske variable", "Simultane fordelinger, kovarians og betingning.", menu = "5 To variable", planned = c(
-      "Simultan PMF-tabel: marginaler, P(X | Y), uafhængighed",
-      "Cov, korrelation og E[g(X, Y)]",
-      "Fordelingen af Z = g(X, Y) som ny tabel",
-      "Simultan tæthed på et område: marginaler og dobbeltintegral",
-      "Kovarians-regneregler: Cov(aX + bY, cX + dY)",
-      "Betinget forventning og lov om total varians")),
+    reg_chapter("5", "To stokastiske variable", "Simultane fordelinger, kovarians og betingning.", menu = "5 To variable", list(
+      reg_page("jpmf", "Simultan PMF (tabel)", mod_jpmf_ui, mod_jpmf_server, list(
+        qt("Simultan PMF givet i en tabel: marginale PMF'er, E[X], Cov(X, Y), er X og Y uafhængige?"),
+        qt("P(X = 1 eller Y = 2), P(X + Y = 2 | Y = 1)", "Spørgsmål"),
+        qt("Betinget PMF P_{X|Y}(x | y) og E[X | Y = y]", "Betinget PMF"),
+        qt("Lad Z = |X|. Angiv den simultane PMF for (Z, Y) ved hjælp af en tabel", "Simultan PMF for (Z, W)"),
+        qt("Udfyld de manglende sandsynligheder i tabellen ud fra marginalerne", "? i tabellen"),
+        qt("Simultan PMF givet ved en formel, fx (2x² + y² + 1)/21", "Formel i x og y"),
+        qt("Vælg et punkt helt tilfældigt fra mængden C = {(x, y) heltal : x² + |y| ≤ 2}", "Punkt valgt tilfældigt fra en mængde C"),
+        qt("Er hændelserne {X = 1} og {Y = 2} uafhængige?", "Spørgsmål"))),
+      reg_page("jpdf", "Simultan tæthed", mod_jpdf_ui, mod_jpdf_server, list(
+        qt("Simultan tæthed på et område, fx 0 < y < x < 1: marginal tæthed f_X, er X og Y uafhængige?"),
+        qt("Beregn P(Y ≤ 2X²). Lav en skitse, der viser integrationsområdet", "Sandsynlighed P(A)"),
+        qt("Beregn E[XY] eller E[X/Y] for en simultan tæthed", "Middelværdi"),
+        qt("Find konstanten c i f(x, y) = c·xy²", "skriv c i f"),
+        qt("Find marginalen f_Y(y) og den betingede tæthed f_{X|Y}(x | 1)", "Betinget tæthed"),
+        qt("Uniformt fordelt på enhedscirklen eller kvadratet", "f = 1/π eller 1"))),
+      reg_page("cov", "Kovarians og varians af summer", mod_cov_ui, mod_cov_server, list(
+        qt("Beregn Cov(2X − 5Y, 7X + 4Y + 1) og Var(2X − Y)"),
+        qt("Cov(X + Y, X − Y) med X ~ Exponential(1) og Y ~ Exponential(2) uafhængige"),
+        qt("Cov(X − Y², X + Y²) for uafhængige N(0, 1)", "momenter"),
+        qt("Er U og V positivt eller negativt korrelerede? ρ(U, V)", "Korrelation"))),
+      reg_page("totvar", "Betinget forventning og total varians", mod_totvar_ui, mod_totvar_server, list(
+        qt("Givet X = x er Y ~ N(x, 1): find E[Y] og Var(Y)"),
+        qt("Loven om total forventning og total varians, E[Y | X] og Var(Y | X)")))
+    )),
     reg_chapter("6", "Flere variable og grænser", "Summer af variable, MGF og uligheder.", menu = "6 Flere variable", planned = c(
       "E og Var af summer af variable",
       "Momentgenererende funktion (MGF)",
@@ -117,9 +136,27 @@ TOOLS <- list(
     qt("Givet X = x er Y normalfordelt med middelværdi x: simuler Y", "I to trin"),
     qt("Beregn integralet ved hjælp af Monte Carlo simulation i R", "Integral"),
     qt("Hvad siger de store tals lov, og hvordan bruges den her?", "sætningen under mellemregningerne"))),
+  reg_page("cas", "Lommeregner", mod_cas_ui, mod_cas_server, list(
+    qt("Forenkl et udtryk, fx exp(2 log x) · x³ eller (x²)³/x", "Forenkl"),
+    qt("Gang en parentes ud, fx (x + 1)²", "Gang ud"),
+    qt("Differentiér en funktion, fx x²e⁻ˣ, også flere gange", "Differentiér"),
+    qt("Løs en ligning, fx e^{2x} − 1 = 3 eller x² = 4", "Løs ligning"),
+    qt("Beregn en sum, fx Σ 1/2ᵏ eller summen af en PMF", "Sum Σ"),
+    qt("Grænseværdi, fx (1 + 1/n)ⁿ for n → ∞ eller sin(x)/x for x → 0", "Grænseværdi"),
+    qt("Regn et tal ud eksakt, fx 1/3 + 1/6 eller choose(52, 5)", "Beregn værdi"))),
+  reg_page("integ", "Integraler", mod_integ_ui, mod_integ_server, list(
+    qt("Beregn et dobbeltintegral over et område D, fx 0 < y < x < 1", "Dobbelt"),
+    qt("Rumfang under grafen af f(x, y): ∬ f(x, y) dy dx", "Dobbelt"),
+    qt("Areal under grafen: ∫ f(x) dx fra a til b, med plot", "Enkelt"),
+    qt("Stamfunktion ∫ g(x) dx, og tjek af et eksakt integral, fx ∫ x sin x dx", "Enkelt, uden grænser"),
+    qt("Byt integrationsrækkefølgen (Fubini): dy dx eller dx dy", "Rækkefølge"))),
+  reg_page("draw", "Tegn mængde", mod_draw_ui, mod_draw_server, list(
+    qt("Lav en skitse, der viser integrationsområdet"),
+    qt("Tegn mængden {(x, y) : 0 ≤ y ≤ x ≤ 1} eller enhedscirklen x² + y² ≤ 1"),
+    qt("Hvor skærer grænserne hinanden? Hjørnerne af området", "hjørnerne"),
+    qt("Areal af et område (til uniform fordeling: tæthed = 1/areal)", "Areal"))),
   reg_page("quick", "Hurtige opslag", mod_quick_ui, mod_quick_server, list(
     qt("Φ(x), Φ⁻¹(p) og binomialkoefficient"),
-    qt("Tjek et eksakt integral, fx ∫ x sin x dx", "∫ g(x) dx", tab = "integral"),
     qt("Mindste n, så 1 − (5/6)ⁿ ≥ 1/2", "Mindste n", tab = "minn"),
     qt("R-funktioner for fordelingerne: pnorm, dbinom, qgeom, rexp …", "Fordelinger i R", tab = "rfun")))
 )

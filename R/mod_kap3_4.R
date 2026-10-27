@@ -147,7 +147,7 @@ mod_custom_disc_ui <- function(id) {
       input_hint
     ),
     note_ids = c("pmf", "cdf", "middelvaerdi", "varians", "funktion-sv", "betinget"),
-    intro = "Til opgaver, hvor X har sin egen PMF, fx en tabel som \"P(X = −1) = 0.2, P(X = 0) = 0.3, P(X = 1) = 0.5\" eller \"P(X = x) = c·x\". Giver E[X] og Var(X), og det, du tilføjer under Spørgsmål."
+    intro = "Til opgaver, hvor \\(X\\) har en given PMF, fx en tabel som \\(P(X = -1) = 0.2\\), \\(P(X = 0) = 0.3\\), \\(P(X = 1) = 0.5\\), eller \\(P(X = x) = cx\\). Giver \\(E[X]\\) og \\(\\operatorname{Var}(X)\\), og det, du tilføjer under Spørgsmål."
   )
 }
 
@@ -192,7 +192,7 @@ mod_cont_ui <- function(id) {
       input_hint
     ),
     note_ids = c("uniform", "eksponential", "normal", "gamma", "r-kontinuert"),
-    intro = "Uniform, eksponential, normal og gamma: P(X ≤ x), halesandsynligheder, intervaller, fraktiler og hukommelsesløshed."
+    intro = "Uniform, eksponential, normal og gamma: \\(P(X \\le x)\\), halesandsynligheder, intervaller, fraktiler og hukommelsesløshed."
   )
 }
 
@@ -224,7 +224,7 @@ mod_cont_server <- function(id) {
   })
 }
 
-# Egen tæthed -----------------------------------------------------------------------------
+# Kontinuert variabel med given PDF -----------------------------------------------------------------------------
 density_inputs <- function(ns, f = "c*x^2", lo = "0", hi = "1") {
   tagList(
     textInput(ns("f"), "Tæthed f(x) (c findes automatisk)", f),
@@ -250,7 +250,7 @@ mod_custom_cont_ui <- function(id) {
         conditionalPanel(sprintf("input['%s'] == 'pdf'", ns("mode")),
           textInput(ns("f"), "Tæthed f(x) (c findes automatisk)", "c*x^2")),
         conditionalPanel(sprintf("input['%s'] == 'cdf'", ns("mode")),
-          textInput(ns("Fx"), "Fordelingsfunktion F(x) på støtten", "x^3"),
+          textInput(ns("Fx"), "Fordelingsfunktion F(x) for x i R_X", "x^3"),
           tags$p(class = "input-hint", "Tætheden findes som f(x) = F'(x) ved symbolsk differentiation.")),
         layout_columns(col_widths = c(6, 6), num_input(ns("lo"), "Fra", "0"), num_input(ns("hi"), "Til", "1")),
         tags$p(class = "input-hint", "Uendelig: skriv Inf eller -Inf. Uden for intervallet er f(x) = 0.")
@@ -262,7 +262,7 @@ mod_custom_cont_ui <- function(id) {
       input_hint
     ),
     note_ids = c("pdf", "kont-middel", "betinget", "delvis-integration"),
-    intro = "Til opgaver af typen \"f(x) = c·x² på (0, 1)\" eller \"F(x) = x³\". Giver c, E[X], Var(X) og F(x) som formel, og det, du tilføjer under Spørgsmål: sandsynligheder, median, E[g(X)] og betingede sandsynligheder."
+    intro = "Til opgaver af typen \\(f(x) = cx^2\\) på \\((0, 1)\\) eller \\(F(x) = x^3\\). Giver \\(c\\), \\(E[X]\\), \\(\\operatorname{Var}(X)\\) og \\(F(x)\\) som formel, og det, du tilføjer under Spørgsmål: sandsynligheder, median, \\(E[g(X)]\\) og betingede sandsynligheder."
   )
 }
 
@@ -298,7 +298,7 @@ mod_transform_ui <- function(id) {
     tagList(
       input_section("X",
         selectInput(ns("xdist"), "X følger",
-                    c(setNames(names(CONT_DISTS), vapply(CONT_DISTS, `[[`, "", "label")), "Egen tæthed f(x)" = "egen"),
+                    c(setNames(names(CONT_DISTS), vapply(CONT_DISTS, `[[`, "", "label")), "Given PDF f_X(x)" = "egen"),
                     selected = "exponential"),
         uiOutput(ns("xparams")),
         conditionalPanel(sprintf("input['%s'] != 'egen'", ns("xdist")),
@@ -315,7 +315,7 @@ mod_transform_ui <- function(id) {
       input_hint
     ),
     note_ids = c("transformation", "kont-middel"),
-    intro = "Til opgaver af typen \"Lad X ~ Exponential(3) og Y = e^{2X}. Find f_Y(y)\". Giver f_Y(y) som færdigt udtryk med \"0 ellers\", værdimængden, F_Y(y) og om Y har en kendt standardfordeling. Ikke-monotone g, som x² og |x|, deles automatisk op."
+    intro = "Til opgaver af typen \"Lad \\(X \\sim \\text{Exponential}(3)\\) og \\(Y = e^{2X}\\). Find \\(f_Y(y)\\)\". Giver \\(f_Y(y)\\) som færdigt udtryk med \"0 ellers\", værdimængden, \\(F_Y(y)\\) og om \\(Y\\) har en kendt standardfordeling. Ikke-monotone g, som x² og |x|, deles automatisk op."
   )
 }
 

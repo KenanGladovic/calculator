@@ -18,7 +18,7 @@ solve_mixture <- function(names, weights, dists, params, a, b) {
   ev <- tpl("`a` \\le X \\le `b`", a = a, b = b)
 
   lik_steps <- lapply(seq_len(n), function(i) {
-    step(if (i == 1) "Sandsynligheden for den observerede hændelse A givet hver Bᵢ. Den regnes ud fra fordelingen af X givet Bᵢ:" else NULL,
+    step(if (i == 1) "Sandsynligheden for den observerede hændelse \\(A\\) givet hver \\(B_i\\). Den regnes ud fra fordelingen af \\(X\\) givet \\(B_i\\):" else NULL,
          sprintf("P(A \\mid %s) = P_{%s}(%s) = %s", tex_names[i], dist_name_tex(dists[i], params[[i]]), ev, fmt(liks[i])))
   })
   res <- solve_bayes(weights, liks, tex_names)
@@ -26,11 +26,11 @@ solve_mixture <- function(names, weights, dists, params, a, b) {
   EX2 <- sum(weights * (vars + means^2))
   V <- EX2 - EX^2
   res$steps <- c(
-    list(step("Givet hver hændelse Bᵢ har X sin egen fordeling:",
+    list(step("Givet hver hændelse \\(B_i\\) har \\(X\\) sin egen fordeling:",
               sprintf("X \\mid %s \\sim %s", tex_names, vapply(seq_len(n), function(i) dist_name_tex(dists[i], params[[i]]), "")) |>
                 paste(collapse = ", \\quad "))),
     lik_steps, res$steps,
-    list(step("Middelværdi og varians af X (loven om total forventning, law of total expectation, med w_i = P(B_i)):",
+    list(step("Middelværdi og varians af \\(X\\) (loven om total forventning, law of total expectation, med \\(w_i = P(B_i)\\)):",
               tpl("E[X] = \\sum_i w_i E[X \\mid B_i] = `m`, \\quad E[X^2] = \\sum_i w_i (\\operatorname{Var}_i + \\mu_i^2) = `m2`, \\quad \\operatorname{Var}(X) = `v`",
                   m = EX, m2 = EX2, v = V))))
   res$answers <- c(res$answers, list(answer("E[X]", EX), answer("\\operatorname{Var}(X)", V)))

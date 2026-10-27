@@ -128,7 +128,12 @@ bind_result <- function(output, res) {
     op <- par(mar = c(4, 4, 1, 1), family = "sans", col.axis = COL_MUTED, col.lab = COL_MARK, fg = COL_MUTED)
     on.exit(par(op))
     r$plot()
-  }, height = 300, res = 96)
+  }, height = function() {
+    # Et resultat kan selv vælge højden (res$plot_height), fx to plots side om side under Integraler
+    r <- tryCatch(res(), error = function(e) NULL)
+    h <- if (is.list(r)) r[["plot_height"]]
+    if (is.null(h)) 300 else h
+  }, res = 96)
   output$plot_caption <- renderUI({
     r <- res()
     if (inherits(r, "calc_error") || !length(r$plot_caption)) return(NULL)
@@ -138,13 +143,21 @@ bind_result <- function(output, res) {
 
 # Plottet tegnes først, når man trykker på knappen. Skjulte outputs beregnes ikke
 # af Shiny, så det sparer også strøm.
-result_area <- function(ns, plot = TRUE) {
+# plot_open = TRUE: plottet er selve svaret (fx Tegn mængde), så det vises med det samme og
+# står lige under svarene, uden knap
+result_area <- function(ns, plot = TRUE, plot_open = FALSE) {
+  if (plot_open) {
+    return(tags$div(class = "paper",
+      tags$div(class = "plot-block plot-open", plotOutput(ns("plot"), height = "auto"), uiOutput(ns("plot_caption"))),
+      uiOutput(ns("res")),
+      uiOutput(ns("extra"))))
+  }
   tags$div(class = "paper",
     uiOutput(ns("res")),
     if (plot) tags$div(class = "plot-block",
       actionButton(ns("show_plot"), "Tegn plot", class = "btn-sm btn-outline-primary plot-toggle"),
       conditionalPanel("input.show_plot % 2 == 1", ns = ns,
-        plotOutput(ns("plot"), height = "300px"),
+        plotOutput(ns("plot"), height = "auto"),
         uiOutput(ns("plot_caption"))
       )
     ),

@@ -47,7 +47,31 @@ Kig efter en faktor, der er (et tal gange) den afledte af det indre udtryk. Husk
 
 Nyttige integraler: $\int_0^\infty x^n e^{-\lambda x}\,dx = \frac{n!}{\lambda^{n+1}}$ og $\int_{-\infty}^\infty e^{-x^2/2}\,dx = \sqrt{2\pi}$.
 
-Når du har fundet en stamfunktion: gør prøve ved at differentiere. Hurtige opslag → ∫ g(x) dx gør det samme og viser trinnene.
+Når du har fundet en stamfunktion: gør prøve ved at differentiere. Værktøjer → Integraler gør det samme og viser trinnene.
+
+## Dobbeltintegraler {#dobbeltintegral}
+
+*Fra Kiderlens slides "Rumfangberegning ved brug af integraler".*
+
+Enkeltintegralet $A = \int_a^b f(x)\,dx$ er arealet under grafen. Dobbeltintegralet $V = \iint_D f(x, y)\,dA$ er rumfanget under grafen af $f$ over området $D$.
+
+Sådan regnes det (indefra og ud):
+
+1. Tegn $D$. Skriv det som $D = \{(x, y) : a \le x \le b,\ \varphi(x) \le y \le \psi(x)\}$.
+2. Beregn $A(x) = \int_{\varphi(x)}^{\psi(x)} f(x, y)\,dy$. Tænk på $x$ som fast.
+3. Beregn $V = \int_a^b A(x)\,dx$.
+
+**Fubinis sætning**: når $f \ge 0$ (eller $f$ er kontinuert), er rækkefølgen lige meget, også med grænser $\pm\infty$:
+$$\int_a^b \int_c^d f(x, y)\,dy\,dx = \int_c^d \int_a^b f(x, y)\,dx\,dy.$$
+
+Over et generelt område $D$ integreres $\tilde f$, som er $f$ på $D$ og 0 udenfor. I praksis betyder det, at grænserne i det indre integral afhænger af den ydre variabel.
+
+| Område | dy dx | dx dy |
+|---|---|---|
+| $0 < y < x < 1$ | $\int_0^1 \int_0^x \cdots\,dy\,dx$ | $\int_0^1 \int_y^1 \cdots\,dx\,dy$ |
+| $x^2 \le y \le 1$ | $\int_{-1}^1 \int_{x^2}^1 \cdots\,dy\,dx$ | $\int_0^1 \int_{-\sqrt y}^{\sqrt y} \cdots\,dx\,dy$ |
+
+Eksempel: $\iint_D x^2y^2\,dA$ med $D = \{-1 \le x \le 1,\ x^2 \le y \le 1\}$ giver $A(x) = \frac13 x^2 - \frac13 x^8$ og $V = \frac{4}{27}$. Værktøjer → Integraler regner det og tegner $D$ og grafen.
 
 ## Simulering (Monte Carlo) {#simulering}
 

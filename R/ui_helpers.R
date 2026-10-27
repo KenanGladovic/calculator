@@ -1,11 +1,11 @@
 # Fælles byggeklodser til beregnersider ------------------------------------------
 
-calc_page <- function(ns, inputs, note_ids = character(), plot = TRUE, intro = NULL) {
+calc_page <- function(ns, inputs, note_ids = character(), plot = TRUE, intro = NULL, plot_open = FALSE) {
   layout_sidebar(
     fillable = FALSE,
     sidebar = sidebar(width = 330, open = "always", inputs),
     if (!is.null(intro)) tags$p(class = "page-intro", intro),
-    result_area(ns, plot),
+    result_area(ns, plot, plot_open),
     formula_panel(note_ids)
   )
 }

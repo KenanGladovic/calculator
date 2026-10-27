@@ -26,54 +26,54 @@ solve_two_events <- function(pA, pB, known, v = NA) {
     },
     forening = {
       r <- pA + pB - v
-      steps[[1]] <- step(paste("Brug additionsreglen P(A ∪ B) = P(A) + P(B) − P(A ∩ B), og isolér fællesmængden.", book_ref("inklusion")),
+      steps[[1]] <- step(paste("Brug additionsreglen \\(P(A \\cup B) = P(A) + P(B) - P(A \\cap B)\\), og isolér fællesmængden.", book_ref("inklusion")),
                          tpl("P(A \\cap B) = P(A) + P(B) - P(A \\cup B) = `a` + `b` - `v` = `r`", a = pA, b = pB, v = v, r = r)); r
     },
     a_givet_b = {
       r <- v * pB
-      steps[[1]] <- step(paste("Multiplikationsreglen: P(A ∩ B) = P(A | B) · P(B).", book_ref("kaede")),
+      steps[[1]] <- step(paste("Multiplikationsreglen: \\(P(A \\cap B) = P(A \\mid B) \\cdot P(B)\\).", book_ref("kaede")),
                          tpl("P(A \\cap B) = `v` \\cdot `b` = `r`", v = v, b = pB, r = r)); r
     },
     b_givet_a = {
       r <- v * pA
-      steps[[1]] <- step(paste("Multiplikationsreglen: P(A ∩ B) = P(B | A) · P(A).", book_ref("kaede")),
+      steps[[1]] <- step(paste("Multiplikationsreglen: \\(P(A \\cap B) = P(B \\mid A) \\cdot P(A)\\).", book_ref("kaede")),
                          tpl("P(A \\cap B) = `v` \\cdot `a` = `r`", v = v, a = pA, r = r)); r
     },
     a_givet_bc = {
       if (pB >= 1) stop("P(A | Bᶜ) kræver P(B) < 1.", call. = FALSE)
       r <- pA - v * (1 - pB)
-      steps[[1]] <- step("Multiplikationsreglen giver kun-A-feltet: P(A ∩ Bᶜ) = P(A | Bᶜ) · P(Bᶜ). Træk det fra P(A).",
+      steps[[1]] <- step("Multiplikationsreglen giver kun-A-feltet: \\(P(A \\cap B^c) = P(A \\mid B^c) \\cdot P(B^c)\\). Træk det fra \\(P(A)\\).",
                          tpl("P(A \\cap B) = P(A) - P(A \\mid B^c)\\,(1 - P(B)) = `a` - `v` \\cdot `nb` = `r`", a = pA, v = v, nb = 1 - pB, r = r)); r
     },
     b_givet_ac = {
       if (pA >= 1) stop("P(B | Aᶜ) kræver P(A) < 1.", call. = FALSE)
       r <- pB - v * (1 - pA)
-      steps[[1]] <- step("Multiplikationsreglen giver kun-B-feltet: P(Aᶜ ∩ B) = P(B | Aᶜ) · P(Aᶜ). Træk det fra P(B).",
+      steps[[1]] <- step("Multiplikationsreglen giver kun-B-feltet: \\(P(A^c \\cap B) = P(B \\mid A^c) \\cdot P(A^c)\\). Træk det fra \\(P(B)\\).",
                          tpl("P(A \\cap B) = P(B) - P(B \\mid A^c)\\,(1 - P(A)) = `b` - `v` \\cdot `na` = `r`", b = pB, v = v, na = 1 - pA, r = r)); r
     },
     ingen = {
       r <- pA + pB - 1 + v
-      steps[[1]] <- step("Ingen af dem er komplementet til foreningen: P(A ∪ B) = 1 − P(Aᶜ ∩ Bᶜ). Brug så additionsreglen.",
+      steps[[1]] <- step("Ingen af dem er komplementet til foreningen: \\(P(A \\cup B) = 1 - P(A^c \\cap B^c)\\). Brug så additionsreglen.",
                          tpl("P(A \\cap B) = P(A) + P(B) - (1 - P(A^c \\cap B^c)) = `a` + `b` - `u` = `r`", a = pA, b = pB, u = 1 - v, r = r)); r
     },
     kun_a = {
       r <- pA - v
-      steps[[1]] <- step("A består af kun-A-feltet og fællesmængden: P(A) = P(A ∩ Bᶜ) + P(A ∩ B).",
+      steps[[1]] <- step("\\(A\\) består af kun-A-feltet og fællesmængden: \\(P(A) = P(A \\cap B^c) + P(A \\cap B)\\).",
                          tpl("P(A \\cap B) = P(A) - P(A \\cap B^c) = `a` - `v` = `r`", a = pA, v = v, r = r)); r
     },
     kun_b = {
       r <- pB - v
-      steps[[1]] <- step("B består af kun-B-feltet og fællesmængden: P(B) = P(Aᶜ ∩ B) + P(A ∩ B).",
+      steps[[1]] <- step("\\(B\\) består af kun-B-feltet og fællesmængden: \\(P(B) = P(A^c \\cap B) + P(A \\cap B)\\).",
                          tpl("P(A \\cap B) = P(B) - P(A^c \\cap B) = `b` - `v` = `r`", b = pB, v = v, r = r)); r
     },
     praecis_en = {
       r <- (pA + pB - v) / 2
-      steps[[1]] <- step("Præcis én = kun A + kun B = P(A) + P(B) − 2·P(A ∩ B). Isolér fællesmængden.",
+      steps[[1]] <- step("Præcis én = kun A + kun B: \\(P(\\text{præcis én}) = P(A) + P(B) - 2P(A \\cap B)\\). Isolér fællesmængden.",
                          tpl("P(A \\cap B) = \\frac{P(A) + P(B) - P(\\text{præcis én})}{2} = \\frac{`a` + `b` - `v`}{2} = `r`", a = pA, b = pB, v = v, r = r)); r
     },
     uafh = {
       r <- pA * pB
-      steps[[1]] <- step(paste("Uafhængighed betyder per definition P(A ∩ B) = P(A) · P(B).", book_ref("uafh")),
+      steps[[1]] <- step(paste("Uafhængighed betyder per definition \\(P(A \\cap B) = P(A) \\cdot P(B)\\).", book_ref("uafh")),
                          tpl("P(A \\cap B) = `a` \\cdot `b` = `r`", a = pA, b = pB, r = r)); r
     },
     disjunkt = {
@@ -103,7 +103,7 @@ two_events_result <- function(pA, pB, pAB, steps) {
   steps <- c(steps, list(
     step(paste("Additionsreglen (inklusion–eksklusion)", book_ref("inklusion")) |> paste0(":"),
          tpl("P(A \\cup B) = P(A) + P(B) - P(A \\cap B) = `a` + `b` - `ab` = `u`", a = pA, b = pB, ab = pAB, u = pU)),
-    step(paste("Betinget sandsynlighed P(A | B) = P(A ∩ B) / P(B)", book_ref("betinget")) |> paste0(":"),
+    step(paste("Betinget sandsynlighed \\(P(A \\mid B) = P(A \\cap B) / P(B)\\)", book_ref("betinget")) |> paste0(":"),
          if (is.na(pAgB)) "P(B) = 0 \\Rightarrow P(A \\mid B) \\text{ er ikke defineret}" else
            tpl("P(A \\mid B) = \\frac{`ab`}{`b`} = `r`", ab = pAB, b = pB, r = pAgB)),
     step("Og omvendt:",
@@ -114,8 +114,8 @@ two_events_result <- function(pA, pB, pAB, steps) {
              a1 = pAnotB, a2 = pnotAB, a3 = pNone)),
     step("Præcis én af dem er kun A plus kun B:",
          tpl("P(\\text{præcis én}) = P(A \\cap B^c) + P(A^c \\cap B) = `a1` + `a2` = `r`", a1 = pAnotB, a2 = pnotAB, r = pOne)),
-    step(if (indep) "Uafhængighed: P(A ∩ B) = P(A)·P(B), så A og B er uafhængige." else
-           "Uafhængighed: P(A ∩ B) ≠ P(A)·P(B), så A og B er afhængige.",
+    step(if (indep) "Uafhængighed: \\(P(A \\cap B) = P(A)P(B)\\), så \\(A\\) og \\(B\\) er uafhængige." else
+           "Uafhængighed: \\(P(A \\cap B) \\neq P(A)P(B)\\), så \\(A\\) og \\(B\\) er afhængige.",
          tpl("P(A)P(B) = `a` \\cdot `b` = `p` \\;`rel`\\; `ab` = P(A \\cap B)",
              a = pA, b = pB, p = pA * pB, ab = pAB, rel = if (indep) "=" else "\\neq"))
   ))
@@ -248,13 +248,13 @@ solve_two_facts <- function(facts) {
   x <- pmin(pmax(x, 0), 1)
 
   steps <- c(
-    list(step("Kald de fire felter i tabellen a = P(A ∩ B) (begge), b = P(A ∩ Bᶜ) (kun A), c = P(Aᶜ ∩ B) (kun B) og d = P(Aᶜ ∩ Bᶜ) (ingen). Tilsammen er de hele udfaldsrummet:",
+    list(step("Kald de fire felter i tabellen \\(a = P(A \\cap B)\\) (begge), \\(b = P(A \\cap B^c)\\) (kun A), \\(c = P(A^c \\cap B)\\) (kun B) og \\(d = P(A^c \\cap B^c)\\) (ingen). Tilsammen er de hele udfaldsrummet:",
               "a + b + c + d = 1")),
     list(step("Skriv hver oplysning som en ligning i felterne:",
               paste0("\\begin{aligned} ", paste(vapply(eqs, function(e) sub(" = ", " &= ", e$tex, fixed = TRUE), ""), collapse = " \\\\ "), " \\end{aligned}"))),
     list(step("Løs ligningerne:",
               tpl("a = `a`, \\quad b = `b`, \\quad c = `c`, \\quad d = `d`", a = x[1], b = x[2], c = x[3], d = x[4]))),
-    list(step("Så er P(A) og P(B):", tpl("P(A) = a + b = `pa`, \\qquad P(B) = a + c = `pb`", pa = x[1] + x[2], pb = x[1] + x[3])))
+    list(step("Så er \\(P(A)\\) og \\(P(B)\\):", tpl("P(A) = a + b = `pa`, \\qquad P(B) = a + c = `pb`", pa = x[1] + x[2], pb = x[1] + x[3])))
   )
   two_events_result(x[1] + x[2], x[1] + x[3], x[1], steps)
 }
@@ -289,7 +289,7 @@ solve_three_events <- function(pA, pB, pC, pAB, pAC, pBC, pABC) {
       step("Mindst to er præcis to plus alle tre:",
            tpl("P(\\text{mindst to}) = `t` + `abc` = `r`", t = two, abc = pABC, r = two + pABC)),
       step(paste(if (all_ind) "A, B og C er (gensidigt) uafhængige: alle par og tripletten opfylder produktreglen." else if (pair_ind)
-             "Parvist uafhængige, men ikke gensidigt uafhængige: P(A ∩ B ∩ C) ≠ P(A)P(B)P(C)." else
+             "Parvist uafhængige, men ikke gensidigt uafhængige: \\(P(A \\cap B \\cap C) \\neq P(A)P(B)P(C)\\)." else
              "Ikke uafhængige: mindst ét par opfylder ikke produktreglen.", book_ref("uafh")),
            tpl("P(A)P(B)P(C) = `p` \\quad\\text{vs.}\\quad P(A \\cap B \\cap C) = `abc`", p = pA * pB * pC, abc = pABC))
     ),
@@ -330,13 +330,13 @@ solve_bayes <- function(priors, liks, names = NULL) {
                 list(answer("P(A^c)", 1 - pA)),
                 if (pA < 1) lapply(seq_len(n), function(i) answer(sprintf("P(%s \\mid A^c)", names[i]), post_c[i]))),
     steps = c(list(
-      step(paste("Loven om total sandsynlighed", book_ref("total")) |> paste0(": B'erne deler udfaldsrummet op, så P(A) er summen over alle veje til A."),
+      step(paste("Loven om total sandsynlighed", book_ref("total")) |> paste0(": \\(B_i\\)'erne deler udfaldsrummet op, så \\(P(A)\\) er summen over alle veje til \\(A\\)."),
            "P(A) = \\sum_i P(A \\mid B_i)\\,P(B_i)"),
       step(NULL, sprintf("P(A) = %s = %s", sum_tex(terms), fmt(pA))),
       step(paste("Bayes' regel", book_ref("bayes"), "vender betingelsen om:"), "P(B_i \\mid A) = \\frac{P(A \\mid B_i)\\,P(B_i)}{P(A)}")
     ), bayes_steps,
     if (pA < 1) c(
-      list(step("Givet at A ikke skete: brug P(Aᶜ | Bᵢ) = 1 − P(A | Bᵢ) og P(Aᶜ) = 1 − P(A) i Bayes' regel.",
+      list(step("Givet at \\(A\\) ikke skete: brug \\(P(A^c \\mid B_i) = 1 - P(A \\mid B_i)\\) og \\(P(A^c) = 1 - P(A)\\) i Bayes' regel.",
                 tpl("P(A^c) = 1 - `pa` = `r`", pa = pA, r = 1 - pA))),
       lapply(seq_len(n), function(i) step(NULL,
         tpl("P(`B` \\mid A^c) = \\frac{(1 - P(A \\mid `B`))P(`B`)}{P(A^c)} = \\frac{`l` \\cdot `p`}{`pa`} = `r`",

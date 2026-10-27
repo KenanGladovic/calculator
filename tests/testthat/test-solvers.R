@@ -234,7 +234,7 @@ test_that("transformation: færdigt udtryk for f_Y og genkendelse (gamle eksamen
 
   # 21/22: Y = 1 + 1/X med X ~ Unif(0, 1) -> f_Y(y) = (y - 1)^{-2} for y > 2, E[Y] = ∞
   r <- solve_transform("1", 0, 1, "1 + 1/x")
-  expect_match(ans(r, "f_Y(y)"), "(y - 1)^{-2} & y > 2", fixed = TRUE)
+  expect_match(ans(r, "f_Y(y)"), "\\left(y - 1\\right)^{-2} & y > 2", fixed = TRUE)
   expect_equal(ans(r, "E[Y]"), Inf)
 
   # 24/25: Y = -log(X^3) med X ~ Unif(0, 1) er Exp(1/3)
@@ -250,7 +250,7 @@ test_that("transformation: symbolsk invers, forenkling og parametre som symboler
   inv <- sym_inverse(quote(exp(2*x) - 1))
   expect_length(inv, 1)
   expect_equal(eval(inv[[1]]$h, list(y = 3)), log(4) / 2)
-  expect_equal(inv[[1]]$eqs[[1]], c("y", "e^{2 \\cdot x} - 1"))
+  expect_equal(inv[[1]]$eqs[[1]], c("y", "e^{2x} - 1"))
   expect_equal(eval(sym_inverse(quote(1 + 1/x))[[1]]$h, list(y = 3)), 1 / 2)
   expect_length(sym_inverse(quote(x^2)), 2)                          # ±√y, vælges pr. stykke
   expect_length(sym_inverse(quote(x + exp(x))), 0)                   # x to steder: ingen pæn invers
@@ -261,8 +261,8 @@ test_that("transformation: symbolsk invers, forenkling og parametre som symboler
   expect_match(fy, "\\frac{\\lambda}{2} \\left(y + 1\\right)^{-\\frac{\\lambda}{2} - 1} & y > 0", fixed = TRUE)
   expect_match(fy, "\\text{ellers}", fixed = TRUE)
   tx <- vapply(r$steps, function(s) s$tex %||% "", "")
-  expect_true(any(grepl("x &= \\frac{\\ln\\left(y + 1\\right)}{2}", tx, fixed = TRUE)))   # isoleringen af x
-  expect_true(any(grepl("\\left(e^{2 \\cdot x} - 1\\right) \\cdot f_X(x)", tx, fixed = TRUE)))  # parentes i LOTUS
+  expect_true(any(grepl("x_1 &= \\frac{\\ln\\left(y + 1\\right)}{2}", tx, fixed = TRUE)))   # isoleringen af x
+  expect_true(any(grepl("\\left(e^{2x} - 1\\right) \\cdot f_X(x)", tx, fixed = TRUE)))  # parentes i LOTUS
   nt <- paste(unlist(r$notes), collapse = " ")
   expect_match(nt, "\\lambda = 3", fixed = TRUE)                  # testværdien nævnes
   expect_match(nt, "afhænge af parametrene", fixed = TRUE)          # E[Y] kan være ∞ for nogle λ
@@ -282,7 +282,44 @@ test_that("transformation: symbolsk invers, forenkling og parametre som symboler
   # Uden symboler: samme svar som før, nu også med isoleringen af x
   r4 <- solve_transform("3*exp(-3*x)", 0, Inf, "exp(2*x)")
   expect_match(ans(r4, "f_Y(y)"), "\\frac{3}{2} y^{-\\frac{5}{2}} & y > 1", fixed = TRUE)
-  expect_true(any(grepl("x &= \\frac{\\ln\\left(y\\right)}{2}", vapply(r4$steps, function(s) s$tex %||% "", ""), fixed = TRUE)))
+  expect_true(any(grepl("x_1 &= \\frac{\\ln\\left(y\\right)}{2}", vapply(r4$steps, function(s) s$tex %||% "", ""), fixed = TRUE)))
+})
+
+test_that("transformation som i [IPSR] Example 4.9 (Afleveringsopgave 7)", {
+  # f_X(x) = 3x^2 på (0, 1), Y = -1/2 ln X  ->  f_Y(y) = 6e^{-6y} for y > 0, Y ~ Exponential(6)
+  r <- solve_transform("3*x^2", 0, 1, "-1/2*log(x)")
+  expect_match(ans(r, "f_Y(y)"), "6e^{-6y} & y > 0", fixed = TRUE)
+  expect_equal(r$recognized, "exponential")
+  st <- r$steps
+  txt <- vapply(st, function(s) s$text %||% "", "")
+  tx <- vapply(st, function(s) s$tex %||% "", "")
+  pos <- function(pat, v = txt) which(grepl(pat, v, fixed = TRUE))[1]
+  # Bogens rækkefølge: R_Y, g' og monotoni, x_1, indsæt, udtryk i y, fordeling. LOTUS til sidst
+  expect_true(pos("Værdimængden") < pos("monoton"))
+  expect_equal(pos("g'(x) &= -\\frac{1}{2x}", tx), pos("monoton"))            # g' vist, før g kaldes aftagende
+  expect_match(txt[pos("Tjek:")], "f_X(x) > 0", fixed = TRUE)                     # range R_X forklaret
+  expect_match(txt[pos("Tjek:")], "R_X", fixed = TRUE)                            # bogens ord, ikke "støtte"
+  expect_false(any(grepl("støtte", txt, fixed = TRUE)))
+  expect_false(any(grepl("x₁", txt, fixed = TRUE)))                               # x_1 som formel, ikke x₁ som tekst
+  expect_match(txt[pos("monoton")], "g'(x) < 0", fixed = TRUE)
+  expect_match(txt[pos("monoton")], "Theorem 4.1", fixed = TRUE)
+  expect_true(pos("monoton") < pos("x_1 &=", tx))
+  expect_true(any(grepl("-2y &= \\ln\\left(x_1\\right)", tx, fixed = TRUE)))   # forenklet med det samme
+  expect_true(any(grepl("x_1 &= e^{-2y}", tx, fixed = TRUE)))                  # ikke e^{y/(-1/2)}
+  expect_true(any(grepl("f_X(x_1) = 3x_1^{2}", tx, fixed = TRUE)))              # x_1 ligger i støtten
+  expect_true(any(grepl("\\left|g'(x_1)\\right| = \\frac{1}{2x_1}", tx, fixed = TRUE)))
+  expect_true(any(grepl("= 3x_1^{2} \\cdot 2x_1 = 6x_1^{3}", tx, fixed = TRUE)))
+  expect_true(any(grepl("6\\left(e^{-2y}\\right)^{3} = 6e^{-6y}", tx, fixed = TRUE)))
+  rules <- txt[pos("Udtryk i y")]
+  expect_match(rules, "(e^a)^b = e^{ab}", fixed = TRUE)                       # reglen, der faktisk bruges
+  expect_false(grepl("\\ln b} = b^a", rules, fixed = TRUE))                      # e^{a ln b} bruges ikke her
+  expect_match(txt[pos("Sammenlign")], "4.2.2", fixed = TRUE)
+  expect_true(pos("Sammenlign") < pos("LOTUS"))                                  # kontrol til sidst
+  expect_true(any(grepl("E[Y] = \\int_{0}^{1} -\\frac{1}{2}\\ln\\left(x\\right) \\cdot f_X(x)\\,dx = \\frac{1}{6}", tx, fixed = TRUE)))
+  expect_equal(ans(r, "E[Y]"), 1 / 6, tolerance = 1e-8)
+  expect_equal(ans(r, "Var"), 1 / 36, tolerance = 1e-8)
+  expect_equal(to_tex("-1/2*log(x)"), "-\\frac{1}{2}\\ln\\left(x\\right)")
+  expect_equal(to_tex("2*x"), "2x")
 })
 
 test_that("egen tæthed: CDF som input, betingelser og symbolske parametre", {
@@ -534,4 +571,285 @@ test_that("simulering i to trin (Vinter 2024/25, opg. 10) og R-kode under svaret
   r <- solve_mc_expect("exponential", list(lambda = 2), "sin(x)", N = 1000)
   expect_true(any(grepl("store tals lov går gennemsnittet", vapply(r$steps, function(s) s$text %||% "", ""), fixed = TRUE)))
   expect_true(r$code_first)
+})
+
+test_that("integraler: enkelt med plot og dobbelt i begge rækkefølger (Kiderlens slides, Example 6.3.1-6.3.2)", {
+  # Enkeltintegral: areal under grafen, med plot
+  r <- solve_single_integral("x*sin(x)", 0, "pi/2")
+  expect_equal(value_of(r), 1, tolerance = 1e-10)
+  expect_true(is.function(r$plot))
+  pdf(NULL); r$plot(); dev.off()
+
+  # Example 6.3.2: ∬ x²y² over D = {-1 ≤ x ≤ 1, x² ≤ y ≤ 1} = 4/27
+  r <- solve_double_integral("x^2*y^2", "dydx", "-1", "1", "x^2", "1")
+  expect_equal(value_of(r), 4 / 27, tolerance = 1e-10)
+  expect_equal(r$answers[[1]]$exact_tex, "\\frac{4}{27}")
+  tx <- vapply(r$steps, function(s) s$tex %||% "", "")
+  expect_true(any(grepl("A(x) =", tx, fixed = TRUE)))                     # indre integral med x fast
+  expect_true(any(grepl("\\frac{1}{3} x^{2} - \\frac{1}{3} x^{8}", tx, fixed = TRUE)))
+  expect_true(is.function(r$plot))
+  pdf(NULL); r$plot(); dev.off()
+  # Samme område med y yderst: D = {0 ≤ y ≤ 1, -√y ≤ x ≤ √y}
+  r2 <- solve_double_integral("x^2*y^2", "dxdy", "0", "1", "-sqrt(y)", "sqrt(y)")
+  expect_equal(value_of(r2), 4 / 27, tolerance = 1e-10)
+  expect_true(any(grepl("A(y) =", vapply(r2$steps, function(s) s$tex %||% "", ""), fixed = TRUE)))
+
+  # Example 6.3.1: rektangel [-1, 1] × [0, 1], x³y giver 0
+  expect_equal(value_of(solve_double_integral("x^3*y", "dydx", "-1", "1", "0", "1")), 0, tolerance = 1e-12)
+  # Trekant 0 < y < x < 1 med f = 2: hele massen er 1
+  expect_equal(value_of(solve_double_integral("2", "dydx", "0", "1", "0", "x")), 1, tolerance = 1e-10)
+  # Uendelig grænse: ∫_0^∞ ∫_0^x e^{-x-y} dy dx = 1/2
+  r3 <- solve_double_integral("exp(-x-y)", "dydx", "0", "Inf", "0", "x")
+  expect_equal(value_of(r3), 1 / 2, tolerance = 1e-8)
+  pdf(NULL); r3$plot(); dev.off()
+  # Fejl: nedre grænse over øvre
+  expect_error(solve_double_integral("1", "dydx", "0", "1", "1", "x"), "mindre end")
+})
+
+test_that("integraler: stamfunktion uden grænser og funktionen skrevet op først", {
+  r <- solve_single_integral("x^2", "", "")
+  expect_match(r$answers[[1]]$value, "+ k", fixed = TRUE)            # stamfunktion
+  expect_true(is.function(r$plot))
+  pdf(NULL); r$plot(); dev.off()
+  expect_match(r$steps[[1]]$tex, "f(x) = ", fixed = TRUE)            # integranden står først
+  r2 <- solve_double_integral("x^2*y^2", "dydx", "-1", "1", "x^2", "1")
+  expect_match(r2$steps[[1]]$tex, "f(x, y) = x^{2} y^{2}", fixed = TRUE)
+  txt <- vapply(r2$steps, function(s) s$text %||% "", "")
+  expect_true(any(grepl("integrér \\(f(x, y) = x^{2} y^{2}\\) i \\(y\\)", txt, fixed = TRUE)))
+})
+
+test_that("integraler: plot med drejning og hældning", {
+  r <- solve_double_integral("x^2*y^2", "dydx", "-1", "1", "x^2", "1")
+  pdf(NULL)
+  expect_no_error(r$plot(view = list(theta = 30, phi = 10)))
+  expect_no_error(r$plot())
+  dev.off()
+})
+
+test_that("regn og forenkl: forenkl, gang ud, værdi, differentiér", {
+  r <- solve_cas("exp(2*log(x))*x^3", "simplify")
+  expect_equal(r$answers[[1]]$value, "x^{5}")
+  expect_match(r$steps[[1]]$tex, "e^{2\\ln", fixed = TRUE)                  # udtrykket som skrevet
+  r <- solve_cas("(x+1)^2", "expand")
+  expect_equal(r$answers[[1]]$value, "x^{2} + 2x + 1")
+  r <- solve_cas("1/3 + 1/6", "value")
+  expect_equal(value_of(r), 1 / 2)
+  expect_equal(r$answers[[1]]$exact_tex, "\\frac{1}{2}")
+  expect_equal(value_of(solve_cas("choose(52,5)", "value")), 2598960)
+  expect_error(solve_cas("x + 1", "value"), "indeholder")
+  r <- solve_cas("x^2*exp(-x)", "diff")
+  expect_match(r$answers[[1]]$value, "e^{-x}", fixed = TRUE)
+  expect_match(r$answers[[1]]$label, "f'(x)", fixed = TRUE)
+  r2 <- solve_cas("x^3", "diff", n = "2")
+  expect_equal(r2$answers[[1]]$value, "6x")
+})
+
+test_that("regn og forenkl: løs ligning, sum, grænseværdi, integrér, plot", {
+  r <- solve_cas("exp(2*x) - 1 = 3", "solve")
+  expect_equal(value_of(r), log(4) / 2, tolerance = 1e-10)
+  expect_true(any(grepl("x &=", vapply(r$steps, function(s) s$tex %||% "", ""), fixed = TRUE)))  # isoleringen
+  r <- solve_cas("x^2 = 4", "solve")
+  roots <- vapply(r$answers, function(a) as.numeric(a$value), 0)
+  expect_equal(sort(roots), c(-2, 2), tolerance = 1e-10)
+  expect_error(solve_cas("x^2 = -1", "solve"), "ingen løsning")
+  expect_equal(value_of(solve_cas("1/2^k", "sum", a = "1", b = "Inf")), 1, tolerance = 1e-10)
+  expect_equal(value_of(solve_cas("choose(5,k)*0.3^k*0.7^(5-k)", "sum", a = "0", b = "5")), 1, tolerance = 1e-12)
+  r <- solve_cas("(1+1/n)^n", "limit", a = "Inf")
+  expect_equal(value_of(r), exp(1), tolerance = 1e-5)
+  expect_equal(value_of(solve_cas("sin(x)/x", "limit", a = "0")), 1, tolerance = 1e-8)
+  expect_equal(value_of(solve_cas("x*sin(x)", "integrate", a = "0", b = "pi/2")), 1, tolerance = 1e-10)
+  r <- solve_cas("x^2 - 2", "plot", a = "-3", b = "3")
+  pdf(NULL); expect_no_error(r$plot()); dev.off()
+  expect_error(solve_cas("x = 2", "simplify"), "Lighedstegn")
+})
+
+test_that("regn og forenkl: eksakt svar ved ligning og plots i hver funktion", {
+  r <- solve_cas("exp(2*x) - 1 = 3", "solve")
+  expect_match(r$answers[[1]]$exact_tex, "ln", fixed = TRUE)                # ln(4)/2, ikke 0.693147
+  for (m in c("simplify", "diff", "solve", "limit")) {
+    rr <- solve_cas(if (m == "solve") "x^2 = 4" else if (m == "limit") "sin(x)/x" else "x^2*exp(-x)", m, a = if (m == "limit") "0" else "")
+    pdf(NULL); expect_no_error(rr$plot()); dev.off()
+  }
+  rs <- solve_cas("1/2^k", "sum", a = "1", b = "Inf")
+  pdf(NULL); expect_no_error(rs$plot()); dev.off()
+})
+
+test_that("regn og forenkl: hver kategori har tre eksempler, og de kan alle regnes", {
+  for (m in unname(CAS_MODES)) {
+    exs <- CAS_EXAMPLE_SETS[[m]]
+    expect_length(exs, 3)
+    for (ex in exs) {
+      r <- solve_cas(ex$expr, m, var = ex$var %||% "", a = ex$a %||% "", b = ex$b %||% "",
+                     n = ex$n %||% "1", idx = ex$idx %||% "k")
+      expect_s3_class(r, "calc_result")
+    }
+  }
+  # Mindste antal kast, så P(mindst én sekser) ≥ 1/2: 1 - (5/6)^x = 1/2 giver x ≈ 3.8
+  r <- solve_cas("1 - (5/6)^x = 1/2", "solve", a = "0", b = "20")
+  expect_equal(value_of(r), log(1/2) / log(5/6), tolerance = 1e-8)
+})
+
+test_that("lommeregner: navnet på den afledte følger antal gange", {
+  expect_equal(deriv_label(1), "f'(x)")
+  expect_equal(deriv_label(2), "f''(x)")
+  expect_equal(deriv_label(3), "f'''(x)")
+  expect_equal(deriv_label(4), "f^{(4)}(x)")
+  expect_equal(solve_cas("x^4", "diff", n = "3")$answers[[1]]$label, "f'''(x)")
+})
+
+# Kapitel 5 -------------------------------------------------------------------------------------
+q5 <- function(type, a, b = "") list(type = type, a = a, b = b)
+
+test_that("kapitel 5: områder deles op i stykker med grænser", {
+  p <- region_pieces(region_atoms("0 <= y <= x <= 1, y <= 2*x^2"), "y", "x")
+  expect_length(p, 2)
+  expect_equal(p[[1]]$b, 1 / 2)
+  p <- region_pieces(region_atoms("0 <= x <= 1, 0 <= y <= x^2"), "x", "y")
+  expect_length(p, 1)
+  expect_identical(deparse(p[[1]]$lo), "sqrt(y)")
+  p <- region_pieces(region_atoms("0 <= x <= 2, x <= y"), "x", "y")
+  expect_length(p, 2)
+  expect_true(is.infinite(p[[2]]$b))
+  expect_error(region_atoms("0 < y == x"), "<, <=")
+})
+
+test_that("kapitel 5: simultan tæthed (eksamenssæt)", {
+  # Vinter 2017/18: 2(x + y) på 0 < y < x < 1
+  r <- solve_joint_pdf("2*(x + y)", "0 < y < x < 1", list(q5("expect", "y"), q5("expect", "x*y")))
+  expect_match(ans(r, "f_X(x)"), "3x^{2}", fixed = TRUE)
+  expect_match(ans(r, "f_Y(y)"), "3y^{2}", fixed = TRUE)
+  expect_equal(ans(r, "E[Y]"), 5 / 12, tolerance = 1e-9)
+  expect_equal(ans(r, "E[X \\cdot Y]"), 1 / 3, tolerance = 1e-9)
+  expect_identical(ans(r, "uafhængige"), "\\text{nej}")
+  expect_identical(r$main, 0)
+  # Sommer 2019: uniform på enhedskvadratet, P(X < Y/2) = 1/4
+  r <- solve_joint_pdf("1", "0 < x < 1, 0 < y < 1", list(q5("prob", "x < y/2")))
+  expect_equal(ans(r, "P("), 1 / 4, tolerance = 1e-9)
+  expect_identical(ans(r, "uafhængige"), "\\text{ja}")
+  # Vinter 2022/23: 21y² på 0 ≤ x ≤ 1, 0 ≤ y ≤ x²
+  r <- solve_joint_pdf("21*y^2", "0 <= x <= 1, 0 <= y <= x^2", list(q5("prob", "y <= x^3"), q5("var", "1/x^3")))
+  expect_match(ans(r, "f_X(x)"), "7x^{6}", fixed = TRUE)
+  expect_equal(ans(r, "P("), 7 / 10, tolerance = 1e-9)
+  expect_equal(ans(r, "Var"), 63 / 16, tolerance = 1e-7)
+  # Sommer 2024: 6y på 0 ≤ y ≤ x ≤ 1, P(Y ≤ 2X²) med to stykker
+  r <- solve_joint_pdf("6*y", "0 <= y <= x <= 1", list(q5("prob", "y <= 2*x^2")))
+  expect_equal(ans(r, "P("), 19 / 20, tolerance = 1e-9)
+  # Sommer 2025: e^{x - y}/2 på 0 ≤ x ≤ 2, x ≤ y, betinget tæthed givet Y = 1
+  r <- solve_joint_pdf("exp(x - y)/2", "0 <= x <= 2, x <= y", list(q5("condx", "1")))
+  expect_match(ans(r, "f_{X|Y}"), "1 - e^{-1}", fixed = TRUE)
+  expect_equal(ans(r, "E[X \\mid Y"), 1 / (exp(1) - 1), tolerance = 1e-8)
+  # Sommer 2026 (reeksamen): y på [0, 2] × [0, 1], uafhængige, P(X² ≤ Y) = 2/5
+  r <- solve_joint_pdf("y", "0 <= x <= 2, 0 <= y <= 1", list(q5("prob", "x^2 <= y")))
+  expect_identical(ans(r, "uafhængige"), "\\text{ja}")
+  expect_match(Filter(function(a) identical(a$rel, "\\sim"), r$answers)[[1]]$value, "Uniform", fixed = TRUE)
+  expect_equal(ans(r, "P("), 2 / 5, tolerance = 1e-9)
+  # Sommer 2021: c·xy² på kvartcirklen giver c = 15 og E[XY] = 2/7
+  r <- solve_joint_pdf("c*x*y^2", "x^2 + y^2 <= 1, x >= 0, y >= 0", list(q5("expect", "x*y")))
+  expect_equal(ans(r, "c"), 15, tolerance = 1e-8)
+  expect_equal(ans(r, "E[X \\cdot Y]"), 2 / 7, tolerance = 1e-8)
+  # Klar fejl, når tætheden ikke integrerer til 1
+  expect_error(solve_joint_pdf("x", "0 < x < 1, 0 < y < 1"), "ikke 1")
+})
+
+test_that("kapitel 5: simultan PMF (eksamenssæt)", {
+  # Sommer 2018: tabel i tyvendedele
+  M <- parse_joint_table("1/20 3/20 2/20\n5/20 1/20 1/20\n3/20 2/20 2/20", 3, 3)
+  r <- solve_joint_pmf(0:2, 0:2, M, questions = list(q5("expect", "2*x + 1"), q5("var", "2*x + 1"),
+                                                     q5("cond", "x + y == 2", "y == 1"), q5("cond", "y == 1", "x + y == 2")))
+  expect_equal(r$table[["0"]][4], "0.45")
+  expect_equal(ans(r, "E[2X + 1]"), 3.1)
+  expect_equal(ans(r, "Var}(2X + 1)"), 2.59, tolerance = 1e-12)
+  expect_equal(v(r, 9), 1 / 6); expect_equal(v(r, 10), 1 / 6)
+  # Sommer 2019: kovarians -0.05, ikke uafhængige
+  M <- parse_joint_table("0.05 0.10 0.15; 0.20 0.05 0.15; 0.05 0.15 0.10", 3, 3)
+  r <- solve_joint_pmf(0:2, 0:2, M, questions = list(q5("condx", "1")))
+  expect_equal(ans(r, "Cov}(X, Y)"), -0.05, tolerance = 1e-12)
+  expect_identical(ans(r, "uafhængige"), "\\text{nej}")
+  expect_equal(ans(r, "E[X \\mid Y = 1]"), 0.35 / 0.3, tolerance = 1e-12)
+  # Sommer 2026 (reeksamen): udfyld tabellen ud fra marginalerne
+  M <- parse_joint_table("1/18 ? ?; ? ? 1/6", 2, 3)
+  r <- solve_joint_pmf(0:1, 0:2, M, px = c(1/2, 1/2), py = c(1/9, 4/9, 4/9))
+  expect_equal(r$table[["1"]][1:2], c("1/6", "5/18"))
+  expect_identical(ans(r, "uafhængige"), "\\text{nej}")
+  expect_error(solve_joint_pmf(0:1, 0:2, M), "entydigt")
+  # Vinter 2023/24: formel, P(X = -1, Y = 0) = 1/7 og P(|X| = Y) = 13/21
+  r <- solve_joint_pmf(c(-1, 0, 1), 0:1, p_expr = "(2*x^2 + y^2 + 2*x^2*y + 1)/21",
+                       questions = list(q5("prob", "x == -1 & y == 0"), q5("prob", "abs(x) == y")))
+  expect_equal(v(r, 7), 1 / 7); expect_equal(v(r, 8), 13 / 21)
+  expect_identical(ans(r, "uafhængige"), "\\text{ja}")
+  # Sommer 2024: A = {X = 1} og B = {Y = 2} uafhængige, Z = |X| + Y som tabel med Y
+  M <- parse_joint_table("0.03 0.05; 0.10 0.02; 0.25 0.25; 0.12 0.18", 4, 2)
+  r <- solve_joint_pmf(c(-2, -1, 1, 2), 2:3, M, questions = list(q5("indep", "x == 1", "y == 2"), q5("joint", "abs(x) + y", "y")))
+  expect_identical(ans(r, "\\{X = 1\\}"), "\\text{ja}")
+  expect_identical(ans(r, "X \\text{ og } Y"), "\\text{nej}")
+  expect_equal(r$extra[[1]]$df[["2"]][1:3], c("0.35", "0.15", "0"))
+  # Komma som decimaltegn
+  M <- parse_joint_table("0,20 0,30 0,10\n0,15 0,10 0,15", 2, 3)
+  expect_equal(sum(M[2, ]), 0.4)
+})
+
+test_that("kapitel 5: punkt valgt tilfældigt fra en mængde ([IPSR] 5.1.6 Problem 9)", {
+  r <- solve_joint_pmf(set_cond = "x^2 + abs(y) <= 2", questions = list(q5("condx", "1"), q5("expect", "x*y^2")))
+  expect_equal(r$table[["P(X = x)"]], c("3/11", "5/11", "3/11", "1"))
+  expect_equal(unname(unlist(r$table[4, 2:6])), c("1/11", "3/11", "3/11", "3/11", "1/11"))
+  expect_equal(r$extra[[1]]$df[[2]], c("1/3", "1/3", "1/3"))
+  expect_identical(ans(r, "uafhængige"), "\\text{nej}")
+  expect_equal(ans(r, "E[X \\cdot {Y}^{2}]"), 0)
+  # Formel uden værdier: x og y findes selv, og c findes
+  r <- solve_joint_pmf(p_expr = "c*(x^2 + abs(y) <= 2)")
+  expect_equal(ans(r, "c"), 1 / 11)
+  expect_equal(r$table[[1]][1:3], c("-1", "0", "1"))
+  expect_error(solve_joint_pmf(set_cond = "x >= 0 & y >= 0"), "uendelig")
+  expect_error(solve_joint_pmf(set_cond = "x = 1"), "==")
+  expect_error(solve_joint_pmf(set_cond = "x + y"), "betingelse")
+})
+
+test_that("tegn mængde: grænser, hjørner og areal", {
+  r <- solve_draw_region("0 <= y <= x <= 1", "y <= 2*x^2")
+  expect_equal(ans(r, "Areal}(D)"), 1 / 2, tolerance = 1e-9)
+  expect_equal(ans(r, "D \\cap A"), 1 / 2 - (1 / 8 - 1 / 12), tolerance = 1e-9)   # A dækker alt undtagen mellem 2x² og x for x < 1/2
+  expect_true(any(vapply(r$steps, function(s) grepl("0 \\le y \\le x", s$tex %||% "", fixed = TRUE), TRUE)))
+  expect_true(any(vapply(r$steps, function(s) grepl("(\\frac{1}{2}, \\frac{1}{2})", s$tex %||% "", fixed = TRUE), TRUE)))   # hvor y = 2x² skærer y = x
+  expect_true(is.function(r$plot))
+  pdf(NULL); r$plot(); dev.off()
+  # Kvartcirklen: areal π/4
+  r <- solve_draw_region("x^2 + y^2 <= 1, x >= 0, y >= 0")
+  expect_equal(ans(r, "Areal"), pi / 4, tolerance = 1e-8)
+  expect_identical(curve_label(region_atoms("y <= 2*x^2")[[1]]), "y = 2x²")
+  expect_error(solve_draw_region("x > 1, x < 0"), "tom")
+  # Hele tal ([IPSR] 5.1.6 Problem 9): 11 punkter, x ∈ {-1, 0, 1}
+  r <- solve_draw_region("x^2 + abs(y) <= 2", integers = TRUE)
+  expect_equal(ans(r, "|D|"), 11)
+  expect_identical(ans(r, "R_X"), "\\{-1, 0, 1\\}")
+  expect_identical(ans(r, "R_Y"), "\\{-2, -1, 0, 1, 2\\}")
+  pdf(NULL); r$plot(); dev.off()
+  r <- solve_draw_region("x^2 + abs(y) <= 2", "y >= 1", integers = TRUE)
+  expect_equal(ans(r, "P(A)"), 4 / 11)
+})
+
+test_that("kapitel 5: kovarians og total varians", {
+  d <- function(dist, ...) list(kind = "dist", dist = dist, P = list(...))
+  # Vinter 2017/18 med kendte varianser
+  r <- solve_cov("2*x - 5*y", "7*x + 4*y + 1", "tal", VX = 0.61, VY = 0.69, CXY = 0)
+  expect_equal(v(r), 14 * 0.61 - 20 * 0.69, tolerance = 1e-12)
+  # Sommer 2018: X ~ Exp(1), Y ~ Exp(2)
+  r <- solve_cov("x + y", "x - y", "fordelinger", dists = list(x = d("exponential", lambda = 1), y = d("exponential", lambda = 2)))
+  expect_equal(v(r), 3 / 4, tolerance = 1e-9)
+  # Vinter 2021/22: V = X - Y², W = X + Y² med N(0, 1)
+  r <- solve_cov("x - y^2", "x + y^2", "fordelinger", dists = list(x = d("normal", mu = 0, sigma2 = 1), y = d("normal", mu = 0, sigma2 = 1)))
+  expect_equal(v(r), -1, tolerance = 1e-8)
+  # Sommer 2024: tre uafhængige Geometric(1/2)
+  r <- solve_cov("3*x - 3*y + 2*z", "3*x + 2*y + z", "fordelinger",
+                 dists = list(x = d("geometric", p = 0.5), y = d("geometric", p = 0.5), z = d("geometric", p = 0.5)))
+  expect_equal(v(r), 10, tolerance = 1e-8)
+  # Afhængige: Var(2X - Y) = 4 + 2 - 4·0.5 = 4
+  r <- solve_cov("2*x - y", "x", "tal", VX = 1, VY = 2, CXY = 0.5)
+  expect_equal(ans(r, "Var}(2X - Y)"), 4)
+  expect_error(solve_cov("x^2", "y", "tal", VX = 1, VY = 1), "lineære")
+  # Total varians: X ~ Exp(3), Y | X = x ~ N(x, 1)
+  r <- solve_total_var("exponential", list(lambda = 3), "normal", list(mu = "x", sigma2 = "1"))
+  expect_equal(ans(r, "E[Y]"), 1 / 3, tolerance = 1e-9)
+  expect_equal(ans(r, "Var}(Y)"), 10 / 9, tolerance = 1e-9)
+  r <- solve_total_var("poisson", list(lambda = 2), "binomial", list(n = "x", p = "1/2"))
+  expect_equal(ans(r, "Var}(Y)"), 1, tolerance = 1e-9)
 })

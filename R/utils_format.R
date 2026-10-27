@@ -104,8 +104,18 @@ to_tex <- function(e) {
     "+" = paste(to_tex(a[[1]]), "+", wrap(a[[2]], 1)),
     # Unært minus: parentes kun om summer, ikke om produkter (-x·e^x, ikke -(x·e^x))
     "-" = if (length(a) == 1) paste0("-", wrap(a[[1]], 2)) else paste(to_tex(a[[1]]), "-", wrap(a[[2]], 2)),
-    "*" = paste(wrap(a[[1]], 2), "\\cdot", wrap(a[[2]], 2)),
-    "/" = sprintf("\\frac{%s}{%s}", to_tex(unparen(a[[1]])), to_tex(unparen(a[[2]]))),
+    # Tal foran et udtryk skrives uden prik, som i hånden: 2x og -½ln(x), men 2 · 3 og c · x²
+    "*" = {
+      lt <- wrap(a[[1]], 2); rt <- wrap(a[[2]], 2)
+      if (!length(all.vars(a[[1]])) && length(all.vars(a[[2]])) && !grepl("^[-0-9]", rt)) paste0(lt, rt) else paste(lt, "\\cdot", rt)
+    },
+    # Minus foran brøken: -\frac{1}{2}, ikke \frac{-1}{2}
+    "/" = {
+      num <- unparen(a[[1]])
+      if (is.call(num) && identical(num[[1]], as.symbol("-")) && length(num) == 2) {
+        sprintf("-\\frac{%s}{%s}", to_tex(unparen(num[[2]])), to_tex(unparen(a[[2]])))
+      } else sprintf("\\frac{%s}{%s}", to_tex(num), to_tex(unparen(a[[2]])))
+    },
     "^" = sprintf("{%s}^{%s}", wrap(a[[1]], 5), to_tex(a[[2]])),
     "exp" = sprintf("e^{%s}", to_tex(a[[1]])),
     "sqrt" = sprintf("\\sqrt{%s}", to_tex(a[[1]])),

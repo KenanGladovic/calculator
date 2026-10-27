@@ -18,15 +18,15 @@ solve_phi <- function(x, mu = 0, sigma2 = 1) {
   steps <- list()
 
   if (!standard) {
-    steps <- c(steps, list(step("Standardisér: hvis X ~ N(μ, σ²), er Z = (X − μ)/σ ~ N(0, 1). Husk at σ er kvadratroden af variansen.",
+    steps <- c(steps, list(step("Standardisér: hvis \\(X \\sim N(\\mu, \\sigma^2)\\), er \\(Z = (X - \\mu)/\\sigma \\sim N(0, 1)\\). Husk at \\(\\sigma\\) er kvadratroden af variansen.",
       tpl("z = \\frac{x - \\mu}{\\sigma} = \\frac{`x` - `m`}{\\sqrt{`s2`}} = \\frac{`d`}{`s`} = `z`",
           x = x, m = fmtp(mu), s2 = sigma2, d = x - mu, s = s, z = zr))))
   }
   if (z < 0) {
-    steps <- c(steps, list(step("Tabeller viser kun positive z. Brug at N(0, 1) er symmetrisk om 0:",
+    steps <- c(steps, list(step("Tabeller viser kun positive \\(z\\). Brug at \\(N(0, 1)\\) er symmetrisk om 0:",
       tpl("\\Phi(`z`) = 1 - \\Phi(`az`) = 1 - `pa` = `v`", z = zr, az = -zr, pa = pnorm(-z), v = v))))
   } else {
-    steps <- c(steps, list(step("Slå op i Φ, fordelingsfunktionen for N(0, 1). Det er arealet til venstre for z:",
+    steps <- c(steps, list(step("Slå op i \\(\\Phi\\), fordelingsfunktionen for \\(N(0, 1)\\). Det er arealet til venstre for \\(z\\):",
       tpl("\\Phi(`z`) = `v`", z = zr, v = v))))
   }
   steps <- c(steps, list(step("Arealet til højre er komplementet:",
@@ -57,10 +57,10 @@ solve_phi_inv <- function(p, mu = 0, sigma2 = 1) {
   zr <- round(z, 4)
   standard <- mu == 0 && sigma2 == 1
 
-  steps <- list(step("Find z, så arealet til venstre for z er p. Det er den omvendte vej af et Φ-opslag:",
+  steps <- list(step("Find \\(z\\), så arealet til venstre for \\(z\\) er \\(p\\). Det er den omvendte vej af et \\(\\Phi\\)-opslag:",
     tpl("\\Phi(z) = `p` \\;\\Rightarrow\\; z = \\Phi^{-1}(`p`) = `z`", p = p, z = zr)))
   if (p < 0.5) {
-    steps <- c(steps, list(step("Tabeller viser kun p ≥ 0.5. Brug symmetrien, så z bliver negativ:",
+    steps <- c(steps, list(step("Tabeller viser kun \\(p \\ge 0.5\\). Brug symmetrien, så \\(z\\) bliver negativ:",
       tpl("\\Phi^{-1}(`p`) = -\\Phi^{-1}(`q`) = -`az` = `z`", p = p, q = 1 - p, az = -zr, z = zr))))
   }
   answers <- list(answer(tpl("z = \\Phi^{-1}(`p`)", p = p), z, exact = FALSE))
@@ -68,14 +68,14 @@ solve_phi_inv <- function(p, mu = 0, sigma2 = 1) {
 
   if (!standard) {
     x <- mu + s * z
-    steps <- c(steps, list(step("Regn tilbage til X med X = μ + σZ:",
+    steps <- c(steps, list(step("Regn tilbage til \\(X\\) med \\(X = \\mu + \\sigma Z\\):",
       tpl("x = \\mu + \\sigma z = `m` + \\sqrt{`s2`} \\cdot `zp` = `x`", m = mu, s2 = sigma2, zp = fmtp(zr), x = x))))
     answers <- c(answers, list(answer("x", x, exact = FALSE)))
     code <- c(code, sprintf("qnorm(%s, mean = %s, sd = sqrt(%s))", rnum(p), rnum(mu), rnum(sigma2)))
   }
 
   new_result(answers, steps, code = code,
-    notes = list("Til tosidede intervaller og test med niveau α bruges p = 1 − α/2. Fx giver p = 0.975 z ≈ 1.96 til et 95 %-interval."))
+    notes = list("Til tosidede intervaller og test med niveau \\(\\alpha\\) bruges \\(p = 1 - \\alpha/2\\). Fx giver \\(p = 0.975\\) \\(z \\approx 1.96\\) til et 95 %-interval."))
 }
 
 # Lille brøk (nævner højst maxden) eller NULL. Store nævnere ville "genkende" alt.
@@ -126,7 +126,7 @@ solve_integral <- function(g_expr, a = NA, b = NA) {
   if (!is.null(sym)) {
     steps <- c(steps, list(step("Find en stamfunktion med reglerne fra overblikket over integrationsregler:")), sym$steps,
       list(step("Stamfunktionen (plus en vilkårlig konstant k):", sprintf("F(x) = %s", to_tex(sym$F))),
-           step("Gør prøve: differentiér F. Appen har tjekket, at F'(x) = f(x) i flere punkter.",
+           step("Gør prøve: differentiér \\(F\\). Appen har tjekket, at \\(F\'(x) = f(x)\\) i flere punkter.",
                 sprintf("F'(x) = %s", to_tex(gl)))))
   } else {
     steps <- c(steps, list(step(paste0("Reglerne fra noterne (de 5 grundregler, (a)–(d), partiel integration og substitution) finder ingen stamfunktion. ",
@@ -157,15 +157,15 @@ solve_integral <- function(g_expr, a = NA, b = NA) {
       tpl("\\int_{`a`}^{`b`} `g`\\,dx = \\Big[F(x)\\Big]_{`a`}^{`b`} = F(`b`) - F(`a`) = `fb` - `fa` = `v`",
           a = a, b = b, g = gtex, fb = Fb, fa = Fa, v = Fb - Fa))))
   } else if (!is.null(sym)) {
-    steps <- c(steps, list(step("En grænse er uendelig: F(x) skal tages som grænseværdi. Værdien er fundet numerisk.")))
+    steps <- c(steps, list(step("En grænse er uendelig: \\(F(x)\\) skal tages som grænseværdi. Værdien er fundet numerisk.")))
   }
   steps <- c(steps, list(
     step("Kontrol med numerisk integration (integrate()):",
          tpl("\\int_{`a`}^{`b`} `g` \\,dx = `v` \\quad (\\text{numerisk usikkerhed højst } `err`)", a = a, b = b, g = gtex, v = v, err = signif(r$abs.error, 2)))))
-  if (!is.null(closed)) {
+  if (!is.null(closed) && closed != fmt(v)) {   # "1 = 1" giver ingen mening
     steps <- c(steps, list(step("Tallet genkendes som en pæn konstant, det eksakte svar:", sprintf("%s = %s", closed, fmt(v)))))
   } else if (is.null(sym)) {
-    steps <- c(steps, list(step("Tallet ligner ikke en simpel brøk eller brøk gange π, e, ln 2 eller √2. Sammenlign med din egen eksakte værdi som decimaltal.")))
+    steps <- c(steps, list(step("Tallet ligner ikke en simpel brøk eller brøk gange \\(\\pi\\), \\(e\\), \\(\\ln 2\\) eller \\(\\sqrt{2}\\). Sammenlign med din egen eksakte værdi som decimaltal.")))
   }
   answers <- list(answer(tpl("\\int_{`a`}^{`b`} `g`\\,dx", a = a, b = b, g = gtex), v, exact = FALSE, exact_tex = closed))
   if (!is.null(sym)) answers <- c(answers, list(answer("F(x)", to_tex(sym$F))))
@@ -196,10 +196,10 @@ solve_min_n <- function(expr, rel = ">=", target, n_from = 1, n_max = 1e6) {
   tab <- data.frame(check.names = FALSE, n = around, "værdi" = h(around),
                     "opfyldt?" = ifelse(cmp(h(around)), "ja", "nej"))
   steps <- list(
-    step("Prøv n = 1, 2, 3, … indtil betingelsen er opfyldt første gang:",
+    step("Prøv \\(n = 1, 2, 3, \\ldots\\) indtil betingelsen er opfyldt første gang:",
          tpl("`e` \\; `r` \\; `t`", e = etex, r = rel_tex, t = target)),
     step(NULL, tpl("n = `a`: \\; `va`, \\qquad n = `b`: \\; `vb`", a = found - 1, va = h(found - 1), b = found, vb = h(found))),
-    step("Tjek gerne med logaritmer i hånden. Fx 1 − (1 − p)ⁿ ≥ q ⇔ n ≥ ln(1 − q)/ln(1 − p), og rund op.")
+    step("Tjek gerne med logaritmer i hånden. Fx \\(1 - (1 - p)^n \\ge q \\Leftrightarrow n \\ge \\ln(1 - q)/\\ln(1 - p)\\), og rund op.")
   )
   new_result(list(answer("n", found)), steps, table = tab,
              code = c(sprintf("h <- function(n) %s", expr), sprintf("n <- %s:%s", n_from, found + 10),

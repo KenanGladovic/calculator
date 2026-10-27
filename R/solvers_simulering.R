@@ -26,7 +26,7 @@ exact_expect <- function(dist, P, h) {
 
 mc_summary_steps <- function(est, se, N) {
   list(
-    step("Store tals lov: gennemsnittet af mange uafhængige simulationer nærmer sig middelværdien. Usikkerheden (standardfejlen) falder som 1/√N:",
+    step("Store tals lov: gennemsnittet af mange uafhængige simulationer nærmer sig middelværdien. Usikkerheden (standardfejlen) falder som \\(1/\\sqrt{N}\\):",
          tpl("\\text{SE} = \\frac{s}{\\sqrt{N}} = `se`", se = se)),
     step("Et omtrentligt 95 %-interval for den sande værdi:",
          tpl("`e` \\pm 1.96 \\cdot `se` = [`l`, `u`]", e = est, se = se, l = est - 1.96 * se, u = est + 1.96 * se))
@@ -60,11 +60,11 @@ solve_mc_expect <- function(dist, P, g_expr = "x", N = 100000, seed = 1) {
   name <- dist_name_tex(dist, P)
 
   steps <- c(list(
-    step(sprintf("Simulér N = %s uafhængige værdier af X og beregn g(x) for hver:", format(N, big.mark = ".", decimal.mark = ",", scientific = FALSE)),
+    step(sprintf("Simulér \\(N = %s\\) uafhængige værdier af \\(X\\), og beregn \\(g(x)\\) for hver:", format(N, big.mark = ".", decimal.mark = ",", scientific = FALSE)),
          sprintf("X_1, \\ldots, X_N \\sim %s, \\quad g(x) = %s", name, gtex)),
     step("Estimatet er gennemsnittet:", tpl("\\hat{E}[g(X)] = \\frac{1}{N} \\sum_{i=1}^{N} g(X_i) = `e`", e = est)),
-    step("Variansen af g(X) estimeres med stikprøvevariansen:", tpl("\\widehat{\\operatorname{Var}}(g(X)) = s^2 = `v`", v = s^2)),
-    lln_step(N, est, se, list(var = sprintf("g(X) = %s", gsub("\\bx\\b", "X", g_expr, perl = TRUE)), target = "E[g(X)]"))
+    step("Variansen af \\(g(X)\\) estimeres med stikprøvevariansen:", tpl("\\widehat{\\operatorname{Var}}(g(X)) = s^2 = `v`", v = s^2)),
+    lln_step(N, est, se, list(var = sprintf("g(X) = %s", to_tex(str2lang(gsub("\\bx\\b", "X", g_expr, perl = TRUE)))), target = "E[g(X)]"))
   ), mc_summary_steps(est, se, N))
   if (is.finite(ex)) {
     steps <- c(steps, list(step(
@@ -86,7 +86,7 @@ solve_mc_expect <- function(dist, P, g_expr = "x", N = 100000, seed = 1) {
 
   res <- new_result(answers, steps, code = code,
     notes = list("Samme seed giver samme tal hver gang. Skift seed for at se, hvor meget estimatet svinger."),
-    plot_caption = c("<b>Løbende gennemsnit.</b> Kurven viser gennemsnittet af de første n simulationer. Den stiplede sorte linje er den eksakte værdi. Efterhånden som n vokser, falder kurven til ro omkring den: det er store tals lov."),
+    plot_caption = c("<b>Løbende gennemsnit.</b> Kurven viser gennemsnittet af de første \\(n\\) simulationer. Den stiplede sorte linje er den eksakte værdi. Efterhånden som \\(n\\) vokser, falder kurven til ro omkring den: det er store tals lov."),
     plot = running_mean_plot(gx, ex, "gennemsnit af g(X)"))
   res$code_first <- TRUE   # opgaven beder om R-koden, så den står lige under svaret
   res
@@ -107,11 +107,11 @@ solve_mc_integral <- function(g_expr, a, b, N = 100000, seed = 1) {
   gtex <- to_tex(str2lang(g_expr))
 
   steps <- c(list(
-    step("Skriv integralet som en middelværdi. Hvis U ~ Uniform(a, b), er tætheden 1/(b − a), så:",
+    step("Skriv integralet som en middelværdi. Hvis \\(U \\sim \\text{Uniform}(a, b)\\), er tætheden \\(1/(b - a)\\), så:",
          tpl("\\int_{`a`}^{`b`} `g` \\,dx = (b - a) \\cdot E[g(U)] = `w` \\cdot E[g(U)]", a = a, b = b, g = gtex, w = w)),
-    step(sprintf("Simulér N = %s uniforme værdier og tag gennemsnittet:", format(N, big.mark = ".", decimal.mark = ",", scientific = FALSE)),
+    step(sprintf("Simulér \\(N = %s\\) uniforme værdier, og tag gennemsnittet:", format(N, big.mark = ".", decimal.mark = ",", scientific = FALSE)),
          tpl("\\int \\approx `w` \\cdot \\frac{1}{N}\\sum_{i=1}^{N} g(U_i) = `w` \\cdot `m` = `e`", w = w, m = mean(gu), e = est)),
-    lln_step(N, mean(gu), sd(gu) / sqrt(N), list(var = "g(U) med U ~ Uniform(a, b)", target = "E[g(U)]"))
+    lln_step(N, mean(gu), sd(gu) / sqrt(N), list(var = "g(U)\\text{ med }U \\sim \\text{Uniform}(a, b)", target = "E[g(U)]"))
   ), mc_summary_steps(est, se, N))
   if (is.finite(ex)) steps <- c(steps, list(step("Eksakt værdi med integrate() til sammenligning:", tpl("\\int_{`a`}^{`b`} `g`\\,dx = `e`", a = a, b = b, g = gtex, e = ex))))
 
@@ -126,7 +126,7 @@ solve_mc_integral <- function(g_expr, a, b, N = 100000, seed = 1) {
 
   res <- new_result(answers, steps, code = code,
     notes = list("Samme seed giver samme tal hver gang. Skift seed for at se, hvor meget estimatet svinger."),
-    plot_caption = "<b>Løbende estimat</b> af integralet efter n simulationer. Den stiplede sorte linje er den eksakte værdi.",
+    plot_caption = "<b>Løbende estimat</b> af integralet efter \\(n\\) simulationer. Den stiplede sorte linje er den eksakte værdi.",
     plot = running_mean_plot(w * gu, ex, "estimat af integralet"))
   res$code_first <- TRUE
   res
@@ -135,7 +135,7 @@ solve_mc_integral <- function(g_expr, a, b, N = 100000, seed = 1) {
 # Sætning om store tals lov, som kan skrives af (eksamen spørger "hvad siger store tals lov,
 # og hvordan bruges den her?")
 lln_step <- function(N, est, se, what) {
-  step(sprintf("Til besvarelsen: Ifølge store tals lov går gennemsnittet af N uafhængige kopier af %s mod %s, når N → ∞. Derfor er gennemsnittet af de N = %s simulerede værdier et estimat af %s. Her er estimatet %s med standardfejl %s.",
+  step(sprintf("Til besvarelsen: Ifølge store tals lov går gennemsnittet af \\(N\\) uafhængige kopier af \\(%s\\) mod \\(%s\\), når \\(N \\to \\infty\\). Derfor er gennemsnittet af de \\(N = %s\\) simulerede værdier et estimat af \\(%s\\). Her er estimatet \\(%s\\) med standardfejl \\(%s\\).",
                what$var, what$target, format(N, big.mark = ".", decimal.mark = ",", scientific = FALSE), what$target,
                fmt_txt(est), fmt_txt(se)))
 }
@@ -180,9 +180,9 @@ solve_mc_two_stage <- function(distX, PX, distY, y_exprs, N = 100000, seed = 1) 
   ypar <- paste(vapply(pars, function(nm) to_tex(str2lang(y_exprs[[nm]])), ""), collapse = ",\\ ")
   Nf <- format(N, big.mark = ".", decimal.mark = ",", scientific = FALSE)
   steps <- list(
-    step(sprintf("Simulér i to trin. Først N = %s værdier af X, derefter for hver x én værdi af Y med de parametre, x giver:", Nf),
+    step(sprintf("Simulér i to trin. Først \\(N = %s\\) værdier af \\(X\\), derefter for hver \\(x\\) én værdi af \\(Y\\) med de parametre, \\(x\\) giver:", Nf),
          sprintf("X_i \\sim %s, \\qquad Y_i \\mid X_i = x \\sim %s(%s)", dist_name_tex(distX, PX), ytex, ypar)),
-    step("Estimatet af E[Y] er gennemsnittet af de simulerede Y'er:", tpl("\\bar{Y} = \\frac{1}{N}\\sum_{i=1}^N Y_i = `e`", e = est)),
+    step("Estimatet af \\(E[Y]\\) er gennemsnittet af de simulerede \\(Y\\)\'er:", tpl("\\bar{Y} = \\frac{1}{N}\\sum_{i=1}^N Y_i = `e`", e = est)),
     lln_step(N, est, se, list(var = "Y", target = "E[Y]")),
     step("Eksakt værdi til sammenligning, med loven om total forventning og total varians:",
          tpl("E[Y] = E\\big[E[Y \\mid X]\\big] = `e`, \\qquad \\operatorname{Var}(Y) = E[\\operatorname{Var}(Y \\mid X)] + \\operatorname{Var}(E[Y \\mid X]) = `v`", e = EY, v = VY)))
@@ -195,7 +195,7 @@ solve_mc_two_stage <- function(distX, PX, distY, y_exprs, N = 100000, seed = 1) 
                   answer("\\text{SE}", se, exact = FALSE), answer("E[Y]\\ (\\text{eksakt})", EY), answer("\\operatorname{Var}(Y)\\ (\\text{eksakt})", VY))
   res <- new_result(answers, steps, code = code,
     notes = list("Samme seed giver samme tal hver gang. Skift seed for at se, hvor meget estimatet svinger."),
-    plot_caption = "<b>Løbende gennemsnit</b> af Y efter n simulationer. Den stiplede sorte linje er den eksakte E[Y].",
+    plot_caption = "<b>Løbende gennemsnit</b> af \\(Y\\) efter \\(n\\) simulationer. Den stiplede sorte linje er den eksakte \\(E[Y]\\).",
     plot = running_mean_plot(y, EY, "gennemsnit af Y"))
   res$code_first <- TRUE
   res

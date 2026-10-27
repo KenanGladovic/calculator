@@ -1,0 +1,372 @@
+# Områder i planen og itererede integraler ------------------------------------------------
+#
+# Et område skrives som på eksamen, fx "0 <= y <= x <= 1" eller "x^2 + y^2 <= 1, x >= 0, y >= 0".
+# Kæder af uligheder deles op i enkelte uligheder (atomer). Komma, & og "og" betyder "og".
+#
+# region_pieces() finder grænserne for den indre variabel som funktion af den ydre, sådan som
+# man gør i hånden:
+#   1. Isolér den indre variabel i hver ulighed (sym_inverse, ét trin ad gangen).
+#   2. Ved hver værdi af den ydre variabel er den nedre grænse den største af de nedre grænser
+#      og den øvre den mindste af de øvre.
+#   3. Hvor to grænser skærer hinanden, skifter det, hvilken der er aktiv. Der deles området op.
+# Resultatet er en liste af stykker list(a, b, lo, hi): a ≤ ydre ≤ b og lo(ydre) ≤ indre ≤ hi(ydre).
+# Kan en ulighed ikke isoleres, giver region_pieces() NULL, og der regnes kun numerisk.
+#
+# iter_integral() integrerer et udtryk over stykkerne, indefra og ud, med reglerne fra
+# Integraler (ms_integrate). Resultatet tjekkes altid med integrate().
+
+region_norm <- function(text) {
+  t <- trimws(text %||% "")
+  t <- gsub("≤", "<=", t, fixed = TRUE)
+  t <- gsub("≥", ">=", t, fixed = TRUE)
+  t <- gsub("&&", "&", t, fixed = TRUE)
+  t <- gsub("\\bog\\b", "&", t, perl = TRUE)
+  t
+}
+
+# Del tekst ved et tegn, men kun uden for parenteser
+split_depth0 <- function(text, chars) {
+  out <- character(); cur <- ""; depth <- 0
+  for (ch in strsplit(text, "")[[1]]) {
+    if (ch == "(") depth <- depth + 1
+    if (ch == ")") depth <- depth - 1
+    if (depth == 0 && ch %in% chars) { out <- c(out, cur); cur <- "" } else cur <- paste0(cur, ch)
+  }
+  c(out, cur)
+}
+
+region_atoms <- function(text, what = "Området") {
+  t <- region_norm(text)
+  if (!nzchar(t)) stop(sprintf("%s er tomt. Skriv fx 0 <= y <= x <= 1.", what), call. = FALSE)
+  parts <- trimws(split_depth0(t, c("&", ",")))
+  parts <- parts[nzchar(parts)]
+  atoms <- list()
+  for (p in parts) {
+    if (grepl("==|!=|\\|", p)) stop(sprintf("%s: brug kun <, <=, > og >= (og komma mellem betingelser), ikke '%s'.", what, p), call. = FALSE)
+    ops <- regmatches(p, gregexpr("<=|>=|<|>", p))[[1]]
+    sides <- trimws(strsplit(p, "<=|>=|<|>", perl = TRUE)[[1]])
+    if (!length(ops) || length(sides) != length(ops) + 1 || any(!nzchar(sides))) {
+      stop(sprintf("%s: '%s' skal være en ulighed, fx 0 <= y <= x.", what, p), call. = FALSE)
+    }
+    ex <- lapply(sides, function(s) tryCatch(parse_safe(s, c("x", "y")), error = function(e) stop(sprintf("%s: %s", what, conditionMessage(e)), call. = FALSE)))
+    for (i in seq_along(ops)) atoms <- c(atoms, list(list(l = ex[[i]], op = ops[i], r = ex[[i + 1]])))
+  }
+  atoms
+}
+
+atom_eval <- function(at, x, y) {
+  env <- list2env(list(x = x, y = y), parent = baseenv())
+  l <- suppressWarnings(eval(at$l, env)); r <- suppressWarnings(eval(at$r, env))
+  out <- switch(at$op, "<" = l < r, "<=" = l <= r, ">" = l > r, ">=" = l >= r)
+  n <- max(length(x), length(y))
+  if (length(out) == 1 && n > 1) out <- rep(out, n)
+  out[is.na(out)] <- FALSE
+  out
+}
+
+region_test <- function(atoms) function(x, y) {
+  n <- max(length(x), length(y))
+  ok <- rep(TRUE, n)
+  for (at in atoms) ok <- ok & atom_eval(at, x, y)
+  ok
+}
+
+# Uligheder som TeX, i den rækkefølge de blev skrevet
+atoms_tex <- function(atoms) {
+  op <- c("<" = "<", "<=" = "\\le", ">" = ">", ">=" = "\\ge")
+  paste(vapply(atoms, function(a) paste(to_tex(a$l), op[[a$op]], to_tex(a$r)), ""), collapse = ",\\; ")
+}
+
+# (a)^(1/2) vises som √a, og parenteser om enkeltled fjernes
+pretty_bound <- function(e) {
+  e <- strip_paren(e)
+  if (!is.call(e)) return(e)
+  if (is_fn(e, "^") && isTRUE(all.equal(as_num(e[[3]]), 0.5))) return(call("sqrt", pretty_bound(e[[2]])))
+  for (i in seq_along(e)[-1]) e[[i]] <- pretty_bound(e[[i]])
+  if (is_fn(e, "sqrt")) e[[2]] <- strip_paren(e[[2]])
+  # (p/q)/x skrives p/(qx), fx 1/(2x)
+  if (is_fn(e, "/") && length(e) == 3) {
+    n <- as_num(e[[2]]); r <- if (!is.null(n)) rat(n)
+    if (!is.null(r) && r[2] != 1 && !is.null(as_num(e[[2]])) && is.null(as_num(e[[3]]))) {
+      return(call("/", r[1], call("*", r[2], e[[3]])))
+    }
+  }
+  e
+}
+
+ev_at <- function(e, w, t) {
+  if (is.numeric(e)) return(rep(e, length(t)))
+  v <- suppressWarnings(tryCatch(eval(e, list2env(setNames(list(t), w), parent = baseenv())), error = function(err) rep(NA_real_, length(t))))
+  if (length(v) == 1) v <- rep(v, length(t))
+  v <- as.numeric(v)
+  v[!is.finite(v)] <- NA
+  v
+}
+
+# Alle tal i udtrykkene, så søgeintervallet kan vælges stort nok
+expr_numbers <- function(e) {
+  if (is.numeric(e)) return(abs(e))
+  if (is.call(e)) return(unlist(lapply(as.list(e)[-1], expr_numbers)))
+  numeric()
+}
+
+# Grænse til TeX: tal som brøk eller kendt konstant, ellers udtrykket
+bound_tex <- function(e) {
+  if (is.numeric(e)) {
+    if (is.infinite(e)) return(if (e > 0) "\\infty" else "-\\infty")
+    rc <- recognize_constant(e)
+    return(if (is.null(rc)) fmt(e) else rc)
+  }
+  if ("sqrt" %in% all.names(e)) return(to_tex(e))
+  vs <- all.vars(e)
+  tryCatch(show_tex(e, if (length(vs)) vs[1] else "x"), error = function(err) to_tex(e))
+}
+
+region_pieces <- function(atoms, v, w) {
+  test <- region_test(atoms)
+  tst <- function(vv, ww) if (v == "y") test(ww, vv) else test(vv, ww)
+  cands <- list(); outer <- list()
+  for (i in seq_along(atoms)) {
+    at <- atoms[[i]]
+    hl <- has_var(at$l, v); hr <- has_var(at$r, v)
+    if (!hl && !hr) { outer <- c(outer, list(at)); next }
+    cs <- tryCatch(if (hl && !hr) sym_inverse(at$l, v, start = at$r) else if (hr && !hl) sym_inverse(at$r, v, start = at$l)
+                   else sym_inverse(call("-", at$l, at$r), v, start = 0), error = function(e) list())
+    if (!length(cs)) return(NULL)
+    for (cd in cs) cands <- c(cands, list(list(atom = i, h = pretty_bound(cd$h))))
+  }
+  outer_ok <- function(t) {
+    ok <- rep(TRUE, length(t))
+    for (at in outer) ok <- ok & (if (v == "y") atom_eval(at, t, 0) else atom_eval(at, 0, t))
+    ok
+  }
+  nums <- unlist(lapply(atoms, function(a) c(expr_numbers(a$l), expr_numbers(a$r))))
+  R <- max(20, 4 * max(c(0, nums[is.finite(nums)])))
+  grid <- sort(unique(c(seq(-R, R, length.out = 8001), seq(-3, 3, by = 0.0025))))
+  K <- length(cands)
+  H <- matrix(vapply(cands, function(cd) ev_at(cd$h, w, grid), numeric(length(grid))), ncol = K)
+  OK <- outer_ok(grid)
+
+  # Skift: hvor to grænser skærer, hvor en grænse holder op med at findes, og hvor en ydre betingelse skifter
+  bisect <- function(fn, a, b) {
+    fa <- fn(a)
+    for (k in 1:60) { m <- (a + b) / 2; if (identical(fn(m), fa)) a <- m else b <- m }
+    (a + b) / 2
+  }
+  brk <- numeric()
+  if (K >= 2) for (k in 1:(K - 1)) for (m in (k + 1):K) {
+    d <- H[, k] - H[, m]
+    s <- which(!is.na(d[-1]) & !is.na(d[-length(d)]) & sign(d[-1]) * sign(d[-length(d)]) < 0)
+    hk <- cands[[k]]$h; hm <- cands[[m]]$h
+    for (i in s) brk <- c(brk, tryCatch(uniroot(function(t) ev_at(hk, w, t) - ev_at(hm, w, t), c(grid[i], grid[i + 1]), tol = 1e-13)$root, error = function(e) NA))
+    brk <- c(brk, grid[which(d == 0)])
+  }
+  for (k in seq_len(K)) {
+    fin <- !is.na(H[, k])
+    hk <- cands[[k]]$h
+    for (i in which(diff(fin) != 0)) brk <- c(brk, bisect(function(t) !is.na(ev_at(hk, w, t)), grid[i], grid[i + 1]))
+  }
+  for (i in which(diff(OK) != 0)) brk <- c(brk, bisect(outer_ok, grid[i], grid[i + 1]))
+  brk <- brk[is.finite(brk)]
+  brk <- vapply(brk, function(b) { s <- snap(b, 1e-8); if (abs(s - b) < 1e-8) s else b }, numeric(1))
+  brk <- sort(unique(round(brk, 10)))
+  edges <- c(-R, brk[brk > -R & brk < R], R)
+
+  pieces <- list()
+  for (i in seq_len(length(edges) - 1)) {
+    a <- edges[i]; b <- edges[i + 1]
+    if (b - a < 1e-9) next
+    t <- (a + b) / 2
+    if (!outer_ok(t)) next
+    # Snittet ved fast ydre værdi t: grænserne deler den indre akse i stykker. Test midten af
+    # hvert stykke. Ét sammenhængende stykke giver én nedre og én øvre grænse
+    hv <- vapply(seq_len(K), function(k) ev_at(cands[[k]]$h, w, t), numeric(1))
+    idx <- which(!is.na(hv))
+    idx <- idx[order(hv[idx])]
+    pts <- hv[idx]
+    keep <- c(TRUE, diff(pts) > 1e-12)
+    idx <- idx[keep]; pts <- pts[keep]
+    if (!length(pts)) next
+    span <- max(1, diff(range(pts)))
+    mids <- c(pts[1] - span, if (length(pts) > 1) (pts[-1] + pts[-length(pts)]) / 2, pts[length(pts)] + span)
+    ins <- tst(mids, rep(t, length(mids)))
+    if (!any(ins)) next
+    run <- which(ins)
+    if (any(diff(run) != 1)) return(NULL)        # forening af flere intervaller
+    il <- if (run[1] == 1) 0 else idx[run[1] - 1]
+    iu <- if (run[length(run)] == length(mids)) 0 else idx[run[length(run)]]
+    key <- paste(il, iu)
+    np <- length(pieces)
+    if (np && pieces[[np]]$key == key && abs(pieces[[np]]$b - a) < 1e-12) {
+      pieces[[np]]$b <- b
+    } else {
+      pieces[[np + 1]] <- list(a = a, b = b, key = key,
+                               lo = if (il) cands[[il]]$h else -Inf, hi = if (iu) cands[[iu]]$h else Inf)
+    }
+  }
+  # Stykker der når kanten af søgeintervallet, går til ±∞
+  for (k in seq_along(pieces)) {
+    if (pieces[[k]]$a <= -R) pieces[[k]]$a <- -Inf
+    if (pieces[[k]]$b >= R) pieces[[k]]$b <- Inf
+    pieces[[k]]$key <- NULL
+  }
+  pieces
+}
+
+# Området skrevet som et af stykkerne: {a ≤ w ≤ b, lo ≤ v ≤ hi}
+piece_tex <- function(pc, v, w) {
+  rel_a <- if (is.finite(pc$a)) "\\le" else "<"; rel_b <- if (is.finite(pc$b)) "\\le" else "<"
+  rel_l <- if (is.numeric(pc$lo) && is.infinite(pc$lo)) "<" else "\\le"
+  rel_h <- if (is.numeric(pc$hi) && is.infinite(pc$hi)) "<" else "\\le"
+  sprintf("%s %s %s %s %s,\\; %s %s %s %s %s", bound_tex(pc$a), rel_a, w, rel_b, bound_tex(pc$b),
+          bound_tex(pc$lo), rel_l, v, rel_h, bound_tex(pc$hi))
+}
+
+pieces_tex <- function(pcs, v, w, name = "D") {
+  if (length(pcs) == 1) return(sprintf("%s = \\{(x, y) : %s\\}", name, piece_tex(pcs[[1]], v, w)))
+  rows <- vapply(seq_along(pcs), function(k) sprintf("%s_%d &= \\{(x, y) : %s\\}", name, k, piece_tex(pcs[[k]], v, w)), "")
+  sprintf("\\begin{aligned} %s \\end{aligned}", paste(rows, collapse = " \\\\ "))
+}
+
+# Monomierne i F, når den variable v går mod ±∞. Led, der går mod 0, forsvinder. Går et led
+# ikke mod 0, er integralet ikke endeligt med reglerne her, og der gives NULL.
+ms_limit <- function(F, v, s, w) {
+  keep <- list()
+  for (m in F) {
+    e <- with_var(v, mono_expr(m))
+    if (!has_var(e, v)) { keep <- c(keep, list(m)); next }
+    tw <- c(0.3, 0.7, 1.3, 2.1)
+    vals <- vapply(c(60, 240), function(big) {
+      env <- list2env(c(setNames(list(s * big), v), if (!is.null(w)) setNames(list(tw), w)), parent = baseenv())
+      max(abs(suppressWarnings(eval(e, env))))
+    }, numeric(1))
+    if (!all(is.finite(vals)) || vals[2] > 1e-12) return(NULL)
+  }
+  if (!length(keep)) return(list(mono(0)))
+  ex <- with_var(v, ms_expr(keep))
+  if (is.null(w)) return(list(mono(as.numeric(eval(ex, baseenv())))))
+  with_var(w, ms_of(ex, function(z) NA))
+}
+
+ms_bound <- function(F, v, bound, w) {
+  if (is.numeric(bound) && is.infinite(bound)) return(ms_limit(F, v, sign(bound), w))
+  if (is.null(w)) {
+    val <- eval(do.call(substitute, list(with_var(v, ms_expr(F)), setNames(list(bound), v))), baseenv())
+    return(list(mono(val)))
+  }
+  ms_at(F, v, bound, w)
+}
+
+ms_value <- function(ms) {
+  ex <- ms_expr(ms)
+  as.numeric(suppressWarnings(eval(ex, baseenv())))
+}
+
+ms_is_zero <- function(ms) all(vapply(ms, function(m) abs(m$k) < 1e-15, logical(1)))
+ms_tex0 <- function(ms, v) if (ms_is_zero(ms)) "0" else with_var(v, ms_tex(ms))
+paren_tex <- function(ms, v) {
+  t <- ms_tex0(ms, v)
+  if (length(ms) > 1) sprintf("\\left(%s\\right)", t) else t
+}
+
+# Numerisk integral over ét stykke
+piece_num <- function(fxy, v, w, pc) {
+  lo_f <- function(t) ev_at(pc$lo, w, t); hi_f <- function(t) ev_at(pc$hi, w, t)
+  fv <- function(o, i) if (v == "y") fxy(o, i) else fxy(i, o)
+  inner <- function(t) {
+    l <- lo_f(t); h <- hi_f(t)
+    if (is.na(l) || is.na(h) || h <= l) return(0)
+    integrate(function(i) fv(rep(t, length(i)), i), l, h, rel.tol = 1e-10, subdivisions = 500L)$value
+  }
+  integrate(function(o) vapply(o, inner, numeric(1)), pc$a, pc$b, rel.tol = 1e-10, subdivisions = 500L)$value
+}
+
+# Indre integral symbolsk for ét stykke: A(w) = ∫_lo^hi f dv. Giver list(A, F, rules) eller NULL
+inner_sym <- function(fl, v, w, pc) {
+  msf <- tryCatch(with_var(v, ms_of(fl, function(z) NA)), error = function(e) NULL)
+  if (is.null(msf)) return(NULL)
+  inner <- tryCatch(ms_integrate(msf, v), error = function(e) NULL)
+  if (is.null(inner)) return(NULL)
+  up <- tryCatch(ms_bound(inner$F, v, pc$hi, w), error = function(e) NULL)
+  dn <- tryCatch(ms_bound(inner$F, v, pc$lo, w), error = function(e) NULL)
+  if (is.null(up) || is.null(dn)) return(NULL)
+  A <- tryCatch(with_var(w, ms_add(up, ms_neg(dn))), error = function(e) NULL)
+  if (is.null(A)) return(NULL)
+  if (!length(A)) A <- list(mono(0))
+  list(A = A, F = inner$F, rules = inner$rules, msf = msf)
+}
+
+# ∫∫ over stykkerne af fl (sprog-udtryk i x og y). label er venstresiden i TeX, fx "P(X < Y)".
+# Giver list(value, exact (TeX eller NULL), steps, sym)
+iter_integral <- function(fl, pcs, v, w, label, fxy = NULL) {
+  if (is.null(fxy)) {
+    fxy <- function(x, y) {
+      r <- suppressWarnings(eval(fl, list2env(list(x = x, y = y), parent = baseenv())))
+      if (length(r) == 1) r <- rep(r, max(length(x), length(y)))
+      r
+    }
+  }
+  is_sum <- tryCatch(length(with_var(v, ms_of(fl, function(z) NA))) > 1, error = function(e) FALSE)
+  ftex <- tryCatch(with_var(v, ms_tex(ms_of(fl, function(z) NA))), error = function(e) to_tex(fl))
+  fint <- if (is_sum) sprintf("\\left(%s\\right)", ftex) else ftex
+  nums <- vapply(pcs, function(pc) piece_num(fxy, v, w, pc), numeric(1))
+  V <- sum(nums)
+  if (!length(pcs)) {
+    return(list(value = 0, exact = "0", sym = TRUE,
+                steps = list(step("Området er tomt, så integralet er 0.", sprintf("%s = 0", label)))))
+  }
+  setup <- paste(vapply(pcs, function(pc) sprintf("\\int_{%s}^{%s} \\int_{%s}^{%s} %s \\,d%s\\,d%s",
+                                                  bound_tex(pc$a), bound_tex(pc$b), bound_tex(pc$lo), bound_tex(pc$hi), fint, v, w), ""),
+                 collapse = " + ")
+  steps <- list(step(sprintf("Sæt grænserne ind: \\(%s\\) yderst og \\(%s\\) inderst%s:", w, v,
+                             if (length(pcs) > 1) sprintf(", ét integral for hvert af de %d stykker", length(pcs)) else ""),
+                     sprintf("%s = %s", label, setup)))
+  sym <- TRUE; vals <- numeric(); exacts <- character()
+  for (k in seq_along(pcs)) {
+    pc <- pcs[[k]]
+    nm <- if (length(pcs) > 1) sprintf("_%d", k) else ""
+    is_ <- inner_sym(fl, v, w, pc)
+    if (is.null(is_)) { sym <- FALSE; break }
+    Atex <- ms_tex0(is_$A, w)
+    steps <- c(steps, list(step(
+      sprintf("%sIndre integral: integrér i \\(%s\\), mens \\(%s\\) holdes fast. Brug %s, og sæt grænserne ind:",
+              if (length(pcs) > 1) sprintf("Stykke %d. ", k) else "", v, w, int_rules_text(is_$rules, v)),
+      sprintf("\\int_{%s}^{%s} %s\\,d%s = \\Big[ %s \\Big]_{%s = %s}^{%s = %s} = %s",
+              bound_tex(pc$lo), bound_tex(pc$hi), fint, v, with_var(v, ms_tex(is_$F)), v, bound_tex(pc$lo), v, bound_tex(pc$hi), Atex))))
+    if (ms_is_zero(is_$A)) { vals <- c(vals, 0); exacts <- c(exacts, "0"); next }
+    outer <- tryCatch(ms_integrate(is_$A, w), error = function(e) NULL)
+    if (is.null(outer)) {
+      # Gang parenteser ud, fx (1 - x^2)^2, og prøv igen
+      Ae <- tryCatch({ SYMV$expand <- TRUE; on.exit(SYMV$expand <- FALSE, add = TRUE); with_var(w, ms_of(with_var(w, ms_expr(is_$A)), function(z) NA)) },
+                     error = function(e) NULL)
+      SYMV$expand <- FALSE
+      outer <- if (!is.null(Ae)) tryCatch(ms_integrate(Ae, w), error = function(e) NULL)
+      if (!is.null(outer)) is_$A <- Ae
+    }
+    if (is.null(outer)) { sym <- FALSE; break }
+    Gb <- tryCatch(ms_value(ms_bound(outer$F, w, pc$b, NULL)), error = function(e) NA)
+    Ga <- tryCatch(ms_value(ms_bound(outer$F, w, pc$a, NULL)), error = function(e) NA)
+    val <- Gb - Ga
+    if (!is.finite(val) || abs(val - nums[k]) > 1e-7 * max(1, abs(nums[k]))) { sym <- FALSE; break }
+    ex <- recognize_constant(val) %||% fmt(val)
+    steps <- c(steps, list(step(
+      sprintf("Ydre integral: integrér i \\(%s\\) med %s:", w, int_rules_text(outer$rules, w)),
+      sprintf("\\int_{%s}^{%s} %s\\,d%s = \\Big[ %s \\Big]_{%s}^{%s} = %s - \\left(%s\\right) = %s",
+              bound_tex(pc$a), bound_tex(pc$b), paren_tex(is_$A, w), w, with_var(w, ms_tex(outer$F)),
+              bound_tex(pc$a), bound_tex(pc$b), recognize_constant(Gb) %||% fmt(Gb), recognize_constant(Ga) %||% fmt(Ga), ex))))
+    vals <- c(vals, val); exacts <- c(exacts, ex)
+  }
+  exact <- NULL
+  if (sym) {
+    exact <- recognize_constant(V) %||% NULL
+    if (length(pcs) > 1) {
+      steps <- c(steps, list(step("Læg stykkerne sammen:", sprintf("%s = %s = %s", label, paste(exacts, collapse = " + "), exact %||% fmt(V)))))
+    }
+  } else {
+    steps <- c(steps, list(step(
+      "Reglerne (\\(\\int v^n\\,dv\\), \\(\\int e^{av}\\,dv\\) og konstanter) rækker ikke hele vejen her. Værdien er fundet numerisk; regn selv det sidste integral i hånden, fx med substitution eller polære koordinater.")))
+    exact <- recognize_constant(V)
+  }
+  steps <- c(steps, list(step("Kontrol med numerisk integration (integrate() to gange, indefra og ud):", tpl("`l` = `v`", l = label, v = V))))
+  list(value = V, exact = exact, steps = steps, sym = sym)
+}

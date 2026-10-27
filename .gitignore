@@ -2,3 +2,5 @@
 .RData
 .Rproj.user/ 
 .DS_Store
+# Bogen ([IPSR]) ligger kun lokalt, ikke på GitHub
+*.pdf

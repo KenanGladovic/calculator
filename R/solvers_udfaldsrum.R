@@ -39,9 +39,9 @@ solve_sample_space <- function(outcomes, n, probs = NULL, A = "", B = "", C = ""
   }
 
   steps <- list(step(
-    sprintf("Udfaldsrummet består af alle %s af %d forsøg med udfald {%s}%s:", if (n == 1) "udfaldene" else "kombinationer", n,
+    sprintf("Udfaldsrummet består af alle %s af %d forsøg med udfald \\(\\{%s\\}\\)%s:", if (n == 1) "udfaldene" else "kombinationer", n,
             paste(outcomes, collapse = ", "),
-            if (uniform) paste(", som alle er lige sandsynlige. Så er P(A) = |A| / |Ω|", book_ref("lige")) else ", med de givne sandsynligheder for hvert forsøg"),
+            if (uniform) paste(", som alle er lige sandsynlige. Så er \\(P(A) = |A| / |\\Omega|\\)", book_ref("lige")) else ", med de givne sandsynligheder for hvert forsøg"),
     sprintf("|\\Omega| = %d^{%d} = %d", k, n, nrow(om))))
   answers <- list()
   hs <- list()
@@ -49,7 +49,9 @@ solve_sample_space <- function(outcomes, n, probs = NULL, A = "", B = "", C = ""
     if (!nzchar(trimws(ev$e))) next
     h <- hits(ev$e, paste("Hændelsen", ev$nm))
     hs[[ev$nm]] <- h
-    steps <- c(steps, list(step(sprintf("%s = {%s} har %d udfald:", ev$nm, ev$e, cnt(h)),
+    # Hændelsen som formel: x1 %% 2 == 0 vises som x₁ mod 2 = 0
+    ev_tex <- gsub("\\b([xs])([0-9]+)\\b", "\\1_{\\2}", tryCatch(to_tex(str2lang(ev$e)), error = function(err) ev$e), perl = TRUE)
+    steps <- c(steps, list(step(sprintf("\\(%s = \\{%s\\}\\) har %d udfald:", ev$nm, ev_tex, cnt(h)),
                                 sprintf("%s = %s, \\quad P(%s) = %s", ev$nm, show_set(h), ev$nm, pr_tex(h)))))
     answers <- c(answers, list(answer(sprintf("P(%s)", ev$nm), P(h))))
   }
@@ -57,7 +59,7 @@ solve_sample_space <- function(outcomes, n, probs = NULL, A = "", B = "", C = ""
     hAB <- hs$A & hs$B
     pA <- P(hs$A); pB <- P(hs$B); pAB <- P(hAB)
     steps <- c(steps, list(
-      step("Snittet A ∩ B (begge sker):", sprintf("A \\cap B = %s, \\quad P(A \\cap B) = %s", show_set(hAB), pr_tex(hAB)))))
+      step("Snittet \\(A \\cap B\\) (begge sker):", sprintf("A \\cap B = %s, \\quad P(A \\cap B) = %s", show_set(hAB), pr_tex(hAB)))))
     answers <- c(answers, list(answer("P(A \\cap B)", pAB)))
     if (pB > 0) {
       steps <- c(steps, list(step(paste("Betinget sandsynlighed", book_ref("betinget")) |> paste0(":"), tpl("P(A \\mid B) = \\frac{P(A \\cap B)}{P(B)} = \\frac{`n`}{`d`} = `v`", n = ntex(pAB), d = ntex(pB), v = ntex(pAB / pB)))))

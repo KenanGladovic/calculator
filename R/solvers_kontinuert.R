@@ -115,10 +115,10 @@ CONT_QUERIES <- c(
 
 # Kort begrundelse for hver model, til "argumentér for, hvilken fordeling du vælger"
 CONT_MODEL_WHY <- list(
-  uniform = "Model: X er lige sandsynlig overalt i intervallet [a, b] og kan ikke ligge udenfor. Derfor Uniform.",
-  exponential = "Model: X er en ventetid til første hændelse, når hændelser sker uafhængigt med konstant rate λ. Ventetiden er hukommelsesløs. Derfor Exponential.",
-  normal = "Model: X er symmetrisk og klokkeformet om μ, fx en målefejl eller en sum af mange uafhængige bidrag (CLT). Derfor Normal.",
-  gamma = "Model: X er ventetiden til den α'te hændelse med rate λ, dvs. summen af α uafhængige Exponential(λ). Derfor Gamma."
+  uniform = "Model: \\(X\\) er lige sandsynlig overalt i intervallet \\([a, b]\\) og kan ikke ligge udenfor. Derfor Uniform.",
+  exponential = "Model: \\(X\\) er en ventetid til første hændelse, når hændelser sker uafhængigt med konstant rate \\(\\lambda\\). Ventetiden er hukommelsesløs. Derfor Exponential.",
+  normal = "Model: \\(X\\) er symmetrisk og klokkeformet om \\(\\mu\\), fx en målefejl eller en sum af mange uafhængige bidrag (CLT). Derfor Normal.",
+  gamma = "Model: \\(X\\) er ventetiden til den \\(\\alpha\\)\'te hændelse med rate \\(\\lambda\\), dvs. summen af \\(\\alpha\\) uafhængige \\(\\text{Exponential}(\\lambda)\\). Derfor Gamma."
 )
 
 # Tætheden for en standardfordeling som udtryk i x med støtte, fx til Transformation
@@ -150,7 +150,7 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
   res <- switch(query,
     le = {
       v <- D$p(x, P)
-      steps <- c(steps, list(step("For en kontinuert variabel er P(X = x) = 0, så P(X ≤ x) = P(X < x) = F(x):", D$cdf_step(x, P))))
+      steps <- c(steps, list(step("For en kontinuert variabel er \\(P(X = x) = 0\\), så \\(P(X \\le x) = P(X < x) = F(x)\\):", D$cdf_step(x, P))))
       shade <- c(-Inf, x)
       list(lab = tpl("P(X \\le `x`)", x = x), v = v, code = D$r_p(x, P), mark = list(list(x = x, y0 = 0, y1 = v)),
            cap = sprintf("Tyk sort streg: fra 0 op til \\(F(%s)\\). Kurvens højde i %s er lig med det skraverede areal til venstre.",
@@ -172,7 +172,7 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
       if (a > b) stop("a skal være mindre end b.", call. = FALSE)
       v <- D$p(b, P) - D$p(a, P)
       ev <- tpl("`a` `ra` X `rb` `b`", a = a, b = b, ra = if (a_strict) "<" else "\\le", rb = if (b_strict) "<" else "\\le")
-      steps <- c(steps, list(step("Forskel af fordelingsfunktioner. For en kontinuert variabel er P(X = a) = 0, så det er ligegyldigt, om grænserne er < eller ≤:",
+      steps <- c(steps, list(step("Forskel af fordelingsfunktioner. For en kontinuert variabel er \\(P(X = a) = 0\\), så det er ligegyldigt, om grænserne er \\(<\\) eller \\(\\le\\):",
                                   tpl("P(`ev`) = F_X(`b`) - F_X(`a`)", ev = ev, a = a, b = b)),
                              step(NULL, D$cdf_step(b, P)), step(NULL, D$cdf_step(a, P)),
                              step(NULL, tpl("P(`ev`) = `fb` - `fa` = `v`", ev = ev, fb = D$p(b, P), fa = D$p(a, P), v = v))))
@@ -187,7 +187,7 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
     quantile = {
       if (q <= 0 || q >= 1) stop("q skal ligge strengt mellem 0 og 1.", call. = FALSE)
       v <- D$q(q, P)
-      steps <- c(steps, list(step("Løs F_X(x) = q for x (den inverse fordelingsfunktion, i R: q-funktionen):", D$q_step(q, P))))
+      steps <- c(steps, list(step("Løs \\(F_X(x) = q\\) for \\(x\\) (den inverse fordelingsfunktion, i R: q-funktionen):", D$q_step(q, P))))
       shade <- c(-Inf, v)
       # Aflæs baglæns: vandret ud fra q til kurven, derefter lodret ned til x
       list(lab = tpl("x_{`q`}", q = q), v = v, code = D$r_q(q, P), exact = FALSE,
@@ -201,12 +201,12 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
       if (den <= 0) stop("P(X > s) = 0, så betingelsen er umulig.", call. = FALSE)
       v <- num / den
       steps <- c(steps, list(
-        step("Definition af betinget sandsynlighed. Hændelsen {X > s + t} ligger inde i {X > s}, så fællesmængden er {X > s + t}:",
+        step("Definition af betinget sandsynlighed. Hændelsen \\(\\{X > s + t\\}\\) ligger inde i \\(\\{X > s\\}\\), så fællesmængden er \\(\\{X > s + t\\}\\):",
              tpl("P(X > `st` \\mid X > `s`) = \\frac{P(X > `st`)}{P(X > `s`)} = \\frac{`n`}{`d`} = `v`",
                  st = s + t, s = s, n = num, d = den, v = v))
       ))
       if (dist == "exponential") {
-        steps <- c(steps, list(step("Hukommelsesløshed: for eksponentialfordelingen er svaret altid P(X > t).",
+        steps <- c(steps, list(step("Hukommelsesløshed: for eksponentialfordelingen er svaret altid \\(P(X > t)\\).",
                                     tpl("P(X > `t`) = e^{-`l` \\cdot `t`} = `v`", t = t, l = P$lambda, v = exp(-P$lambda * t)))))
       }
       shade <- c(s + t, Inf)

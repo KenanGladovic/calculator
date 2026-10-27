@@ -28,6 +28,9 @@ Stokastiske variable, uafhængighed, fordelinger, middelværdi, varians, kovaria
 
 - 4.3 Blandede stokastiske variable (mixed random variables, deltafunktionen). Byg ikke beregnere eller noter til det. Siden "Total sandsynlighed og Bayes med fordelinger" (kap. 1) er ikke 4.3: den bruger loven om total sandsynlighed med fordelinger som komponenter.
 
+Theorem 5.1
+Afsnit 5.3.2
+
 ## Kør og test
 
 ```r
@@ -86,6 +89,8 @@ I et modul: `res <- reactive(safe_solve(...)) |> debounce(300)` og derefter `bin
   - Hypergeometric(b, r, k): `dhyper(x, b, r, k)`
   - N(μ, σ²) bruger **varians**: `pnorm(x, mu, sqrt(sigma2))`
   - Exponential og Gamma bruger rate λ
+- **Matematik i tekst skrives altid med KaTeX**: i trinnenes tekst, noter, plotforklaringer og sidernes intro bruges `\(…\)` (fx `"Brug \(P(A \mid B) = P(A \cap B)/P(B)\)"`), aldrig `x^2`, `>=`, `exp(-2 * x)` eller `P(A ∩ B)` som almindelig tekst. Brugerens udtryk vises med `to_tex()`. Undtagelser: R-kode i noter om R, hjælpetekster der viser, hvad man skal taste (R-syntaks), feltnavne og valgmuligheder i menuer (kan ikke rendere KaTeX) samt tabelceller (Unicode). Gennemgået for hele projektet 9.10.2026.
+- `to_tex()` skriver tal foran et udtryk uden prik (2x, −½ln(x)) og minus foran brøken (−rac{1}{2}).
 - Inputfelter er tekstfelter, så brøker og udtryk virker. Komma accepteres som decimaltegn i enkelttal. I lister kan `;` bruges som skilletegn.
 - Brugerudtryk (fx f(x)) må kun bruge funktioner i `SAFE_FUNS`. Nye funktioner tilføjes dér, og gerne også i `to_tex()`.
 - UI-tekst er på dansk, i sætningsbogstaver, uden versaler.
@@ -228,15 +233,17 @@ Fra oktober 2026 gennemgås værktøjet én side ad gangen, så det passer til K
 | 1 Sandsynlighed → To hændelser | ✓ Gennemgået med Kenan (alle seks principper kommer herfra) |
 | 1 → Tre hændelser, Endeligt udfaldsrum, Total sandsynlighed og Bayes, Blanding | ✓ Principperne overført af Claude. Kenan har endnu ikke prøvet dem |
 | 2 Kombinatorik | Næste |
+| 5 To variable (4 sider) | Bygget af Claude 23.10.2026 efter principperne (intet hovedsvar, spørgsmål som rækker, [IPSR]-henvisninger). Kenan har endnu ikke gennemgået dem |
 | 3 Diskrete (3 sider) | ✓ Gennemgået med Kenan 2.10.2026: tabel som standard, spørgsmål som rækker ("+ Tilføj spørgsmål", komponent `question_rows_ui/_server` i `R/ui_helpers.R`), intet hovedsvar, svarnavne med funktionen (E[X²]), begrundelse for modellen, [IPSR]-henvisninger, interval med < eller ≤, Cov(U, V) |
 | 4 Kontinuerte (3 sider) | ✓ Gennemgået med Kenan 2.10.2026: formler tjekket mod bogen, variansens definition E[(X − μ)²] i noter og trin, σ = √σ² ved standardisering, modelbegrundelse (`CONT_MODEL_WHY`), [IPSR]-henvisninger, interval med < eller ≤ (`interval_row_ui`), spørgsmål som rækker på Egen tæthed, X som standardfordeling på Transformation (`cont_density_expr`), f_Y(y) først |
 | Værktøjer (Simulering, Hurtige opslag), Start, Noter | ✓ Gennemgået med Kenan 2.10.2026: simulering i to trin (`solve_mc_two_stage`, Vinter 2024/25), R-koden åben under svaret (`res$code_first`), sætning om store tals lov (`lln_step`), N = 100 000 som standard, eksamensformuleringer i søgningen, kapitel med én side har titlen som link, integration og simulering flyttet til `notes/09-vaerktoejer.md`, kun den aktive side understreget i menuen |
 
 ### Bogen og henvisninger
 
-- Claude har **ikke adgang til bogen**. Kenan kan ikke vedhæfte PDF'en, og probabilitycourse.com (bogens onlineudgave) er blokeret fra cloud-miljøet.
+- **Bogen ligger i projektmappen** som `[IPSR] Probability, Statistics and Random Processes.pdf`, kun lokalt (`*.pdf` står i `.gitignore`, så den kommer ikke på GitHub). Lokalt kan teksten trækkes ud med `pdftotext -layout` (følger med Git for Windows) og søges i, fx efter "Theorem 4.1" eller "Example 4.9". I cloud-miljøet er probabilitycourse.com blokeret.
+- **Bogens ord bruges i teksten**: "range" \(R_X = \{x \mid f_X(x) > 0\}\) ([IPSR] 4.1.1), ikke "støtte". "Continuous random variable with PDF …", "random variable with the following PMF".
 - Bogen kaldes **[IPSR]** i al tekst, Kenan ser.
-- **Pensum er kapitel 1–4 i [IPSR], undtagen 4.3 (mixed random variables)** (Kenan, 2.10.2026).
+- **Pensum er kapitel 1–4 i [IPSR], undtagen 4.3 (mixed random variables)** (Kenan, 2.10.2026). Kapitel 5 (To stokastiske variable) er tilføjet efter ønske fra Kenan (23.10.2026).
 - Henvisningerne bruger bogens afsnitsnumre og engelske navne, fx "[IPSR] 1.4.2 Law of total probability" og "[IPSR] 2.1.3 Unordered sampling without replacement: combinations". Numrene følger bogens afsnitsinddeling som i onlineudgaven (1.2 Review of set theory, 1.3 Random experiments and probabilities, 1.4 Conditional probability, 2.1 Counting, 3.1 Basic concepts, 3.2 More about discrete random variables, 4.1 Continuous random variables, 4.2 Special distributions). Definitionsnumre (fx "Definition 3.2") bruges ikke, fordi Claude ikke kan se dem.
 - De står samlet i `R/book_refs.R` (`name` + `nr`, bruges af `book_ref()` i mellemregningerne for kapitel 1 og 2) og som "*[IPSR] …*"-linjen øverst i hvert noteafsnit i `notes/*.md`. Noteafsnit, der ikke er fra bogen (Kiderlens integrationsregler, simulering), har ingen [IPSR]-linje.
 - Afviger Kenans udgave, rettes numrene i `R/book_refs.R` og i noternes "*[IPSR] …*"-linjer.
@@ -267,7 +274,7 @@ LANG=C.UTF-8 LC_ALL=C.UTF-8 nohup Rscript -e 'shiny::runApp(port=8765, launch.br
 6. Ingen ny afhængighed af internettet?
 7. Tag et screenshot og se efter: kan man på 3 sekunder se, hvad svaret er, og hvordan man kom frem til det?
 
-## Status: færdigt (kapitel 1–4)
+## Status: færdigt (kapitel 1–5)
 
 Ca. 175 forventninger i `tests/testthat/test-solvers.R`, mange med facit fra de gamle eksamenssæt. Punkt A1–A14 under "Mangler" er implementeret.
 
@@ -281,16 +288,23 @@ Ca. 175 forventninger i `tests/testthat/test-solvers.R`, mange med facit fra de 
 | | Blanding og Bayes med fordelinger | 2–4 komponenter med hver sin fordeling, P(a ≤ X ≤ b), posterior, E og Var |
 | 2 Kombinatorik | | Ordnet/uordnet, med/uden tilbagelægning, multinomial |
 | 3 Diskrete | Standardfordelinger | Bernoulli, Binomial, Geometric, Pascal, Hypergeometric, Poisson. =, ≤, <, ≥, >, interval med < eller ≤ ved hver grænse, diskret fraktil, E, Var, tabel, PMF- og CDF-plot. Første trin er en begrundelse for modellen (`DISC_MODEL_WHY`), som eksamen beder om |
-| | Egen fordeling | Tabel (standard), formel med c eller trappe-CDF, hver med egne felter. Altid E, Var, σ. Spørgsmål som rækker: P(A), P(A \| B), E[g(X)] og Var(g(X)), fordelingen af Y = g(X). Intet hovedsvar |
+| | Diskret variabel med given PMF | Tabel (standard), formel med c eller trappe-CDF, hver med egne felter. Altid E, Var, σ. Spørgsmål som rækker: P(A), P(A \| B), E[g(X)] og Var(g(X)), fordelingen af Y = g(X). Intet hovedsvar |
 | | To uafhængige variable | Marginaler som tabel (standard) eller standardfordeling. Altid E og Var af X og Y og den simultane tabel med marginaler og forklaring. Spørgsmål som rækker: P(A), P(A \| B), fordelingen af Z = g(X, Y), Cov(U, V) (regnereglen vises, når U og V er lineære) |
 | 4 Kontinuerte | Standardfordelinger | Uniform, Exponential, Normal, Gamma. CDF, hale, interval, fraktil, P(X > s+t \| X > s), f(x) |
-| | Egen tæthed | Tæthed eller CDF som input. c, E, Var, F(x) som formel ved genkendelse, eksakte svar som e^{−8} − e^{−20}, P(A \| B), symbolske parametre med testværdi |
-| | Transformation Y = g(X) | Monotone stykker automatisk, f_Y(y) som færdigt udtryk med "0 ellers", R_Y, F_Y, genkendelse af standardfordeling. Den inverse findes symbolsk, når x kun står ét sted i g (isoleringen vises trin for trin), og f_X(h(y))·\|h'(y)\| forenkles med potensreglerne (e^{a ln b} = b^a). Parametre som λ må stå som navn, også i standardfordelingens felter (`lambda`), og får selv en testværdi (3). Øvelse A: X ~ Exp(λ), Y = e^{2X} − 1 giver λ/2 (y + 1)^{−λ/2 − 1} |
+| | Kontinuert variabel med given PDF | Tæthed eller CDF som input. c, E, Var, F(x) som formel ved genkendelse, eksakte svar som e^{−8} − e^{−20}, P(A \| B), symbolske parametre med testværdi |
+| | Transformation Y = g(X) | Monotone stykker automatisk, f_Y(y) som færdigt udtryk med "0 ellers", R_Y, F_Y, genkendelse af standardfordeling. Den inverse findes symbolsk, når x kun står ét sted i g (isoleringen vises trin for trin), og f_X(h(y))·\|h'(y)\| forenkles med potensreglerne (e^{a ln b} = b^a). Parametre som λ må stå som navn, også i standardfordelingens felter (`lambda`), og får selv en testværdi (3). Øvelse A: X ~ Exp(λ), Y = e^{2X} − 1 giver λ/2 (y + 1)^{−λ/2 − 1}. Mellemregningerne følger [IPSR] Example 4.9 og Theorem 4.1 (Kenan, 9.10.2026): 1. R_Y, 2. g' og monotoni ud fra fortegnet af g', 3. x₁ = g⁻¹(y) isoleret og forenklet (e^{−2y}) og tjek af støtten, 4. f_X(x₁)/|g'(x₁)| forenklet i x₁ (3x₁²·2x₁ = 6x₁³), 5. udtrykt i y med netop de potensregler, der blev brugt, 6. svar med "0 ellers" og standardfordeling med [IPSR] 4.2.x. LOTUS står til sidst som valgfri kontrol med eksakte brøker. Afleveringsopgave 7 (3x², Y = −½ ln X → Exp(6)) er test |
 | Simulering | | Monte Carlo for E[g(X)], i to trin (Y givet X) og integraler. Seed, SE, store tals lov som sætning, eksakt værdi, R-koden åben under svaret |
-| Hurtige opslag | | Φ(x), Φ⁻¹(p), (n k), ∫ g(x) dx, mindste n |
-| Noter | | Søgbare noter for kapitel 1–4 (uden 4.3) og et sidste afsnit "Værktøjer: integration og simulering" (ikke fra [IPSR]) |
+| Lommeregner (Værktøjer) | | Lokal "Wolfram Alpha" i base R (`solve_cas`, `R/solvers_cas.R`): forenkl og gang ud (symbolsk motor, `SYMV$expand`), beregn værdi eksakt, differentiér n gange (D() + forenkling), integrér (genbruger Integraler), løs ligning (isolering trin for trin med `sym_inverse(start = …)` og numerisk med fortegnsskift/uniroot på et søgeinterval), sum Σ (endelig eksakt, uendelig med delsummer), grænseværdi (numerisk, med note om at vise den i hånden) og plot. Alt tjekkes numerisk. Hver funktion har sit eget plot. Kun brøker foldes til tal (`as_num`), så ln(4)/2 forbliver eksakt. Tre eksempler pr. kategori (`CAS_EXAMPLE_SETS`, `CAS_EXAMPLE_ABOUT`): skift af kategori viser det første, "Vis et andet eksempel" skifter. Uendelige summer stopper, når leddene er ~0 og R giver ∞/∞ (fx 2^k/k!). Kenan, 9.10.2026 |
+| Integraler (Værktøjer) | | Enkelt: ∫ₐᵇ f(x) dx med `solve_integral` og plot af arealet under grafen. Dobbelt: ∬_D f dA som itereret integral (dy dx eller dx dy), indre grænser som funktion af den ydre variabel, som på Kiderlens slides "Rumfangberegning ved brug af integraler". Indre og ydre integral symbolsk med `ms_integrate` (konstant, vⁿ, 1/v, e^{av}; den anden variabel er konstant), ellers numerisk. Altid tjek med `integrate()` to gange. Plot: området D med én fast værdi af den ydre variabel, og grafen af f over D (`persp`) med D på gulvet og lodrette streger. Skydere (ren R, ingen nye pakker) til at dreje og hælde grafen; plottet tegnes om uden at regne integralet om (`res$plot(view = …)`). Skyderen for fast x₀ med A(x₀) blev fjernet igen efter ønske fra Kenan (ikke relevant til eksamen). `res$plot_height` styrer plottets højde. Kenan, 9.10.2026 |
+| Tegn mængde (Værktøjer) | | Mængden D (og evt. A) som uligheder i x og y, tegnet på et gitter (virker for alle uligheder), randkurverne med navn (`curve_label`), hjørner og skæringspunkter med koordinater (`region_corners`), D ∩ A mørkere, A's rand stiplet. Grænserne i begge rækkefølger og arealet i mellemregningerne. Plottet er svaret, så det vises med det samme øverst (`calc_page(plot_open = TRUE)`, ingen "Tegn plot"-knap). Valget "x og y er hele tal" tegner heltalspunkterne som prikker (`solve_draw_lattice`) og giver |D|, R_X, R_Y, y-værdierne for hver x og P(A) = |D ∩ A|/|D| ([IPSR] 5.1.6 Problem 9). `R/solvers_tegn.R`, modulet i `R/mod_integraler.R`. Kenan, 23.10.2026 |
+| Hurtige opslag | | Φ(x), Φ⁻¹(p), (n k), mindste n, fordelinger i R. Stamfunktion og ∫ g(x) dx er flyttet til Integraler |
+| 5 To variable | Simultan PMF (tabel) | Under felterne står en lille tabel "Sådan skrives en betingelse" (==, !=, &, \|, c*(betingelse)). Tre indtastninger: punkt valgt tilfældigt fra en mængde C (kun betingelsen, punkterne findes ved at prøve heltal fra −30 til 30, `find_int_support`, p = 1/\|C\|, [IPSR] 5.1.6 Problem 9), formel (værdierne af x og y må stå tomme og findes selv) og tabel (én række pr. x, `?` for ukendte celler, som udfyldes ud fra marginalerne én ligning ad gangen, `fill_joint`) eller formel i x og y med c. Altid marginaler i tabellen, E, Var, Cov(X, Y) og uafhængighed (modeksempel i én celle). Spørgsmål som rækker (`joint_questions`, deles med "To uafhængige variable"): P(A), P(A \| B), betinget PMF og E[X \| Y = y], E[g] og Var(g), Cov og ρ med regnereglen for lineære U og V, fordelingen af Z, simultan PMF for (Z, W), uafhængighed af to hændelser |
+| | Simultan tæthed | f(x, y) og et område skrevet som på eksamen (`0 <= y <= x <= 1`, komma = og). `R/solvers_omraade.R` isolerer den indre variabel i hver ulighed (`sym_inverse`), finder hvor grænserne skærer og deler området op i stykker (`region_pieces`), i begge rækkefølger. c fra ∬ f = 1, f_X og f_Y symbolsk som cases (genkender Uniform/Exp/Normal/Gamma), uafhængighed (rektangel og produkt, ellers et pænt punkt uden for D). Spørgsmål: P(A) og P(A \| B) med skitse af D ∩ A, E[g], Var(g), Cov, ρ, betinget tæthed med eksakt nævner (e^{x−1}/(1 − e^{−1})) og betinget middelværdi. Itererede integraler symbolsk (`iter_integral`, ganger ud ved behov), altid tjekket med integrate() |
+| | Kovarians og varians af summer | Kendte Var(X), Var(Y), Cov(X, Y): regnereglerne for lineære U og V. Uafhængige fordelinger (X, Y og evt. Z): også polynomier som X − Y², via momenterne E[Xᵏ] (`mp_of`, `mp_expect`). Cov, Var(U), Var(V), ρ og fortegn, E[U], E[V] |
+| | Betinget forventning og total varians | X følger en standardfordeling, Y \| X = x en fordeling med parametre i x. E[Y \| X], Var(Y \| X), E[Y] og Var(Y) med loven om total forventning og total varians (`solve_total_var`) |
+| Noter | | Søgbare noter for kapitel 1–5 (uden 4.3) og et sidste afsnit "Værktøjer: integration og simulering" (ikke fra [IPSR]) |
 
-Filer tilføjet siden arkitekturtabellen: `R/solvers_symbolsk.R` (symbolsk invers `sym_inverse`, forenkling `sym_fY` med monomier og potensregler, parametre som symboler `auto_consts` og `split_params`; funktionsnavne med præfiks `slin_`, fordi `lin_of` findes i integrationsfilen), `R/utils_dists.R` (fordelinger samlet, `make_fun_vars`, `event_intervals`), `R/solvers_genkend.R` (genkendelse og lukkede former), `R/mod_dist_picker.R`, `R/mod_nye.R` (Start og de nye sider), `R/solvers_{opslag,simulering,blanding,to_variable,udfaldsrum}.R`. `answer()` har `exact_tex` og `rel`. Nye svar tilføjes sidst i listen, fordi tests finder svar ud fra placering.
+Filer tilføjet siden arkitekturtabellen: `R/solvers_symbolsk.R` (symbolsk invers `sym_inverse`, forenkling `sym_fY` med monomier og potensregler, variablen sættes med `with_var("x_1", …)`, brugte regler i `SYMV$rules`, parametre som symboler `auto_consts` og `split_params`; funktionsnavne med præfiks `slin_`, fordi `lin_of` findes i integrationsfilen), `R/utils_dists.R` (fordelinger samlet, `make_fun_vars`, `event_intervals`), `R/solvers_genkend.R` (genkendelse og lukkede former), `R/mod_dist_picker.R`, `R/mod_nye.R` (Start og de nye sider), `R/solvers_{opslag,simulering,blanding,to_variable,udfaldsrum}.R`. Kapitel 5: `R/solvers_omraade.R` (områder og itererede integraler), `R/solvers_simultan_kont.R`, `R/solvers_simultan_disk.R`, `R/solvers_kovarians.R`, `R/mod_kap5.R` og `notes/05-to-variable.md`. Screenshots uden Playwright: Chrome headless styres med DevTools-protokollen fra Node 24 (indbygget WebSocket), se fremgangsmåden i samtalen 23.10.2026. `answer()` har `exact_tex` og `rel`. Nye svar tilføjes sidst i listen, fordi tests finder svar ud fra placering.
 
 ## Mangler
 
@@ -319,26 +333,26 @@ Groft skønnet hører 35–40 % af eksamensspørgsmålene til kapitel 1–4. Væ
 
 ### B. Nye kapitler (afventer den præcise pensumliste)
 
-Hyppighed er ud fra de gamle eksamenssæt.
+Hyppighed er ud fra de gamle eksamenssæt. ✓ = lavet (kapitel 5, 23.10.2026).
 
 | Prioritet | Emne | Hyppighed | Opgavetyper, der skal dækkes |
 |---|---|---|---|
-| 1 | **Kap. 5 – To diskrete variable (simultan PMF-tabel)** | Hvert sæt | Indtast tabel → marginaler, P(hændelse), betinget PMF P_{X\|Y}, uafhængighed, E[g(X, Y)], Cov, korrelation, fordelingen af Z = g(X, Y) som ny tabel (fx Z = \|X\|, Z = \|X\| + Y, Z = Y/X), udfyld manglende celler ud fra marginaler |
+| 1 ✓ | **Kap. 5 – To diskrete variable (simultan PMF-tabel)** | Hvert sæt | Indtast tabel → marginaler, P(hændelse), betinget PMF P_{X\|Y}, uafhængighed, E[g(X, Y)], Cov, korrelation, fordelingen af Z = g(X, Y) som ny tabel (fx Z = \|X\|, Z = \|X\| + Y, Z = Y/X), udfyld manglende celler ud fra marginaler |
 | 2 | **Markovkæder (11.2)** | Hvert sæt, ofte 2–3 spørgsmål | Matrix eller diagram → n-trins-sandsynligheder (Pⁿ) med og uden startfordeling, klasser, rekurrent/transient, periode, irreducibel, stationær fordeling og entydighed, grænsefordeling, absorptionssandsynligheder, forventet tid til absorption, middelventetid/mean return time (1/πᵢ), P(X₀ \| X₂) via Bayes, kæden Yₙ = X₂ₙ (P²) |
-| 3 | **Kap. 5 – To kontinuerte variable** | Næsten hvert sæt | Simultan tæthed på et område (fx 0 < y < x < 1) → marginaler, uafhængighed, E[XY], P(område) som dobbeltintegral med skitse af integrationsområdet, betinget tæthed |
-| 4 | **Kovarians-regneregler** | Ofte | Cov(aX + bY, cX + dY + e) ud fra Var og Cov, Cov(X + Y, X − Y), Cov(V, W) med kvadrater |
+| 3 ✓ | **Kap. 5 – To kontinuerte variable** | Næsten hvert sæt | Simultan tæthed på et område (fx 0 < y < x < 1) → marginaler, uafhængighed, E[XY], P(område) som dobbeltintegral med skitse af integrationsområdet, betinget tæthed |
+| 4 ✓ | **Kovarians-regneregler** | Ofte | Cov(aX + bY, cX + dY + e) ud fra Var og Cov, Cov(X + Y, X − Y), Cov(V, W) med kvadrater |
 | 5 | **Kap. 8 – t-test og konfidensintervaller** | Hvert sæt | Data eller (x̄, s², n) → t-test (to- og ensidet), p-værdi, konfidensinterval, forklaring af signifikansniveau og konfidensinterval i ord. z-test for andele og store stikprøver |
 | 6 | **Kap. 8 – Estimatorer** | Hvert sæt | Bias, varians, MSE for lineære estimatorer, sammenligning af to estimatorer, MLE (diskret PMF med θ og data, kontinuert tæthed), log-likelihood |
 | 7 | **Kap. 8 – Simpel lineær regression** | Næsten hvert sæt | Data → β̂₀, β̂₁, forudsigelse ved given x, MSE(β̂₁) = σ²/Sxx, R² (coefficient of determination), `lm()`-output |
 | 8 | **Kap. 8 – Test med én observation og kritisk værdi** | Ofte | Find c så α = 0.05, styrke, for Exp, χ², egne tætheder og N |
-| 9 | **Betinget forventning og varians** | Nogle gange | X \| Y ~ N(y, 1) → Var(X) via lov om total varians, E[Z] for Z \| X ~ Uniform(0, x) |
+| 9 ✓ | **Betinget forventning og varians** | Nogle gange | X \| Y ~ N(y, 1) → Var(X) via lov om total varians, E[Z] for Z \| X ~ Uniform(0, x) |
 | 10 | **Min/maks og ⌈X⌉** | Nogle gange | Min af eksponentielle, maks af to eksponentielle, min af geometriske |
 | 11 | **Multiple choice-hjælper** | Ofte (8 point pr. opgave) | Noter med typiske udsagn og fælder: χ²- og t-fordeling ud fra normalfordelte, lineære kombinationer af normalfordelte, Poisson-summer, P(A ∪ B) ≠ P(A)P(B) osv. |
 | 12 | **χ², t og F** som kontinuerte fordelinger | Følger af 5–8 | Fraktiler og halesandsynligheder, R-oversættelse |
 
 ### C. Tekniske forbedringer
 
-- Plottet under "Egen fordeling" viser ikke-heltallige ticks på x-aksen.
+- Plottet under "Diskret variabel med given PMF" viser ikke-heltallige ticks på x-aksen.
 - Transformation uden invers bruger et gitter på [-50, 50] ved uendelig støtte, og f_Y findes ved numerisk differentiation. Det er langsomt og kun omtrentligt. Ikke-monotone g (Y = X², Y = \|X\|) bør deles op i monotone stykker symbolsk.
 - `renv` bør låse pakkeversionerne inden eksamen.
 - Mørk tilstand mangler (kan spare batteri på OLED-skærme).
