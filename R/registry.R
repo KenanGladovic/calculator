@@ -100,16 +100,19 @@ PARTS <- list(
         qt("Givet X = x er Y ~ N(x, 1): find E[Y] og Var(Y)"),
         qt("Loven om total forventning og total varians, E[Y | X] og Var(Y | X)")))
     )),
-    reg_chapter("6", "Flere variable og grænser", "Summer af variable, MGF og uligheder.", menu = "6 Flere variable", planned = c(
-      "E og Var af summer af variable",
-      "Momentgenererende funktion (MGF)",
-      "Markov- og Chebyshev-ulighed",
-      "Min og maks af eksponentielle eller geometriske"))
+    reg_chapter("6", "Flere variable og grænser", "Min og maks, summer af uafhængige variable og MGF (delvist pensum).", menu = "6 Flere variable", planned = c(
+      "Min og maks af uafhængige variable, fx min{X₁, X₂} med Exponential (6.1.1, Sætning A′)",
+      "Summer af uafhængige Poisson, Binomial og Gamma (6.1.2, Sætning B)",
+      "Tilfældige summer Σ Yᵢ med et tilfældigt antal led (compound Poisson)",
+      "Momentgenererende funktion M_X(r), M′(0) = E[X] (6.1.3)",
+      "Markov- og Chebyshev-ulighed (6.2.2, muligvis)"))
   )),
   list(title = "Statistik", chapters = list(
-    reg_chapter("7", "Grænsesætninger", "Store tals lov og den centrale grænseværdisætning.", planned = c(
-      "CLT-approksimation af summer og gennemsnit",
-      "Med og uden kontinuitetskorrektion")),
+    reg_chapter("7", "Grænsesætninger", "Store tals lov, den centrale grænseværdisætning og konvergens (delvist pensum).", planned = c(
+      "Normalapproksimation (CLT), fx Poisson(500) mellem 490 og 510",
+      "Eksakt værdi og approksimation side om side, med og uden kontinuitetskorrektion",
+      "Mindste n, så X̄ er højst ε fra μ med 95 % sikkerhed",
+      "Store tals lov, konvergens i sandsynlighed og i fordeling, konsistens (Sætning C)")),
     reg_chapter("8", "Statistisk inferens", "Estimation, konfidensintervaller, test og regression.", menu = "8 Inferens", planned = c(
       "t-test (en- og tosidet), p-værdi og konfidensinterval",
       "z-test for andele og store stikprøver",

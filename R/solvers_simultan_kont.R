@@ -212,7 +212,8 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
         tryCatch(sprintf("f_X(x)\\,f_Y(y) = %s \\cdot %s = %s = f_{X,Y}(x, y)", paren_tex(mX$rows[[1]]$A, "x"), paren_tex(mY$rows[[1]]$A, "y"),
                          with_var("y", ms_tex(ms_mul(mX$rows[[1]]$A, mY$rows[[1]]$A)))), error = function(e) NULL)
       }
-      steps <- c(steps, list(step(sprintf("Uafhængighed %s: \\(R_{XY}\\) er et rektangel, og tætheden er produktet af marginalerne for alle \\((x, y)\\). Derfor er \\(X\\) og \\(Y\\) uafhængige.", book_ref("uafh_kont")),
+      steps <- c(steps, list(step(sprintf("Uafhængighed %s: \\(R_{XY}\\) er et rektangel, og tætheden kan skrives som et produkt \\(g(x)h(y)\\), her af marginalerne. Når \\(f_{X,Y}(x, y) = g(x)h(y)\\), er \\(X\\) og \\(Y\\) uafhængige %s.",
+                                          book_ref("uafh_kont"), sheet_ref("uafh_generelt")),
                                   ptex %||% "f_{X,Y}(x, y) = f_X(x)\\,f_Y(y)")))
     } else {
       # Et punkt, hvor f_X(x)f_Y(y) > 0, men hvor f_{X,Y} er anderledes (helst uden for D)

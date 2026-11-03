@@ -42,6 +42,10 @@ Eksempel: $Y = X^2$ giver $F_Y(y) = P(-\sqrt{y} \le X \le \sqrt{y}) = F_X(\sqrt{
 **Transformationsformlen**, Theorem 4.1 (når $g$ er strengt monoton og differentiabel):
 $$f_Y(y) = \begin{cases} \dfrac{f_X(x_1)}{|g'(x_1)|}, & \text{hvor } g(x_1) = y \\ 0 & \text{hvis } g(x) = y \text{ ingen løsning har} \end{cases}$$
 
+På Ugeseddel 6 står den som **Theorem 4.1′**: er $g$ strengt monoton med invers $h$, så er
+
+$$f_Y(y) = \begin{cases} |h'(y)|\, f_X(h(y)) & y \in R_Y \\ 0 & \text{ellers.} \end{cases}$$
+
 Det samme som $f_X(x_1)\left|\frac{dx_1}{dy}\right|$, fordi $\frac{dx_1}{dy} = \frac{1}{g'(x_1)}$. Med $f_X(x_1)/|g'(x_1)|$ differentieres den oprindelige $g$, og udregningen bliver ofte kortere.
 
 Fremgangsmåden i seks trin, som i Example 4.9:
@@ -138,6 +142,29 @@ Gammafunktionen: $\Gamma(\alpha) = \int_0^\infty x^{\alpha-1}e^{-x}\,dx$, med $\
 - Heltallig $\alpha = n$: $P(X > x) = \sum_{k=0}^{n-1} e^{-\lambda x}\frac{(\lambda x)^k}{k!}$
 
 Faldgrube: R's `dgamma` har også en `scale`-parameter ($= 1/\lambda$). Skriv altid `rate =` eksplicit.
+
+## Γ-funktionen {#gamma-funktion}
+
+*Ugeseddel 7, Γ-funktionen.*
+
+$$\Gamma(\alpha) = \int_0^\infty x^{\alpha - 1} e^{-x}\,dx, \qquad \alpha > 0.$$
+
+- $\Gamma(\alpha + 1) = \alpha\,\Gamma(\alpha)$ (partiel integration)
+- $\Gamma(n) = (n - 1)!$ for $n = 1, 2, \ldots$, og $\Gamma(\tfrac12) = \sqrt{\pi}$
+- For $X \sim \text{Exponential}(\lambda)$ er $E[X^n] = \dfrac{n!}{\lambda^n}$, fx $E[X^2] = 2/\lambda^2$ og $E[X^4] = 24/\lambda^4$
+
+Trick: et integral af formen $\int_0^\infty x^{\alpha-1} e^{-\lambda x}\,dx = \dfrac{\Gamma(\alpha)}{\lambda^\alpha}$, fordi Gamma-tætheden integrerer til 1.
+
+## Median {#median}
+
+*Ugeseddel 4 og 7, Median.*
+
+$m$ er en median for $X$, hvis
+
+$$P(X \ge m) \ge \tfrac12 \quad \text{og} \quad P(X \le m) \ge \tfrac12.$$
+
+- Kontinuert $X$: løs $F_X(m) = \tfrac12$. Fx $X \sim \text{Exponential}(\lambda)$ giver $m = \ln 2/\lambda$.
+- Diskret $X$: medianen kan være **ikke-entydig**. Fx er alle $m \in [1, 2]$ medianer for $X \sim \text{Geometric}(\tfrac12)$, fordi $P(X \le 1) = \tfrac12$ og $P(X \ge 2) = \tfrac12$.
 
 ## R: kontinuerte fordelinger {#r-kontinuert}
 

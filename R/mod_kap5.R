@@ -105,7 +105,7 @@ mod_jpdf_ui <- function(id) {
           hint = "Marginalerne og uafhængighed gives altid. Hændelser skrives som uligheder i x og y, fx y <= 2*x^2.")),
       input_hint
     ),
-    note_ids = c("simultan-pdf", "omraade", "betinget-pdf", "uafh-to", "lotus-to", "kovarians"),
+    note_ids = c("simultan-pdf", "omraade", "betinget-pdf", "uafh-to", "uafh-generelt", "lotus-to", "kovarians"),
     intro = "Til opgaver med en simultan tæthed \\(f_{X,Y}(x, y)\\) på et område. Finder \\(c\\), de marginale tætheder og uafhængighed, og regner \\(P(A)\\), \\(E[g(X, Y)]\\) og betingede tætheder som dobbeltintegraler med grænser og en skitse af integrationsområdet."
   )
 }
@@ -141,7 +141,7 @@ mod_cov_ui <- function(id) {
             dist_picker_ui(ns("Z"), "Z følger (uafhængig af X og Y)", selected = "exponential", allow_list = TRUE, var = "Z")))),
       input_hint
     ),
-    note_ids = c("kovarians", "lotus-to"), plot = FALSE,
+    note_ids = c("kovarians", "uafh-generelt", "saetning-a2", "gamma-funktion"), plot = FALSE,
     intro = "Til opgaver som \\(\\operatorname{Cov}(X + Y, X - Y)\\), \\(\\operatorname{Var}(2X - Y)\\) og \\(\\rho(U, V)\\). Bruger regnereglerne for kovarians, eller momenterne \\(E[X^k]\\), når \\(U\\) og \\(V\\) har kvadrater og \\(X\\) og \\(Y\\) er uafhængige."
   )
 }

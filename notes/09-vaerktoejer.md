@@ -2,6 +2,23 @@
 
 Ikke fra [IPSR]. Matematik og R, som bruges på tværs af kapitlerne: Kiderlens overblik over integrationsregler og Monte Carlo-simulering.
 
+## Analyse: rækker og grænser {#analyse}
+
+*Ugeseddel 1, Analyse.*
+
+| Hvad | Formel |
+|---|---|
+| Endelig geometrisk række | $\sum_{i=0}^{n} q^i = \dfrac{1 - q^{n+1}}{1 - q}$ for $q \ne 1$ |
+| Uendelig geometrisk række | $\sum_{i=0}^{\infty} q^i = \dfrac{1}{1 - q}$ for $\lvert q \rvert < 1$ |
+| Eksponentialrækken | $e^x = \sum_{i=0}^{\infty} \dfrac{x^i}{i!}$ |
+| Grænse for $e^a$ | $\left(1 + \dfrac{a}{n}\right)^n \to e^a$ for $n \to \infty$ |
+| Sum af de første $n$ tal | $\sum_{i=1}^{n} i = \dfrac{n(n+1)}{2}$ |
+| Eksponentialfunktionen vinder | $x^k e^{-x} \to 0$ for $x \to \infty$, for alle $k$ |
+
+$\log$ betyder altid den naturlige logaritme $\ln$ (også i R: `log(x)`).
+
+Bruges fx til at vise, at en PMF summerer til 1: $\sum_{k=0}^\infty e^{-\lambda}\frac{\lambda^k}{k!} = e^{-\lambda}e^{\lambda} = 1$ (Poisson), og $\sum_{k=1}^\infty p(1-p)^{k-1} = \frac{p}{1 - (1 - p)} = 1$ (Geometric).
+
 ## Vigtige stamfunktioner {#stamfunktioner}
 
 Fra Kiderlens overblik over integrationsregler. Husk kun disse fem, og find resten med partiel integration og substitution. $F(x) + k$ er også en stamfunktion for alle konstanter $k$.

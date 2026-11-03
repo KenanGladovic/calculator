@@ -19,17 +19,55 @@ Den bruges som **lommeregner og opslagsværk til eksamen**, og til at øve under
 - **Intet internet.** Alt skal virke offline: ingen CDN'er, ingen web-fonte, ingen netværkskald.
 - **Ingen generativ AI.** Appen skal være ren, deterministisk R. Der må aldrig komme API-kald til sprogmodeller i den.
 - Computeren skal køre på batteri, så der bruges ingen tunge animationer.
+- **Integraler, matrixprodukter og ligningssystemer må regnes i R/CAS**, hvis opstillingen vises (Ugeseddel 7). Hver beregner skal derfor altid vise det opstillede integral, den opstillede matrix eller det opstillede ligningssystem før resultatet.
+- **Undtagelse:** står der "med alle relevante mellemregninger", skal udregningen laves i hånden (fx partiel integration). Værktøjet kan kun tjekke facit og vise trinene til afskrift.
+- **"Find fordelingen af X"**: angiv standardfordelingen med alle parametre, ellers CDF'en (eller PMF/PDF) (Ugeseddel 7 og 9). Genkendelse af standardfordelinger skal derfor give navn og parametre i [IPSR]'s parametrisering.
+- **R-kode skal ofte skrives på besvarelsen** (Monte Carlo, simulering). Koden, værktøjet viser, skal være kort og ren nok til at skrive af.
+- Multiple choice med 10 udsagn er med i næsten alle sæt siden 2022 (8–10 point pr. opgave).
 
-## Kursets pensum (fra kursusbeskrivelsen)
+## Kursets pensum
 
-Stokastiske variable, uafhængighed, fordelinger, middelværdi, varians, kovarians, transformerede variable, standardfordelinger (normal, eksponential, Poisson, binomial), estimation, hypotesetest, konfidensintervaller, simpel regression, Markovkæder og R. Den præcise liste over kapitler og afsnit kommer senere.
+Kilde: den foreløbige pensumliste på Ugeseddel 7, ugesedlerne 1–10 og de gamle eksamenssæt. **Den endelige pensumliste kommer i slutningen af kurset**, og så skal tabellen opdateres.
 
-**Ikke pensum** (fjernet fra værktøjet):
+**Arbejdsregel indtil da:** et afsnit, der bruges i en opgave på en ugeseddel eller i et gammelt eksamenssæt, antages at være pensum. Alle ugesedler (inkl. opgaverne) og alle gamle eksamenssæt er pensum.
 
-- 4.3 Blandede stokastiske variable (mixed random variables, deltafunktionen). Byg ikke beregnere eller noter til det. Siden "Total sandsynlighed og Bayes med fordelinger" (kap. 1) er ikke 4.3: den bruger loven om total sandsynlighed med fordelinger som komponenter.
+| [IPSR] | Afsnit | Status | Indhold |
+|---|---|---|---|
+| Kap. 1 | Hele kapitlet | Pensum | Mængdelære, aksiomer, inklusion/eksklusion, betinget sandsynlighed, uafhængighed, total sandsynlighed, Bayes |
+| Kap. 2 | Kun s. 85–93 | Pensum | Kombinatorik |
+| Kap. 3 | Hele kapitlet | Pensum | Diskrete variable, standardfordelinger, E, Var, funktioner af X |
+| Kap. 4 | Alt undtagen 4.3 | Pensum | Kontinuerte variable, transformationssætningen, Uniform, Exponential, Normal, Gamma |
+| Kap. 5 | Hele kapitlet, se undtagelser nedenfor | Pensum | Simultane fordelinger, marginaler, betingning, uafhængighed, kovarians, korrelation |
+| Kap. 6 | **Delvist, afventer listen** | Antaget ud fra opgaverne | 6.1.1 Joint distributions and independence (min/maks og funktioner af mange uafhængige variable, Sætning A′), 6.1.2 Sums of random variables (Sætning B, Poisson-summer, tilfældige summer som Σ_{i=0}^{X} Yᵢ i Vinter 2020/21 Opg 10 og compound Poisson på Ugeseddel 8), 6.1.3 Moment generating functions (Ugeseddel 6 Øvelse B). Muligvis 6.2.2 Markov and Chebyshev inequalities, hvis de bruges til konsistens (Ugeseddel 10). Ingen opgaver bruger hidtil 6.1.4, 6.1.5, 6.2.1, 6.2.3–6.2.5 |
+| Kap. 7 | **Delvist, afventer listen** | Antaget ud fra opgaverne | 7.1.1 Law of large numbers (Monte Carlo), 7.1.2 Central limit theorem (normalapproksimation, Ugeseddel 6 Øvelse D), 7.2.4 Convergence in distribution og 7.2.5 Convergence in probability (Ugeseddel 10, Sætning C, konsistens) |
+| Kap. 8 | Hele kapitlet | Pensum | Stikprøver, bias, MSE, konsistens, MLE, konfidensintervaller, hypotesetest, p-værdi, styrke, χ² og t, simpel lineær regression |
+| Kap. 11 | Kun 11.2 | Pensum | Diskret-tids Markovkæder |
+| *Introduktion til R* (J. L. Jensen) | s. 2–5, 11–13, 15–17, 19–20 | Pensum | Grundlæggende R, fordelinger, simulering |
 
-Theorem 5.1
-Afsnit 5.3.2
+**Ikke pensum** (byg ikke beregnere eller noter til det):
+
+- 4.3 Blandede stokastiske variable (mixed random variables, deltafunktionen). Siden "Total sandsynlighed og Bayes med fordelinger" (kap. 1) er ikke 4.3: den bruger loven om total sandsynlighed med fordelinger som komponenter.
+- Theorem 5.1
+- Afsnit 5.3.2 (Bivariate normal distribution)
+
+### Ugesedlernes ekstra sætninger (ikke i [IPSR])
+
+Disse er pensum og skal stå i noterne (`notes/*.md`) uden [IPSR]-linje, men med henvisning til ugesedlen, fx "*Ugeseddel 2, Sætning A.*". Mellemregninger, der bruger dem, skal nævne dem ved navn.
+
+Lavet 3.11.2026: alle ti har et noteafsnit (Sætning 1.2′ og A i kap. 1, Theorem 4.1′, Γ-funktionen og Median i kap. 4, Uafhængighed generelt og Sætning A′ i kap. 5, Sætning B og C i den nye `notes/06-summer-og-graenser.md`, Analyse i værktøjerne). I koden nævnes de med `sheet_ref(key)` fra `R/book_refs.R` (`SHEET_REFS`), fx "(Ugeseddel 6, Theorem 4.1′)". Bruges i Transformation (Theorem 4.1′), medianen under Egen tæthed, uafhængighed under Simultan tæthed (f = g(x)h(y)) og kovarians med fordelinger (Sætning A′, E[f(X)g(Y)] = E[f(X)]E[g(Y)], E[Xⁿ] = n!/λⁿ). Nye beregnere, der bruger en af sætningerne, skal også kalde `sheet_ref`. Theorem 5.1 (Jacobi-metoden) og 5.3.2 findes ikke i koden eller noterne.
+
+| Sætning | Ugeseddel | Indhold |
+|---|---|---|
+| Sætning 1.2′ | 2 | Distributiv lov for uendeligt mange mængder |
+| Sætning A | 2 | Hændelser dannet af *forskellige* grupper af uafhængige hændelser er uafhængige |
+| Sætning A′ | 9 | Funktioner af *forskellige* grupper af uafhængige variable er uafhængige |
+| Theorem 4.1′ | 6 | f_Y(y) = \|h′(y)\| f_X(h(y)) for y ∈ R_Y, ellers 0, når g er strengt monoton med invers h |
+| Sætning B | 8 | X ~ Gamma(α₁, λ), Y ~ Gamma(α₂, λ) uafhængige ⇒ X + Y ~ Gamma(α₁ + α₂, λ). bX ~ Gamma(α, λ/b). Specielt er summen af to uafhængige Exp(λ) Gamma(2, λ) |
+| Uafhængighed generelt | 8 | F_{X,Y} = F_X F_Y ⇔ P(X ∈ A, Y ∈ B) = P(X ∈ A)P(Y ∈ B) ⇔ E[f(X)g(Y)] = E[f(X)]E[g(Y)]. f_{X,Y}(x, y) = g(x)h(y) ⇒ uafhængige |
+| Sætning C | 10 | Konvergens i sandsynlighed ⇒ konvergens i fordeling |
+| Median | 4 og 7 | m med P(X ≥ m) ≥ ½ og P(X ≤ m) ≥ ½. Kan være ikke-entydig (fx Geometric) |
+| Γ-funktionen | 7 | Γ(α + 1) = αΓ(α), Γ(n) = (n − 1)!, E[Xⁿ] = n!/λⁿ for X ~ Exp(λ) |
+| Analyse | 1 | Geometrisk række (endelig og uendelig), eˣ = Σ xⁱ/i!, (1 + a/n)ⁿ → eᵃ, Σ i = n(n + 1)/2, eksponentialfunktionen vinder over potenser, log = naturlig logaritme |
 
 ## Kør og test
 
@@ -243,7 +281,7 @@ Fra oktober 2026 gennemgås værktøjet én side ad gangen, så det passer til K
 - **Bogen ligger i projektmappen** som `[IPSR] Probability, Statistics and Random Processes.pdf`, kun lokalt (`*.pdf` står i `.gitignore`, så den kommer ikke på GitHub). Lokalt kan teksten trækkes ud med `pdftotext -layout` (følger med Git for Windows) og søges i, fx efter "Theorem 4.1" eller "Example 4.9". I cloud-miljøet er probabilitycourse.com blokeret.
 - **Bogens ord bruges i teksten**: "range" \(R_X = \{x \mid f_X(x) > 0\}\) ([IPSR] 4.1.1), ikke "støtte". "Continuous random variable with PDF …", "random variable with the following PMF".
 - Bogen kaldes **[IPSR]** i al tekst, Kenan ser.
-- **Pensum er kapitel 1–4 i [IPSR], undtagen 4.3 (mixed random variables)** (Kenan, 2.10.2026). Kapitel 5 (To stokastiske variable) er tilføjet efter ønske fra Kenan (23.10.2026).
+- **Pensum står i afsnittet "Kursets pensum" øverst** (opdateret 3.11.2026 ud fra Ugeseddel 7's foreløbige liste og ugesedlerne 1–10). Kapitel 6 og 7 er kun delvist pensum, og den endelige liste kommer i slutningen af kurset.
 - Henvisningerne bruger bogens afsnitsnumre og engelske navne, fx "[IPSR] 1.4.2 Law of total probability" og "[IPSR] 2.1.3 Unordered sampling without replacement: combinations". Numrene følger bogens afsnitsinddeling som i onlineudgaven (1.2 Review of set theory, 1.3 Random experiments and probabilities, 1.4 Conditional probability, 2.1 Counting, 3.1 Basic concepts, 3.2 More about discrete random variables, 4.1 Continuous random variables, 4.2 Special distributions). Definitionsnumre (fx "Definition 3.2") bruges ikke, fordi Claude ikke kan se dem.
 - De står samlet i `R/book_refs.R` (`name` + `nr`, bruges af `book_ref()` i mellemregningerne for kapitel 1 og 2) og som "*[IPSR] …*"-linjen øverst i hvert noteafsnit i `notes/*.md`. Noteafsnit, der ikke er fra bogen (Kiderlens integrationsregler, simulering), har ingen [IPSR]-linje.
 - Afviger Kenans udgave, rettes numrene i `R/book_refs.R` og i noternes "*[IPSR] …*"-linjer.
@@ -349,6 +387,28 @@ Hyppighed er ud fra de gamle eksamenssæt. ✓ = lavet (kapitel 5, 23.10.2026).
 | 10 | **Min/maks og ⌈X⌉** | Nogle gange | Min af eksponentielle, maks af to eksponentielle, min af geometriske |
 | 11 | **Multiple choice-hjælper** | Ofte (8 point pr. opgave) | Noter med typiske udsagn og fælder: χ²- og t-fordeling ud fra normalfordelte, lineære kombinationer af normalfordelte, Poisson-summer, P(A ∪ B) ≠ P(A)P(B) osv. |
 | 12 | **χ², t og F** som kontinuerte fordelinger | Følger af 5–8 | Fraktiler og halesandsynligheder, R-oversættelse |
+| 13 | **Kap. 6 – Summer og tilfældige summer** | Nogle gange | Summer af uafhængige Poisson, Binomial, Gamma og Normal (Sætning B) med genkendt fordeling. Tilfældige summer V = Σ_{i=0}^{X} Yᵢ: E[V] = E[antal led]·E[Y] (Vinter 2020/21 Opg 10, compound Poisson på Ugeseddel 8) |
+| 14 | **Kap. 6 – Moment-genererende funktion** | Sjældent | M_X(r) for standardfordelingerne, tjek af M′(0) = E[X] og M″(0) = E[X²] (Ugeseddel 6 Øvelse B) |
+| 15 | **Kap. 7 – Normalapproksimation (CLT)** | Ofte | Poisson(500) mellem 490 og 510 (22/23), mindst 3050 uheld med Poisson(3000) (20/21), 180 eller færre med Poisson(200) (2022), n så X̄ er højst 0.4 fra μ med 95 % sikkerhed (2018). Vis eksakt værdi og normalapproksimation side om side, med og uden kontinuitetskorrektion |
+| 16 | **Kap. 7 – Store tals lov og konvergens som tekst** | Ofte, ofte i multiple choice | Sætning om store tals lov (findes som `lln_step`), konvergens i sandsynlighed og fordeling, konsistens af en estimator (Ugeseddel 10, udfordringen om λ̂ = (n − 1)/(n X̄)) |
+
+### Gamle eksamensopgaver fordelt på emner (til tests)
+
+Når en ny beregner bygges, lægges mindst to af opgaverne herfra ind i `tests/testthat/` med facit. V = vinter, S = sommer.
+
+| Emne | Opgaver |
+|---|---|
+| Kap. 1–2: hændelser, Bayes, terninger | V17/18 Opg 7, S19 Opg 1, S20 Opg 5, V21/22 Opg 3, S22 Opg 2, S23 Opg 1, S24 Opg 2, V24/25 Opg 2, S25 Opg 2 og 4 |
+| Kap. 3: diskrete og standardfordelinger | V17/18 Opg 1, S18 Opg 1–2, V18/19 Opg 8, V19/20 Opg 1 og 4, S20 Opg 3–4, V22/23 Opg 1, V23/24 Opg 1, S24 Opg 1, V24/25 Opg 1, S25 Opg 1, S26 Opg 2–3 |
+| Kap. 4: kontinuerte og transformationer | V17/18 Opg 3, S18 Opg 3, V18/19 Opg 2, S19 Opg 5, V19/20 Opg 2, S20 Opg 1, V20/21 Opg 4, S21 Opg 2 og 5, V21/22 Opg 2 og 11, S22 Opg 5, S23 Opg 3 og 8, V24/25 Opg 8, S25 Opg 11, S26 Opg 1, 5 og 10 |
+| Kap. 5: to variable, kovarians | V17/18 Opg 2 og 8, V18/19 Opg 1, S19 Opg 2, V19/20 Opg 3, S20 Opg 1.4–1.5 og 2, V20/21 Opg 1 og 11, S21 Opg 1 og 9, V21/22 Opg 1 og 10, S22 Opg 1, 6 og 11, V22/23 Opg 2, 4 og 8, V23/24 Opg 2, 4, 5 og 10, S24 Opg 3, 5 og 10, V24/25 Opg 4, 9 og 11, S25 Opg 5–6, S26 Opg 4 |
+| Kap. 6–7: summer, min/maks, CLT | V19/20 Opg 9, S20 Opg 9, V20/21 Opg 6 og 10, V21/22 Opg 9–10, S22 Opg 3–4, V22/23 Opg 1 og 8 |
+| Simulering og Monte Carlo | V18/19 Opg 2.2, S19 Opg 7.2, V20/21 Opg 2, V22/23 Opg 3, V23/24 Opg 3, S24 Opg 10, V24/25 Opg 6, S25 Opg 3, S26 Opg 6 |
+| Kap. 8: estimatorer og MLE | V17/18 Opg 4, S18 Opg 6, V18/19 Opg 6, S19 Opg 7.1, V19/20 Opg 6–7, S20 Opg 7.1, V20/21 Opg 8, S21 Opg 7, V21/22 Opg 5, S22 Opg 8, S23 Opg 5, V23/24 Opg 7.1, S24 Opg 5.3 og 6, S26 Opg 7.1 og 8 |
+| Kap. 8: konfidensintervaller og test | S18 Opg 5, V18/19 Opg 7, S19 Opg 6, V19/20 Opg 5, S20 Opg 7.2, V20/21 Opg 9, S21 Opg 7.2, V21/22 Opg 4 og 6, S22 Opg 7, V22/23 Opg 5, S23 Opg 6, V23/24 Opg 7.2, S24 Opg 7, S25 Opg 7, S26 Opg 7.2 |
+| Kap. 8: lineær regression | S20 Opg 6, V20/21 Opg 7, S22 Opg 9, V22/23 Opg 7, V23/24 Opg 8, S25 Opg 8 |
+| 11.2 Markovkæder | V17/18 Opg 5–6, S18 Opg 7, V18/19 Opg 4–5, S19 Opg 8, V19/20 Opg 8, S20 Opg 8, V20/21 Opg 5, S21 Opg 8, V21/22 Opg 7–8, S22 Opg 10, V22/23 Opg 9, S23 Opg 7, V23/24 Opg 9, S24 Opg 8–9, V24/25 Opg 10, S25 Opg 9–10, S26 Opg 9 |
+| Multiple choice | V22/23 Opg 6, S23 Opg 4, V23/24 Opg 6, S24 Opg 8, V24/25 Opg 3, 5 og 7, S25 Opg 4, 5 og 10, S26 Opg 3 og 5 |
 
 ### C. Tekniske forbedringer
 

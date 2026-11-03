@@ -83,7 +83,7 @@ mod_three_events_ui <- function(id) {
       num_input(ns("pABC"), "P(A ∩ B ∩ C)", "0.05"),
       input_hint
     ),
-    note_ids = c("inklusion", "uafhaengighed"), plot = FALSE,
+    note_ids = c("inklusion", "uafhaengighed", "saetning-a"), plot = FALSE,
     intro = "Giv \\(P(A)\\), \\(P(B)\\), \\(P(C)\\), de tre parvise snit og snittet af alle tre. Så findes \\(P(\\text{mindst én})\\) med inklusion–eksklusion, og sandsynlighederne for ingen, præcis én, præcis to og alle tre."
   )
 }

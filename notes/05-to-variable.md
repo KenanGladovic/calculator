@@ -39,6 +39,33 @@ $$p_{X,Y}(x, y) = P_X(x)\,P_Y(y) \quad \text{for alle } x, y \qquad (\text{konti
 - Kontinuert: er $R_{XY}$ ikke et rektangel (fx $0 < y < x < 1$), er $X$ og $Y$ ikke uafhængige. Find et punkt uden for området, hvor begge marginaler er positive.
 - To hændelser $A$ og $B$ er uafhængige, hvis $P(A \cap B) = P(A)P(B)$. Det kan gælde for $\{X = 1\}$ og $\{Y = 2\}$, selvom $X$ og $Y$ ikke er uafhængige.
 
+## Uafhængighed generelt {#uafh-generelt}
+
+*Ugeseddel 8, Uafhængighed generelt.*
+
+For to variable er følgende ens (alle betyder, at $X$ og $Y$ er uafhængige):
+
+$$F_{X,Y}(x, y) = F_X(x)F_Y(y) \iff P(X \in A, Y \in B) = P(X \in A)P(Y \in B) \iff E[f(X)g(Y)] = E[f(X)]\,E[g(Y)]$$
+
+for alle $x, y$, alle mængder $A, B$ og alle (pæne) funktioner $f, g$.
+
+Hurtig test for kontinuerte variable: kan tætheden skrives som et produkt
+
+$$f_{X,Y}(x, y) = g(x)\,h(y) \quad \text{for alle } (x, y),$$
+
+så er $X$ og $Y$ uafhængige. Husk, at "0 ellers" er en del af tætheden: er $R_{XY}$ ikke et rektangel (fx $0 < y < x < 1$), kan den ikke skrives sådan.
+
+## Funktioner af uafhængige variable (Sætning A′) {#saetning-a2}
+
+*Ugeseddel 9, Sætning A′.*
+
+Er $X_1, \ldots, X_n$ uafhængige, så er funktioner af **forskellige** grupper af dem også uafhængige. Fx er $X_1^2$ og $\sin(X_2)$ uafhængige, og $X_1 + X_2$ og $X_3 X_4$ er uafhængige.
+
+Det er variabel-udgaven af Sætning A fra Ugeseddel 2. Den bruges fx til
+
+- $E[X Y^2] = E[X]\,E[Y^2]$, når $X$ og $Y$ er uafhængige (fordi $X$ og $Y^2$ er uafhængige)
+- $\min\{X_1, X_2\} > y$ præcis når $X_1 > y$ og $X_2 > y$, så $P(\min > y) = P(X_1 > y)\,P(X_2 > y)$
+
 ## LOTUS og funktioner af to variable {#lotus-to}
 
 *[IPSR] 5.1.4 Functions of two random variables, 5.2.4 Functions of two continuous random variables.*

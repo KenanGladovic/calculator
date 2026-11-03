@@ -155,7 +155,8 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
   if (!is.na(q)) {
     if (q <= 0 || q >= 1) stop("q skal ligge strengt mellem 0 og 1.", call. = FALSE)
     v <- find_quantile(Fn, q, lo, hi)
-    steps <- c(steps, list(step(if (q == 0.5) "Medianen løser \\(F(m) = 1/2\\):" else "Fraktilen løser \\(F(x) = q\\):",
+    steps <- c(steps, list(step(if (q == 0.5) paste("En median \\(m\\) opfylder \\(P(X \\le m) \\ge \\tfrac12\\) og \\(P(X \\ge m) \\ge \\tfrac12\\)", sheet_ref("median"),
+                                                     "For en kontinuert variabel betyder det, at \\(m\\) løser \\(F(m) = 1/2\\):") else "Fraktilen løser \\(F(x) = q\\):",
                                 tpl("\\int_{`lo`}^{x} f_X(t)\\,dt = `q` \\;\\Rightarrow\\; x = `v`", lo = B[1], q = q, v = v))))
     answers <- c(answers, list(answer(if (q == 0.5) "\\text{median}" else tpl("x_{`q`}", q = q), v, exact = FALSE)))
     code <- c(code, sprintf("uniroot(function(x) integrate(f, lo, x)$value - %s, c(lo, hi))$root", rnum(q)))
@@ -445,7 +446,7 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
     s
   }, numeric(1))
 
-  # Mellemregningerne følger [IPSR] Example 4.9 (Theorem 4.1, metoden med transformationer):
+  # Mellemregningerne følger [IPSR] Example 4.9 (Theorem 4.1 i [IPSR], Theorem 4.1′ på Ugeseddel 6):
   # 1. R_Y, 2. g' og monotoni, 3. x_1 = g^{-1}(y), 4. f_X(x_1)/|g'(x_1)| i x_1, 5. udtrykt i y,
   # 6. resultat med "0 ellers" og standardfordeling. LOTUS kommer til sidst som valgfri kontrol.
   one <- length(pieces) == 1
@@ -476,8 +477,8 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   if (one) {
     incr <- pieces[[1]]$incr
     steps <- c(steps, list(step(sprintf(
-      "Tjek monotoni: for \\(x \\in R_X = %s\\) er \\(g'(x) %s 0\\), så \\(g\\) er strengt %s og differentiabel. Derfor gælder Theorem 4.1 %s:",
-      supp_tex, if (incr) ">" else "<", if (incr) "voksende" else "aftagende", ref),
+      "Tjek monotoni: for \\(x \\in R_X = %s\\) er \\(g'(x) %s 0\\), så \\(g\\) er strengt %s og differentiabel. Derfor gælder transformationssætningen %s %s:",
+      supp_tex, if (incr) ">" else "<", if (incr) "voksende" else "aftagende", sheet_ref("thm41"), ref),
       paste0("\\begin{aligned} g'(x) &= ", if (!is.null(dg_tex)) dg_tex else "\\text{findes numerisk}",
              " \\\\ f_Y(y) &= \\begin{cases} \\dfrac{f_X(x_1)}{\\left|g'(x_1)\\right|}, & \\text{hvor } g(x_1) = y \\\\ 0, & \\text{hvis } g(x) = y \\text{ ingen løsning har} \\end{cases} \\end{aligned}"))))
   } else {
@@ -533,7 +534,7 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
                                 paste0("f_X(x_1) = ", pretty_tex(f1, "x_1", sx1)))))
     code <- c(code, sprintf("h <- function(y) %s   # x_1 = g^{-1}(y)", paste(deparse(h1), collapse = "")),
               sprintf("dg <- D(quote(%s), \"x\")", g_expr),
-              "fY <- function(y) f(h(y)) / abs(eval(dg, list(x = h(y))))   # Theorem 4.1")
+              "fY <- function(y) f(h(y)) / abs(eval(dg, list(x = h(y))))   # Theorem 4.1′ (Ugeseddel 6)")
 
     # 4. Sæt ind: f_X(x_1) / |g'(x_1)|, stadig i x_1
     q <- NULL
@@ -601,7 +602,7 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   rec <- if (!length(consts) && is.finite(VY)) tryCatch(recognize_density(fY, ylo, yhi, EY, VY, "y"), error = function(e) NULL)
   fY_tex <- if (!is.null(sym)) pdf_cases(sym$tex, ylo, yhi, "y") else if (!is.null(cf)) pdf_cases(cf$tex, ylo, yhi, "y")
   if (!is.null(fY_tex)) {
-    steps <- c(steps, list(step("Resultat. For \\(y \\notin R_Y\\) har \\(g(x) = y\\) ingen løsning, så \\(f_Y(y) = 0\\) der (Theorem 4.1). Skriv \"0 ellers\" med:",
+    steps <- c(steps, list(step("Resultat. For \\(y \\notin R_Y\\) har \\(g(x) = y\\) ingen løsning, så \\(f_Y(y) = 0\\) der (Ugeseddel 6, Theorem 4.1′). Skriv \"0 ellers\" med:",
                                 paste0("f_Y(y) = ", fY_tex))))
     if (!is.null(sym)) code <- c(code, sprintf("fY_formel <- function(y) %s   # samme som fY på R_Y", paste(deparse(sym$expr), collapse = "")))
   } else {

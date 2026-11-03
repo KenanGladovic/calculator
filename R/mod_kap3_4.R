@@ -191,7 +191,7 @@ mod_cont_ui <- function(id) {
       uiOutput(ns("query_help")),
       input_hint
     ),
-    note_ids = c("uniform", "eksponential", "normal", "gamma", "r-kontinuert"),
+    note_ids = c("uniform", "eksponential", "normal", "gamma", "gamma-funktion", "r-kontinuert"),
     intro = "Uniform, eksponential, normal og gamma: \\(P(X \\le x)\\), halesandsynligheder, intervaller, fraktiler og hukommelsesløshed."
   )
 }
@@ -261,7 +261,7 @@ mod_custom_cont_ui <- function(id) {
       params_section(ns),
       input_hint
     ),
-    note_ids = c("pdf", "kont-middel", "betinget", "delvis-integration"),
+    note_ids = c("pdf", "kont-middel", "median", "betinget", "delvis-integration"),
     intro = "Til opgaver af typen \\(f(x) = cx^2\\) på \\((0, 1)\\) eller \\(F(x) = x^3\\). Giver \\(c\\), \\(E[X]\\), \\(\\operatorname{Var}(X)\\) og \\(F(x)\\) som formel, og det, du tilføjer under Spørgsmål: sandsynligheder, median, \\(E[g(X)]\\) og betingede sandsynligheder."
   )
 }

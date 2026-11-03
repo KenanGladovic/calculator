@@ -788,6 +788,22 @@ test_that("kapitel 5: simultan PMF (eksamenssæt)", {
   expect_equal(sum(M[2, ]), 0.4)
 })
 
+test_that("ugesedlernes sætninger: noter uden [IPSR]-linje og navngivet i mellemregningerne", {
+  for (id in c("distributiv", "saetning-a", "saetning-a2", "uafh-generelt", "saetning-b", "saetning-c", "median", "gamma-funktion", "analyse")) {
+    expect_false(is.null(NOTES[[id]]), info = id)
+    expect_match(NOTES[[id]]$html, "Ugeseddel", fixed = TRUE, info = id)
+  }
+  txt <- function(r) paste(vapply(r$steps, function(s) s$text %||% "", ""), collapse = " ")
+  r <- solve_transform("3*x^2", 0, 1, "-1/2*log(x)")
+  expect_match(txt(r), "Ugeseddel 6, Theorem 4.1′", fixed = TRUE)
+  r <- solve_joint_pdf("y", "0 <= x <= 2, 0 <= y <= 1")
+  expect_match(txt(r), "Uafhængighed generelt", fixed = TRUE)
+  d <- function(dist, ...) list(kind = "dist", dist = dist, P = list(...))
+  r <- solve_cov("x - y^2", "x + y^2", "fordelinger", dists = list(x = d("exponential", lambda = 1), y = d("exponential", lambda = 2)))
+  expect_match(txt(r), "Sætning A′", fixed = TRUE)
+  expect_match(txt(r), "Γ-funktionen", fixed = TRUE)
+})
+
 test_that("kapitel 5: punkt valgt tilfældigt fra en mængde ([IPSR] 5.1.6 Problem 9)", {
   r <- solve_joint_pmf(set_cond = "x^2 + abs(y) <= 2", questions = list(q5("condx", "1"), q5("expect", "x*y^2")))
   expect_equal(r$table[["P(X = x)"]], c("3/11", "5/11", "3/11", "1"))

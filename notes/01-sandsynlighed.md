@@ -19,6 +19,16 @@ De Morgans love: $(A \cup B)^c = A^c \cap B^c$ og $(A \cap B)^c = A^c \cup B^c$.
 
 Distributive love: $A \cap (B \cup C) = (A \cap B) \cup (A \cap C)$ og $A \cup (B \cap C) = (A \cup B) \cap (A \cup C)$.
 
+## Distributiv lov for uendeligt mange mængder (Sætning 1.2′) {#distributiv}
+
+*Ugeseddel 2, Sætning 1.2′.*
+
+De distributive love gælder også for uendeligt mange mængder $B_1, B_2, \ldots$:
+
+$$A \cap \bigcup_{i=1}^{\infty} B_i = \bigcup_{i=1}^{\infty} (A \cap B_i), \qquad A \cup \bigcap_{i=1}^{\infty} B_i = \bigcap_{i=1}^{\infty} (A \cup B_i).$$
+
+Bruges fx til at skrive $P(A) = P\big(\bigcup_i (A \cap B_i)\big) = \sum_i P(A \cap B_i)$, når $B_1, B_2, \ldots$ er en klassedeling (loven om total sandsynlighed).
+
 ## Sandsynlighedsaksiomerne {#aksiomer}
 
 *[IPSR] 1.3.2 Probability (Axioms of probability).*
@@ -84,6 +94,16 @@ $A$ og $B$ er uafhængige hvis $P(A \cap B) = P(A)\,P(B)$. Ækvivalent (når $P(
 Tre hændelser er (gensidigt) uafhængige hvis alle par opfylder produktreglen **og** $P(A \cap B \cap C) = P(A)P(B)P(C)$. Parvis uafhængighed alene er ikke nok.
 
 Nyttigt: for uafhængige hændelser er $P(\text{mindst én}) = 1 - \prod_i (1 - P(A_i))$.
+
+## Hændelser fra forskellige grupper (Sætning A) {#saetning-a}
+
+*Ugeseddel 2, Sætning A.*
+
+Er $A_1, \ldots, A_n$ uafhængige, og deles de op i **forskellige** grupper (ingen hændelse i to grupper), så er hændelser, der dannes ud fra hver sin gruppe, også uafhængige.
+
+Eksempel: $A$, $B$ og $C$ uafhængige giver, at $A \cup B$ og $C$ er uafhængige, og at $A \cap B^c$ og $C^c$ er uafhængige. Men $A \cup B$ og $B \cap C$ er det ikke nødvendigvis, fordi $B$ indgår i begge.
+
+Brug: begrund uafhængighed i en besvarelse med "Sætning A, fordi hændelserne er dannet af forskellige grupper af uafhængige hændelser".
 
 ## Loven om total sandsynlighed {#total}
 

@@ -23,7 +23,7 @@ mod_cas_ui <- function(id) {
         layout_columns(col_widths = c(6, 6), num_input(ns("pa"), "Fra", "-5"), num_input(ns("pb"), "til", "5"))),
       input_hint
     ),
-    note_ids = c("stamfunktioner", "delvis-integration"),
+    note_ids = c("analyse", "stamfunktioner", "delvis-integration"),
     intro = "Virker som en lille, lokal udgave af Wolfram Alpha, helt uden internet: forenkl, gang ud, beregn, differentiér, integrér, løs ligninger, summer og grænseværdier. Svarene tjekkes numerisk, og trinnene kan skrives af."
   )
 }

@@ -134,8 +134,8 @@ solve_cov <- function(U_txt, V_txt, mode = c("tal", "fordelinger"), VX = NA, VY 
     Cm <- diag(VXs, nv)
     E <- function(m) mp_expect(m, mom, VARS)
     dn <- vapply(seq_len(nv), function(i) { d <- dists[[i]]; if (d$kind == "liste") "\\text{egen liste}" else dist_name_tex(d$dist, d$P) }, "")
-    steps <- c(steps, list(step(sprintf("%s er uafhængige, så \\(\\operatorname{Cov} = 0\\) mellem dem, og middelværdien af et produkt er produktet af middelværdierne %s:",
-                                        paste0("\\(", paste(VARS, collapse = ", "), "\\)"), book_ref("uafh_kont")),
+    steps <- c(steps, list(step(sprintf("%s er uafhængige, så \\(\\operatorname{Cov} = 0\\) mellem dem. Funktioner af forskellige uafhængige variable, fx \\(X\\) og \\(Y^2\\), er også uafhængige %s, og \\(E[f(X)g(Y)] = E[f(X)]\\,E[g(Y)]\\) %s:",
+                                        paste0("\\(", paste(VARS, collapse = ", "), "\\)"), sheet_ref("saetning_a2"), sheet_ref("uafh_generelt")),
       paste0(paste(sprintf("%s \\sim %s", VARS, dn), collapse = ",\\quad "), ",\\qquad E[X^iY^j] = E[X^i]\\,E[Y^j]"))))
   }
   lu <- mp_linear(mU, nv); lv <- mp_linear(mV, nv)
@@ -177,7 +177,10 @@ solve_cov <- function(U_txt, V_txt, mode = c("tal", "fordelinger"), VX = NA, VY 
     mt <- vapply(sort(used), function(s) { iv <- as.integer(strsplit(s, " ")[[1]]); sprintf("E[%s%s] = %s", VARS[iv[1]], if (iv[2] == 1) "" else sprintf("^{%d}", iv[2]), ptex(mom[[iv[1]]](iv[2]))) }, "")
     steps <- c(steps, list(
       step(sprintf("Kovarians via definitionen %s:", book_ref("kovarians")), "\\operatorname{Cov}(U, V) = E[UV] - E[U]\\,E[V]"),
-      step("Momenterne, der skal bruges (fra fordelingerne; fx er \\(E[X^2] = \\operatorname{Var}(X) + (E[X])^2\\)):", paste(mt, collapse = ",\\quad ")),
+      step(paste0("Momenterne, der skal bruges (fra fordelingerne; fx er \\(E[X^2] = \\operatorname{Var}(X) + (E[X])^2\\)",
+                  if (any(vapply(dists, function(d) identical(d$dist, "exponential"), logical(1))))
+                    paste0(", og for \\(X \\sim \\text{Exponential}(\\lambda)\\) er \\(E[X^n] = n!/\\lambda^n\\) ", sheet_ref("gamma_fkt")),
+                  "):"), paste(mt, collapse = ",\\quad ")),
       step("Middelværdien er lineær, så tag den led for led:",
            sprintf("\\begin{aligned} E[%s] &= %s = %s \\\\ E[%s] &= %s = %s \\end{aligned}", Ut, eU$tex, ptex(eU$value), Vt, eV$tex, ptex(eV$value))),
       step("Gang \\(UV\\) ud, og tag middelværdien led for led:",

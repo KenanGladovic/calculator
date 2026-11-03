@@ -54,6 +54,27 @@ BOOK_REFS <- list(
   varians_sum   = list(name = "Variance of a sum", nr = "5.3.1")
 )
 
+# Ugesedlernes ekstra sætninger (ikke i [IPSR]), se "Ugesedlernes ekstra sætninger" i CLAUDE.md.
+# Mellemregninger, der bruger dem, nævner dem ved navn med sheet_ref(), fx "(Ugeseddel 6, Theorem 4.1′)".
+SHEET_REFS <- list(
+  distributiv   = list(name = "Sætning 1.2′", sheet = "2"),
+  saetning_a    = list(name = "Sætning A", sheet = "2"),
+  saetning_a2   = list(name = "Sætning A′", sheet = "9"),
+  thm41         = list(name = "Theorem 4.1′", sheet = "6"),
+  saetning_b    = list(name = "Sætning B", sheet = "8"),
+  uafh_generelt = list(name = "Uafhængighed generelt", sheet = "8"),
+  saetning_c    = list(name = "Sætning C", sheet = "10"),
+  median        = list(name = "Median", sheet = "4 og 7"),
+  gamma_fkt     = list(name = "Γ-funktionen", sheet = "7"),
+  analyse       = list(name = "Analyse", sheet = "1")
+)
+
+sheet_ref <- function(key) {
+  r <- SHEET_REFS[[key]]
+  if (is.null(r)) return("")
+  sprintf("(Ugeseddel %s, %s)", r$sheet, r$name)
+}
+
 # "([IPSR] Law of total probability)" eller med nummer "([IPSR] 1.4.2 Law of total probability)"
 book_ref <- function(key) {
   r <- BOOK_REFS[[key]]
