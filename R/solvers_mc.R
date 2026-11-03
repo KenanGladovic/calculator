@@ -146,7 +146,9 @@ mc_build_rv <- function(call, env = list()) {
       if (length(x) != length(p) || any(p < 0) || abs(sum(p) - 1) > 1e-8) mc_stop("pmf(x, p): lige mange værdier og sandsynligheder, og de skal summere til 1.")
       mc_rv_from_pmf("\\text{egen PMF}", x, p) },
     pdf = , cdf = { if (length(args) != 3) mc_stop(sprintf("%s(udtryk i x, a, b), fx pdf(3*x^2, 0, 1).", nm))
-      mc_custom_cont(args[[1]], num(2, "a"), num(3, "b"), nm == "cdf") },
+      # Parametre (fx theta) sættes ind i tætheden, før den læses
+      fx <- if (length(env)) do.call(substitute, list(args[[1]], env)) else args[[1]]
+      mc_custom_cont(fx, num(2, "a"), num(3, "b"), nm == "cdf") },
     mc_stop(sprintf("Ukendt fordeling '%s'. Brug fx Bernoulli, Binomial, Geometric, Pascal, Hypergeometric, Poisson, Uniform, Exponential, N, Gamma, chisq, t, pmf, pdf eller cdf.", as.character(call[[1]]))))
 }
 dist_name_tex2 <- function(v) if (is.numeric(v) && length(v) == 1) val_tex(v) else paste(v, collapse = ", ")
@@ -913,7 +915,8 @@ MC_VERDICT_TXT <- c(sand = "sikkert sand", falsk = "sikkert falsk", tvivl = "i t
 mc_parse_claims <- function(text) {
   L <- mc_lines(text)
   lapply(seq_along(L), function(i) {
-    m <- regmatches(L[i], regexec("^\\(?([0-9]+)\\)?\\s*[:.)]\\s*(.*)$", L[i]))[[1]]
+    # Nummeret må være et tal eller et bogstav (opgave a, b, c …), fx "3:", "(3)", "a:" eller "b)"
+    m <- regmatches(L[i], regexec("^\\(?([0-9]+|[a-zæøå])\\)?\\s*[:.)]\\s*(.*)$", L[i]))[[1]]
     if (length(m)) list(nr = m[2], txt = m[3]) else list(nr = as.character(i), txt = L[i])
   })
 }

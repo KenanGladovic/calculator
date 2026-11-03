@@ -134,6 +134,13 @@ W = -log((1 + X^3)/(5 + X^2))"
   expect_true(all(v[setdiff(names(v), c("1", "5", "10"))] == "falsk"))
 })
 
+test_that("mc: Ugeseddel 10, [IPSR] 8.6 Problem 3 (tæthed med parameter, bogstavnumre)", {
+  scen <- "X ~ pdf(theta*(x - 1/2) + 1, 0, 1)\nparameter theta i (0, 1)"
+  v <- verdicts(scen, "a: E(12*X - 6) == theta\nc: Var(12*X - 6) == 12 - theta^2\nd: E(12*X - 6) == 0")
+  expect_identical(names(v), c("a", "c", "d"))
+  expect_identical(unname(v), c("sand_alle", "sand_alle", "falsk"))
+})
+
 test_that("mc: determinisme og danske fejl", {
   scen <- "X ~ Exponential(1)\nY ~ Exponential(2)\nZ ~ Exponential(3)\nuafhængige: X, Y, Z"
   a <- solve_mc(scen, "1: E(pmin(X, Y, Z)) > 0.1", seed = 7)
