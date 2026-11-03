@@ -273,12 +273,21 @@ paren_tex <- function(ms, v) {
 piece_num <- function(fxy, v, w, pc) {
   lo_f <- function(t) ev_at(pc$lo, w, t); hi_f <- function(t) ev_at(pc$hi, w, t)
   fv <- function(o, i) if (v == "y") fxy(o, i) else fxy(i, o)
+  # Knæk i integranden (fx pmin(x, y)) kan give "roundoff error" ved høj præcision. Så prøves
+  # igen med lavere præcision, og ellers gives en dansk fejl i stedet for R's egen
+  integ_safe <- function(fn, lo, hi) {
+    for (tol in c(1e-10, 1e-7, 1e-5)) {
+      v <- tryCatch(integrate(fn, lo, hi, rel.tol = tol, subdivisions = 1000L)$value, error = function(e) NULL)
+      if (!is.null(v)) return(v)
+    }
+    stop("Integralet kunne ikke beregnes numerisk. Har integranden et knæk (fx pmin eller abs), så del området op, hvor knækket er (fx y < x og y > x), eller divergerer integralet?", call. = FALSE)
+  }
   inner <- function(t) {
     l <- lo_f(t); h <- hi_f(t)
     if (is.na(l) || is.na(h) || h <= l) return(0)
-    integrate(function(i) fv(rep(t, length(i)), i), l, h, rel.tol = 1e-10, subdivisions = 500L)$value
+    integ_safe(function(i) fv(rep(t, length(i)), i), l, h)
   }
-  integrate(function(o) vapply(o, inner, numeric(1)), pc$a, pc$b, rel.tol = 1e-10, subdivisions = 500L)$value
+  integ_safe(function(o) vapply(o, inner, numeric(1)), pc$a, pc$b)
 }
 
 # Indre integral symbolsk for ét stykke: A(w) = ∫_lo^hi f dv. Giver list(A, F, rules) eller NULL
