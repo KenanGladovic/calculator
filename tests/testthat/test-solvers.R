@@ -943,6 +943,46 @@ test_that("kapitel 8: konfidensinterval og test (eksamenssæt)", {
   expect_error(solve_mean_test("t", xbar = 1, n = 10), "s²")
 })
 
+test_that("kapitel 8: estimatorer med n som bogstav og ikke-lineære estimatorer (Ugeseddel 10)", {
+  # Øvelse A: E[X̄] = μ og Var(X̄) = σ²/n
+  r <- solve_estimator("normal", "n", "xbar")
+  expect_identical(ans(r, "B("), "0")
+  expect_identical(ans(r, "MSE"), "\\frac{\\sigma^{2}}{n}")
+  expect_true(any(grepl("konsistent", vapply(r$steps, `[[`, "", "text"))))
+  # [IPSR] 8.6 Problem 2: X̄² er biased for μ², og X̄² − S²/n er unbiased (bonusspørgsmålet)
+  r <- solve_estimator("normal", "n", "xbar^2", "xbar^2 - s2/n", target = "mu^2")
+  expect_identical(ans(r, "B(\\hat\\theta_1)"), "\\frac{\\sigma^{2}}{n}")
+  expect_identical(ans(r, "B(\\hat\\theta_2)"), "0")
+  # Uniform(0, θ): 2X̄ er unbiased med MSE θ²/(3n)
+  r <- solve_estimator("uniform", "n", "2*xbar")
+  expect_identical(ans(r, "MSE"), "\\frac{\\theta^{2}}{3n}")
+  # Ugeseddel 10, Del 1.1: s som svar
+  r <- solve_mean_test("t", x = c(165.5, 175.4, 144.1, 178.5, 168.0, 157.9, 170.1, 202.5, 145.5, 135.7))
+  expect_equal(Filter(function(a) a$label == "s", r$answers)[[1]]$value, sd(c(165.5, 175.4, 144.1, 178.5, 168.0, 157.9, 170.1, 202.5, 145.5, 135.7)))
+})
+
+test_that("kapitel 8: MLE skrevet ud for et generelt n (Ugeseddel 10)", {
+  frm <- function(r) Filter(function(a) grepl("formel", a$label, fixed = TRUE), r$answers)[[1]]$value
+  txt <- function(r) paste(vapply(r$steps, function(s) s$tex %||% "", ""), collapse = " ")
+  # Vinter 2019/20 Opg 7: θx^(θ − 1) giver θ̂ = −n / Σ ln xᵢ
+  x <- c(0.62, 0.91, 0.35, 0.78, 0.55)
+  r <- solve_mle("custom", x = x, f_expr = "theta*x^(theta - 1)", th_lo = 0.01, th_hi = 50)
+  expect_identical(frm(r), "-\\frac{n}{\\sum_{i=1}^{n} \\ln x_i}")
+  expect_equal(v(r), -length(x) / sum(log(x)), tolerance = 1e-6)
+  expect_match(txt(r), "n\\,\\ln\\theta + \\left(\\theta - 1\\right) \\sum_{i=1}^{n} \\ln x_i", fixed = TRUE)
+  # Afleveringsopgave 10: Poisson giver λ̂ = Σ xᵢ / n
+  r <- solve_mle("custom", x = c(2, 0, 3, 1), f_expr = "exp(-theta)*theta^x/factorial(x)", th_lo = 0.01, th_hi = 20)
+  expect_identical(frm(r), "\\frac{\\sum_{i=1}^{n} x_i}{n}")
+  # [IPSR] 8.6 Problem 4: L(p) = p^4 (1 − p)^9 for data 2, 3, 3, 5
+  r <- solve_mle("custom", x = c(2, 3, 3, 5), f_expr = "theta*(1 - theta)^(x - 1)", th_lo = 0.001, th_hi = 0.999)
+  expect_match(txt(r), "L(\\theta) = \\theta^{4} \\cdot \\left(1 - \\theta\\right)^{9}", fixed = TRUE)
+  expect_equal(v(r), 4 / 13, tolerance = 1e-6)
+  # [IPSR] 8.6 Problem 7: σ̂ = √(Σ xᵢ² / n), for én observation |x|
+  r <- solve_mle("custom", x = -1.7, f_expr = "exp(-x^2/(2*theta^2))/(sqrt(2*pi)*theta)", th_lo = 0.01, th_hi = 20)
+  expect_identical(frm(r), "\\sqrt{\\frac{\\sum_{i=1}^{n} {x_i}^{2}}{n}}")
+  expect_equal(v(r), 1.7, tolerance = 1e-6)
+})
+
 test_that("kapitel 8: estimatorer og MLE (eksamenssæt)", {
   # Sommer 2024 Opg 6: X̄ og (X1 + 2X2 + 3X3 + 4X4)/10 for Poisson(λ)
   r <- solve_estimator("poisson", 4, "xbar", "(x1 + 2*x2 + 3*x3 + 4*x4)/10")

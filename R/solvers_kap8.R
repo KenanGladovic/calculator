@@ -61,7 +61,7 @@ solve_mean_test <- function(case = "t", x = NULL, xbar = NA, s2 = NA, n = NA, k 
   qname <- function(a) if (use_t) sprintf("t_{%s,\\, %s}", fmt(a), fmt(df)) else sprintf("z_{%s}", fmt(a))
   qcode <- function(p) if (use_t) sprintf("qt(%s, df = %s)", rnum(p), rnum(df)) else sprintf("qnorm(%s)", rnum(p))
   answers <- c(answers, list(answer(if (case == "prop") "\\hat p" else "\\bar x", xbar)))
-  if (!is.null(x) && case != "prop") answers <- c(answers, list(answer("s^2", s2)))
+  if (!is.null(x) && case != "prop") answers <- c(answers, list(answer("s^2", s2), answer("s", sqrt(s2), exact = FALSE)))
 
   # Konfidensinterval
   ca <- 1 - conf
@@ -156,7 +156,111 @@ coef_tex <- function(k, t) {
   paste0(val_tex(k), sep, if (top_pm(t)) sprintf("\\left(%s\\right)", t) else t)
 }
 
-solve_estimator <- function(dist, n, est1, est2 = "", m = NA) {
+# Middelværdi og varians af én observation som R-udtryk i parametrene (til den symbolske estimator)
+ESTIM_SYM <- list(
+  poisson = list(M = quote(lambda), V = quote(lambda), par = "lambda"),
+  bernoulli = list(M = quote(p), V = quote(p * (1 - p)), par = "p"),
+  binomial = list(M = quote(m * p), V = quote(m * p * (1 - p)), par = "p"),
+  normal = list(M = quote(mu), V = quote(sigma^2), par = c("mu", "sigma")),
+  exp_mean = list(M = quote(theta), V = quote(theta^2), par = "theta"),
+  uniform = list(M = quote(theta / 2), V = quote(theta^2 / 12), par = "theta")
+)
+
+est_tex <- function(e, var) {
+  t <- tryCatch(with_var(var, ms_tex(ms_of(e, function(z) NA))), error = function(err) to_tex(e))
+  t <- gsub("([A-Za-z0-9}]+) \\\\left\\(([^()]*)\\\\right\\)\\^\\{-1\\}", "\\\\frac{\\1}{\\2}", t, perl = TRUE)
+  t <- gsub("\\\\left\\(([^()]*)\\\\right\\)\\^\\{-1\\}", "\\\\frac{1}{\\1}", t, perl = TRUE)
+  # \frac{1}{n} \sigma^{2} skrives \frac{\sigma^{2}}{n}, som i hånden
+  gsub("\\\\frac\\{1\\}\\{([^{}]+)\\} (\\\\?[A-Za-z]+(\\^\\{[^{}]+\\})?)(?=$| [+-])", "\\\\frac{\\2}{\\1}", t, perl = TRUE)
+}
+# Estimatoren som TeX med \bar X og S^2
+est_show <- function(txt) {
+  # S (summen) vises som Σ X_i, så den ikke forveksles med S² (stikprøvevariansen)
+  e <- do.call(substitute, list(str2lang(txt), list(S = as.symbol("SUMXI"))))
+  t <- to_tex(e)
+  t <- gsub("SUMXI", "\\sum X_i", t, fixed = TRUE)
+  t <- gsub("xbar", "\\bar X", t, fixed = TRUE)
+  gsub("s2", "S^2", t, fixed = TRUE)
+}
+
+# Estimator i xbar, S (= n·xbar) og s2 (stikprøvevariansen), med n som tal eller bogstav.
+# Koefficienterne til 1, xbar, xbar² og s2 findes med D(), så de må indeholde n (fx s2/n)
+solve_estimator_sym <- function(dist, n_txt, est1, est2 = "", m = NA, target = "") {
+  D0 <- ESTIM_DISTS[[dist]]; Sy <- ESTIM_SYM[[dist]]
+  if (is.null(Sy)) stop("Ukendt fordeling.", call. = FALSE)
+  pv <- Sy$par[1]
+  n_sym <- grepl("^[A-Za-z]", trimws(n_txt))
+  nv <- if (n_sym) as.symbol("n") else parse_int(n_txt, "n", 1)
+  M <- Sy$M; V <- Sy$V
+  if (dist == "binomial") { if (is.na(m)) stop("Skriv m.", call. = FALSE); M <- do.call(substitute, list(M, list(m = m))); V <- do.call(substitute, list(V, list(m = m))) }
+  tgt <- if (nzchar(trimws(target %||% ""))) tryCatch(parse_safe(target, c(Sy$par, "n")), error = function(e) stop(sprintf("Parameteren: %s", conditionMessage(e)), call. = FALSE)) else as.symbol(pv)
+  th_tex <- to_tex(tgt)
+  sub_n <- function(e) if (n_sym) e else do.call(substitute, list(e, list(n = nv)))
+  ex_tex <- est_tex(M, pv); vx_tex <- est_tex(V, pv)
+  steps <- list(
+    step(sprintf("Stikprøven %s: \\(X_1, \\dots, X_n\\) uafhængige og %s med \\(E[X_i] = %s\\) og \\(\\operatorname{Var}(X_i) = %s\\). For \\(\\bar X\\) og \\(S^2\\) gælder %s:",
+                 book_ref("stikprove"), D0$label, ex_tex, vx_tex, book_ref("estimator_mv")),
+         sprintf("E[\\bar X] = %s, \\quad \\operatorname{Var}(\\bar X) = %s, \\quad E[\\bar X^2] = \\operatorname{Var}(\\bar X) + (E[\\bar X])^2, \\quad E[S^2] = %s",
+                 ex_tex, est_tex(call("/", V, if (n_sym) quote(n) else nv), pv), vx_tex)))
+  answers <- list(); out <- list()
+  ests <- Filter(function(t) nzchar(trimws(t)), list(est1, est2))
+  for (j in seq_along(ests)) {
+    g <- tryCatch(parse_safe(ests[[j]], c("xbar", "S", "s2", "n")), error = function(e) stop(sprintf("Estimatoren: %s Brug xbar, S og s2 (og n).", conditionMessage(e)), call. = FALSE))
+    g <- sub_n(do.call(substitute, list(g, list(S = call("*", quote(n), quote(xbar))))))
+    if (!n_sym) g <- do.call(substitute, list(g, list(n = nv)))
+    # Koefficienter: g = c0 + c1·xbar + c2·xbar² + c3·s2
+    z <- list(xbar = 0, s2 = 0)
+    at0 <- function(e) do.call(substitute, list(e, z))
+    c3 <- tryCatch(at0(D(g, "s2")), error = function(e) NULL); d1 <- tryCatch(D(g, "xbar"), error = function(e) NULL)
+    if (is.null(c3) || is.null(d1)) stop("Estimatoren skal være et polynomium i xbar (højst grad 2) og s2.", call. = FALSE)
+    c1 <- at0(d1); c2 <- call("/", at0(D(d1, "xbar")), 2); c0 <- at0(g)
+    # Tjek, at g faktisk har den form (fx ingen xbar·s2 eller xbar³)
+    chk <- function(xb, s, nn) { env <- list2env(list(xbar = xb, s2 = s, n = nn), parent = baseenv())
+      abs(eval(g, env) - (eval(c0, env) + eval(c1, env) * xb + eval(c2, env) * xb^2 + eval(c3, env) * s)) }
+    if (max(chk(1.3, 0.7, 7), chk(-2.1, 3.3, 11), chk(0.4, 1.9, 4)) > 1e-8) stop("Estimatoren skal være et polynomium i xbar (højst grad 2) plus et led med s2.", call. = FALSE)
+    Vn <- call("/", V, if (n_sym) quote(n) else nv)
+    E <- call("+", call("+", c0, call("*", c1, call("(", M))), call("+", call("*", c2, call("(", call("+", Vn, call("^", call("(", M), 2)))), call("*", c3, call("(", V))))
+    B <- call("-", E, call("(", tgt))
+    lab <- if (length(ests) > 1) sprintf("\\hat\\theta_%d", j) else "\\hat\\theta"
+    # Unbiased: bias 0 for alle afprøvede værdier af parametrene og n
+    pars <- setdiff(all.vars(B), "n")
+    zero <- all(vapply(list(c(0.3, 5), c(1.7, 12), c(0.45, 3)), function(pp) {
+      env <- c(setNames(as.list(rep(pp[1], length(pars))), pars), list(n = pp[2]))
+      abs(eval(B, list2env(env, parent = baseenv()))) < 1e-10
+    }, logical(1)))
+    Et <- est_tex(E, pv); Bt <- if (zero) "0" else est_tex(B, pv)
+    linear <- isTRUE(all.equal(eval(c2, list2env(list(n = 5), parent = baseenv())), 0)) && isTRUE(all.equal(eval(c3, list2env(list(n = 5), parent = baseenv())), 0))
+    steps <- c(steps, list(
+      step(sprintf("\\(%s = %s\\). Tag middelværdien led for led %s:", lab, est_show(ests[[j]]), book_ref("linearitet")), sprintf("E[%s] = %s", lab, Et)),
+      step(sprintf("Bias %s for parameteren \\(%s\\): %s", book_ref("estimator"), th_tex, if (zero) "den er 0 for alle værdier, så estimatoren er unbiased." else "den er ikke 0, så estimatoren er biased."),
+           sprintf("B(%s) = E[%s] - %s = %s", lab, lab, th_tex, Bt))))
+    answers <- c(answers, list(answer(sprintf("E[%s]", lab), Et), answer(sprintf("B(%s)", lab), Bt)))
+    if (linear) {
+      Var <- call("*", call("^", call("(", c1), 2), call("(", Vn))
+      MSE <- if (zero) Var else call("+", Var, call("^", call("(", B), 2))
+      mt <- est_tex(MSE, pv)
+      steps <- c(steps, list(step("Variansen og MSE, \\(\\operatorname{Var}(a\\bar X + c) = a^2\\operatorname{Var}(\\bar X)\\) og \\(\\operatorname{MSE} = \\operatorname{Var} + B^2\\):",
+                                  sprintf("\\operatorname{MSE}(%s) = %s", lab, mt))))
+      answers <- c(answers, list(answer(sprintf("\\operatorname{MSE}(%s)", lab), mt)))
+      if (n_sym) {
+        big <- tryCatch(eval(MSE, list2env(c(setNames(as.list(rep(0.7, length(setdiff(all.vars(MSE), "n")))), setdiff(all.vars(MSE), "n")), list(n = 1e8)), parent = baseenv())), error = function(e) NA)
+        if (is.finite(big)) steps <- c(steps, list(step(if (abs(big) < 1e-6) sprintf("MSE går mod 0, når \\(n \\to \\infty\\), så \\(%s\\) er konsistent (Ugeseddel 10).", lab)
+                                                        else sprintf("MSE går ikke mod 0, når \\(n \\to \\infty\\), så det kan ikke konkluderes, at \\(%s\\) er konsistent.", lab))))
+      }
+    } else {
+      steps <- c(steps, list(step("Estimatoren er ikke lineær i observationerne, så variansen kræver fjerde momenter. Siden giver kun middelværdi og bias.")))
+    }
+    out[[j]] <- list(zero = zero, lab = lab)
+  }
+  res <- new_result(answers, steps)
+  res$main <- 0
+  res
+}
+
+solve_estimator <- function(dist, n, est1, est2 = "", m = NA, target = "") {
+  # Bogstavet n, \bar X^2, S^2 eller en anden parameter end standard: den symbolske vej
+  sym_needed <- is.character(n) || any(grepl("xbar\\s*\\^|s2", c(est1, est2))) || nzchar(trimws(target %||% ""))
+  if (sym_needed) return(solve_estimator_sym(dist, as.character(n), est1, est2, m, target))
   D <- ESTIM_DISTS[[dist]]
   if (is.null(D)) stop("Ukendt fordeling.", call. = FALSE)
   if (n < 1 || abs(n - round(n)) > 1e-9) stop("n skal være et helt tal ≥ 1.", call. = FALSE)
@@ -224,6 +328,8 @@ MLE_CLOSED <- list(
 # ln(a^b) = b ln a og ln(e^u) = u. Så bliver ℓ'(θ) pæn, fx 1/(θ + 1) + ln x
 log_expand <- function(e) {
   e <- strip_paren(e)
+  # Uden theta skrives logaritmen ikke ud (ln √(2π) og ln(x!) bliver stående)
+  if (!"theta" %in% all.vars(e)) return(call("log", e))
   if (is_fn(e, "*")) return(call("+", log_expand(e[[2]]), log_expand(e[[3]])))
   if (is_fn(e, "/")) return(call("-", log_expand(e[[2]]), log_expand(e[[3]])))
   if (is_fn(e, "^")) return(call("*", e[[3]], log_expand(e[[2]])))
@@ -245,6 +351,131 @@ simplify_d <- function(e) {
   if (is_fn(e, "*")) { if (isn(e[[2]], 1)) return(e[[3]]); if (isn(e[[3]], 1)) return(e[[2]]); if (isn(e[[2]], 0) || isn(e[[3]], 0)) return(0) }
   if (is_fn(e, "(") && !is.call(e[[2]])) return(e[[2]])
   e
+}
+
+# ℓ(θ) = Σᵢ ln f(xᵢ; θ) samlet over observationerne, som i hånden: et led uden x bliver n · leddet,
+# og et led "noget i θ · noget i x" bliver "noget i θ · Σ noget i xᵢ". Summerne får symbolerne
+# SUM1, SUM2, … med deres TeX og værdi. Giver NULL, hvis θ og x ikke kan skilles ad i et led.
+mle_aggregate <- function(lf, x) {
+  terms <- list()
+  add_terms <- function(e, s) {
+    e <- strip_paren(e)
+    if (is_fn(e, "+") && length(e) == 3) { add_terms(e[[2]], s); add_terms(e[[3]], s); return(invisible()) }
+    if (is_fn(e, "-") && length(e) == 3) { add_terms(e[[2]], s); add_terms(e[[3]], -s); return(invisible()) }
+    if (is_fn(e, "-") && length(e) == 2) { add_terms(e[[2]], -s); return(invisible()) }
+    terms[[length(terms) + 1]] <<- list(s = s, e = e)
+  }
+  add_terms(lf, 1)
+  flat <- function(e) {
+    e <- strip_paren(e)
+    if (is_fn(e, "*")) return(c(flat(e[[2]]), flat(e[[3]])))
+    if (is_fn(e, "/")) return(c(flat(e[[2]]), list(call("/", 1, call("(", e[[3]])))))
+    list(e)
+  }
+  prodl <- function(fs) if (!length(fs)) 1 else Reduce(function(a, b) call("*", a, b), fs)
+  sums <- list(); out <- list()
+  for (t in terms) {
+    fs <- flat(t$e)
+    # Fortegn inde i en faktor (fx -x^2) flyttes ud foran leddet
+    for (k in seq_along(fs)) {
+      while (is_fn(fs[[k]], "-") && length(fs[[k]]) == 2) { t$s <- -t$s; fs[[k]] <- strip_paren(fs[[k]][[2]]) }
+    }
+    hx <- vapply(fs, function(f) "x" %in% all.vars(f), logical(1))
+    xp <- fs[hx]; tp <- fs[!hx]
+    if (length(xp) && any(vapply(xp, function(f) "theta" %in% all.vars(f), logical(1)))) return(NULL)
+    if (!length(xp)) { coef <- quote(n); ctex <- "n" } else {
+      xe <- prodl(xp); key <- deparse1(xe)
+      if (is.null(sums[[key]])) {
+        sym <- sprintf("SUM%d", length(sums) + 1)
+        xt <- to_tex(do.call(substitute, list(xe, list(x = as.symbol("x_i")))))
+        xt <- sub("^\\\\ln\\\\left\\(x_i\\\\right\\)$", "\\\\ln x_i", xt)
+        if (top_pm(xt)) xt <- sprintf("\\left(%s\\right)", xt)   # Σ(x_i − 1), ikke Σ x_i − 1
+        val <- sum(vapply(x, function(xi) as.numeric(eval(xe, list2env(list(x = xi), parent = baseenv()))), 0))
+        sums[[key]] <- list(sym = sym, tex = sprintf("\\sum_{i=1}^{n} %s", xt), val = val)
+      }
+      coef <- as.symbol(sums[[key]]$sym); ctex <- sums[[key]]$tex
+    }
+    out[[length(out) + 1]] <- list(s = t$s, coef = coef, ctex = ctex, tp = if (length(tp)) prodl(tp) else NULL)
+  }
+  # ℓ som R-udtryk (i theta, n og SUMk) og som TeX
+  expr <- NULL; tex <- ""
+  for (o in out) {
+    term <- if (is.null(o$tp)) o$coef else call("*", o$coef, call("(", o$tp))
+    expr <- if (is.null(expr)) (if (o$s > 0) term else call("-", term)) else call(if (o$s > 0) "+" else "-", expr, term)
+    tt <- if (is.null(o$tp)) o$ctex else {
+      tpt <- to_tex(o$tp)
+      tpt <- gsub("\\\\ln\\\\left\\(\\\\theta\\\\right\\)", "\\\\ln\\\\theta", tpt)
+      # n står foran (n ln θ); en sum står bagved (θ Σ ln x_i, (θ − 1) Σ ln x_i, \frac{1}{2θ²} Σ x_i²)
+      if (is_fn(strip_paren(o$tp), "+") || is_fn(strip_paren(o$tp), "-")) sprintf("\\left(%s\\right) %s", tpt, o$ctex)
+      else if (o$ctex == "n") sprintf("n\\,%s", tpt) else sprintf("%s %s", tpt, o$ctex)
+    }
+    tex <- if (!nzchar(tex)) paste0(if (o$s < 0) "-" else "", tt) else paste(tex, if (o$s > 0) "+" else "-", tt)
+  }
+  list(expr = expr, tex = tex, sums = sums, terms = out)
+}
+
+# Erstat SUMk med deres TeX (efter ms_tex eller to_tex)
+mle_sum_tex <- function(t, sums) {
+  # Summen binder stærkere end gange, så den skal ikke i parentes. En overflødig parentes om
+  # SUMk fra ms_tex (fx \frac{\left(SUM1\right)}{n}) fjernes først
+  for (s in sums) t <- gsub(sprintf("\\left(%s\\right)", s$sym), s$sym, t, fixed = TRUE)
+  for (s in rev(sums)) t <- gsub(s$sym, s$tex, t, fixed = TRUE)
+  t
+}
+# Udtryk i theta som TeX. (A)^{-1} skrives som brøk
+mle_ms_tex <- function(e) {
+  t <- tryCatch(with_var("theta", ms_tex(ms_of(e, function(z) NA))), error = function(err) to_tex(e))
+  t <- gsub("([A-Za-z0-9}]+) \\\\left\\(([^()]*)\\\\right\\)\\^\\{-1\\}", "\\\\frac{\\1}{\\2}", t, perl = TRUE)
+  t <- gsub("\\\\left\\(([^()]*)\\\\right\\)\\^\\{-1\\}", "\\\\frac{1}{\\1}", t, perl = TRUE)
+  t <- gsub("-\\\\theta \\+ 1", "1 - \\\\theta", t)
+  t
+}
+
+# ℓ'(θ) = a θ^p + b θ^q = 0 (to led med hver sin potens af θ) giver θ^(p − q) = −b/a.
+# Fx n/θ − Σx²/θ³ = 0 ⇒ θ = √(Σx²/n). Giver et udtryk for θ eller NULL
+mle_two_power <- function(dg) {
+  ms <- tryCatch(with_var("theta", ms_of(dg, function(z) NA)), error = function(e) NULL)
+  if (is.null(ms) || length(ms) != 2) return(NULL)
+  split <- lapply(ms, function(m) {
+    p <- 0; rest <- m$f
+    for (nm in names(m$f)) {
+      fc <- m$f[[nm]]
+      if (!is.null(fc$base) && identical(fc$base, as.symbol("theta")) && slin_is_const(fc[["e"]])) { p <- slin_c(fc[["e"]]); rest[[nm]] <- NULL }
+      else if (is.null(fc$base) || "theta" %in% all.vars(fc$base)) return(NULL)
+    }
+    list(p = p, rest = with_var("theta", mono_expr(mono(m$k, rest))))
+  })
+  if (any(vapply(split, is.null, logical(1)))) return(NULL)
+  if (split[[1]]$p < split[[2]]$p) split <- rev(split)   # så p − q > 0 og θ = (−b/a)^(1/(p − q))
+  d <- split[[1]]$p - split[[2]]$p
+  if (abs(d) < 1e-12) return(NULL)
+  ratio <- call("/", call("-", split[[2]]$rest), call("(", split[[1]]$rest))
+  ratio <- tryCatch(with_var("theta", ms_expr(ms_of(ratio, function(z) NA))), error = function(e) ratio)
+  if (abs(d - 1) < 1e-12) return(ratio)
+  pretty_bound(call("^", call("(", ratio), 1 / d))
+}
+
+# L(θ) for de konkrete data: c·ln g(θ) bliver g(θ)^c, resten står i eksponenten af e
+mle_L_tex <- function(agg, n) {
+  vals <- lapply(agg$terms, function(o) o$s * (if (identical(o$coef, quote(n))) n else agg$sums[[which(vapply(agg$sums, `[[`, "", "sym") == as.character(o$coef))]]$val))
+  pows <- character(); expo <- NULL; const <- 0
+  for (k in seq_along(agg$terms)) {
+    tp <- agg$terms[[k]]$tp; c <- vals[[k]]
+    if (is.null(tp)) { const <- const + c; next }
+    tp <- strip_paren(tp)
+    if (is_fn(tp, "log") && "theta" %in% all.vars(tp)) {
+      g <- tp[[2]]; gt <- to_tex(g)
+      base <- if (is.symbol(g)) gt else sprintf("\\left(%s\\right)", gt)
+      pows <- c(pows, if (abs(c - 1) < 1e-12) base else sprintf("%s^{%s}", base, val_tex(c)))
+    } else if (!"theta" %in% all.vars(tp)) {
+      const <- const + c * eval(tp, baseenv())
+    } else {
+      term <- call("*", c, call("(", tp))
+      expo <- if (is.null(expo)) term else call("+", expo, term)
+    }
+  }
+  parts <- c(if (abs(const) > 1e-12) (recognize_constant(exp(const)) %||% fmt(exp(const))), pows, if (!is.null(expo)) sprintf("e^{%s}", mle_ms_tex(expo)))
+  if (!length(parts)) "1" else paste(parts, collapse = " \\cdot ")
 }
 
 solve_mle <- function(model, x = NULL, n = NA, xbar = NA, m = NA, f_expr = "", th_lo = NA, th_hi = NA) {
@@ -294,31 +525,42 @@ solve_mle <- function(model, x = NULL, n = NA, xbar = NA, m = NA, f_expr = "", t
   th <- o$maximum
   if (i == 1 || i == length(g)) stop(sprintf("Maksimum ligger ved kanten af søgeintervallet [%s, %s]. Udvid intervallet for θ.", fmt_txt(th_lo), fmt_txt(th_hi)), call. = FALSE)
   ftex <- to_tex(fl); n <- length(x)
-  steps <- list(
-    step(sprintf("Likelihood og log-likelihood %s for observationerne \\(x_1, \\dots, x_{%d}\\):", book_ref("mle"), n),
-         sprintf("L(\\theta) = \\prod_{i=1}^{%d} f(x_i; \\theta), \\quad \\ell(\\theta) = \\sum_{i=1}^{%d} \\ln f(x_i; \\theta), \\quad f(x; \\theta) = %s", n, n, ftex)),
-    if (!is.null(dl)) step("Differentiér \\(\\ln f\\) med hensyn til \\(\\theta\\), og sæt summen lig 0:",
-                           sprintf("\\ell'(\\theta) = \\sum_{i=1}^{%d} %s = 0", n, {
-                             # x_i inde i summen, og parentes om en sum af led
-                             t <- to_tex(do.call(substitute, list(dl, list(x = as.symbol("x_i")))))
-                             if (is_fn(dl, "+") || is_fn(dl, "-")) sprintf("\\left(%s\\right)", t) else t
-                           })),
-    step("Løs numerisk (maksimum af \\(\\ell\\), se plottet):", tpl("\\hat\\theta_{ML} = `t`", t = th)))
-  steps <- Filter(Negate(is.null), steps)
   rc <- recognize_constant(th)
   answers <- list(answer("\\hat\\theta_{ML}", th, exact = FALSE, exact_tex = rc))
-  if (n == 1 && !is.null(dl)) {
-    cands <- tryCatch(sym_inverse(dl, "theta", start = 0), error = function(e) list())
-    for (cd in cands) {
-      e2 <- do.call(substitute, list(cd$h, list(x = x[1])))
-      v <- tryCatch(eval(e2, baseenv()), error = function(e) NA)
-      if (is.finite(v) && abs(v - th) < 1e-6) {
-        h <- simplify_d(cd$h)
-        steps <- c(steps, list(step("Med én observation kan \\(\\theta\\) isoleres:",
-                                    sprintf("\\hat\\theta = %s = %s = %s", to_tex(h), to_tex(simplify_d(do.call(substitute, list(h, list(x = x[1]))))), fmt(v)))))
-        break
+  agg <- tryCatch(mle_aggregate(lf, x), error = function(e) NULL)
+  data_sub <- function(e) if (is.null(agg)) e else do.call(substitute, list(e, c(list(n = n), setNames(lapply(agg$sums, `[[`, "val"), vapply(agg$sums, `[[`, "", "sym")))))
+  steps <- list(step(sprintf("Likelihood %s: produktet af tætheden (eller PMF'en) i observationerne \\(x_1, \\dots, x_{%d}\\):", book_ref("mle"), n),
+                     paste0(sprintf("L(\\theta) = \\prod_{i=1}^{%d} f(x_i; \\theta), \\quad f(x; \\theta) = %s", n, ftex),
+                            if (!is.null(agg)) paste0(", \\qquad L(\\theta) = ", mle_L_tex(agg, n)) else "")))
+  if (!is.null(agg)) {
+    steps <- c(steps, list(
+      step("Log-likelihood: \\(\\ell(\\theta) = \\sum_{i} \\ln f(x_i; \\theta)\\). Skriv \\(\\ln f\\) ud med logaritmereglerne, og saml leddene over observationerne. Først for et generelt \\(n\\):",
+           sprintf("\\ell(\\theta) = %s", agg$tex)),
+      step(sprintf("Med data (\\(n = %d\\)%s):", n, paste0(vapply(agg$sums, function(s) sprintf(", \\(%s = %s\\)", s$tex, fmt(s$val)), ""), collapse = "")),
+           sprintf("\\ell(\\theta) = %s", mle_ms_tex(data_sub(agg$expr))))))
+    dg <- tryCatch(simplify_d(D(agg$expr, "theta")), error = function(e) NULL)
+    if (!is.null(dg)) {
+      steps <- c(steps, list(step("Likelihoodligningen: differentiér, og sæt lig 0:",
+                                  sprintf("\\ell'(\\theta) = %s = 0", mle_sum_tex(mle_ms_tex(dg), agg$sums)))))
+      cands <- tryCatch(sym_inverse(dg, "theta", start = 0), error = function(e) list())
+      tp <- tryCatch(mle_two_power(dg), error = function(e) NULL)
+      if (!is.null(tp)) cands <- c(cands, list(list(h = tp)))
+      for (cd in cands) {
+        v <- tryCatch(as.numeric(eval(data_sub(cd$h), baseenv())), error = function(e) NA)
+        if (is.finite(v) && abs(v - th) < 1e-6 * max(1, abs(th))) {
+          ht <- if (is_fn(cd$h, "sqrt")) sprintf("\\sqrt{%s}", mle_sum_tex(mle_ms_tex(cd$h[[2]]), agg$sums)) else mle_sum_tex(mle_ms_tex(cd$h), agg$sums)
+          steps <- c(steps, list(step("Isolér \\(\\theta\\). Det giver MLE for et generelt \\(n\\), og med data:",
+                                      sprintf("\\hat\\theta_{ML} = %s = %s", ht, fmt(v)))))
+          answers <- c(answers, list(answer("\\hat\\theta_{ML}\\ (\\text{formel})", ht)))
+          break
+        }
       }
     }
+    steps <- c(steps, list(step("Kontrol: maksimum af \\(\\ell\\) fundet numerisk (se plottet):", tpl("\\hat\\theta_{ML} = `t`", t = th))))
+  } else {
+    if (!is.null(dl)) steps <- c(steps, list(step("Differentiér \\(\\ln f\\) med hensyn til \\(\\theta\\), og sæt summen lig 0:",
+      sprintf("\\ell'(\\theta) = \\sum_{i=1}^{%d} %s = 0", n, { t <- to_tex(do.call(substitute, list(dl, list(x = as.symbol("x_i"))))); if (is_fn(dl, "+") || is_fn(dl, "-")) sprintf("\\left(%s\\right)", t) else t }))))
+    steps <- c(steps, list(step("Løs numerisk (maksimum af \\(\\ell\\), se plottet):", tpl("\\hat\\theta_{ML} = `t`", t = th))))
   }
   code <- c(sprintf("x <- c(%s)", paste(rnum(x), collapse = ", ")),
             sprintf("ell <- function(theta) sum(log(%s))", deparse1(fl)),

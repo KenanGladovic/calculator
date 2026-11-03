@@ -155,10 +155,11 @@ mod_estim_ui <- function(id) {
         input_section("Stikprøven",
           selectInput(ns("dist"), "Hver Xᵢ følger", setNames(names(ESTIM_DISTS), vapply(ESTIM_DISTS, `[[`, "", "label"))),
           conditionalPanel(cond_js(ns, "dist", "binomial"), num_input(ns("m"), "m (kendt)", "3")),
-          num_input(ns("n"), "Antal observationer n", "4"),
+          num_input(ns("n"), "Antal observationer n (tal eller n)", "4"),
           textInput(ns("e1"), "Estimator 1", "xbar"),
           textInput(ns("e2"), "Estimator 2 (valgfri, til sammenligning)", "(x1 + 2*x2 + 3*x3 + 4*x4)/10"),
-          tags$p(class = "input-hint", "Skriv i x1, …, xn. S er summen x1 + … + xn, og xbar er S/n. Fx S/1800 eller (x1 + x2)/2."))),
+          textInput(ns("target"), "Parameter der estimeres (valgfri)", "", placeholder = "fx mu^2 eller lambda"),
+          tags$p(class = "input-hint", "Skriv i x1, …, xn, S (summen) eller xbar (= S/n). Med n som bogstav: brug xbar, S, xbar^2 og s2 (stikprøvevariansen), fx xbar^2 - s2/n. Parameternavne: lambda, p, mu, sigma, theta."))),
       conditionalPanel(cond_js(ns, "mode", "mle"),
         input_section("Model og data",
           selectInput(ns("model"), "Hver Xᵢ følger", mle_choices(), selected = "custom"),
@@ -180,7 +181,8 @@ mod_estim_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     res <- reactive(safe_solve({
       if (identical(input$mode, "bias")) {
-        solve_estimator(input$dist, parse_int(input$n, "n", 1), input$e1, input$e2 %||% "", m = if (input$dist == "binomial") parse_num(input$m, "m") else NA)
+        nn <- trimws(input$n %||% ""); nn <- if (grepl("^[A-Za-z]", nn)) nn else parse_int(nn, "n", 1)
+        solve_estimator(input$dist, nn, input$e1, input$e2 %||% "", m = if (input$dist == "binomial") parse_num(input$m, "m") else NA, target = input$target %||% "")
       } else {
         x <- opt_vec_in(input$x, "Observationerne")
         solve_mle(input$model, x = x, n = opt_num(input$mn, "n"), xbar = opt_num(input$mx, "x̄"),
