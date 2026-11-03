@@ -232,7 +232,7 @@ Løst 29.9.2026 (se tokens øverst i `www/app.css`):
 
 Løst 2.10.2026:
 
-- ✓ Menulinjen fylder én række: kort titel "Eksamensberegner" og "Øvetilstand" som lille afkrydsning. Det giver ca. 45 px mere plads til hovedsvaret.
+- ✓ Menulinjen fylder én række: kort titel "Eksamensberegner" og "Øvetilstand" som lille afkrydsning. Det giver ca. 45 px mere plads til hovedsvaret. Med kapitel 6–8 blev linjen for lang (3.11.2026): menupunkterne står nu i `--fs-sm` med 4 px indre margen på hver side og ingen gap, titlen har 8 px margen. Undermenuerne har normal størrelse.
 - ✓ Ingen ydre ramme om beregnersiderne. Kun én tynd linje mellem input og papir, så papiret er den eneste ramme om resultatet.
 - ✓ Feltnavne står tæt på deres felt (4 px), med 16 px mellem felterne.
 - ✓ Menuen har ét punkt pr. kapitel ("1 Sandsynlighed", "2 Kombinatorik", "3 Diskrete" …) i stedet for dele som "1–2 Sandsynlighed". Et kapitel med én side er et direkte link. Det korte menunavn sættes med `menu =` i `reg_chapter()`. Delene i `PARTS` bruges kun til at gruppere kortene på forsiden.
@@ -312,7 +312,7 @@ LANG=C.UTF-8 LC_ALL=C.UTF-8 nohup Rscript -e 'shiny::runApp(port=8765, launch.br
 6. Ingen ny afhængighed af internettet?
 7. Tag et screenshot og se efter: kan man på 3 sekunder se, hvad svaret er, og hvordan man kom frem til det?
 
-## Status: færdigt (kapitel 1–5)
+## Status: færdigt (kapitel 1–5, dele af 6–8)
 
 Ca. 175 forventninger i `tests/testthat/test-solvers.R`, mange med facit fra de gamle eksamenssæt. Punkt A1–A14 under "Mangler" er implementeret.
 
@@ -340,7 +340,11 @@ Ca. 175 forventninger i `tests/testthat/test-solvers.R`, mange med facit fra de 
 | | Simultan tæthed | f(x, y) og et område skrevet som på eksamen (`0 <= y <= x <= 1`, komma = og). `R/solvers_omraade.R` isolerer den indre variabel i hver ulighed (`sym_inverse`), finder hvor grænserne skærer og deler området op i stykker (`region_pieces`), i begge rækkefølger. c fra ∬ f = 1, f_X og f_Y symbolsk som cases (genkender Uniform/Exp/Normal/Gamma), uafhængighed (rektangel og produkt, ellers et pænt punkt uden for D). Spørgsmål: P(A) og P(A \| B) med skitse af D ∩ A, E[g], Var(g), Cov, ρ, betinget tæthed med eksakt nævner (e^{x−1}/(1 − e^{−1})) og betinget middelværdi. Itererede integraler symbolsk (`iter_integral`, ganger ud ved behov), altid tjekket med integrate() |
 | | Kovarians og varians af summer | Kendte Var(X), Var(Y), Cov(X, Y): regnereglerne for lineære U og V. Uafhængige fordelinger (X, Y og evt. Z): også polynomier som X − Y², via momenterne E[Xᵏ] (`mp_of`, `mp_expect`). Cov, Var(U), Var(V), ρ og fortegn, E[U], E[V] |
 | | Betinget forventning og total varians | X følger en standardfordeling, Y \| X = x en fordeling med parametre i x. E[Y \| X], Var(Y \| X), E[Y] og Var(Y) med loven om total forventning og total varians (`solve_total_var`) |
-| Noter | | Søgbare noter for kapitel 1–5 (uden 4.3) og et sidste afsnit "Værktøjer: integration og simulering" (ikke fra [IPSR]) |
+| 6 Flere variable | Min, maks og summer | Tre opgaver: min eller max af uafhængige Exponential, Geometric eller Uniform(0, θ) (`solve_minmax`), med parametre som tal eller navne (lambda1 → λ₁) og "n ens variable" med n som navn. Min af Exp → Exp(Σλ), min af Geometric → Geometric(1 − Π(1 − pᵢ)), ellers F_Y som produkt og E[Y] numerisk. Summer med genkendt fordeling (`solve_sum`, Sætning B, Poisson-, Binomial-, Normal- og Pascal-summer). Tilfældige summer Σ_{i=0 eller 1}^{N} Yᵢ (`solve_random_sum`, E og Var med total forventning og varians). Afleveringsopgave 9, V19/20 Opg 9, V22/23 Opg 8, V20/21 Opg 10 er tests |
+| 7 Grænser | Normalapproksimation (CLT) | S = X₁ + … + Xₙ eller X̄ (`solve_clt`): eksakt værdi, når fordelingen af summen kendes (`sum_dist`), CLT og CLT med kontinuitetskorrektion side om side, < omskrives til ≤ for heltallige S. Plot med normalkurve og eksakt PMF. Mindste n så X̄ er højst ε fra μ (`solve_min_n_mean`; `solve_min_n` er Hurtige opslag). Poisson(500), Poisson(3000), Poisson(200) og S18 Opg 6 er tests |
+| 8 Inferens | Konfidensinterval og test | Tre tilfælde fra [IPSR] 8.4.3 (normal med ukendt σ² → t, kendt σ² → z, stor stikprøve → z) og andel p (`solve_mean_test`). Data eller x̄, s², n. Model, estimater, KI med fortolkning, H₀/H₁ (≠, >, <), W, acceptområde, konklusion i ord, p-værdi med forklaring, α forklaret, sammenhæng med KI. `stats::qt`/`stats::pt` skal bruges, fordi registrets `qt()` skygger. R-koden giver t.test(). V17/18 Opg 5, S19 Opg 6, S21 Opg 7, S24 Opg 7, V21/22 Opg 4 er tests |
+| | Estimatorer og MLE | Lineære estimatorer Σ aᵢXᵢ skrevet i x1…xn, S eller xbar (`solve_estimator`): E, bias, Var og MSE symbolsk i parameteren (\hat{λ} osv.), sammenligning af to estimatorer. MLE med lukkede formler for standardfordelingerne (`MLE_CLOSED`), også fra n og x̄ alene, og for en egen f(x; theta) (`solve_mle`): ℓ(θ), ℓ′(θ) skrevet ud med logaritmereglerne (`log_expand`), numerisk maksimum, plot af ℓ, og isolering af θ ved én observation (S24 Opg 5.3: −1/ln 0.91 − 1). S24 Opg 6 og V23/24 Opg 7 er tests |
+| Noter | | Søgbare noter for kapitel 1–8 (uden 4.3; `notes/06-summer-og-graenser.md` og `notes/08-inferens.md`) og et sidste afsnit "Værktøjer: integration og simulering" (ikke fra [IPSR]) |
 
 Filer tilføjet siden arkitekturtabellen: `R/solvers_symbolsk.R` (symbolsk invers `sym_inverse`, forenkling `sym_fY` med monomier og potensregler, variablen sættes med `with_var("x_1", …)`, brugte regler i `SYMV$rules`, parametre som symboler `auto_consts` og `split_params`; funktionsnavne med præfiks `slin_`, fordi `lin_of` findes i integrationsfilen), `R/utils_dists.R` (fordelinger samlet, `make_fun_vars`, `event_intervals`), `R/solvers_genkend.R` (genkendelse og lukkede former), `R/mod_dist_picker.R`, `R/mod_nye.R` (Start og de nye sider), `R/solvers_{opslag,simulering,blanding,to_variable,udfaldsrum}.R`. Kapitel 5: `R/solvers_omraade.R` (områder og itererede integraler), `R/solvers_simultan_kont.R`, `R/solvers_simultan_disk.R`, `R/solvers_kovarians.R`, `R/mod_kap5.R` og `notes/05-to-variable.md`. Screenshots uden Playwright: Chrome headless styres med DevTools-protokollen fra Node 24 (indbygget WebSocket), se fremgangsmåden i samtalen 23.10.2026. `answer()` har `exact_tex` og `rel`. Nye svar tilføjes sidst i listen, fordi tests finder svar ud fra placering.
 
@@ -371,7 +375,7 @@ Groft skønnet hører 35–40 % af eksamensspørgsmålene til kapitel 1–4. Væ
 
 ### B. Nye kapitler (afventer den præcise pensumliste)
 
-Hyppighed er ud fra de gamle eksamenssæt. ✓ = lavet (kapitel 5, 23.10.2026).
+Hyppighed er ud fra de gamle eksamenssæt. ✓ = lavet (kapitel 5: 23.10.2026, kapitel 6–8: 3.11.2026).
 
 | Prioritet | Emne | Hyppighed | Opgavetyper, der skal dækkes |
 |---|---|---|---|
@@ -379,17 +383,17 @@ Hyppighed er ud fra de gamle eksamenssæt. ✓ = lavet (kapitel 5, 23.10.2026).
 | 2 | **Markovkæder (11.2)** | Hvert sæt, ofte 2–3 spørgsmål | Matrix eller diagram → n-trins-sandsynligheder (Pⁿ) med og uden startfordeling, klasser, rekurrent/transient, periode, irreducibel, stationær fordeling og entydighed, grænsefordeling, absorptionssandsynligheder, forventet tid til absorption, middelventetid/mean return time (1/πᵢ), P(X₀ \| X₂) via Bayes, kæden Yₙ = X₂ₙ (P²) |
 | 3 ✓ | **Kap. 5 – To kontinuerte variable** | Næsten hvert sæt | Simultan tæthed på et område (fx 0 < y < x < 1) → marginaler, uafhængighed, E[XY], P(område) som dobbeltintegral med skitse af integrationsområdet, betinget tæthed |
 | 4 ✓ | **Kovarians-regneregler** | Ofte | Cov(aX + bY, cX + dY + e) ud fra Var og Cov, Cov(X + Y, X − Y), Cov(V, W) med kvadrater |
-| 5 | **Kap. 8 – t-test og konfidensintervaller** | Hvert sæt | Data eller (x̄, s², n) → t-test (to- og ensidet), p-værdi, konfidensinterval, forklaring af signifikansniveau og konfidensinterval i ord. z-test for andele og store stikprøver |
-| 6 | **Kap. 8 – Estimatorer** | Hvert sæt | Bias, varians, MSE for lineære estimatorer, sammenligning af to estimatorer, MLE (diskret PMF med θ og data, kontinuert tæthed), log-likelihood |
+| 5 ✓ | **Kap. 8 – t-test og konfidensintervaller** | Hvert sæt | Data eller (x̄, s², n) → t-test (to- og ensidet), p-værdi, konfidensinterval, forklaring af signifikansniveau og konfidensinterval i ord. z-test for andele og store stikprøver |
+| 6 ✓ | **Kap. 8 – Estimatorer** | Hvert sæt | Bias, varians, MSE for lineære estimatorer, sammenligning af to estimatorer, MLE (diskret PMF med θ og data, kontinuert tæthed), log-likelihood |
 | 7 | **Kap. 8 – Simpel lineær regression** | Næsten hvert sæt | Data → β̂₀, β̂₁, forudsigelse ved given x, MSE(β̂₁) = σ²/Sxx, R² (coefficient of determination), `lm()`-output |
 | 8 | **Kap. 8 – Test med én observation og kritisk værdi** | Ofte | Find c så α = 0.05, styrke, for Exp, χ², egne tætheder og N |
 | 9 ✓ | **Betinget forventning og varians** | Nogle gange | X \| Y ~ N(y, 1) → Var(X) via lov om total varians, E[Z] for Z \| X ~ Uniform(0, x) |
-| 10 | **Min/maks og ⌈X⌉** | Nogle gange | Min af eksponentielle, maks af to eksponentielle, min af geometriske |
+| 10 (min/maks ✓, ⌈X⌉ mangler) | **Min/maks og ⌈X⌉** | Nogle gange | Min af eksponentielle, maks af to eksponentielle, min af geometriske |
 | 11 | **Multiple choice-hjælper** | Ofte (8 point pr. opgave) | Noter med typiske udsagn og fælder: χ²- og t-fordeling ud fra normalfordelte, lineære kombinationer af normalfordelte, Poisson-summer, P(A ∪ B) ≠ P(A)P(B) osv. |
 | 12 | **χ², t og F** som kontinuerte fordelinger | Følger af 5–8 | Fraktiler og halesandsynligheder, R-oversættelse |
-| 13 | **Kap. 6 – Summer og tilfældige summer** | Nogle gange | Summer af uafhængige Poisson, Binomial, Gamma og Normal (Sætning B) med genkendt fordeling. Tilfældige summer V = Σ_{i=0}^{X} Yᵢ: E[V] = E[antal led]·E[Y] (Vinter 2020/21 Opg 10, compound Poisson på Ugeseddel 8) |
+| 13 ✓ | **Kap. 6 – Summer og tilfældige summer** | Nogle gange | Summer af uafhængige Poisson, Binomial, Gamma og Normal (Sætning B) med genkendt fordeling. Tilfældige summer V = Σ_{i=0}^{X} Yᵢ: E[V] = E[antal led]·E[Y] (Vinter 2020/21 Opg 10, compound Poisson på Ugeseddel 8) |
 | 14 | **Kap. 6 – Moment-genererende funktion** | Sjældent | M_X(r) for standardfordelingerne, tjek af M′(0) = E[X] og M″(0) = E[X²] (Ugeseddel 6 Øvelse B) |
-| 15 | **Kap. 7 – Normalapproksimation (CLT)** | Ofte | Poisson(500) mellem 490 og 510 (22/23), mindst 3050 uheld med Poisson(3000) (20/21), 180 eller færre med Poisson(200) (2022), n så X̄ er højst 0.4 fra μ med 95 % sikkerhed (2018). Vis eksakt værdi og normalapproksimation side om side, med og uden kontinuitetskorrektion |
+| 15 ✓ | **Kap. 7 – Normalapproksimation (CLT)** | Ofte | Poisson(500) mellem 490 og 510 (22/23), mindst 3050 uheld med Poisson(3000) (20/21), 180 eller færre med Poisson(200) (2022), n så X̄ er højst 0.4 fra μ med 95 % sikkerhed (2018). Vis eksakt værdi og normalapproksimation side om side, med og uden kontinuitetskorrektion |
 | 16 | **Kap. 7 – Store tals lov og konvergens som tekst** | Ofte, ofte i multiple choice | Sætning om store tals lov (findes som `lln_step`), konvergens i sandsynlighed og fordeling, konsistens af en estimator (Ugeseddel 10, udfordringen om λ̂ = (n − 1)/(n X̄)) |
 
 ### Gamle eksamensopgaver fordelt på emner (til tests)

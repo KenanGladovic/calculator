@@ -51,7 +51,20 @@ BOOK_REFS <- list(
   uafh_kont     = list(name = "Independent random variables", nr = "5.2.3"),
   kovarians     = list(name = "Covariance", nr = "5.3.1"),
   korrelation   = list(name = "Correlation coefficient", nr = "5.3.1"),
-  varians_sum   = list(name = "Variance of a sum", nr = "5.3.1")
+  varians_sum   = list(name = "Variance of a sum", nr = "5.3.1"),
+  minmax        = list(name = "Joint distributions and independence", nr = "6.1.1"),
+  summer        = list(name = "Sums of random variables", nr = "6.1.2"),
+  lln           = list(name = "Law of large numbers", nr = "7.1.1"),
+  clt           = list(name = "Central limit theorem", nr = "7.1.2"),
+  stikprove     = list(name = "Random sampling", nr = "8.1.1"),
+  estimator     = list(name = "Evaluating estimators", nr = "8.2.1"),
+  estimator_mv  = list(name = "Point estimators for mean and variance", nr = "8.2.2"),
+  mle           = list(name = "Maximum likelihood estimation", nr = "8.2.3"),
+  ci            = list(name = "Finding interval estimators", nr = "8.3.2"),
+  ci_normal     = list(name = "Confidence intervals for normal samples", nr = "8.3.3"),
+  hyp           = list(name = "General setting and definitions", nr = "8.4.2"),
+  test_mean     = list(name = "Hypothesis testing for the mean", nr = "8.4.3"),
+  pvalue        = list(name = "P-values", nr = "8.4.4")
 )
 
 # Ugesedlernes ekstra sætninger (ikke i [IPSR]), se "Ugesedlernes ekstra sætninger" i CLAUDE.md.

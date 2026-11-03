@@ -1,0 +1,89 @@
+# Kapitel 8: Statistisk inferens
+
+## Estimatorer: bias, varians og MSE {#estimator}
+
+*[IPSR] 8.2.1 Evaluating estimators, 8.2.2 Point estimators for mean and variance.*
+
+En estimator $\hat\Theta$ for $\theta$ er en funktion af stikprøven $X_1, \ldots, X_n$.
+
+| Begreb | Formel |
+|---|---|
+| Bias | $B(\hat\Theta) = E[\hat\Theta] - \theta$. Unbiased (central), hvis $B = 0$ for alle $\theta$ |
+| Mean squared error | $\operatorname{MSE}(\hat\Theta) = E[(\hat\Theta - \theta)^2] = \operatorname{Var}(\hat\Theta) + B(\hat\Theta)^2$ |
+| Konsistent | $\hat\Theta_n \to \theta$ i sandsynlighed (Ugeseddel 10). Nok: $\operatorname{MSE} \to 0$ |
+
+For en lineær estimator $\hat\Theta = \sum a_i X_i$ med uafhængige, ens fordelte $X_i$:
+
+$$E[\hat\Theta] = \Big(\sum a_i\Big) E[X_1], \qquad \operatorname{Var}(\hat\Theta) = \Big(\sum a_i^2\Big) \operatorname{Var}(X_1).$$
+
+- $\bar X$ er unbiased for $\mu$ med $\operatorname{Var}(\bar X) = \sigma^2/n$.
+- $S^2 = \frac{1}{n-1}\sum (X_i - \bar X)^2$ er unbiased for $\sigma^2$. Med $\frac1n$ i stedet er den biased.
+- Sammenligning af to estimatorer: mindst MSE er bedst. Er begge unbiased, er det den med mindst varians.
+
+## Maksimum likelihood (MLE) {#mle}
+
+*[IPSR] 8.2.3 Maximum likelihood estimation.*
+
+1. Likelihood: $L(\theta) = \prod_{i=1}^n f(x_i; \theta)$ (PMF eller tæthed).
+2. Log-likelihood: $\ell(\theta) = \sum_{i=1}^n \ln f(x_i; \theta)$.
+3. Løs $\ell'(\theta) = 0$, og tjek, at det er et maksimum.
+
+| Model | MLE |
+|---|---|
+| $\text{Bernoulli}(p)$ | $\hat p = \bar x$ |
+| $\text{Binomial}(m, p)$, $m$ kendt | $\hat p = \bar x / m$ |
+| $\text{Poisson}(\lambda)$ | $\hat\lambda = \bar x$ |
+| $\text{Geometric}(p)$ | $\hat p = 1/\bar x$ |
+| $\text{Exponential}(\lambda)$ | $\hat\lambda = 1/\bar x$ |
+| $N(\mu, \sigma^2)$ | $\hat\mu = \bar x$, $\hat\sigma^2 = \frac1n\sum (x_i - \bar x)^2$ (biased) |
+| $\text{Uniform}(0, \theta)$ | $\hat\theta = \max x_i$ (ikke ved differentiation) |
+
+Eksempel (Sommer 2024): $f(x; \theta) = (\theta + 1)x^\theta$ på $[0, 1]$ og én observation $x = 0.91$ giver $\ell'(\theta) = \frac{1}{\theta + 1} + \ln x = 0$, altså $\hat\theta = -\frac{1}{\ln 0.91} - 1 \approx 9.603$.
+
+## Konfidensintervaller {#konfidensinterval}
+
+*[IPSR] 8.3.2 Finding interval estimators, 8.3.3 Confidence intervals for normal samples.*
+
+| Model | $(1 - \alpha)$-konfidensinterval for $\mu$ |
+|---|---|
+| $N(\mu, \sigma^2)$, kendt $\sigma^2$ | $\bar X \pm z_{\alpha/2}\,\frac{\sigma}{\sqrt n}$ |
+| $N(\mu, \sigma^2)$, ukendt $\sigma^2$ | $\bar X \pm t_{\alpha/2,\,n-1}\,\frac{S}{\sqrt n}$ |
+| Stor stikprøve, vilkårlig fordeling | $\bar X \pm z_{\alpha/2}\,\frac{S}{\sqrt n}$ (CLT) |
+| Andel $p$ | $\hat p \pm z_{\alpha/2}\sqrt{\frac{\hat p(1 - \hat p)}{n}}$ |
+
+$z_{\alpha/2} = \Phi^{-1}(1 - \alpha/2)$, fx $z_{0.025} = 1.96$, og $t_{\alpha/2, n-1}$ er fraktilen i $t$-fordelingen med $n - 1$ frihedsgrader. I R: `qnorm(1 - alpha/2)` og `qt(1 - alpha/2, df = n - 1)`.
+
+**Hvad et konfidensinterval betyder**: intervallet er tilfældigt, parameteren er fast. Laves intervallet på samme måde i mange gentagne forsøg, indeholder ca. $(1 - \alpha) \cdot 100\,\%$ af intervallerne den sande parameter. Det betyder ikke, at $\mu$ ligger i netop dette interval med sandsynlighed 95 %.
+
+## Hypotesetest for middelværdien {#hypotesetest}
+
+*[IPSR] 8.4.2 General setting and definitions, 8.4.3 Hypothesis testing for the mean.*
+
+1. Statistisk model, fx $X_1, \ldots, X_n$ uafhængige $N(\mu, \sigma^2)$ med ukendt $\sigma^2$.
+2. Hypoteser $H_0: \mu = \mu_0$ og $H_1: \mu \ne \mu_0$ (eller $>$, $<$).
+3. Teststørrelse $W = \frac{\bar X - \mu_0}{S/\sqrt n}$, som under $H_0$ er $t(n - 1)$ (normal, ukendt varians) eller $N(0, 1)$ (kendt varians eller stort $n$).
+4. Acceptområde ved niveau $\alpha$:
+
+| $H_1$ | Accepter $H_0$, hvis |
+|---|---|
+| $\mu \ne \mu_0$ | $\lvert W \rvert \le z_{\alpha/2}$ (eller $t_{\alpha/2,\,n-1}$) |
+| $\mu > \mu_0$ | $W \le z_\alpha$ |
+| $\mu < \mu_0$ | $W \ge -z_\alpha$ |
+
+5. Konklusion i ord, fx "$H_0$ kan ikke forkastes på niveau 5 %".
+
+**Signifikansniveauet** $\alpha$ er sandsynligheden for at forkaste $H_0$, når $H_0$ er sand (type I-fejl). Tosidet test på niveau $\alpha$ accepterer $H_0$ præcis når $\mu_0$ ligger i $(1 - \alpha)$-konfidensintervallet.
+
+Andel: $W = \frac{\hat p - p_0}{\sqrt{p_0(1 - p_0)/n}} \approx N(0, 1)$ under $H_0: p = p_0$.
+
+## p-værdi {#p-vaerdi}
+
+*[IPSR] 8.4.4 P-values.*
+
+p-værdien er sandsynligheden under $H_0$ for at få en teststørrelse, der er mindst lige så ekstrem som den observerede:
+
+$$\text{tosidet: } p = 2P(|W| \ge |w|), \qquad H_1: \mu > \mu_0: \ p = P(W \ge w).$$
+
+Forkast $H_0$ på niveau $\alpha$ præcis når $p < \alpha$.
+
+Faldgrube (multiple choice): p-værdien er **ikke** sandsynligheden for, at $H_0$ er sand.

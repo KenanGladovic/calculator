@@ -100,24 +100,39 @@ PARTS <- list(
         qt("Givet X = x er Y ~ N(x, 1): find E[Y] og Var(Y)"),
         qt("Loven om total forventning og total varians, E[Y | X] og Var(Y | X)")))
     )),
-    reg_chapter("6", "Flere variable og grænser", "Min og maks, summer af uafhængige variable og MGF (delvist pensum).", menu = "6 Flere variable", planned = c(
-      "Min og maks af uafhængige variable, fx min{X₁, X₂} med Exponential (6.1.1, Sætning A′)",
-      "Summer af uafhængige Poisson, Binomial og Gamma (6.1.2, Sætning B)",
-      "Tilfældige summer Σ Yᵢ med et tilfældigt antal led (compound Poisson)",
+    reg_chapter("6", "Flere variable og grænser", "Min og maks, summer af uafhængige variable og MGF (delvist pensum).", menu = "6 Flere variable", list(
+      reg_page("minmax", "Min, maks og summer", mod_minmax_ui, mod_minmax_server, list(
+        qt("Find fordelingen for Y = min{X₁, X₂} med X₁ ~ Exponential(λ₁) og X₂ ~ Exponential(λ₂)"),
+        qt("Beregn middelværdien af Y = min{X₁, …, Xₙ} for n uafhængige Exponential(λ)", "n ens variable"),
+        qt("Vis at Z = min{X, Y} er geometrisk fordelt og find parameteren", "Geometric"),
+        qt("Maksimum af uafhængige variable: F_max(y) = F₁(y)F₂(y)", "max"),
+        qt("Summen af uafhængige Gamma, Exponential, Poisson eller Binomial (Sætning B)", "Sum af uafhængige variable"),
+        qt("Tilfældig sum V = Σ Yᵢ fra i = 0 til X: udregn E[V]", "Tilfældig sum")))),
+      planned = c(
       "Momentgenererende funktion M_X(r), M′(0) = E[X] (6.1.3)",
       "Markov- og Chebyshev-ulighed (6.2.2, muligvis)"))
   )),
   list(title = "Statistik", chapters = list(
-    reg_chapter("7", "Grænsesætninger", "Store tals lov, den centrale grænseværdisætning og konvergens (delvist pensum).", planned = c(
-      "Normalapproksimation (CLT), fx Poisson(500) mellem 490 og 510",
-      "Eksakt værdi og approksimation side om side, med og uden kontinuitetskorrektion",
-      "Mindste n, så X̄ er højst ε fra μ med 95 % sikkerhed",
-      "Store tals lov, konvergens i sandsynlighed og i fordeling, konsistens (Sætning C)")),
-    reg_chapter("8", "Statistisk inferens", "Estimation, konfidensintervaller, test og regression.", menu = "8 Inferens", planned = c(
-      "t-test (en- og tosidet), p-værdi og konfidensinterval",
-      "z-test for andele og store stikprøver",
-      "Bias, varians og MSE af estimatorer, MLE",
-      "Test med én observation: kritisk værdi og styrke",
+    reg_chapter("7", "Grænsesætninger", "Store tals lov, den centrale grænseværdisætning og konvergens (delvist pensum).", menu = "7 Grænser", list(
+      reg_page("clt", "Normalapproksimation (CLT)", mod_clt_ui, mod_clt_server, list(
+        qt("Sandsynligheden for mellem 490 og 510 dødsulykker med Poisson(500): eksakt og med normalapproksimation"),
+        qt("Mindst 3050 færdselsuheld med Poisson(3000), 180 eller færre med Poisson(200)"),
+        qt("Normalapproksimation med kontinuitetskorrektion", "korr."),
+        qt("Hvor stor skal n vælges for at X̄ er højest 0.4 fra μ med 95 % sikkerhed?", "Mindste n"))))),
+    reg_chapter("8", "Statistisk inferens", "Estimation, konfidensintervaller, test og regression.", menu = "8 Inferens", list(
+      reg_page("ttest", "Konfidensinterval og test", mod_ttest_ui, mod_ttest_server, list(
+        qt("Opstil en statistisk model og test H₀: μ = μ₀ på signifikansniveau α (t-test)"),
+        qt("Lav et 95 % konfidensinterval for μ, og forklar hvad det beskriver"),
+        qt("Find p-værdien og forklar hvad p-værdien betyder", "p-værdi"),
+        qt("Ensidet test: H₁: μ > μ₀ eller μ < μ₀ med x̄, s² og n givet", "x̄, s² og n er givet"),
+        qt("Test om en andel p er 1/2 (z-test), konfidensinterval for p", "Andel p"))),
+      reg_page("estim", "Estimatorer og MLE", mod_estim_ui, mod_estim_server, list(
+        qt("Bestem bias og mean squared error (MSE) for estimatoren"),
+        qt("Afgør hvilket af de to estimater der er bedst", "Estimator 2"),
+        qt("Bestem maksimum likelihood-estimatet (MLE) for θ", "Maksimum likelihood"),
+        qt("Udregn MLE for μ og σ² i en normalfordeling. Er de unbiased?", "Normal")))),
+      planned = c(
+      "Test med én observation: kritisk værdi c og styrke",
       "Simpel lineær regression: β̂₀, β̂₁, R² og lm()-output",
       "χ², t og F: fraktiler og halesandsynligheder"))
   )),

@@ -869,3 +869,100 @@ test_that("kapitel 5: kovarians og total varians", {
   r <- solve_total_var("poisson", list(lambda = 2), "binomial", list(n = "x", p = "1/2"))
   expect_equal(ans(r, "Var}(Y)"), 1, tolerance = 1e-9)
 })
+
+# Kapitel 6-8 -----------------------------------------------------------------------------------
+test_that("kapitel 6: min, maks, summer og tilfældige summer", {
+  # Afleveringsopgave 9: min af Exponential(λ₁) og Exponential(λ₂) med bogstaver
+  r <- solve_minmax("exponential", "lambda1, lambda2", "min")
+  expect_identical(ans(r, "Y"), "\\text{Exponential}(\\lambda_{1} + \\lambda_{2})")
+  # Vinter 2019/20 Opg 9: n ens Exponential(λ)
+  r <- solve_minmax("exponential", "lambda", "min", n_txt = "n")
+  expect_identical(ans(r, "E[Y]"), "\\frac{1}{n\\lambda}")
+  r <- solve_minmax("exponential", "2", "min", n_txt = "3")
+  expect_equal(ans(r, "E[Y]"), 1 / 6)
+  # Vinter 2022/23 Opg 8: min af Geometric(p) og Geometric(q)
+  r <- solve_minmax("geometric", "p, q", "min")
+  expect_identical(ans(r, "Y"), "\\text{Geometric}(1 - (1 - p)(1 - q))")
+  r <- solve_minmax("geometric", "1/2, 1/3", "min")
+  expect_equal(ans(r, "p_Y"), 1 - (1/2) * (2/3))
+  # Maks af Exp(1) og Exp(2): E = 1 + 1/2 - 1/3
+  r <- solve_minmax("exponential", "1, 2", "max")
+  expect_equal(ans(r, "E[Y]"), 1 + 1/2 - 1/3, tolerance = 1e-8)
+  # Sætning B
+  expect_identical(ans(solve_sum("gamma", "1, 2", "3"), "S"), "\\text{Gamma}(3, 3)")
+  expect_identical(ans(solve_sum("exponential", "2", "lambda"), "S"), "\\text{Gamma}(2, \\lambda)")
+  expect_identical(ans(solve_sum("poisson", "lambda1, lambda2"), "S"), "\\text{Poisson}(\\lambda_{1} + \\lambda_{2})")
+  # Vinter 2020/21 Opg 10: V = Σ_{i=0}^X Yᵢ med X ~ Binomial(n, p) og Yᵢ ~ Geometric(r): E[V] = (np + 1)/r
+  r <- solve_random_sum(list(kind = "dist", dist = "binomial", P = list(n = 10, p = 0.3)), list(kind = "dist", dist = "geometric", P = list(p = 0.5)), start = 0)
+  expect_equal(ans(r, "E[V]"), (10 * 0.3 + 1) / 0.5)
+})
+
+test_that("kapitel 7: normalapproksimation og mindste n", {
+  # Vinter 2022/23 Opg 1: Poisson(500) mellem 490 og 510
+  r <- solve_clt("poisson", list(lambda = 500), 1, "sum", 490, 510)
+  expect_equal(v(r, 1), ppois(510, 500) - ppois(489, 500))
+  expect_equal(v(r, 2), pnorm(10 / sqrt(500)) - pnorm(-10 / sqrt(500)))
+  expect_equal(v(r, 3), pnorm(10.5 / sqrt(500)) - pnorm(-10.5 / sqrt(500)))
+  # Vinter 2020/21 Opg 6: mindst 3050 med Poisson(3000)
+  r <- solve_clt("poisson", list(lambda = 3000), 1, "sum", 3050, Inf)
+  expect_equal(v(r, 1), 1 - ppois(3049, 3000))
+  # Sommer 2022 Opg 3: 180 eller færre med Poisson(200), og < omskrives til ≤
+  r <- solve_clt("poisson", list(lambda = 200), 1, "sum", -Inf, 181, b_op = "lt")
+  expect_equal(v(r, 1), ppois(180, 200))
+  # Sum af 10 Exponential(2) er Gamma(10, 2) (Sætning B)
+  r <- solve_clt("exponential", list(lambda = 2), 10, "mean", 0.4, Inf)
+  expect_equal(v(r, 1), 1 - pgamma(4, 10, 2))
+  # Sommer 2018 Opg 6: n så X̄ er højst 0.4 fra μ med 95 % sikkerhed, N(μ, 1)
+  expect_equal(v(solve_min_n_mean(1, 0.4, 0.95)), 25)
+})
+
+test_that("kapitel 8: konfidensinterval og test (eksamenssæt)", {
+  # Vinter 2017/18 Opg 5: t-test, H₀: μ = 4, samme som t.test
+  x <- c(3.93, 3.41, 3.08, 4.72, 3.37, 4.03, 4.82)
+  r <- solve_mean_test("t", x = x, mu0 = 4, alpha = 0.05, conf = 0.95)
+  tt <- t.test(x, mu = 4)
+  expect_equal(ans(r, "p\\text{-værdi}"), tt$p.value, tolerance = 1e-10)
+  expect_equal(ans(r, "W"), unname(tt$statistic), tolerance = 1e-10)
+  expect_identical(ans(r, "H_0"), "\\text{accepteres}")
+  expect_match(ans(r, "KI"), fmt(tt$conf.int[1]), fixed = TRUE)
+  # Sommer 2019 Opg 6: højder, H₀: μ = 1.84 på niveau 0.01
+  h <- c(1.78, 1.82, 1.81, 1.78, 1.81, 1.79, 1.77, 1.73, 1.80, 1.88, 1.83, 1.67, 1.71, 1.83, 1.90, 1.84)
+  r <- solve_mean_test("t", x = h, mu0 = 1.84, alpha = 0.01)
+  expect_equal(ans(r, "p\\text{-værdi}"), t.test(h, mu = 1.84)$p.value, tolerance = 1e-10)
+  # Sommer 2024 Opg 7: x̄ = 69, s = 17, n = 60, H₁: μ < 72 på niveau 0.04, 90 %-interval
+  r <- solve_mean_test("t", xbar = 69, s2 = 17^2, n = 60, mu0 = 72, alt = "lt", alpha = 0.04, conf = 0.9)
+  W <- (69 - 72) / (17 / sqrt(60))
+  expect_equal(ans(r, "p\\text{-værdi}"), pt(W, 59), tolerance = 1e-10)
+  expect_identical(ans(r, "H_0"), "\\text{accepteres}")
+  # Sommer 2021 Opg 7: stor stikprøve, H₁: μ > 8.2
+  r <- solve_mean_test("large", xbar = 8.26, s2 = 4.43, n = 200, mu0 = 8.2, alt = "gt")
+  expect_equal(ans(r, "p\\text{-værdi}"), 1 - pnorm(0.06 / sqrt(4.43 / 200)), tolerance = 1e-10)
+  # Vinter 2021/22 Opg 4: 515 af 1000, H₀: p = 1/2
+  r <- solve_mean_test("prop", k = 515, n = 1000, mu0 = 0.5)
+  expect_equal(ans(r, "W"), 0.015 / sqrt(0.25 / 1000), tolerance = 1e-10)
+  expect_error(solve_mean_test("t", xbar = 1, n = 10), "s²")
+})
+
+test_that("kapitel 8: estimatorer og MLE (eksamenssæt)", {
+  # Sommer 2024 Opg 6: X̄ og (X1 + 2X2 + 3X3 + 4X4)/10 for Poisson(λ)
+  r <- solve_estimator("poisson", 4, "xbar", "(x1 + 2*x2 + 3*x3 + 4*x4)/10")
+  expect_identical(ans(r, "MSE}(\\hat{\\lambda}_1)"), "\\frac{1}{4} \\lambda")
+  expect_identical(ans(r, "MSE}(\\hat{\\lambda}_2)"), "\\frac{3}{10} \\lambda")
+  expect_identical(ans(r, "bedst"), "\\hat{\\lambda}_1")
+  # Vinter 2023/24 Opg 7: p̂ = (X1 + … + X600)/1800 for Binomial(3, p)
+  r <- solve_estimator("binomial", 600, "S/1800", m = 3)
+  expect_identical(ans(r, "B("), "0")
+  expect_identical(ans(r, "MSE"), "\\frac{1}{1800} p(1 - p)")
+  r <- solve_estimator("poisson", 2, "x1 + x2")
+  expect_identical(ans(r, "B("), "\\lambda")
+  # Sommer 2024 Opg 5.3: (θ + 1)x^θ med x = 0.91
+  r <- solve_mle("custom", x = 0.91, f_expr = "(theta + 1)*x^theta", th_lo = -0.99, th_hi = 50)
+  expect_equal(v(r), -1 / log(0.91) - 1, tolerance = 1e-6)
+  # Normal: μ̂ = x̄ og σ̂² med 1/n
+  x <- c(3.93, 3.41, 3.08, 4.72, 3.37, 4.03, 4.82)
+  r <- solve_mle("normal", x = x)
+  expect_equal(ans(r, "sigma^2_{ML}"), mean((x - mean(x))^2))
+  # Bernoulli med kun n og x̄
+  expect_equal(v(solve_mle("bernoulli", n = 1000, xbar = 0.54)), 0.54)
+  expect_equal(v(solve_mle("exponential", x = c(1, 2, 3))), 0.5)
+})
