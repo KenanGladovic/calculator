@@ -173,6 +173,12 @@ TOOLS <- list(
     qt("Tegn mængden {(x, y) : 0 ≤ y ≤ x ≤ 1} eller enhedscirklen x² + y² ≤ 1"),
     qt("Hvor skærer grænserne hinanden? Hjørnerne af området", "hjørnerne"),
     qt("Areal af et område (til uniform fordeling: tæthed = 1/areal)", "Areal"))),
+  reg_page("mc", "Multiple choice-tjek", mod_mc_ui, mod_mc_server, list(
+    qt("List uden argumenter alle korrekte udsagn blandt de 10 nedenstående"),
+    qt("Multiple choice: tjek hvert udsagn som sikkert sand, sikkert falsk eller i tvivl"),
+    qt("Udsagn om fordelinger: X - Y ~ N(2, 8), X² ~ χ²(1), Y - X ~ Poisson(1)", "fordeling"),
+    qt("Udsagn om E, Var, Cov og korrelation for uafhængige variable", "sammenligning"),
+    qt("Udsagn med en parameter: for alle s > 0, når n er meget stor", "parameter"))),
   reg_page("quick", "Hurtige opslag", mod_quick_ui, mod_quick_server, list(
     qt("Φ(x), Φ⁻¹(p) og binomialkoefficient"),
     qt("Mindste n, så 1 − (5/6)ⁿ ≥ 1/2", "Mindste n", tab = "minn"),
