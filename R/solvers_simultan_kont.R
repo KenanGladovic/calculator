@@ -296,7 +296,8 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
       gt <- up_xy(to_tex(g))
       r <- Eof(g, sprintf("E[%s]", gt))
       steps <- c(steps, list(step(sprintf("LOTUS for to variable %s: gang \\(g(x, y) = %s\\) med tætheden, og integrér over \\(D\\):", book_ref("lotus2"), to_tex(g)),
-                                  sprintf("E[%s] = \\iint_D %s \\cdot f(x, y)\\,dA", gt, to_tex(g)))), r$steps)
+                                  sprintf("E[%s] = \\iint_D %s \\cdot f(x, y)\\,dA", gt,
+                                          if (is.call(g) && as.character(g[[1]]) %in% c("+", "-")) sprintf("\\left(%s\\right)", to_tex(g)) else to_tex(g)))), r$steps)
       if (qq$type == "expect") {
         answers <- c(answers, list(answer(sprintf("E[%s]", gt), r$value, exact_tex = if (is.null(frac_tex(r$value))) r$exact)))
         code <- c(code, sprintf("dobbelt(function(x, y) %s)   # E[g(X, Y)]", a))

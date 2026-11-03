@@ -1006,3 +1006,30 @@ test_that("kapitel 8: estimatorer og MLE (eksamenssæt)", {
   expect_equal(v(solve_mle("bernoulli", n = 1000, xbar = 0.54)), 0.54)
   expect_equal(v(solve_mle("exponential", x = c(1, 2, 3))), 0.5)
 })
+
+test_that("Ugeseddel 9: [IPSR] 5.4 Problem 25, 26, 31, 32 og Sommer 2024 Opg 5.2", {
+  q5 <- function(type, a, b = "") list(type = type, a = a, b = b)
+  # Problem 26: X, Y uafhængige Uniform(0, 1)
+  r <- solve_joint_pdf("1", "0 < x < 1, 0 < y < 1",
+    list(q5("expect", "x*y"), q5("expect", "exp(x+y)"), q5("expect", "x^2+y^2+x*y"), q5("expect", "y*exp(x*y)")))
+  expect_equal(ans(r, "E[X \\cdot Y]"), 1 / 4)
+  expect_equal(ans(r, "E[e^{X + Y}]"), (exp(1) - 1)^2, tolerance = 1e-9)
+  expect_identical(r$answers[[grep("e^{X + Y}", vapply(r$answers, `[[`, "", "label"), fixed = TRUE)]]$exact_tex, "e^{2} - 2e + 1")
+  expect_equal(ans(r, "{X}^{2} + {Y}^{2}"), 11 / 12, tolerance = 1e-9)
+  expect_equal(ans(r, "Y \\cdot e^{X \\cdot Y}"), exp(1) - 2, tolerance = 1e-9)
+  # Problem 31: tabel 5.6
+  M <- matrix(c(1/6, 1/4, 1/8, 1/8, 1/6, 1/6), nrow = 2, byrow = TRUE)
+  r <- solve_joint_pmf(0:1, 0:2, M, questions = list(q5("cov", "x", "y")))
+  expect_equal(ans(r, "\\operatorname{Cov}(X, Y)"), 1 / 24, tolerance = 1e-12)
+  # Problem 32: Cov(11 - X + X²Y, 3 - Y) med X, Y ~ N(0, 1) uafhængige
+  d <- function(dist, ...) list(kind = "dist", dist = dist, P = list(...))
+  r <- solve_cov("11 - x + x^2*y", "3 - y", "fordelinger", dists = list(x = d("normal", mu = 0, sigma2 = 1), y = d("normal", mu = 0, sigma2 = 1)))
+  expect_equal(ans(r, "Cov"), -1)
+  # Problem 25: X ~ Exp(1), Y | X ~ Uniform(0, X)
+  r <- solve_total_var("exponential", list(lambda = 1), "uniform", list(a = "0", b = "x"))
+  expect_equal(ans(r, "E[Y]"), 1 / 2)
+  expect_equal(ans(r, "\\operatorname{Var}(Y)"), 5 / 12, tolerance = 1e-9)
+  # Sommer 2024 Opg 5.2: θ = 2 giver f = 6y på 0 ≤ y ≤ x ≤ 1, P(Y ≤ 1 − X) = 1/4
+  r <- solve_joint_pdf("6*y", "0 <= y <= x <= 1", list(q5("prob", "y <= 1 - x")))
+  expect_equal(ans(r, "P("), 1 / 4, tolerance = 1e-9)
+})

@@ -109,6 +109,19 @@ recognize_constant <- function(v) {
       return(if (abs(a) < 1e-12) bt else if (a > 0) paste(bt, "+", at) else paste(bt, "-", ntex(-a)))
     }
   }
+  # Polynomium i e af grad 2, fx e² − 2e + 1 = E[e^{X+Y}] for to uafhængige Uniform(0, 1)
+  e1 <- exp(1)
+  for (b2 in c(-4:-1, 1:4)) for (b1 in -6:6) {
+    a <- small_frac(v - b2 * e1^2 - b1 * e1, 12)
+    if (!is.null(a)) {
+      term <- function(k, tex, first) {
+        if (k == 0) return("")
+        mag <- if (abs(k) == 1 && nzchar(tex)) "" else ntex(abs(k))
+        paste0(if (k < 0) (if (first) "-" else " - ") else if (first) "" else " + ", mag, tex)
+      }
+      return(paste0(term(b2, "e^{2}", TRUE), term(b1, "e", FALSE), term(a, "", FALSE)))
+    }
+  }
   NULL
 }
 

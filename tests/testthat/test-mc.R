@@ -151,3 +151,16 @@ test_that("mc: determinisme og danske fejl", {
   expect_match(r$mc[[1]]$why, "ukendt", fixed = TRUE)
   expect_error(solve_mc("X ~ Foo(1)", "1: E(X) == 1"), "Ukendt fordeling")
 })
+
+test_that("mc: Ugeseddel 9 Øvelse A (binomial option pricing), afrunding tæller ikke som modeksempel", {
+  scen <- "S ~ Binomial(n, p)\nparameter n heltal >= 1\nparameter p i (0, 1)\nparameter z > 0"
+  v <- verdicts(scen, "a: E(z^(2*S - n)) == ((1 - p + p*z^2)/z)^n
+b: Var(z^(2*S - n)) == ((1 - p + p*z^4)/z^2)^n - ((1 - p + p*z^2)/z)^(2*n)
+c: E(z^(2*S - n)) == 1")
+  expect_identical(unname(v), c("sand_alle", "sand_alle", "falsk"))
+  r <- solve_mc(scen, "a: E(z^(2*S - n)) == ((1 - p + p*z^2)/z)^n")
+  expect_match(r$mc[[1]]$why, "kunne ikke regnes præcist", fixed = TRUE)
+  # (b): middelværdien er 1 for alle n, når p = 1/(1 + z)
+  v <- verdicts("S ~ Binomial(n, 1/(1 + z))\nparameter n heltal >= 1\nparameter z > 0", "b: E(z^(2*S - n)) == 1")
+  expect_identical(unname(v), "sand_alle")
+})

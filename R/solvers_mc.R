@@ -64,9 +64,35 @@ mc_disc_rv <- function(name, dfun, lo, hi = Inf, family = NULL, par = NULL, cent
   }
   pr <- dfun(xs)
   keep <- pr > 0
+  dropped <- xs[!keep]
   xs <- xs[keep]; pr <- pr[keep]
-  mc_rv_from_pmf(name, xs, pr, family, par)
+  rv <- mc_rv_from_pmf(name, xs, pr, family, par)
+  # Punkter, hvis sandsynlighed er rundet ned til 0 (fx P(S = 0) for Binomial(1000, 0.99)).
+  # Bruges til at opdage, når g er så stor dér, at summen ikke kan regnes præcist
+  rv$dropped <- dropped
+  rv
 }
+
+# Er g enorm i et punkt, hvis sandsynlighed er rundet ned til 0, kan opremsningen ikke stoles på:
+# fx E[z^(2S − n)] med S ~ Binomial(1000, 0.99) og z = 0.01, hvor P(S = 10)·z^(−980) betyder meget.
+# De andre variable sættes til deres midterste værdi
+mc_check_dropped <- function(g, vs, sc) {
+  for (v in vs) {
+    rv <- sc$rvs[[v]]
+    if (is.null(rv) || !length(rv$dropped)) next
+    env <- setNames(lapply(vs, function(u) {
+      if (u == v) return(rv$dropped)
+      r2 <- sc$rvs[[u]]; val <- if (!is.null(r2$vals)) r2$vals[ceiling(length(r2$vals) / 2)] else 0
+      rep(val, length(rv$dropped))
+    }), vs)
+    gd <- tryCatch(as.numeric(mc_eval(g, env)), error = function(e) NULL)
+    if (!is.null(gd) && any(!is.finite(gd) | abs(gd) > 1e200)) mc_numfail()
+  }
+}
+
+# Tallene er for store eller for små til at regne præcist med (afrunding i R)
+mc_numfail <- function() stop(structure(class = c("mc_numfail", "error", "condition"),
+  list(message = "tallene er for store eller for små til at regne præcist med", call = NULL)))
 mc_rv_from_pmf <- function(name, xs, pr, family = NULL, par = NULL) {
   o <- order(xs); xs <- xs[o]; pr <- pr[o]
   cp <- cumsum(pr)
@@ -417,7 +443,12 @@ mc_E_exact <- function(e, sc, depth = 0) {
   if (length(vs) == 1) {
     rv <- sc$rvs[[vs]]
     g <- function(x) mc_eval(e, setNames(list(x), vs))
-    if (rv$disc) return(Q(sum(g(rv$vals) * rv$probs), NULL, "eksakt: opremsning"))
+    if (rv$disc) {
+      if (length(rv$dropped)) { gd <- g(rv$dropped); if (any(!is.finite(gd) | abs(gd) > 1e200)) mc_numfail() }
+      s <- sum(g(rv$vals) * rv$probs)
+      if (!is.finite(s)) mc_numfail()
+      return(Q(s, NULL, "eksakt: opremsning"))
+    }
     v <- tryCatch(integ_or_inf(function(x) { r <- g(x) * rv$d(x); r[!is.finite(r) & rv$d(x) == 0] <- 0; r }, rv$lo, rv$hi), error = function(err) NA)
     if (is.finite(v)) return(Q(v, NULL, "eksakt (numerisk integration)"))
     return(NULL)
@@ -597,7 +628,12 @@ mc_quantity <- function(e, ctx) {
     g <- prep(args[[1]]); s <- sc2()
     vs <- mc_vars(g, s); mc_need_joint(vs, s)
     W <- mc_enum_world(vs, s)
-    if (!is.null(W)) return(mc_wmean(mc_eval(g, W$env), c(W, list(kind = "enum"))))
+    if (!is.null(W)) {
+      mc_check_dropped(g, vs, s)
+      x <- mc_eval(g, W$env)
+      if (!all(is.finite(x[W$w > 0]))) mc_numfail()
+      return(mc_wmean(x, c(W, list(kind = "enum"))))
+    }
     ex <- mc_E_exact(g, s); if (!is.null(ex)) return(ex)
     W <- c(mc_sim_world(vs, s, ctx$N, ctx$seed), list(kind = "sim"))
     return(mc_wmean(mc_eval(g, W$env), W))
@@ -870,7 +906,8 @@ mc_eval_claim <- function(txt, sc_list, ctx0) {
       if (is_fn(e[[2]], "R")) return(c(mc_predicate(e[[2]], ctx, f, e[[3]]), list(lhs = NA, rhs = NA, se = 0, dist = NA)))
       L <- mc_quantity(e[[2]], ctx); R <- mc_quantity(e[[3]], ctx)
       d <- mc_q_combine(function(a, b) a - b, list(L, R))
-      se <- if (is.null(d$b)) 0 else sd(d$b) / sqrt(MC_BATCH)
+      if (!is.finite(d$v)) mc_numfail()
+      se <-if (is.null(d$b)) 0 else sd(d$b) / sqrt(MC_BATCH)
       # Tolerancen kommer kun fra en side, der er et rent decimaltal (fx 0.57 eller 0.9)
       num_side <- Filter(function(z) is.numeric(z) || (is_fn(z, "-") && length(z) == 2 && is.numeric(z[[2]])), list(e[[2]], e[[3]]))
       dl <- if (length(num_side)) mc_delta_txt(deparse1(num_side[[1]])) else NA
@@ -883,9 +920,16 @@ mc_eval_claim <- function(txt, sc_list, ctx0) {
     mc_stop("en påstand skal være en sammenligning (==, <, …), en fordelingspåstand (~) eller et prædikat (uafh, samme, kontinuert, diskret).")
   }
   # Parametre: afprøv faste værdier
-  if (length(sc_list) == 1) return(c(eval_one(sc_list[[1]]$sc), list(param = NULL)))
-  res <- lapply(sc_list, function(x) tryCatch(c(eval_one(x$sc), list(pv = x$label)), mc_uncheckable = function(err) list(verdict = "ikke", why = conditionMessage(err), pv = x$label, basis = "")))
+  numfail_one <- function(err) list(verdict = "tvivl", basis = "", why = sprintf("%s, så værdien kan ikke afgøres", conditionMessage(err)), lhs = NA, rhs = NA, se = 0, dist = NA)
+  if (length(sc_list) == 1) return(c(tryCatch(eval_one(sc_list[[1]]$sc), mc_numfail = numfail_one), list(param = NULL)))
+  res <- lapply(sc_list, function(x) tryCatch(c(eval_one(x$sc), list(pv = x$label)),
+    mc_uncheckable = function(err) list(verdict = "ikke", why = conditionMessage(err), pv = x$label, basis = ""),
+    mc_numfail = function(err) list(verdict = "numfail", why = conditionMessage(err), pv = x$label, basis = "", lhs = NA, rhs = NA)))
   vs <- vapply(res, `[[`, "", "verdict")
+  # Kombinationer, hvor tallene er for store eller små til R, tæller hverken for eller imod
+  nf <- vs == "numfail"
+  nf_txt <- if (any(nf)) sprintf(". %d af %d kombinationer kunne ikke regnes præcist (tallene er for store eller for små til R) og er sprunget over", sum(nf), length(vs)) else ""
+  if (any(nf) && !all(nf)) { res <- res[!nf]; vs <- vs[!nf] }
   big <- isTRUE(attr(sc_list, "big"))
   rows <- data.frame(check.names = FALSE, "Værdi" = vapply(res, `[[`, "", "pv"), "Dom" = MC_VERDICT_TXT[vs],
                      "Venstre" = vapply(res, function(r) if (is.numeric(r$lhs) && is.finite(r$lhs)) fmt_txt(r$lhs) else "", ""),
@@ -903,13 +947,17 @@ mc_eval_claim <- function(txt, sc_list, ctx0) {
     return(list(verdict = "falsk", basis = res[[k]]$basis, lhs = res[[k]]$lhs, rhs = res[[k]]$rhs, se = res[[k]]$se %||% 0,
                 why = sprintf("modeksempel: falsk for %s", res[[k]]$pv), param = rows))
   }
-  if (all(vs == "sand")) return(list(verdict = "sand_alle", basis = first$basis, lhs = NA, rhs = NA, se = 0,
-                                     why = sprintf("sand for alle afprøvede værdier (%s). Det er ikke et bevis", paste(vapply(res, `[[`, "", "pv"), collapse = "; ")), param = rows))
+  if (all(vs == "sand")) {
+    pvs <- vapply(res, `[[`, "", "pv")
+    shown <- if (length(pvs) > 8) sprintf("%s, … i alt %d kombinationer", paste(pvs[1:6], collapse = "; "), length(pvs)) else paste(pvs, collapse = "; ")
+    return(list(verdict = "sand_alle", basis = first$basis, lhs = NA, rhs = NA, se = 0,
+                why = sprintf("sand for alle afprøvede værdier (%s). Det er ikke et bevis%s", shown, nf_txt), param = rows))
+  }
   list(verdict = "tvivl", basis = first$basis, lhs = NA, rhs = NA, se = 0, why = "ikke sand for alle afprøvede værdier, se tabellen", param = rows)
 }
 
 MC_VERDICT_TXT <- c(sand = "sikkert sand", falsk = "sikkert falsk", tvivl = "i tvivl", ikke = "kan ikke tjekkes",
-                    sand_alle = "sand for alle afprøvede værdier", fejl = "kan ikke læses")
+                    sand_alle = "sand for alle afprøvede værdier", fejl = "kan ikke læses", numfail = "kan ikke regnes præcist")
 
 # Påstandene skrevet én pr. linje, evt. med nummer: "3: fraktil(Z, 0.5) == 0"
 mc_parse_claims <- function(text) {
