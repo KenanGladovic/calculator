@@ -166,7 +166,7 @@ mod_estim_ui <- function(id) {
           conditionalPanel(cond_js(ns, "model", "custom"),
             textInput(ns("f"), "f(x; theta) =", "(theta + 1)*x^theta"),
             layout_columns(col_widths = c(6, 6), num_input(ns("tlo"), "θ fra", "-0.99"), num_input(ns("thi"), "θ til", "50")),
-            tags$p(class = "input-hint", "Skriv parameteren som theta. θ fra og til er søgeintervallet for maksimum.")),
+            tags$p(class = "input-hint", "Skriv parameteren som theta. θ fra og til er søgeintervallet for maksimum. Lad observationerne stå tomme for at få fremgangsmåden for et generelt n (L, ℓ, ℓ′ = 0, θ̂ og ℓ″).")),
           conditionalPanel(cond_js(ns, "model", "binomial"), num_input(ns("mm"), "m (kendt)", "3")),
           textAreaInput(ns("x"), "Observationer", "0.91", rows = 2, resize = "vertical"),
           tags$p(class = "input-hint", "Kendes kun n og x̄ (fx Bernoulli med x̄ = 0.54), så lad observationerne stå tomme og udfyld felterne nedenfor."),

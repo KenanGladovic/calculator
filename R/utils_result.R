@@ -122,6 +122,9 @@ safe_solve <- function(expr) {
 bind_result <- function(output, res) {
   output$res <- renderUI(render_calc(res()))
   output$extra <- renderUI(render_extra(res()))
+  # Knappen "Tegn plot" vises kun, når resultatet har et plot (fx ikke for MLE uden data)
+  output$has_plot <- reactive({ r <- res(); !inherits(r, "calc_error") && is.function(r$plot) })
+  outputOptions(output, "has_plot", suspendWhenHidden = FALSE)
   output$plot <- renderPlot({
     r <- res()
     req(!inherits(r, "calc_error"), is.function(r$plot))
@@ -154,13 +157,13 @@ result_area <- function(ns, plot = TRUE, plot_open = FALSE) {
   }
   tags$div(class = "paper",
     uiOutput(ns("res")),
-    if (plot) tags$div(class = "plot-block",
+    if (plot) conditionalPanel("output.has_plot", ns = ns, tags$div(class = "plot-block",
       actionButton(ns("show_plot"), "Tegn plot", class = "btn-sm btn-outline-primary plot-toggle"),
       conditionalPanel("input.show_plot % 2 == 1", ns = ns,
         plotOutput(ns("plot"), height = "auto"),
         uiOutput(ns("plot_caption"))
       )
-    ),
+    )),
     uiOutput(ns("extra"))
   )
 }

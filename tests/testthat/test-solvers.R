@@ -972,7 +972,7 @@ test_that("kapitel 8: MLE skrevet ud for et generelt n (Ugeseddel 10)", {
   expect_match(txt(r), "n\\,\\ln\\theta + \\left(\\theta - 1\\right) \\sum_{i=1}^{n} \\ln x_i", fixed = TRUE)
   # Afleveringsopgave 10: Poisson giver λ̂ = Σ xᵢ / n
   r <- solve_mle("custom", x = c(2, 0, 3, 1), f_expr = "exp(-theta)*theta^x/factorial(x)", th_lo = 0.01, th_hi = 20)
-  expect_identical(frm(r), "\\frac{\\sum_{i=1}^{n} x_i}{n}")
+  expect_identical(frm(r), "\\frac{\\sum_{i=1}^{n} x_i}{n} = \\bar x")
   # [IPSR] 8.6 Problem 4: L(p) = p^4 (1 − p)^9 for data 2, 3, 3, 5
   r <- solve_mle("custom", x = c(2, 3, 3, 5), f_expr = "theta*(1 - theta)^(x - 1)", th_lo = 0.001, th_hi = 0.999)
   expect_match(txt(r), "L(\\theta) = \\theta^{4} \\cdot \\left(1 - \\theta\\right)^{9}", fixed = TRUE)
@@ -981,6 +981,33 @@ test_that("kapitel 8: MLE skrevet ud for et generelt n (Ugeseddel 10)", {
   r <- solve_mle("custom", x = -1.7, f_expr = "exp(-x^2/(2*theta^2))/(sqrt(2*pi)*theta)", th_lo = 0.01, th_hi = 20)
   expect_identical(frm(r), "\\sqrt{\\frac{\\sum_{i=1}^{n} {x_i}^{2}}{n}}")
   expect_equal(v(r), 1.7, tolerance = 1e-6)
+})
+
+test_that("kapitel 8: MLE-fremgangsmåden uden data (Afleveringsopgave 10)", {
+  frm <- function(r) Filter(function(a) grepl("formel", a$label, fixed = TRUE), r$answers)[[1]]$value
+  txt <- function(r) paste(vapply(r$steps, function(s) s$tex %||% "", ""), collapse = " ")
+  # Poisson(θ): L, ℓ, ℓ' = 0, θ̂ = x̄ og ℓ'' < 0, uden observationer
+  r <- solve_mle("custom", x = NULL, f_expr = "theta^x*exp(-theta)/factorial(x)", th_lo = 0.01, th_hi = 20)
+  expect_identical(frm(r), "\\frac{\\sum_{i=1}^{n} x_i}{n} = \\bar x")
+  expect_match(txt(r), "\\frac{\\theta^{\\sum_{i=1}^{n} x_i} \\cdot e^{-n\\,\\theta}}{\\prod_{i=1}^{n} x_i!}", fixed = TRUE)
+  expect_match(txt(r), "\\ell''(\\theta) = -\\frac{\\sum_{i=1}^{n} x_i}{\\theta^{2}}", fixed = TRUE)
+  expect_null(r$plot)
+  # Med data får L(θ) også formen for et generelt n, og ℓ''(θ̂) < 0 står i teksten
+  r <- solve_mle("custom", x = c(2, 0, 3, 1), f_expr = "theta^x*exp(-theta)/factorial(x)", th_lo = 0.01, th_hi = 20)
+  expect_match(txt(r), "\\prod_{i=1}^{n} x_i!}", fixed = TRUE)
+  expect_true(any(grepl("< 0", vapply(r$steps, `[[`, "", "text"), fixed = TRUE)))
+  # θx^(θ − 1): L = θⁿ ∏ xᵢ^(θ − 1)
+  r <- solve_mle("custom", x = NULL, f_expr = "theta*x^(theta - 1)", th_lo = 0.01, th_hi = 50)
+  expect_match(txt(r), "\\theta^{n} \\cdot \\prod_{i=1}^{n} x_i^{\\theta - 1}", fixed = TRUE)
+  expect_identical(frm(r), "-\\frac{n}{\\sum_{i=1}^{n} \\ln x_i}")
+  # Geometric: n/θ = Σ(xᵢ − 1)/(1 − θ) isoleres nu symbolsk
+  r <- solve_mle("custom", x = NULL, f_expr = "theta*(1 - theta)^(x - 1)", th_lo = 0.001, th_hi = 0.999)
+  expect_match(frm(r), "\\frac{1}{\\bar x}", fixed = TRUE)
+  r <- solve_mle("custom", x = c(2, 3, 3, 5), f_expr = "theta*(1 - theta)^(x - 1)", th_lo = 0.001, th_hi = 0.999)
+  expect_match(frm(r), "\\frac{n}{n + \\sum_{i=1}^{n} \\left(x_i - 1\\right)}", fixed = TRUE)
+  # Normal(0, θ²): ingen overflødig parentes i 1/(2θ²)
+  r <- solve_mle("custom", x = NULL, f_expr = "exp(-x^2/(2*theta^2))/(sqrt(2*pi)*theta)", th_lo = 0.01, th_hi = 50)
+  expect_false(grepl("\\frac{1}{\\left(", txt(r), fixed = TRUE))
 })
 
 test_that("kapitel 8: estimatorer og MLE (eksamenssæt)", {
