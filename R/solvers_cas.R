@@ -57,7 +57,7 @@ split_eq <- function(text) {
 }
 
 cas_parse <- function(text) {
-  text <- trimws(text %||% "")
+  text <- trimws(norm_math(text %||% ""))
   if (!nzchar(text)) stop("Skriv et udtryk, fx exp(2*log(x))*x^3.", call. = FALSE)
   e <- tryCatch(str2lang(text), error = function(err) {
     tip <- if (grepl("[0-9][a-zA-Z(]", text)) " Husk * mellem tal og variabel, fx 2*x." else ""

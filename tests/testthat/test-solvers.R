@@ -961,6 +961,16 @@ test_that("kapitel 8: konfidensinterval for variansen σ² (χ², [IPSR] 8.3.3 P
   expect_error(solve_mean_test("var", n = 10), "s²")
 })
 
+test_that("felter: tegn kopieret fra PDF (−, ×, ≤, ², ∼) oversættes", {
+  expect_identical(norm_math("Var(2*X − Y) == 3"), "Var(2*X - Y) == 3")
+  expect_identical(norm_math("X² ≤ 2·Y – 1 ≠ 0"), "X^2 <= 2*Y - 1 != 0")
+  expect_identical(norm_math("X ∼ N(0, 1)"), "X ~ N(0, 1)")
+  expect_equal(parse_num("2 × 3 − 1"), 5)
+  r <- solve_mc("X ∼ N(0, 1)\nY ~ N(0, 1)\nuafhængige: X, Y", "1: Var(2*X − Y) == 5\n2: Var(2*X − Y) == 3", N = 1e4)
+  expect_match(ans(r, "Sikkert sande"), "(1)", fixed = TRUE)
+  expect_match(ans(r, "Sikkert falske"), "(2)", fixed = TRUE)
+})
+
 test_that("felter: χ²- og t-fraktiler må bruges (stats::qt, ikke registrets qt)", {
   expect_equal(parse_num("35*12.5/qchisq(0.975, 35)"), 35 * 12.5 / stats::qchisq(0.975, 35))
   expect_equal(parse_num("qt(0.975, 35)"), stats::qt(0.975, 35))

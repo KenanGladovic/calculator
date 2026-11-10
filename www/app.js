@@ -111,6 +111,24 @@
     }
   });
 
+  // Tegn kopieret fra PDF eller web (−, ×, ≤, ², ∼ …) rettes til tastaturets tegn i selve feltet.
+  // Kører i capture-fasen, så Shiny får den rettede værdi. Samme liste som MATH_CHARS i R/utils_input.R.
+  var MATH_CHARS = { "−": "-", "–": "-", "—": "-", "×": "*", "·": "*", "⋅": "*",
+                     "≤": "<=", "≥": ">=", "≠": "!=", "²": "^2", "³": "^3",
+                     "∼": "~", " ": " " };
+  var MATH_RE = /[−–—×·⋅≤≥≠²³∼ ]/g;
+  document.addEventListener("input", function (e) {
+    var el = e.target;
+    if (!el || !(el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && el.type === "text"))) return;
+    if (el.classList.contains("start-search-input") || !MATH_RE.test(el.value)) return;
+    MATH_RE.lastIndex = 0;
+    var pos = el.selectionStart, before = el.value.slice(0, pos);
+    var fix = function (s) { return s.replace(MATH_RE, function (c) { return MATH_CHARS[c]; }); };
+    el.value = fix(el.value);
+    var p = fix(before).length;
+    el.setSelectionRange(p, p);
+  }, true);
+
   // Spørgsmålsrækker: forled og eksempel skifter med typen, og felt b vises kun når det bruges
   function updateQRow(sel) {
     var o = sel.options[sel.selectedIndex], row = sel.closest(".q-row");

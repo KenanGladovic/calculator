@@ -53,8 +53,19 @@ check_expr <- function(e, vars = character()) {
   stop("Ugyldigt udtryk.", call. = FALSE)
 }
 
+# Tegn, der følger med, når man kopierer fra en PDF eller en webside, oversat til tastaturets tegn.
+# Samme liste står i www/app.js (MATH_CHARS), som retter tegnene i selve feltet.
+MATH_CHARS <- c("−" = "-", "–" = "-", "—" = "-", "×" = "*", "·" = "*", "⋅" = "*",
+                "≤" = "<=", "≥" = ">=", "≠" = "!=", "²" = "^2", "³" = "^3",
+                "∼" = "~", " " = " ")
+norm_math <- function(text) {
+  if (!is.character(text)) return(text)
+  for (k in names(MATH_CHARS)) text <- gsub(k, MATH_CHARS[[k]], text, fixed = TRUE)
+  text
+}
+
 parse_safe <- function(text, vars = character()) {
-  text <- trimws(text)
+  text <- trimws(norm_math(text))
   if (!nzchar(text)) stop("Feltet er tomt.", call. = FALSE)
   e <- tryCatch(
     str2lang(text),
@@ -71,7 +82,7 @@ parse_safe <- function(text, vars = character()) {
 parse_num <- function(text, what = "værdi") {
   if (is.numeric(text)) return(text)
   # Komma er decimaltegn i et rent tal, men skiller argumenter i fx qchisq(0.975, 35)
-  text <- trimws(text)
+  text <- trimws(norm_math(text))
   if (!grepl("(", text, fixed = TRUE)) text <- gsub(",", ".", text, fixed = TRUE)
   e <- tryCatch(parse_safe(text), error = function(err) {
     stop(sprintf("%s: %s", what, conditionMessage(err)), call. = FALSE)
