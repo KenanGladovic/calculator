@@ -127,6 +127,11 @@ PARTS <- list(
         qt("Ensidet test: H₁: μ > μ₀ eller μ < μ₀ med x̄, s² og n givet", "x̄, s² og n er givet"),
         qt("Test om en andel p er 1/2 (z-test), konfidensinterval for p", "Andel p"),
         qt("Konfidensinterval for variansen σ² (χ²-fordelingen)", "Varians σ²"))),
+      reg_page("pivot", "Pivot og konfidensinterval for θ", mod_pivot_ui, mod_pivot_server, list(
+        qt("Find fordelingen af Q og forklar hvorfor Q er en pivot"),
+        qt("Vis at [3/(12 + z₀.₀₂₅) X̄, 3/(12 − z₀.₀₂₅) X̄] er et 95 % konfidensinterval for θ, Xᵢ ~ N(4θ, θ²)"),
+        qt("Beregn konfidensintervallet med data og test H₀: θ = θ₀ med intervallet"),
+        qt("Konfidensinterval for θ, når Xᵢ ~ Exponential(θ): θ(X₁ + … + Xₙ) ~ Gamma(n, 1)", "Exponential"))),
       reg_page("estim", "Estimatorer og MLE", mod_estim_ui, mod_estim_server, list(
         qt("Bestem bias og mean squared error (MSE) for estimatoren"),
         qt("Afgør hvilket af de to estimater der er bedst", "Estimator 2"),

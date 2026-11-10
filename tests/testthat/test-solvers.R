@@ -1095,3 +1095,36 @@ test_that("Ugeseddel 9: [IPSR] 5.4 Problem 25, 26, 31, 32 og Sommer 2024 Opg 5.2
   r <- solve_joint_pdf("6*y", "0 <= y <= x <= 1", list(q5("prob", "y <= 1 - x")))
   expect_equal(ans(r, "P("), 1 / 4, tolerance = 1e-9)
 })
+
+test_that("kapitel 8: pivot og konfidensinterval for θ (Vinter 2024/25 Opg 5, [IPSR] 8.3.2)", {
+  z <- qnorm(0.975)
+  # 5.1–5.2 uden data: Q = 3X̄/θ − 12 ~ N(0, 1), KI = [3/(12 + z) X̄, 3/(12 − z) X̄]
+  r <- solve_pivot("norm_scale", a = 4, b = 1, n = 9)
+  expect_match(ans(r, "Q"), "\\frac{3\\bar X}{\\theta} - 12", fixed = TRUE)
+  expect_match(ans(r, "Q"), "N(0, 1)", fixed = TRUE)
+  expect_match(ans(r, "(\\theta)"), "12 + z_{0.025}", fixed = TRUE)
+  expect_match(ans(r, "(\\theta)"), "12 - z_{0.025}", fixed = TRUE)
+  # 5.3 med data: θ₀ = 1 ligger ikke i intervallet, så H₀ forkastes
+  x <- c(3.20, 3.53, 2.8, 3.36, 2.37, 3.11, 3.76, 2.31, 2.97)
+  r <- solve_pivot("norm_scale", a = 4, b = 1, x = x, theta0 = 1)
+  lo <- 3 * mean(x) / (12 + z); hi <- 3 * mean(x) / (12 - z)
+  expect_match(ans(r, "\\text{KI}"), fmt(lo), fixed = TRUE)
+  expect_match(ans(r, "\\text{KI}"), fmt(hi), fixed = TRUE)
+  expect_identical(ans(r, "H_0"), "\\text{forkastes}")
+  expect_identical(ans(solve_pivot("norm_scale", a = 4, b = 1, x = x, theta0 = 0.8), "H_0"), "\\text{accepteres}")
+  # Ikke-pæn kvadratrod: N(2θ, 3θ²), n = 5. Q = √(5/3)·X̄/θ − 2√(5/3)
+  r <- solve_pivot("norm_scale", a = 2, b = 3, n = 5, xbar = 4)
+  cc <- sqrt(5 / 3)
+  expect_match(ans(r, "\\text{KI}"), fmt(cc * 4 / (2 * cc + z)), fixed = TRUE)
+  # Kendt varians: N(2θ, 4), n = 16, x̄ = 6: θ ∈ [(x̄ − z·2/4)/2, (x̄ + z·2/4)/2]
+  r <- solve_pivot("norm_loc", a = 2, sigma2 = 4, n = 16, xbar = 6)
+  expect_match(ans(r, "\\text{KI}"), fmt((6 - z / 2) / 2), fixed = TRUE)
+  # Exponential(θ): θ·ΣXᵢ ~ Gamma(n, 1), KI = [γ_{1−α/2, n}/ΣXᵢ, γ_{α/2, n}/ΣXᵢ] ([IPSR] 8.3)
+  r <- solve_pivot("exp", n = 10, xbar = 2, conf = 0.9)
+  expect_match(ans(r, "\\text{KI}"), fmt(qgamma(0.05, 10) / 20), fixed = TRUE)
+  expect_match(ans(r, "\\text{KI}"), fmt(qgamma(0.95, 10) / 20), fixed = TRUE)
+  # Når 12 − z ≤ 0 er intervallet ubegrænset opad
+  r <- solve_pivot("norm_scale", a = 1, b = 4, n = 4, xbar = 3)
+  expect_match(ans(r, "\\text{KI}"), "\\infty", fixed = TRUE)
+  expect_error(solve_pivot("norm_scale", a = 4, b = 1), "n")
+})

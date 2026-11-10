@@ -61,6 +61,27 @@ $\chi^2_{p,\,n-1}$ har arealet $p$ til **højre**, så den store fraktil står i
 
 **Hvad et konfidensinterval betyder**: intervallet er tilfældigt, parameteren er fast. Laves intervallet på samme måde i mange gentagne forsøg, indeholder ca. $(1 - \alpha) \cdot 100\,\%$ af intervallerne den sande parameter. Det betyder ikke, at $\mu$ ligger i netop dette interval med sandsynlighed 95 %.
 
+## Pivot og pivotmetoden {#pivot}
+
+*[IPSR] 8.3.2 Finding interval estimators.*
+
+En **pivot** $Q = Q(X_1, \dots, X_n, \theta)$ er en stokastisk variabel, der
+
+1. er en funktion af data $X_1, \dots, X_n$ og den ukendte parameter $\theta$, men ikke af andre ukendte parametre, og
+2. har en fordeling, der ikke afhænger af $\theta$ (eller andre ukendte parametre).
+
+**Pivotmetoden** i tre trin: find en pivot $Q$; find $q_l, q_h$ med $P(q_l \le Q \le q_h) = 1 - \alpha$; omskriv uligheden til $P(\hat\Theta_l \le \theta \le \hat\Theta_h) = 1 - \alpha$.
+
+| Model | Pivot | Konfidensinterval for $\theta$ |
+|---|---|---|
+| $N(a\theta, b\theta^2)$ | $Q = \frac{\bar X - a\theta}{\theta\sqrt{b/n}} = \frac{c\bar X}{\theta} - k \sim N(0, 1)$, $c = \sqrt{n/b}$, $k = ac$ | $\left[\frac{c}{k + z_{\alpha/2}}\bar X,\ \frac{c}{k - z_{\alpha/2}}\bar X\right]$, når $k > z_{\alpha/2}$ |
+| $N(a\theta, \sigma^2)$, kendt $\sigma^2$ | $Q = \frac{\bar X - a\theta}{\sigma/\sqrt n} \sim N(0, 1)$ | $\frac{1}{a}\left[\bar X - z_{\alpha/2}\frac{\sigma}{\sqrt n},\ \bar X + z_{\alpha/2}\frac{\sigma}{\sqrt n}\right]$ for $a > 0$ |
+| Exponential$(\theta)$ | $Q = \theta(X_1 + \dots + X_n) \sim \text{Gamma}(n, 1)$ | $\left[\frac{\gamma_{1-\alpha/2,\,n}}{X_1 + \dots + X_n},\ \frac{\gamma_{\alpha/2,\,n}}{X_1 + \dots + X_n}\right]$ |
+
+Eksempel (Vinter 2024/25 Opg 5): $X_i \sim N(4\theta, \theta^2)$, $n = 9$ giver $\bar X \sim N(4\theta, \theta^2/9)$ og $Q = \frac{3\bar X}{\theta} - 12 \sim N(0, 1)$. Fra $12 - z_{0.025} \le \frac{3\bar X}{\theta} \le 12 + z_{0.025}$ fås intervallet $\left[\frac{3}{12 + z_{0.025}}\bar X,\ \frac{3}{12 - z_{0.025}}\bar X\right]$. Pas på: når man tager det reciprokke af positive tal, vender ulighederne.
+
+**Test med intervallet**: $H_0: \theta = \theta_0$ mod $H_1: \theta \ne \theta_0$ forkastes på niveau $\alpha$ præcis når $\theta_0$ ligger uden for $(1 - \alpha)$-intervallet.
+
 ## Hypotesetest for middelværdien {#hypotesetest}
 
 *[IPSR] 8.4.2 General setting and definitions, 8.4.3 Hypothesis testing for the mean.*

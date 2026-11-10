@@ -199,3 +199,53 @@ mod_estim_server <- function(id) {
     bind_result(output, res)
   })
 }
+
+# Pivot og konfidensinterval for θ (kap. 8) ------------------------------------------------------
+mod_pivot_ui <- function(id) {
+  ns <- NS(id)
+  calc_page(ns,
+    tagList(
+      input_section("Model",
+        selectInput(ns("model"), "Hver Xᵢ følger", setNames(names(PIVOT_MODELS), vapply(PIVOT_MODELS, `[[`, "", "label"))),
+        conditionalPanel(sprintf("input['%s'] != 'exp'", ns("model")),
+          layout_columns(col_widths = c(6, 6), num_input(ns("a"), "a i aθ", "4"),
+            conditionalPanel(cond_js(ns, "model", "norm_scale"), num_input(ns("b"), "b i bθ²", "1")),
+            conditionalPanel(cond_js(ns, "model", "norm_loc"), num_input(ns("sigma2"), "σ²", "4")))),
+        tags$p(class = "input-hint", "Fx Xᵢ ~ N(4θ, θ²): a = 4 og b = 1. Exponential(θ) bruger θ som rate.")),
+      input_section("Data",
+        radioButtons(ns("dmode"), NULL, c("Observationerne" = "data", "x̄ og n er givet" = "sum", "Kun n (formlen)" = "n"), inline = TRUE),
+        conditionalPanel(cond_js(ns, "dmode", "data"),
+          textAreaInput(ns("x"), "Observationer", "3.20 3.53 2.8 3.36 2.37 3.11 3.76 2.31 2.97", rows = 3, resize = "vertical")),
+        conditionalPanel(sprintf("input['%s'] != 'data'", ns("dmode")),
+          layout_columns(col_widths = c(6, 6),
+            conditionalPanel(cond_js(ns, "dmode", "sum"), num_input(ns("xbar"), "x̄", "3.04556")),
+            num_input(ns("n"), "n", "9")))),
+      input_section("Interval og test",
+        layout_columns(col_widths = c(6, 6), num_input(ns("conf"), "Konfidensniveau", "0.95"),
+                       num_input(ns("theta0"), "H₀: θ₀ = (valgfri)", "1")),
+        tags$p(class = "input-hint", "Med θ₀ testes H₀: θ = θ₀ mod θ ≠ θ₀ på niveau α = 1 − konfidensniveauet. Lad feltet stå tomt for kun intervallet.")),
+      input_hint),
+    note_ids = c("pivot", "konfidensinterval"), plot = FALSE,
+    intro = "Til opgaver som \"find fordelingen af \\(Q\\), forklar hvorfor \\(Q\\) er en pivot, og vis at … er et 95 %-konfidensinterval for \\(\\theta\\)\". Følger pivotmetoden: find \\(Q\\), find et interval for \\(Q\\), og isolér \\(\\theta\\)."
+  )
+}
+
+mod_pivot_server <- function(id) {
+  moduleServer(id, function(input, output, session) {
+    res <- reactive(safe_solve({
+      model <- input$model
+      args <- list(model = model, conf = parse_prob(input$conf, "Konfidensniveauet"), theta0 = opt_num(input$theta0, "θ₀"))
+      if (model != "exp") args$a <- parse_num(input$a, "a")
+      if (model == "norm_scale") args$b <- parse_num(input$b, "b")
+      if (model == "norm_loc") args$sigma2 <- parse_num(input$sigma2, "σ²")
+      if (identical(input$dmode, "data")) {
+        args$x <- parse_vec(input$x, "Observationerne")
+      } else {
+        args$n <- parse_int(input$n, "n", 1)
+        if (identical(input$dmode, "sum")) args$xbar <- parse_num(input$xbar, "x̄") else args$theta0 <- NA
+      }
+      do.call(solve_pivot, args)
+    })) |> debounce(400)
+    bind_result(output, res)
+  })
+}
