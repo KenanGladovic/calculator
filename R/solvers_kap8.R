@@ -13,13 +13,15 @@ TEST_CASES <- list(
   t = list(label = "Normalfordelt, ukendt varians (t-test)", model = "X_1, \\dots, X_n \\text{ uafhængige } N(\\mu, \\sigma^2), \\text{ ukendt } \\sigma^2"),
   z = list(label = "Normalfordelt, kendt varians σ² (z-test)", model = "X_1, \\dots, X_n \\text{ uafhængige } N(\\mu, \\sigma^2), \\text{ kendt } \\sigma^2"),
   large = list(label = "Stor stikprøve, vilkårlig fordeling (z, CLT)", model = "X_1, \\dots, X_n \\text{ uafhængige og ens fordelte}, \\ n \\text{ stor}"),
-  prop = list(label = "Andel p (Bernoulli, z, CLT)", model = "X_1, \\dots, X_n \\text{ uafhængige Bernoulli}(p)")
+  prop = list(label = "Andel p (Bernoulli, z, CLT)", model = "X_1, \\dots, X_n \\text{ uafhængige Bernoulli}(p)"),
+  var = list(label = "Varians σ² for normalfordelt (χ²)", model = "X_1, \\dots, X_n \\text{ uafhængige } N(\\mu, \\sigma^2), \\ \\mu \\text{ og } \\sigma^2 \\text{ ukendte}")
 )
 
 solve_mean_test <- function(case = "t", x = NULL, xbar = NA, s2 = NA, n = NA, k = NA, sigma2 = NA,
                             mu0 = NA, alt = c("ne", "gt", "lt"), alpha = 0.05, conf = 0.95) {
   alt <- match.arg(alt)
   if (!case %in% names(TEST_CASES)) stop("Ukendt model.", call. = FALSE)
+  if (case == "var") return(solve_var_ci(x = x, s2 = s2, n = n, conf = conf))
   steps <- list(step(sprintf("Statistisk model %s:", book_ref("stikprove")), TEST_CASES[[case]]$model))
   answers <- list(); code <- character()
   par <- if (case == "prop") "p" else "\\mu"
@@ -120,6 +122,53 @@ solve_mean_test <- function(case = "t", x = NULL, xbar = NA, s2 = NA, n = NA, k 
                      lt = sprintf("%s   # p-værdi", if (use_t) "pt(W, df = n - 1)" else "pnorm(W)")),
               if (!is.null(x) && use_t) sprintf("t.test(x, mu = %s, alternative = \"%s\", conf.level = %s)   # det hele på én gang", rnum(mu0), altR, rnum(conf)))
   }
+  res <- new_result(answers, steps, code = code)
+  res$main <- 0
+  res
+}
+
+# Konfidensinterval for σ² ved normalfordelte data ([IPSR] 8.3.3, Theorem 8.3):
+#   Q = (n − 1)S²/σ² ~ χ²(n − 1), og [(n − 1)S²/χ²_{α/2, n−1}, (n − 1)S²/χ²_{1−α/2, n−1}].
+#   χ²_{p, n−1} er bogens notation: arealet p ligger til HØJRE, så i R er det qchisq(1 − p, n − 1).
+solve_var_ci <- function(x = NULL, s2 = NA, n = NA, conf = 0.95) {
+  steps <- list(step(sprintf("Statistisk model %s:", book_ref("stikprove")), TEST_CASES$var$model))
+  code <- character()
+  if (!is.null(x)) {
+    n <- length(x)
+    if (n < 2) stop("Der skal være mindst to observationer.", call. = FALSE)
+    s2 <- var(x)
+    steps <- c(steps, list(step(sprintf("Estimat %s: stikprøvevariansen (med \\(n - 1\\) i nævneren), \\(n = %d\\):", book_ref("estimator_mv"), n),
+      tpl("s^2 = \\frac{1}{n - 1}\\sum (x_i - \\bar x)^2 = `v`", v = s2))))
+    code <- c(code, sprintf("x <- c(%s)", paste(rnum(x), collapse = ", ")), "n <- length(x); s2 <- var(x)")
+  } else {
+    if (is.na(n) || n < 2) stop("Skriv n (mindst 2).", call. = FALSE)
+    if (is.na(s2)) stop("Skriv stikprøvevariansen s² (eller s som fx 3.5^2).", call. = FALSE)
+    steps <- c(steps, list(step("De givne estimater:", tpl("n = `n`, \\qquad s^2 = `v`", n = n, v = s2))))
+    code <- c(code, sprintf("n <- %s; s2 <- %s", rnum(n), rnum(s2)))
+  }
+  if (s2 <= 0) stop("s² skal være positiv.", call. = FALSE)
+  df <- n - 1; a <- 1 - conf; ss <- df * s2
+  q_hi <- stats::qchisq(1 - a / 2, df)   # χ²_{α/2, n−1}, den store
+  q_lo <- stats::qchisq(a / 2, df)       # χ²_{1−α/2, n−1}, den lille
+  lo <- ss / q_hi; hi <- ss / q_lo
+  chi <- function(p) sprintf("\\chi^2_{%s,\\, %s}", fmt(p), fmt(df))
+  steps <- c(steps, list(
+    step(sprintf("Pivotal størrelse %s: når data er normalfordelte, er", book_ref("ci_normal")),
+         tpl("Q = \\frac{(n - 1)S^2}{\\sigma^2} \\sim \\chi^2(n - 1) = \\chi^2(`df`)", df = df)),
+    step(sprintf("%s %%-konfidensinterval for \\(\\sigma^2\\). \\(\\chi^2_{p,\\, n-1}\\) er værdien med arealet \\(p\\) til højre, så den store fraktil står i venstre grænse:", fmt(100 * conf)),
+         sprintf("\\left[\\frac{(n - 1)s^2}{%s},\\ \\frac{(n - 1)s^2}{%s}\\right], \\qquad %s = %s, \\quad %s = %s",
+                 chi(a / 2), chi(1 - a / 2), chi(a / 2), fmt(round(q_hi, 4)), chi(1 - a / 2), fmt(round(q_lo, 4)))),
+    step("Sæt ind:", tpl("\\left[\\frac{`df` \\cdot `s`}{`qh`},\\ \\frac{`df` \\cdot `s`}{`ql`}\\right] = \\left[\\frac{`ss`}{`qh`},\\ \\frac{`ss`}{`ql`}\\right] = [`lo`,\\ `hi`]",
+                         df = df, s = s2, ss = ss, qh = round(q_hi, 4), ql = round(q_lo, 4), lo = lo, hi = hi)),
+    step("Interval for \\(\\sigma\\): tag kvadratroden af begge grænser (kvadratroden er voksende):",
+         tpl("\\left[\\sqrt{`lo`},\\ \\sqrt{`hi`}\\right] = [`a`,\\ `b`]", lo = lo, hi = hi, a = sqrt(lo), b = sqrt(hi))),
+    step(sprintf("Intervallet er ikke symmetrisk om \\(s^2 = %s\\), fordi \\(\\chi^2\\)-fordelingen er skæv. Fortolkning: gentages forsøget mange gange, vil ca. %s %% af intervallerne indeholde den sande \\(\\sigma^2\\).",
+                 fmt(s2), fmt(100 * conf)))))
+  answers <- list(answer("s^2", s2),
+                  answer(sprintf("\\text{KI}_{%s\\%%}(\\sigma^2)", fmt(100 * conf)), sprintf("[%s,\\ %s]", fmt(lo), fmt(hi))),
+                  answer(sprintf("\\text{KI}_{%s\\%%}(\\sigma)", fmt(100 * conf)), sprintf("[%s,\\ %s]", fmt(sqrt(lo)), fmt(sqrt(hi)))))
+  code <- c(code, sprintf("a <- %s", rnum(a)),
+            "(n - 1) * s2 / qchisq(c(1 - a/2, a/2), df = n - 1)   # konfidensinterval for sigma^2")
   res <- new_result(answers, steps, code = code)
   res$main <- 0
   res

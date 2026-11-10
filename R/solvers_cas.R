@@ -78,7 +78,7 @@ cas_var <- function(e, var = "") {
 # Værdi i punkterne pts for variablen v; andre bogstaver får værdien 1.3 (kun til tjek)
 cas_eval <- function(e, v, pts) {
   others <- setdiff(all.vars(e), c(v, SAFE_CONSTS))
-  env <- list2env(c(setNames(list(pts), v), setNames(as.list(rep(1.3, length(others))), others)), parent = baseenv())
+  env <- list2env(c(setNames(list(pts), v), setNames(as.list(rep(1.3, length(others))), others)), parent = SAFE_ENV)
   r <- suppressWarnings(tryCatch(eval(e, env), error = function(err) rep(NA_real_, length(pts))))
   if (length(r) == 1) rep(r, length(pts)) else r
 }
@@ -171,7 +171,7 @@ cas_value <- function(text) {
   if (length(vars)) {
     stop(sprintf("Udtrykket indeholder %s. Sæt tal ind, eller vælg Forenkl, Differentiér eller Løs ligning.", paste(vars, collapse = ", ")), call. = FALSE)
   }
-  v <- eval(e, baseenv())
+  v <- eval(e, SAFE_ENV)
   if (!is.numeric(v) || length(v) != 1) stop("Udtrykket skal give ét tal.", call. = FALSE)
   ex <- value_tex(v)
   new_result(list(answer(to_tex(e), v, exact = FALSE, exact_tex = ex)),
@@ -251,7 +251,7 @@ cas_solve <- function(text, var, a_txt, b_txt) {
     cands <- tryCatch(sym_inverse(el, v = v, start = er), error = function(err) list())
     shown <- FALSE
     for (cd in cands) {
-      val <- suppressWarnings(tryCatch(eval(cd$h, baseenv()), error = function(err) NA))
+      val <- suppressWarnings(tryCatch(eval(cd$h, SAFE_ENV), error = function(err) NA))
       if (!is_num(val) || !is.finite(val)) next
       k <- which(abs(roots - val) < 1e-7 * max(1, abs(val)))
       if (!length(k)) next

@@ -125,7 +125,8 @@ PARTS <- list(
         qt("Lav et 95 % konfidensinterval for μ, og forklar hvad det beskriver"),
         qt("Find p-værdien og forklar hvad p-værdien betyder", "p-værdi"),
         qt("Ensidet test: H₁: μ > μ₀ eller μ < μ₀ med x̄, s² og n givet", "x̄, s² og n er givet"),
-        qt("Test om en andel p er 1/2 (z-test), konfidensinterval for p", "Andel p"))),
+        qt("Test om en andel p er 1/2 (z-test), konfidensinterval for p", "Andel p"),
+        qt("Konfidensinterval for variansen σ² (χ²-fordelingen)", "Varians σ²"))),
       reg_page("estim", "Estimatorer og MLE", mod_estim_ui, mod_estim_server, list(
         qt("Bestem bias og mean squared error (MSE) for estimatoren"),
         qt("Afgør hvilket af de to estimater der er bedst", "Estimator 2"),

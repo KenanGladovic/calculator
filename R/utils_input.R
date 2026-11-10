@@ -13,9 +13,16 @@ SAFE_FUNS <- c(
   "sin", "cos", "tan", "floor", "ceiling", "round",
   "min", "max", "pmin", "pmax", "sum", "prod", "ifelse", "c",
   "pnorm", "dnorm", "qnorm", "pexp", "dexp", "punif", "dunif",
-  "dbinom", "pbinom", "dpois", "ppois", "dgamma", "pgamma"
+  "dbinom", "pbinom", "dpois", "ppois", "dgamma", "pgamma",
+  "qchisq", "pchisq", "dchisq", "qt", "pt", "dt"
 )
 SAFE_CONSTS <- c("pi", "Inf", "TRUE", "FALSE")
+
+# Miljøet, felterne regnes i. qt, pt og dt bindes til stats' versioner, fordi registret har sin egen
+# qt() (opgavetyper), som ellers ville skygge for t-fraktilen.
+SAFE_ENV <- list2env(list(qt = stats::qt, pt = stats::pt, dt = stats::dt,
+                          qchisq = stats::qchisq, pchisq = stats::pchisq, dchisq = stats::dchisq),
+                     parent = baseenv())
 
 check_expr <- function(e, vars = character()) {
   if (is.numeric(e) || is.logical(e)) return(invisible(TRUE))
@@ -63,11 +70,13 @@ parse_safe <- function(text, vars = character()) {
 # Ét tal. Komma accepteres som decimaltegn ("0,25").
 parse_num <- function(text, what = "værdi") {
   if (is.numeric(text)) return(text)
-  text <- gsub(",", ".", trimws(text), fixed = TRUE)
+  # Komma er decimaltegn i et rent tal, men skiller argumenter i fx qchisq(0.975, 35)
+  text <- trimws(text)
+  if (!grepl("(", text, fixed = TRUE)) text <- gsub(",", ".", text, fixed = TRUE)
   e <- tryCatch(parse_safe(text), error = function(err) {
     stop(sprintf("%s: %s", what, conditionMessage(err)), call. = FALSE)
   })
-  v <- eval(e, baseenv())
+  v <- eval(e, SAFE_ENV)
   if (!is.numeric(v) || length(v) != 1 || is.na(v)) {
     stop(sprintf("%s skal være ét tal.", what), call. = FALSE)
   }
@@ -90,7 +99,7 @@ parse_vec <- function(text, what = "liste") {
     e <- tryCatch(parse_safe(p), error = function(err) {
       stop(sprintf("%s: %s", what, conditionMessage(err)), call. = FALSE)
     })
-    eval(e, baseenv())
+    eval(e, SAFE_ENV)
   }))
   if (!is.numeric(out) || anyNA(out)) stop(sprintf("%s skal bestå af tal.", what), call. = FALSE)
   out
@@ -115,7 +124,7 @@ parse_prob <- function(text, what = "sandsynlighed") {
 # `consts` er faste værdier (fx c = 3), som udtrykket også må bruge.
 make_fun <- function(text, var = "x", consts = list()) {
   e <- parse_safe(text, c(var, names(consts)))
-  env <- list2env(consts, parent = baseenv())
+  env <- list2env(consts, parent = SAFE_ENV)
   f <- function(v) {
     env[[var]] <- v
     out <- eval(e, env)

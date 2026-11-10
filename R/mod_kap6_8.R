@@ -105,19 +105,24 @@ mod_ttest_ui <- function(id) {
           textAreaInput(ns("x"), "Observationer", "3.93 3.41 3.08 4.72 3.37 4.03 4.82", rows = 3, resize = "vertical")),
         conditionalPanel(cond_js(ns, "dmode", "sum"),
           conditionalPanel(sprintf("input['%s'] != 'prop'", ns("case")),
-            layout_columns(col_widths = c(4, 4, 4), num_input(ns("xbar"), "x̄", "8.26"), num_input(ns("s2"), "s²", "4.43"), num_input(ns("n"), "n", "200")),
+            layout_columns(col_widths = c(4, 4, 4),
+              conditionalPanel(sprintf("input['%s'] != 'var'", ns("case")), num_input(ns("xbar"), "x̄", "8.26")),
+              num_input(ns("s2"), "s²", "4.43"), num_input(ns("n"), "n", "200")),
             tags$p(class = "input-hint", "Er standardafvigelsen s givet, så skriv s² som fx 17^2.")),
           conditionalPanel(sprintf("input['%s'] == 'prop'", ns("case")),
             layout_columns(col_widths = c(6, 6), num_input(ns("k"), "Antal succeser k", "515"), num_input(ns("pn"), "Antal forsøg n", "1000")))),
         conditionalPanel(cond_js(ns, "case", "z"), num_input(ns("sigma2"), "Kendt varians σ²", "1"))),
       input_section("Test og interval",
-        layout_columns(col_widths = c(6, 6), num_input(ns("mu0"), "H₀: μ₀ (eller p₀) =", "4"),
-                       selectInput(ns("alt"), "H₁", c("≠ (tosidet)" = "ne", "> (ensidet)" = "gt", "< (ensidet)" = "lt"), selectize = FALSE)),
-        layout_columns(col_widths = c(6, 6), num_input(ns("alpha"), "Signifikansniveau α", "0.05"), num_input(ns("conf"), "Konfidensniveau", "0.95")),
-        tags$p(class = "input-hint", "Lad μ₀ stå tom for kun at få konfidensintervallet.")),
+        conditionalPanel(sprintf("input['%s'] != 'var'", ns("case")),
+          layout_columns(col_widths = c(6, 6), num_input(ns("mu0"), "H₀: μ₀ (eller p₀) =", "4"),
+                         selectInput(ns("alt"), "H₁", c("≠ (tosidet)" = "ne", "> (ensidet)" = "gt", "< (ensidet)" = "lt"), selectize = FALSE))),
+        layout_columns(col_widths = c(6, 6),
+          conditionalPanel(sprintf("input['%s'] != 'var'", ns("case")), num_input(ns("alpha"), "Signifikansniveau α", "0.05")),
+          num_input(ns("conf"), "Konfidensniveau", "0.95")),
+        tags$p(class = "input-hint", "Lad μ₀ stå tom for kun at få konfidensintervallet. For σ² gives kun intervallet.")),
       input_hint),
     note_ids = c("konfidensinterval", "hypotesetest", "p-vaerdi"), plot = FALSE,
-    intro = "Til opgaver som \"opstil en statistisk model og test \\(H_0: \\mu = \\mu_0\\)\" og \"find et 95 %-konfidensinterval\". Giver modellen, teststørrelsen, acceptområdet, p-værdien og intervallet, med forklaringer i ord."
+    intro = "Til opgaver som \"opstil en statistisk model og test \\(H_0: \\mu = \\mu_0\\)\" og \"find et 95 %-konfidensinterval\" for \\(\\mu\\), \\(p\\) eller \\(\\sigma^2\\). Giver modellen, teststørrelsen, acceptområdet, p-værdien og intervallet, med forklaringer i ord."
   )
 }
 
@@ -125,7 +130,7 @@ mod_ttest_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     res <- reactive(safe_solve({
       case <- input$case
-      mu0 <- opt_num(input$mu0, "μ₀")
+      mu0 <- if (case == "var") NA else opt_num(input$mu0, "μ₀")
       args <- list(case = case, mu0 = mu0, alt = input$alt, alpha = parse_prob(input$alpha, "α"), conf = parse_prob(input$conf, "Konfidensniveauet"),
                    sigma2 = if (case == "z") parse_num(input$sigma2, "σ²") else NA)
       if (identical(input$dmode, "data")) {
@@ -133,7 +138,8 @@ mod_ttest_server <- function(id) {
       } else if (case == "prop") {
         args$k <- parse_num(input$k, "k"); args$n <- parse_num(input$pn, "n")
       } else {
-        args$xbar <- parse_num(input$xbar, "x̄"); args$s2 <- opt_num(input$s2, "s²"); args$n <- parse_num(input$n, "n")
+        if (case != "var") args$xbar <- parse_num(input$xbar, "x̄")
+        args$s2 <- opt_num(input$s2, "s²"); args$n <- parse_num(input$n, "n")
       }
       do.call(solve_mean_test, args)
     })) |> debounce(400)

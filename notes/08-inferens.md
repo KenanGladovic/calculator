@@ -53,6 +53,12 @@ Eksempel (Sommer 2024): $f(x; \theta) = (\theta + 1)x^\theta$ på $[0, 1]$ og é
 
 $z_{\alpha/2} = \Phi^{-1}(1 - \alpha/2)$, fx $z_{0.025} = 1.96$, og $t_{\alpha/2, n-1}$ er fraktilen i $t$-fordelingen med $n - 1$ frihedsgrader. I R: `qnorm(1 - alpha/2)` og `qt(1 - alpha/2, df = n - 1)`.
 
+**Interval for variansen $\sigma^2$** (normalfordelte data, $\mu$ ukendt). Den pivotale størrelse er $Q = \frac{(n-1)S^2}{\sigma^2} \sim \chi^2(n - 1)$ ([IPSR] Theorem 8.3), og
+
+$$\left[\frac{(n-1)S^2}{\chi^2_{\alpha/2,\,n-1}},\ \frac{(n-1)S^2}{\chi^2_{1-\alpha/2,\,n-1}}\right].$$
+
+$\chi^2_{p,\,n-1}$ har arealet $p$ til **højre**, så den store fraktil står i venstre grænse. I R: `(n - 1) * s2 / qchisq(c(1 - alpha/2, alpha/2), df = n - 1)`. Intervallet for $\sigma$ fås ved at tage kvadratroden af begge grænser. Det er ikke symmetrisk om $s^2$, fordi $\chi^2$-fordelingen er skæv.
+
 **Hvad et konfidensinterval betyder**: intervallet er tilfældigt, parameteren er fast. Laves intervallet på samme måde i mange gentagne forsøg, indeholder ca. $(1 - \alpha) \cdot 100\,\%$ af intervallerne den sande parameter. Det betyder ikke, at $\mu$ ligger i netop dette interval med sandsynlighed 95 %.
 
 ## Hypotesetest for middelværdien {#hypotesetest}

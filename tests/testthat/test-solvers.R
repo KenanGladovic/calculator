@@ -943,6 +943,31 @@ test_that("kapitel 8: konfidensinterval og test (eksamenssæt)", {
   expect_error(solve_mean_test("t", xbar = 1, n = 10), "s²")
 })
 
+test_that("kapitel 8: konfidensinterval for variansen σ² (χ², [IPSR] 8.3.3 Problem 14)", {
+  # n = 36, S² = 12.5: [(n − 1)S²/χ²_{α/2, n−1}, (n − 1)S²/χ²_{1−α/2, n−1}]
+  for (cf in c(0.90, 0.95, 0.99)) {
+    a <- 1 - cf
+    r <- solve_mean_test("var", s2 = 12.5, n = 36, conf = cf)
+    lo <- 35 * 12.5 / qchisq(1 - a / 2, 35); hi <- 35 * 12.5 / qchisq(a / 2, 35)
+    expect_match(ans(r, "(\\sigma^2)"), fmt(lo), fixed = TRUE)
+    expect_match(ans(r, "(\\sigma^2)"), fmt(hi), fixed = TRUE)
+    expect_match(ans(r, "(\\sigma)"), fmt(sqrt(hi)), fixed = TRUE)
+  }
+  expect_match(ans(solve_mean_test("var", s2 = 12.5, n = 36, conf = 0.95), "(\\sigma^2)"), "8.22317", fixed = TRUE)
+  # Med data: samme som formlen med var(x)
+  x <- c(3.93, 3.41, 3.08, 4.72, 3.37, 4.03, 4.82)
+  r <- solve_mean_test("var", x = x, conf = 0.95)
+  expect_match(ans(r, "(\\sigma^2)"), fmt(6 * var(x) / qchisq(0.975, 6)), fixed = TRUE)
+  expect_error(solve_mean_test("var", n = 10), "s²")
+})
+
+test_that("felter: χ²- og t-fraktiler må bruges (stats::qt, ikke registrets qt)", {
+  expect_equal(parse_num("35*12.5/qchisq(0.975, 35)"), 35 * 12.5 / stats::qchisq(0.975, 35))
+  expect_equal(parse_num("qt(0.975, 35)"), stats::qt(0.975, 35))
+  expect_equal(parse_num("1 - pchisq(40, 35)"), 1 - stats::pchisq(40, 35))
+  expect_equal(parse_num("pt(2, 10)"), stats::pt(2, 10))
+})
+
 test_that("kapitel 8: estimatorer med n som bogstav og ikke-lineære estimatorer (Ugeseddel 10)", {
   # Øvelse A: E[X̄] = μ og Var(X̄) = σ²/n
   r <- solve_estimator("normal", "n", "xbar")
