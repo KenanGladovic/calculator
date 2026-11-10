@@ -164,3 +164,15 @@ c: E(z^(2*S - n)) == 1")
   v <- verdicts("S ~ Binomial(n, 1/(1 + z))\nparameter n heltal >= 1\nparameter z > 0", "b: E(z^(2*S - n)) == 1")
   expect_identical(unname(v), "sand_alle")
 })
+
+test_that("normalfordelte stikprøver med μ og σ som parametre (S23-type Opg 7): ingen falske modeksempler", {
+  # Momenterne af N(μ, σ²) er eksakte, også når μ er stor i forhold til σ (før gav integrationen ~0)
+  expect_equal(mc_normal_mom(100, 4)(4), 100^4 + 6 * 100^2 * 4 + 3 * 16)
+  sc <- paste("parameter mu > 0", "parameter s > 0", "X1 ~ N(mu, s^2)", "X2 ~ N(mu, s^2)", "X3 ~ N(mu, s^2)", "X4 ~ N(mu, s^2)",
+              "uafhængige: X1, X2, X3, X4", "M = (X1 + X2 + X3 + X4)/4",
+              "Q = ((X1 - M)^2 + (X2 - M)^2 + (X3 - M)^2 + (X4 - M)^2)/3",
+              "V = ((X1 - M)^2 + (X2 - M)^2 + (X3 - M)^2 + (X4 - M)^2)/4", sep = "\n")
+  v <- verdicts(sc, "1: ((X1 - mu)/s)^2 ~ chisq(1)\n3: E(V) == s^2\n4: E(Q) == s^2\n7: 3*Q/s^2 ~ chisq(3)", N = 1e5)
+  expect_identical(unname(v[c("1", "3", "4")]), c("sand_alle", "falsk", "sand_alle"))
+  expect_false(v[["7"]] == "falsk")
+})

@@ -104,12 +104,27 @@ mc_rv_from_pmf <- function(name, xs, pr, family = NULL, par = NULL) {
        lo = min(xs), hi = max(xs), mean = sum(xs * pr), var = sum(xs^2 * pr) - sum(xs * pr)^2,
        mom = function(k) sum(xs^k * pr))
 }
-mc_cont_rv <- function(name, d, p, q, r, lo, hi, family = NULL, par = NULL) {
-  mom <- function(k) integ_or_inf(function(x) x^k * d(x), lo, hi)
+mc_cont_rv <- function(name, d, p, q, r, lo, hi, family = NULL, par = NULL, exact_mom = NULL) {
+  # Eksakte momenter, når de kendes. Numerisk integration over (−∞, ∞) rammer ikke toppen, når
+  # fordelingen er smal i forhold til sin placering (fx N(100, 4)), og giver så ~0
+  mom <- function(k) {
+    v <- if (!is.null(exact_mom)) exact_mom(k) else NA
+    if (is.finite(v)) v else integ_or_inf(function(x) x^k * d(x), lo, hi)
+  }
   m1 <- tryCatch(mom(1), error = function(e) NA); m2 <- tryCatch(mom(2), error = function(e) NA)
   list(disc = FALSE, name = name, family = family, par = par, d = d, p = p, q = q, r = r, lo = lo, hi = hi,
        mean = m1, var = m2 - m1^2, mom = mom)
 }
+
+# Eksakte momenter E[Xᵏ] for heltallige k ≥ 0 (ellers NA, så der integreres numerisk)
+# Normal: E[Xᵏ] = μE[Xᵏ⁻¹] + (k − 1)σ²E[Xᵏ⁻²]. Gamma(α, λ): E[Xᵏ] = α(α + 1)⋯(α + k − 1)/λᵏ
+mc_normal_mom <- function(m, s2) function(k) {
+  if (k < 0 || k != round(k)) return(NA_real_)
+  e <- c(1, m)
+  if (k >= 2) for (j in 2:k) e[j + 1] <- m * e[j] + (j - 1) * s2 * e[j - 1]
+  e[k + 1]
+}
+mc_gamma_mom <- function(a, l) function(k) if (k < 0 || k != round(k)) NA_real_ else if (k == 0) 1 else prod(a + 0:(k - 1)) / l^k
 
 # Egen tæthed eller CDF på [a, b]. Simulering med invers CDF på et fint gitter (approxfun)
 mc_custom_cont <- function(expr, a, b, is_cdf) {
@@ -156,16 +171,20 @@ mc_build_rv <- function(call, env = list()) {
     hypergeometric = { b <- num(1, "b"); r <- num(2, "r"); k <- num(3, "k"); mc_disc_rv(sprintf("\\text{Hypergeometric}(%s, %s, %s)", b, r, k), function(x) dhyper(x, b, r, k), 0, k) },
     poisson = { l <- num(1, "λ"); mc_disc_rv(sprintf("\\text{Poisson}(%s)", nt(l)), function(x) dpois(x, l), 0, family = "poisson", par = list(lambda = l), center = l, spread = sqrt(l)) },
     uniform = { a <- num(1, "a"); b <- num(2, "b"); if (a >= b) mc_stop("Uniform(a, b) kræver a < b.")
-      mc_cont_rv(sprintf("\\text{Uniform}(%s, %s)", nt(a), nt(b)), function(x) dunif(x, a, b), function(x) punif(x, a, b), function(u) qunif(u, a, b), function(n) runif(n, a, b), a, b) },
+      mc_cont_rv(sprintf("\\text{Uniform}(%s, %s)", nt(a), nt(b)), function(x) dunif(x, a, b), function(x) punif(x, a, b), function(u) qunif(u, a, b), function(n) runif(n, a, b), a, b,
+                 exact_mom = function(k) if (k == -1) NA else (b^(k + 1) - a^(k + 1)) / ((k + 1) * (b - a))) },
     exponential = { l <- num(1, "λ")
-      mc_cont_rv(sprintf("\\text{Exponential}(%s)", nt(l)), function(x) dexp(x, l), function(x) pexp(x, l), function(u) qexp(u, l), function(n) rexp(n, l), 0, Inf, "gamma", list(alpha = 1, lambda = l)) },
+      mc_cont_rv(sprintf("\\text{Exponential}(%s)", nt(l)), function(x) dexp(x, l), function(x) pexp(x, l), function(u) qexp(u, l), function(n) rexp(n, l), 0, Inf, "gamma", list(alpha = 1, lambda = l),
+                 exact_mom = mc_gamma_mom(1, l)) },
     n = , normal = { m <- num(1, "μ"); s2 <- num(2, "σ²"); if (s2 <= 0) mc_stop("Variansen i N(μ, σ²) skal være positiv.")
       mc_cont_rv(sprintf("N(%s, %s)", nt(m), nt(s2)), function(x) dnorm(x, m, sqrt(s2)), function(x) pnorm(x, m, sqrt(s2)), function(u) qnorm(u, m, sqrt(s2)),
-                 function(n) rnorm(n, m, sqrt(s2)), -Inf, Inf, "normal", list(mu = m, s2 = s2)) },
+                 function(n) rnorm(n, m, sqrt(s2)), -Inf, Inf, "normal", list(mu = m, s2 = s2), exact_mom = mc_normal_mom(m, s2)) },
     gamma = { a <- num(1, "α"); l <- num(2, "λ")
-      mc_cont_rv(sprintf("\\text{Gamma}(%s, %s)", nt(a), nt(l)), function(x) dgamma(x, a, l), function(x) pgamma(x, a, l), function(u) qgamma(u, a, l), function(n) rgamma(n, a, l), 0, Inf, "gamma", list(alpha = a, lambda = l)) },
+      mc_cont_rv(sprintf("\\text{Gamma}(%s, %s)", nt(a), nt(l)), function(x) dgamma(x, a, l), function(x) pgamma(x, a, l), function(u) qgamma(u, a, l), function(n) rgamma(n, a, l), 0, Inf, "gamma", list(alpha = a, lambda = l),
+                 exact_mom = mc_gamma_mom(a, l)) },
     chisq = { k <- num(1, "frihedsgrader")
-      mc_cont_rv(sprintf("\\chi^2(%s)", nt(k)), function(x) dchisq(x, k), function(x) pchisq(x, k), function(u) qchisq(u, k), function(n) rchisq(n, k), 0, Inf, "chisq", list(k = k)) },
+      mc_cont_rv(sprintf("\\chi^2(%s)", nt(k)), function(x) dchisq(x, k), function(x) pchisq(x, k), function(u) qchisq(u, k), function(n) rchisq(n, k), 0, Inf, "chisq", list(k = k),
+                 exact_mom = mc_gamma_mom(k / 2, 1 / 2)) },
     t = { k <- num(1, "frihedsgrader")
       mc_cont_rv(sprintf("t(%s)", nt(k)), function(x) stats::dt(x, k), function(x) stats::pt(x, k), function(u) stats::qt(u, k), function(n) stats::rt(n, k), -Inf, Inf, "t", list(k = k)) },
     pmf = { x <- num(1, "værdierne"); p <- num(2, "sandsynlighederne")
@@ -418,6 +437,13 @@ mc_E_exact <- function(e, sc, depth = 0) {
     mom <- lapply(vs, function(v) { rv <- sc$rvs[[v]]; function(k) rv$mom(k) })
     if (length(unique(unname(sc$block_of[vs]))) == length(vs)) {
       r <- tryCatch(mp_expect(m, mom, vs)$value, error = function(err) NA)
+      # Store led, der trækker hinanden ud (fx (X/σ)² med μ = 100, σ = 0.01), mister præcision.
+      # Så springes kombinationen over (mc_numfail) i stedet for at give et falsk modeksempel
+      scale <- tryCatch(sum(vapply(names(m), function(k) {
+        p <- as.integer(strsplit(k, ",")[[1]])
+        abs(m[[k]]) * prod(vapply(seq_along(p), function(i) if (p[i] == 0) 1 else abs(mom[[i]](p[i])), 0))
+      }, 0)), error = function(err) NA)
+      if (is.finite(r) && is.finite(scale) && scale * 1e-14 > 1e-10 * max(1, abs(r))) mc_numfail()
       if (is.finite(r)) return(Q(r, NULL, "eksakt: momenter"))
     }
   }
