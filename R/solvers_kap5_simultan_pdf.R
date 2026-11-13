@@ -14,8 +14,6 @@ atoms_r <- function(atoms) paste(vapply(atoms, function(a) sprintf("%s %s %s", d
 
 JPDF_ORDERS <- list(dydx = c(v = "y", w = "x"), dxdy = c(v = "x", w = "y"))
 
-up_xy <- function(tex) gsub("(?<![A-Za-z\\\\])y(?![A-Za-z])", "Y", gsub("(?<![A-Za-z\\\\])x(?![A-Za-z])", "X", tex, perl = TRUE), perl = TRUE)
-
 # Pæne punkter inde i (lo, hi) til et modeksempel, fx 1/4, 1/2 og 3/4 af intervallet
 nice_pts <- function(lo, hi) {
   if (is.finite(lo) && is.finite(hi)) return(vapply(lo + (hi - lo) * c(0.25, 0.5, 0.75), snap, 0))

@@ -1,8 +1,9 @@
-# Værktøjer: enkelt- og dobbeltintegraler med plot ---------------------------------------
+# Værktøjer → Integraler: enkelt- og dobbeltintegraler med plot ----------------------------
+#
 # Enkeltintegral: solve_integral() (reglerne fra Kiderlens overblik) + plot af arealet under grafen.
 # Dobbeltintegral: itereret integral som på Kiderlens slides "Rumfangberegning ved brug af integraler":
 #   1. A(x) = ∫_{φ(x)}^{ψ(x)} f(x, y) dy med x fast,  2. V = ∫_a^b A(x) dx.
-# Det indre integral regnes symbolsk med den symbolske motor (solvers_symbolsk.R), hvor den anden
+# Det indre integral regnes symbolsk (ms_integrate i R/motor_omraade.R), hvor den anden
 # variabel er en konstant. Kan reglerne ikke bruges, regnes der numerisk. Svaret tjekkes altid
 # med integrate().
 
@@ -12,15 +13,6 @@ finite_range <- function(a, b, width = 6) {
   if (is.finite(a)) return(c(a, a + width))
   if (is.finite(b)) return(c(b - width, b))
   c(-width / 2, width / 2)
-}
-
-# Udtryk som TeX, som i hånden (x^2 y^2, ikke {x}^{2} · {y}^{2}). Ganges et produkt ud ved
-# forenklingen, fx (x + 1) ln(x), vises brugerens egen form i stedet, så man genkender den.
-show_tex <- function(e, v) {
-  e <- strip_paren(e)
-  ms <- tryCatch(with_var(v, ms_of(e, function(z) NA)), error = function(err) NULL)
-  if (is.null(ms) || (length(ms) > 1 && !is_fn(e, "+") && !is_fn(e, "-"))) return(to_tex(e))
-  with_var(v, ms_tex(ms))
 }
 
 # Enkeltintegral --------------------------------------------------------------------------
@@ -72,79 +64,6 @@ solve_single_integral <- function(g_expr, a_txt = "", b_txt = "") {
     "<b>Arealet under grafen.</b> Det skraverede område er \\(A = \\int_a^b f(x)\\,dx\\). Hvor \\(f\\) er negativ, tæller arealet med minus.",
     if (!is.finite(a) || !is.finite(b)) "En uendelig grænse er skåret af i plottet. Integralet er stadig regnet til ∞.")
   res
-}
-
-# Integration af en sum af monomier i variablen v (de andre symboler er konstanter) ----------
-# Regler: konstant, ∫ vⁿ dv = vⁿ⁺¹/(n + 1), ∫ 1/v dv = ln v og ∫ e^{av + b} dv = e^{av + b}/a.
-# Giver list(F, rules) eller NULL, hvis et led ikke passer til reglerne.
-ms_integrate <- function(ms, v) with_var(v, {
-  rules <- character()
-  out <- list()
-  vsym <- as.symbol(v)
-  for (m in ms) {
-    # e^{…} afhænger kun af v, hvis eksponenten indeholder v (e^{-x} er en konstant, når der integreres i y)
-    has_v <- vapply(m$f, function(fc) if (is.null(fc$base)) slin_has_y(fc[["e"]]) else !fac_free(fc), logical(1))
-    if (!any(has_v)) {
-      rules <- c(rules, "konst")
-      out <- c(out, list(mono_mul(m, atom(vsym))))
-      next
-    }
-    if (sum(has_v) != 1) return(NULL)
-    key <- names(m$f)[has_v]
-    fc <- m$f[[key]]
-    rest <- mono(m$k, m$f[!has_v])
-    if (!is.null(fc$base) && identical(fc$base, vsym) && slin_is_const(fc[["e"]])) {
-      n <- slin_c(fc[["e"]])
-      if (abs(n + 1) < 1e-12) {
-        rules <- c(rules, "ln")
-        out <- c(out, list(mono_mul(rest, atom(call("log", vsym)))))
-      } else {
-        rules <- c(rules, "pot")
-        out <- c(out, list(mono_mul(mono(1 / (n + 1)), mono_mul(rest, atom(vsym, c(. = n + 1))))))
-      }
-      next
-    }
-    if (is.null(fc$base)) {
-      # e^{lin}: koefficienten til v skal være uden v
-      e <- fc[["e"]]
-      a <- numeric()
-      for (k in names(e)) {
-        if (k == ".") next
-        parts <- strsplit(k, " * ", fixed = TRUE)[[1]]
-        nv <- sum(parts == v)
-        if (nv > 1) return(NULL)
-        if (nv == 1) {
-          others <- parts[parts != v]
-          a <- slin_add(a, setNames(e[[k]], if (length(others)) prod_key(others) else "."))
-        } else if (has_var(str2lang(k), v)) return(NULL)
-      }
-      if (!length(a)) return(NULL)
-      rules <- c(rules, "exp")
-      div <- if (slin_is_const(a)) mono(1 / slin_c(a)) else if (length(a) == 1) {
-        mono(1 / a[[1]], setNames(list(list(base = str2lang(names(a)), e = c(. = -1))), names(a)))
-      } else atom(slin_to_expr(a), c(. = -1))
-      out <- c(out, list(mono_mul(m, div)))
-      next
-    }
-    return(NULL)
-  }
-  list(F = ms_combine(out), rules = unique(rules))
-})
-
-INT_RULE_TEX <- c(
-  konst = "\\(\\int k\\,dv = kv\\)",
-  pot = "\\(\\int v^n\\,dv = \\frac{v^{n+1}}{n+1}\\)",
-  ln = "\\(\\int \\frac{1}{v}\\,dv = \\ln v\\)",
-  exp = "\\(\\int e^{av}\\,dv = \\frac{e^{av}}{a}\\)")
-int_rules_text <- function(r, v) {
-  s <- gsub("v", v, unname(INT_RULE_TEX[intersect(names(INT_RULE_TEX), r)]), fixed = TRUE)
-  if (length(s) <= 1) s else paste(paste(s[-length(s)], collapse = ", "), "og", s[length(s)])
-}
-
-# Sæt v = grænse ind i F og forenkl i variablen w (den ydre variabel, eller ingen)
-ms_at <- function(F, v, bound, w) {
-  e <- do.call(substitute, list(ms_expr(F), setNames(list(call("(", bound)), v)))
-  with_var(w, ms_of(e, function(z) NA))
 }
 
 # Dobbeltintegral ---------------------------------------------------------------------------
@@ -310,4 +229,65 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
       if (!is.finite(a) || !is.finite(b)) "En uendelig grænse er skåret af i plottet. Integralet er stadig regnet til ∞."))
   res$plot_height <- 380
   res
+}
+
+# Integral: stamfunktion med reglerne fra noterne (hvis de rækker) og numerisk værdi.
+# Uden a og b: kun stamfunktionen (ubestemt integral).
+solve_integral <- function(g_expr, a = NA, b = NA) {
+  g <- make_fun(g_expr, "x")
+  gl <- str2lang(g_expr)
+  gtex <- to_tex(gl)
+  sym <- antiderivative(gl)
+  definite <- !is.na(a) || !is.na(b)
+  if (definite && (is.na(a) || is.na(b))) stop("Angiv både a og b, eller lad begge stå tomme for en stamfunktion.", call. = FALSE)
+
+  steps <- list()
+  if (!is.null(sym)) {
+    steps <- c(steps, list(step("Find en stamfunktion med reglerne fra overblikket over integrationsregler:")), sym$steps,
+      list(step("Stamfunktionen (plus en vilkårlig konstant k):", sprintf("F(x) = %s", to_tex(sym$F))),
+           step("Gør prøve: differentiér \\(F\\). Appen har tjekket, at \\(F\'(x) = f(x)\\) i flere punkter.",
+                sprintf("F'(x) = %s", to_tex(gl)))))
+  } else {
+    steps <- c(steps, list(step(paste0("Reglerne fra noterne (de 5 grundregler, (a)–(d), partiel integration og substitution) finder ingen stamfunktion. ",
+                                       if (definite) "Værdien findes numerisk nedenfor." else "Angiv a og b for at få værdien numerisk."))))
+  }
+
+  if (!definite) {
+    if (is.null(sym)) stop("Reglerne fra noterne finder ingen stamfunktion til dette udtryk. Angiv a og b for at få integralets værdi numerisk.", call. = FALSE)
+    return(new_result(list(answer(sprintf("\\int %s\\,dx", gtex), paste(to_tex(sym$F), "+ k"))), steps,
+                      code = c(sprintf("F <- function(x) %s", paste(deparse(sym$F), collapse = "")),
+                               sprintf("D(quote(%s), \"x\")   # prøve: skal give integranden", paste(deparse(sym$F), collapse = "")))))
+  }
+
+  if (a >= b) stop("a skal være mindre end b.", call. = FALSE)
+  r <- tryCatch(integrate(g, a, b, subdivisions = 2000L, rel.tol = 1e-12),
+                error = function(e) stop(sprintf("Integralet kunne ikke beregnes (%s). Divergerer det?", conditionMessage(e)), call. = FALSE))
+  v <- r$value
+  closed <- recognize_constant(v)
+  # Grænser som π/2 vises pænt i stedet for 1.5708
+  bt <- function(x) if (is.infinite(x)) fmt(x) else { rc <- recognize_constant(x); if (is.null(rc)) fmt(x) else rc }
+  a_num <- a; b_num <- b
+  a <- bt(a_num); b <- bt(b_num)
+
+  if (!is.null(sym) && is.finite(a_num) && is.finite(b_num)) {
+    Fv <- function(t) eval(sym$F, list2env(list(x = t), parent = baseenv()))
+    Fa <- Fv(a_num); Fb <- Fv(b_num)
+    steps <- c(steps, list(step("Indsæt grænserne:",
+      tpl("\\int_{`a`}^{`b`} `g`\\,dx = \\Big[F(x)\\Big]_{`a`}^{`b`} = F(`b`) - F(`a`) = `fb` - `fa` = `v`",
+          a = a, b = b, g = gtex, fb = Fb, fa = Fa, v = Fb - Fa))))
+  } else if (!is.null(sym)) {
+    steps <- c(steps, list(step("En grænse er uendelig: \\(F(x)\\) skal tages som grænseværdi. Værdien er fundet numerisk.")))
+  }
+  steps <- c(steps, list(
+    step("Kontrol med numerisk integration (integrate()):",
+         tpl("\\int_{`a`}^{`b`} `g` \\,dx = `v` \\quad (\\text{numerisk usikkerhed højst } `err`)", a = a, b = b, g = gtex, v = v, err = signif(r$abs.error, 2)))))
+  if (!is.null(closed) && closed != fmt(v)) {   # "1 = 1" giver ingen mening
+    steps <- c(steps, list(step("Tallet genkendes som en pæn konstant, det eksakte svar:", sprintf("%s = %s", closed, fmt(v)))))
+  } else if (is.null(sym)) {
+    steps <- c(steps, list(step("Tallet ligner ikke en simpel brøk eller brøk gange \\(\\pi\\), \\(e\\), \\(\\ln 2\\) eller \\(\\sqrt{2}\\). Sammenlign med din egen eksakte værdi som decimaltal.")))
+  }
+  answers <- list(answer(tpl("\\int_{`a`}^{`b`} `g`\\,dx", a = a, b = b, g = gtex), v, exact = FALSE, exact_tex = closed))
+  if (!is.null(sym)) answers <- c(answers, list(answer("F(x)", to_tex(sym$F))))
+  new_result(answers, steps, code = c(sprintf("integrate(function(x) %s, %s, %s)$value", g_expr, rnum(a_num), rnum(b_num)),
+                                      if (!is.null(sym)) sprintf("D(quote(%s), \"x\")   # prøve af stamfunktionen", paste(deparse(sym$F), collapse = ""))))
 }

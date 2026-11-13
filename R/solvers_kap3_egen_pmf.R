@@ -13,9 +13,6 @@
 #   "eg":   E[g(X)] og Var(g(X))    "dist": fordelingen af Y = g(X), g = a
 # Den gamle form med g_expr, event_expr og cond_expr virker stadig.
 
-# Udtryk i x (og y) som TeX med store bogstaver: x^2 -> {X}^{2}
-var_tex <- function(expr) up_xy(to_tex(str2lang(expr)))
-
 legacy_questions <- function(g_expr, event_expr, cond_expr) {
   qs <- list()
   if (nzchar(trimws(g_expr))) qs <- c(qs, list(list(type = "eg", a = g_expr)))

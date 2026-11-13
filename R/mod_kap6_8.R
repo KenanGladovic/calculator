@@ -1,7 +1,5 @@
 # Kapitel 6–8: min og maks og summer, normalapproksimation, konfidensinterval og test, estimatorer og MLE
 
-opt_vec <- function(t, w) if (is.null(t) || !nzchar(trimws(t))) NULL else parse_vec(t, w)
-
 # Min, maks og summer (kap. 6) ----------------------------------------------------------------
 mod_minmax_ui <- function(id) {
   ns <- NS(id)
@@ -148,7 +146,7 @@ mod_ttest_server <- function(id) {
 }
 
 # Estimatorer og MLE (kap. 8) ---------------------------------------------------------------------
-# Regnes først, når siden bygges: solvers_kap8.R indlæses efter denne fil
+# Regnes først, når siden bygges: solvers_kap8_mle.R indlæses efter denne fil
 mle_choices <- function() c(setNames(names(MLE_CLOSED), vapply(MLE_CLOSED, `[[`, "", "label")), "Egen tæthed eller PMF f(x; θ)" = "custom")
 
 mod_estim_ui <- function(id) {

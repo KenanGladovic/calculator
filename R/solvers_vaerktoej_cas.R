@@ -1,5 +1,5 @@
 # Værktøjer → Lommeregner: en lille, lokal "Wolfram Alpha" i base R ----------------------
-# Forenkl og gang ud bruger den symbolske motor (solvers_symbolsk.R), differentiation bruger D(),
+# Forenkl og gang ud bruger den symbolske motor (motor_symbolsk.R), differentiation bruger D(),
 # integration genbruger Integraler, og ligninger, summer og grænseværdier regnes numerisk med
 # symbolske trin, hvor det er muligt. Alt tjekkes numerisk, før det vises.
 

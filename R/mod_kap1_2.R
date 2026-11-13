@@ -161,3 +161,95 @@ mod_komb_server <- function(id) {
     bind_result(output, res)
   })
 }
+
+# Endeligt udfaldsrum ---------------------------------------------------------------------
+mod_space_ui <- function(id) {
+  ns <- NS(id)
+  calc_page(ns,
+    tagList(
+      input_section("Forsøget",
+        textInput(ns("outcomes"), "Udfald i ét forsøg", "1:6"),
+        num_input(ns("n"), "Antal forsøg (1–6)", "2"),
+        textInput(ns("probs"), "Sandsynligheder for udfaldene (valgfrit)", "", placeholder = "tom = lige sandsynlige"),
+        tags$p(class = "input-hint", "Terning: 1:6. Mønt: 0, 1 (0 = plat, 1 = krone). Skævt: skriv sandsynlighederne i samme rækkefølge.")
+      ),
+      input_section("Hændelser",
+        textInput(ns("A"), "A", "x1 %% 2 == 0"),
+        textInput(ns("B"), "B (valgfri)", "s >= 10"),
+        textInput(ns("C"), "C: betinget uafhængighed givet C (valgfri)", "", placeholder = "fx x1 == x2"),
+        tags$p(class = "input-hint", HTML("Brug <b>x1, x2, …</b> for hvert forsøg og <b>s</b> for summen. Eksempler: x1 %% 2 == 0 (første er lige), s >= 10 (summen), x1 == x2 (ens øjne), pmax(x1, x2) == 6 (største er 6)."))
+      )
+    ),
+    note_ids = c("modeller", "betinget", "uafhaengighed", "betinget-uafh"), plot = FALSE,
+    intro = "Til opgaver med terninger, mønter og lignende. Udfaldsrummet laves automatisk, og hændelser skrives som betingelser. Svarene gives som brøker \\(|A|/|\\Omega|\\)."
+  )
+}
+
+mod_space_server <- function(id) {
+  moduleServer(id, function(input, output, session) {
+    res <- reactive(safe_solve({
+      pr <- if (nzchar(trimws(input$probs))) parse_vec(input$probs, "Sandsynligheder") else NULL
+      solve_sample_space(parse_vec(input$outcomes, "Udfald"), parse_int(input$n, "Antal forsøg", 1), pr,
+                         input$A, input$B, input$C)
+    })) |> debounce(400)
+    bind_result(output, res)
+  })
+}
+
+# Total sandsynlighed og Bayes med fordelinger ------------------------------------------------
+# Bogens ord: klassedeling B_1, …, B_k, fordelingen af X givet B_i, observeret hændelse A.
+MIX_DEFAULTS <- list(
+  list(name = "Krone", w = "1/2", dist = "uniform", P = list(a = "0", b = "5")),
+  list(name = "Plat", w = "1/2", dist = "uniform", P = list(a = "0", b = "10")),
+  list(name = "Tredje", w = "0", dist = "uniform", P = list(a = "0", b = "1")),
+  list(name = "Fjerde", w = "0", dist = "uniform", P = list(a = "0", b = "1"))
+)
+
+mod_mix_ui <- function(id) {
+  ns <- NS(id)
+  comp <- function(i) {
+    d <- MIX_DEFAULTS[[i]]
+    tags$div(class = "mix-comp",
+      tags$div(class = "mix-comp-head", sprintf("Hændelse B%s", c("₁", "₂", "₃", "₄")[i])),
+      layout_columns(col_widths = c(7, 5),
+        textInput(ns(paste0("name", i)), "Navn", d$name),
+        num_input(ns(paste0("w", i)), sprintf("P(B%s)", c("₁", "₂", "₃", "₄")[i]), d$w)),
+      dist_picker_ui(ns(paste0("d", i)), sprintf("Fordeling af X givet B%s", c("₁", "₂", "₃", "₄")[i]), selected = d$dist))
+  }
+  calc_page(ns,
+    tagList(
+      input_section("Klassedeling B₁, B₂, …",
+        radioButtons(ns("k"), "Antal hændelser", c("2" = 2, "3" = 3, "4" = 4), inline = TRUE),
+        comp(1), comp(2),
+        conditionalPanel(sprintf("input['%s'] >= 3", ns("k")), comp(3)),
+        conditionalPanel(sprintf("input['%s'] >= 4", ns("k")), comp(4))
+      ),
+      input_section("Observeret hændelse A: X ligger mellem",
+        layout_columns(col_widths = c(6, 6), num_input(ns("a"), "fra", "4"), num_input(ns("b"), "til", "7")),
+        tags$p(class = "input-hint", "A = {fra ≤ X ≤ til}, fx at målingen blev mellem 4 og 7. Det er ikke fordelingens parametre. Én bestemt værdi (diskret X): skriv samme tal i begge. Ingen grænse: Inf eller -Inf.")
+      ),
+      input_hint
+    ),
+    note_ids = c("total", "bayes"), plot = FALSE,
+    intro = "Eksempel: kast en mønt. Krone giver \\(X \\sim \\text{Uniform}(0, 5)\\), plat giver \\(X \\sim \\text{Uniform}(0, 10)\\). Du ser, at \\(X\\) blev mellem 4 og 7. Hvad er \\(P(\\text{krone} \\mid 4 \\le X \\le 7)\\)? Siden finder \\(P(A \\mid B_i)\\) fra hver fordeling, \\(P(A)\\) med loven om total sandsynlighed og P(Bᵢ | A) med Bayes."
+  )
+}
+
+mod_mix_server <- function(id) {
+  moduleServer(id, function(input, output, session) {
+    picks <- lapply(1:4, function(i) {
+      d <- MIX_DEFAULTS[[i]]
+      dist_picker_server(paste0("d", i), defaults = d$P, selected = d$dist)
+    })
+    res <- reactive(safe_solve({
+      req(input$k)
+      k <- as.integer(input$k)
+      comps <- lapply(seq_len(k), function(i) picks[[i]]())
+      solve_mixture(vapply(seq_len(k), function(i) { nm <- trimws(input[[paste0("name", i)]]); if (nzchar(nm)) nm else paste0("B", i) }, ""),
+                    vapply(seq_len(k), function(i) parse_prob(input[[paste0("w", i)]], sprintf("Sandsynlighed %d", i)), 0),
+                    vapply(comps, `[[`, "", "dist"), lapply(comps, `[[`, "P"),
+                    parse_num(input$a, "a"), parse_num(input$b, "b"))
+    })) |> debounce(400)
+    bind_result(output, res)
+  })
+}

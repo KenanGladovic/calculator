@@ -7,19 +7,6 @@
 # og svaret på, om X og Y er uafhængige. Spørgsmålene deles med "To uafhængige variable"
 # (joint_questions nedenfor).
 
-# Sandsynlighed som TeX: korte decimaltal (0.15) som de står, ellers brøk (1/18)
-ptex <- function(v) {
-  if (abs(v * 1e4 - round(v * 1e4)) < 1e-8) return(fmt(v))
-  fr <- frac_tex(v)
-  if (is.null(fr)) fmt(v) else fr
-}
-# Samme som tekst til tabeller
-ptxt <- function(v) vapply(v, function(t) {
-  if (!is.finite(t) || abs(t * 1e4 - round(t * 1e4)) < 1e-8) return(fmt_txt(t))
-  f <- as_fraction(t, 1000, 1e-10)
-  if (is.null(f)) fmt_txt(t) else sprintf("%d/%d", f[1], f[2])
-}, "")
-
 # Sum af led som TeX, fx "0.05 + 0.1 + 0.15", forkortet ved mange led
 psum_tex <- function(v, max_terms = 6) {
   v <- v[v != 0]

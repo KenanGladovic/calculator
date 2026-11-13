@@ -15,30 +15,12 @@
 #
 # Alle funktioner tager variabelnavnet v ("x" eller "y").
 
-
 # k·v som TeX: "x", "4x", "\frac{1}{3}x"
 lin_x <- function(k, v = "x") if (isTRUE(all.equal(k, 1))) v else paste0(val_tex(k), v)
-
-# Konstant som TeX: brøk, eller brøk delt med √(2π) eller √π, ellers decimaltal
-ctex <- function(C) {
-  if (!is.null(frac_tex(C)) || abs(C - round(C)) < 1e-12) return(val_tex(C))
-  for (r in list(list(v = sqrt(2 * pi), tex = "\\sqrt{2\\pi}"), list(v = sqrt(pi), tex = "\\sqrt{\\pi}"))) {
-    k <- snap(C * r$v, 1e-9)
-    if (abs(k - C * r$v) < 1e-9 && (abs(k - round(k)) < 1e-12 || !is.null(frac_tex(k)))) {
-      return(sprintf("\\frac{%s}{%s}", val_tex(k), r$tex))
-    }
-  }
-  fmt(C)
-}
 
 # v - m som TeX: "x", "x - 2", "x + 1"
 x_minus <- function(m, v = "x") {
   if (m == 0) v else if (m < 0) sprintf("%s + %s", v, fmt(-m)) else sprintf("%s - %s", v, fmt(m))
-}
-
-cases_tex <- function(rows) {
-  sprintf("\\begin{cases} %s \\end{cases}",
-          paste(vapply(rows, function(r) paste(r[1], "&", r[2]), ""), collapse = " \\\\ "))
 }
 
 # Støtten som betingelser til en cases-formel: "0 ellers" eller "0" og "1" udenfor
@@ -87,15 +69,6 @@ pow_tex <- function(base, k) {
   if (isTRUE(all.equal(k, 1))) return(base)
   b <- if (grepl("[ +-]", base)) sprintf("(%s)", base) else base
   sprintf("%s^{%s}", b, val_tex(k))
-}
-
-# Snap et tal til en pæn brøk, hvis det næsten er én
-snap <- function(v, tol = 1e-7) {
-  if (!is.finite(v)) return(v)
-  if (abs(v) < tol) return(0)
-  if (abs(v - round(v)) < tol * max(1, abs(v))) return(round(v))
-  fr <- as_fraction(v, max_den = 1000, tol = tol)
-  if (!is.null(fr)) fr[1] / fr[2] else v
 }
 
 dens_match <- function(f, g, pts, tol = 1e-6) {

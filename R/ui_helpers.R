@@ -124,30 +124,8 @@ input_section <- function(title, ..., open = TRUE, hint = NULL) {
   )
 }
 
-# Parametre skrevet som "lambda = 2, alpha = 3" -> list(lambda = 2, alpha = 3)
-parse_consts <- function(text) {
-  text <- trimws(text %||% "")
-  if (!nzchar(text)) return(list())
-  parts <- trimws(strsplit(text, if (grepl(";", text, fixed = TRUE)) ";" else ",", fixed = TRUE)[[1]])
-  parts <- parts[nzchar(parts)]
-  out <- list()
-  for (p in parts) {
-    kv <- trimws(strsplit(p, "=", fixed = TRUE)[[1]])
-    if (length(kv) != 2 || !grepl("^[A-Za-z][A-Za-z0-9_]*$", kv[1])) {
-      stop(sprintf("Parametre skrives som navn = værdi, fx lambda = 2. Kan ikke læse '%s'.", p), call. = FALSE)
-    }
-    if (kv[1] %in% c("x", "y", "c")) stop(sprintf("'%s' kan ikke bruges som parameternavn.", kv[1]), call. = FALSE)
-    out[[kv[1]]] <- parse_num(kv[2], kv[1])
-  }
-  out
+cond_js <- function(ns, id, values) {
+  sprintf("[%s].includes(input['%s'])", paste0("'", values, "'", collapse = ","), ns(id))
 }
 
-# Tal der må bruge parametrene, fx grænsen "theta"
-parse_num_c <- function(text, what, consts = list()) {
-  if (!length(consts)) return(parse_num(text, what))
-  text <- gsub(",", ".", trimws(text), fixed = TRUE)
-  e <- tryCatch(parse_safe(text, names(consts)), error = function(err) stop(sprintf("%s: %s", what, conditionMessage(err)), call. = FALSE))
-  v <- eval(e, list2env(consts, parent = baseenv()))
-  if (!is.numeric(v) || length(v) != 1 || is.na(v)) stop(sprintf("%s skal være ét tal.", what), call. = FALSE)
-  v
-}
+opt_vec <- function(t, w) if (is.null(t) || !nzchar(trimws(t))) NULL else parse_vec(t, w)

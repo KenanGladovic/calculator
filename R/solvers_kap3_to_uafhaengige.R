@@ -4,7 +4,7 @@
 #   P(X = x, Y = y) = P(X = x) · P(Y = y)
 # Uden spørgsmål gives E[X], Var(X), E[Y], Var(Y) og den simultane tabel. Spørgsmål er en
 # liste af list(type, a, b), hvor type er
-#   "prob": P(A) med A = a i x og y      "cond": P(A | B)   (se joint_questions i solvers_simultan_disk.R)
+#   "prob": P(A) med A = a i x og y      "cond": P(A | B)   (se joint_questions i solvers_kap5_simultan_pmf.R)
 #   "dist": fordelingen af Z = a          "cov":  Cov(U, V) med U = a og V = b
 # Den gamle form med event_expr, cond_expr og z_expr virker stadig.
 #

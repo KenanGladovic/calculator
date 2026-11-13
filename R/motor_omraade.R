@@ -378,3 +378,86 @@ iter_integral <- function(fl, pcs, v, w, label, fxy = NULL) {
   steps <- c(steps, list(step("Kontrol med numerisk integration (integrate() to gange, indefra og ud):", tpl("`l` = `v`", l = label, v = V))))
   list(value = V, exact = exact, steps = steps, sym = sym)
 }
+
+# Udtryk som TeX, som i hånden (x^2 y^2, ikke {x}^{2} · {y}^{2}). Ganges et produkt ud ved
+# forenklingen, fx (x + 1) ln(x), vises brugerens egen form i stedet, så man genkender den.
+show_tex <- function(e, v) {
+  e <- strip_paren(e)
+  ms <- tryCatch(with_var(v, ms_of(e, function(z) NA)), error = function(err) NULL)
+  if (is.null(ms) || (length(ms) > 1 && !is_fn(e, "+") && !is_fn(e, "-"))) return(to_tex(e))
+  with_var(v, ms_tex(ms))
+}
+
+# Integration af en sum af monomier i variablen v (de andre symboler er konstanter) ----------
+# Regler: konstant, ∫ vⁿ dv = vⁿ⁺¹/(n + 1), ∫ 1/v dv = ln v og ∫ e^{av + b} dv = e^{av + b}/a.
+# Giver list(F, rules) eller NULL, hvis et led ikke passer til reglerne.
+ms_integrate <- function(ms, v) with_var(v, {
+  rules <- character()
+  out <- list()
+  vsym <- as.symbol(v)
+  for (m in ms) {
+    # e^{…} afhænger kun af v, hvis eksponenten indeholder v (e^{-x} er en konstant, når der integreres i y)
+    has_v <- vapply(m$f, function(fc) if (is.null(fc$base)) slin_has_y(fc[["e"]]) else !fac_free(fc), logical(1))
+    if (!any(has_v)) {
+      rules <- c(rules, "konst")
+      out <- c(out, list(mono_mul(m, atom(vsym))))
+      next
+    }
+    if (sum(has_v) != 1) return(NULL)
+    key <- names(m$f)[has_v]
+    fc <- m$f[[key]]
+    rest <- mono(m$k, m$f[!has_v])
+    if (!is.null(fc$base) && identical(fc$base, vsym) && slin_is_const(fc[["e"]])) {
+      n <- slin_c(fc[["e"]])
+      if (abs(n + 1) < 1e-12) {
+        rules <- c(rules, "ln")
+        out <- c(out, list(mono_mul(rest, atom(call("log", vsym)))))
+      } else {
+        rules <- c(rules, "pot")
+        out <- c(out, list(mono_mul(mono(1 / (n + 1)), mono_mul(rest, atom(vsym, c(. = n + 1))))))
+      }
+      next
+    }
+    if (is.null(fc$base)) {
+      # e^{lin}: koefficienten til v skal være uden v
+      e <- fc[["e"]]
+      a <- numeric()
+      for (k in names(e)) {
+        if (k == ".") next
+        parts <- strsplit(k, " * ", fixed = TRUE)[[1]]
+        nv <- sum(parts == v)
+        if (nv > 1) return(NULL)
+        if (nv == 1) {
+          others <- parts[parts != v]
+          a <- slin_add(a, setNames(e[[k]], if (length(others)) prod_key(others) else "."))
+        } else if (has_var(str2lang(k), v)) return(NULL)
+      }
+      if (!length(a)) return(NULL)
+      rules <- c(rules, "exp")
+      div <- if (slin_is_const(a)) mono(1 / slin_c(a)) else if (length(a) == 1) {
+        mono(1 / a[[1]], setNames(list(list(base = str2lang(names(a)), e = c(. = -1))), names(a)))
+      } else atom(slin_to_expr(a), c(. = -1))
+      out <- c(out, list(mono_mul(m, div)))
+      next
+    }
+    return(NULL)
+  }
+  list(F = ms_combine(out), rules = unique(rules))
+})
+
+INT_RULE_TEX <- c(
+  konst = "\\(\\int k\\,dv = kv\\)",
+  pot = "\\(\\int v^n\\,dv = \\frac{v^{n+1}}{n+1}\\)",
+  ln = "\\(\\int \\frac{1}{v}\\,dv = \\ln v\\)",
+  exp = "\\(\\int e^{av}\\,dv = \\frac{e^{av}}{a}\\)")
+
+int_rules_text <- function(r, v) {
+  s <- gsub("v", v, unname(INT_RULE_TEX[intersect(names(INT_RULE_TEX), r)]), fixed = TRUE)
+  if (length(s) <= 1) s else paste(paste(s[-length(s)], collapse = ", "), "og", s[length(s)])
+}
+
+# Sæt v = grænse ind i F og forenkl i variablen w (den ydre variabel, eller ingen)
+ms_at <- function(F, v, bound, w) {
+  e <- do.call(substitute, list(ms_expr(F), setNames(list(call("(", bound)), v)))
+  with_var(w, ms_of(e, function(z) NA))
+}

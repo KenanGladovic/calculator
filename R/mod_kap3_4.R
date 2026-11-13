@@ -1,9 +1,5 @@
 # Kapitel 3 og 4: moduler --------------------------------------------------------
 
-cond_js <- function(ns, id, values) {
-  sprintf("[%s].includes(input['%s'])", paste0("'", values, "'", collapse = ","), ns(id))
-}
-
 # Forklaringer i almindeligt sprog af fordelingen og af det valgte "Beregn" ------------------
 
 # Tal fra et inputfelt til brug i forklaringen. Kan feltet ikke læses, bruges symbolet.
@@ -363,49 +359,38 @@ mod_transform_server <- function(id) {
   })
 }
 
-# Noter ------------------------------------------------------------------------------------
-mod_notes_ui <- function(id) {
+# To uafhængige variable --------------------------------------------------------------------
+mod_twoindep_ui <- function(id) {
   ns <- NS(id)
-  chapters <- unique(vapply(NOTES, `[[`, "", "chapter"))
-  secs_in <- function(ch) Filter(function(s) s$chapter == ch, NOTES)
-  # Venstre: søgning og indholdsfortegnelse. Højre: ét kapitel ad gangen.
-  # Skift af kapitel og søgefilter styres i www/app.js.
-  tags$div(class = "notes-layout", id = ns("all"),
-    tags$aside(class = "notes-toc",
-      textInput(ns("q"), NULL, placeholder = "Søg, fx varians, bayes eller pnorm", width = "100%"),
-      uiOutput(ns("hits_info")),
-      tags$nav(
-        lapply(seq_along(chapters), function(i) {
-          tags$div(class = "toc-chapter", `data-chapter` = i,
-            tags$button(type = "button", class = "toc-chapter-link", `data-chapter` = i, chapters[i]),
-            tags$ul(class = "toc-sections",
-              lapply(secs_in(chapters[i]), function(s)
-                tags$li(tags$a(href = "#", class = "toc-section", `data-note` = s$id, s$title))))
-          )
-        })
-      )
+  calc_page(ns,
+    tagList(
+      input_section("X", dist_picker_ui(ns("X"), NULL, selected = "liste", cont = FALSE, allow_list = TRUE,
+                                        list_x = "0, 1, 2", list_p = "0.2, 0.3, 0.5", var = "X")),
+      input_section("Y (uafhængig af X)", dist_picker_ui(ns("Y"), NULL, selected = "liste", cont = FALSE, allow_list = TRUE,
+                                                         list_x = "0, 1, 2", list_p = "0.4, 0.3, 0.3", var = "Y")),
+      input_section("Spørgsmål",
+        question_rows_ui(ns, TWOINDEP_QUESTIONS,
+          hint = "E[X], Var(X), E[Y], Var(Y) og den simultane tabel gives altid. Tilføj kun det, opgaven spørger om. Skriv i x og y: & er og, | er eller.")),
+      input_hint
     ),
-    tags$div(class = "notes-content",
-      lapply(seq_along(chapters), function(i) {
-        tags$div(class = "note-chapter-block", `data-chapter` = i,
-          tags$h2(chapters[i]),
-          lapply(secs_in(chapters[i]), note_section_tag))
-      })
-    )
+    note_ids = c("uafh-sv", "saetning-a2", "betinget", "funktion-sv"), plot = FALSE,
+    intro = "Til opgaver, hvor \\(X\\) og \\(Y\\) er uafhængige og har hver sin PMF. Så er \\(P(X = x, Y = y) = P(X = x)P(Y = y)\\). Tilføj spørgsmål om hændelser i \\(x\\) og \\(y\\), betingede sandsynligheder, fordelingen af \\(Z = g(X, Y)\\) eller en kovarians."
   )
 }
 
-mod_notes_server <- function(id) {
+TWOINDEP_QUESTIONS <- list(
+  prob = list(label = "Sandsynlighed P(A)", a = c("A:", "fx x < 2 & y > 1")),
+  cond = list(label = "Betinget P(A | B)", a = c("A:", "fx x == 1"), b = c("givet B:", "fx x + y >= 0")),
+  dist = list(label = "Fordelingen af Z = g(X, Y)", a = c("Z =", "fx x + y eller y / x")),
+  cov  = list(label = "Kovarians Cov(U, V)", a = c("U =", "fx 2*x - 5*y"), b = c("V =", "fx 7*x + 4*y + 1"))
+)
+
+mod_twoindep_server <- function(id) {
   moduleServer(id, function(input, output, session) {
-    q <- reactive(input$q) |> debounce(250)
-    observe({
-      hits <- names(search_notes(q() %||% ""))
-      session$sendCustomMessage("filter-notes", list(container = session$ns("all"), ids = as.list(hits),
-                                                     all = !nzchar(trimws(q() %||% ""))))
-      output$hits_info <- renderUI(
-        if (nzchar(trimws(q() %||% ""))) tags$p(class = "input-hint",
-          if (length(hits)) sprintf("%d afsnit matcher.", length(hits)) else "Ingen afsnit matcher. Prøv et kortere ord.")
-      )
-    })
+    X <- dist_picker_server("X")
+    Y <- dist_picker_server("Y")
+    qs <- question_rows_server(input, session, TWOINDEP_QUESTIONS)
+    res <- reactive(safe_solve(solve_two_indep(X(), Y(), questions = qs()))) |> debounce(400)
+    bind_result(output, res)
   })
 }

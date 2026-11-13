@@ -140,23 +140,6 @@ lln_step <- function(N, est, se, what) {
                fmt_txt(est), fmt_txt(se)))
 }
 
-# Simulering i to trin: først X, derefter Y givet X = x --------------------------------
-# Eksempel (Vinter 2024/25, opg. 10): X ~ Exponential(3), og givet X = x er Y ~ N(x, 1).
-# Parametrene for Y skrives som udtryk i x. Eksakt: E[Y] = E[E[Y | X]] og
-# Var(Y) = E[Var(Y | X)] + Var(E[Y | X]) (loven om total forventning og varians).
-Y_GIVEN_X <- list(
-  normal = list(label = "Normal N(μ, σ²)", params = c(mu = "μ", sigma2 = "σ² = Var(Y | X = x)"),
-                code = function(e) sprintf("rnorm(N, mean = %s, sd = sqrt(%s))", e[["mu"]], e[["sigma2"]])),
-  poisson = list(label = "Poisson(λ)", params = c(lambda = "λ"),
-                 code = function(e) sprintf("rpois(N, lambda = %s)", e[["lambda"]])),
-  exponential = list(label = "Exponential(λ)", params = c(lambda = "λ (rate)"),
-                     code = function(e) sprintf("rexp(N, rate = %s)", e[["lambda"]])),
-  uniform = list(label = "Uniform(a, b)", params = c(a = "a", b = "b"),
-                 code = function(e) sprintf("runif(N, min = %s, max = %s)", e[["a"]], e[["b"]])),
-  binomial = list(label = "Binomial(n, p)", params = c(n = "n", p = "p"),
-                  code = function(e) sprintf("rbinom(N, size = %s, prob = %s)", e[["n"]], e[["p"]]))
-)
-
 solve_mc_two_stage <- function(distX, PX, distY, y_exprs, N = 100000, seed = 1) {
   if (N < 10 || N > 1e7) stop("N skal ligge mellem 10 og 10.000.000.", call. = FALSE)
   specY <- dist_spec(distY)

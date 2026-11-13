@@ -36,17 +36,6 @@ par_sum_tex <- function(ps) {
   if (length(nums)) parts <- c(parts, val_tex(sum(pvals(nums))))
   paste(parts, collapse = " + ")
 }
-# Står der + eller − uden for parenteser og klammer? Så er udtrykket en sum og skal i parentes
-top_pm <- function(t) {
-  depth <- 0
-  for (ch in strsplit(t, "")[[1]][-1]) {
-    if (ch %in% c("(", "{")) depth <- depth + 1
-    if (ch %in% c(")", "}")) depth <- depth - 1
-    if (depth == 0 && ch %in% c("+", "-")) return(TRUE)
-  }
-  FALSE
-}
-paren <- function(t) if (top_pm(t)) sprintf("(%s)", t) else t
 # Parameteren foran y: tallet 1 skrives ikke (e^{-y}, ikke e^{-1y}), et navn står med mellemrum (e^{-\lambda_1 y})
 is_one <- function(p) !p$name && abs(p$v - 1) < 1e-12
 ytimes <- function(p) if (is_one(p)) "" else if (p$name) paste0(p$tex, " ") else p$tex
