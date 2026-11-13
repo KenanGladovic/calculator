@@ -546,7 +546,7 @@ mc_P_exact <- function(A, sc) {
     }
   }
   # Lineært udtryk i normalfordelte sammenlignet med et tal
-  if (as.character(A[[1]]) %in% c("<", "<=", ">", ">=") ) {
+  if (as.character(A[[1]]) %in% c("<", "<=", ">", ">=")) {
     nl <- mc_normal_lin(call("-", A[[2]], A[[3]]), sc)
     if (!is.null(nl)) {
       pl <- pnorm(0, nl$mu, sqrt(nl$s2))

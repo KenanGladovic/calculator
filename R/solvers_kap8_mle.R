@@ -97,7 +97,7 @@ mle_aggregate <- function(lf, x) {
     term <- if (is.null(o$tp)) o$coef else call("*", o$coef, call("(", o$tp))
     expr <- if (is.null(expr)) (if (o$s > 0) term else call("-", term)) else call(if (o$s > 0) "+" else "-", expr, term)
     tt <- mle_term_tex(o)
-    tex <-if (!nzchar(tex)) paste0(if (o$s < 0) "-" else "", tt) else paste(tex, if (o$s > 0) "+" else "-", tt)
+    tex <- if (!nzchar(tex)) paste0(if (o$s < 0) "-" else "", tt) else paste(tex, if (o$s > 0) "+" else "-", tt)
   }
   list(expr = expr, tex = tex, sums = sums, terms = out)
 }

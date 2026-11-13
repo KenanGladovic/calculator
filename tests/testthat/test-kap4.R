@@ -92,7 +92,7 @@ test_that("transformation: færdigt udtryk for f_Y og genkendelse (gamle eksamen
 
 test_that("transformation: symbolsk invers, forenkling og parametre som symboler", {
   # Den inverse findes symbolsk, med trin der kan skrives af
-  inv <- sym_inverse(quote(exp(2*x) - 1))
+  inv <- sym_inverse(quote(exp(2 * x) - 1))
   expect_length(inv, 1)
   expect_equal(eval(inv[[1]]$h, list(y = 3)), log(4) / 2)
   expect_equal(inv[[1]]$eqs[[1]], c("y", "e^{2x} - 1"))

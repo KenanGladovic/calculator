@@ -137,7 +137,7 @@ s_mul <- function(a, b) {
 }
 
 # Udtryk til forklaringsteksten, i parentes hvis det er en sum eller differens
-par_tex <-function(e) if (is_fn(e, "+") || (is_fn(e, "-") && length(e) == 3)) sprintf("\\left(%s\\right)", to_tex(e)) else to_tex(e)
+par_tex <- function(e) if (is_fn(e, "+") || (is_fn(e, "-") && length(e) == 3)) sprintf("\\left(%s\\right)", to_tex(e)) else to_tex(e)
 s_div <- function(a, k) {
   vk <- numval(k)
   if (!is.na(vk)) s_mul(num_expr(1 / vk), a) else call("/", a, k)

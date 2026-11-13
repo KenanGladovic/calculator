@@ -403,7 +403,7 @@ mc_eval_claim <- function(txt, sc_list, ctx0) {
       L <- mc_quantity(e[[2]], ctx); R <- mc_quantity(e[[3]], ctx)
       d <- mc_q_combine(function(a, b) a - b, list(L, R))
       if (!is.finite(d$v)) mc_numfail()
-      se <-if (is.null(d$b)) 0 else sd(d$b) / sqrt(MC_BATCH)
+      se <- if (is.null(d$b)) 0 else sd(d$b) / sqrt(MC_BATCH)
       # Tolerancen kommer kun fra en side, der er et rent decimaltal (fx 0.57 eller 0.9)
       num_side <- Filter(function(z) is.numeric(z) || (is_fn(z, "-") && length(z) == 2 && is.numeric(z[[2]])),
                          list(e[[2]], e[[3]]))
