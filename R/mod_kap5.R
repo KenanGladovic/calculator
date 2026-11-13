@@ -26,17 +26,21 @@ mod_jpmf_ui <- function(id) {
           layout_columns(col_widths = c(6, 6),
             textInput(ns("xv"), "Værdier af x (rækker)", "0, 1, 2"),
             textInput(ns("yv"), "Værdier af y (søjler)", "0, 1, 2")),
-          textAreaInput(ns("tab"), "Tabel: én række pr. x", "0.05 0.10 0.15\n0.20 0.05 0.15\n0.05 0.15 0.10", rows = 4, resize = "vertical"),
-          tags$p(class = "input-hint", "Tal adskilt med mellemrum. Skriv ? for en celle, der mangler, og giv marginalerne nedenfor.")),
+          textAreaInput(ns("tab"), "Tabel: én række pr. x", "0.05 0.10 0.15\n0.20 0.05 0.15\n0.05 0.15 0.10", rows = 4,
+                        resize = "vertical"),
+          tags$p(class = "input-hint",
+                 "Tal adskilt med mellemrum. Skriv ? for en celle, der mangler, og giv marginalerne nedenfor.")),
         conditionalPanel(cond_js(ns, "mode", "formel"),
           textInput(ns("pexpr"), "p(x, y) =", "(2*x^2 + y^2 + 2*x^2*y + 1)/21"),
           layout_columns(col_widths = c(6, 6),
             textInput(ns("fxv"), "Værdier af x", "-1, 0, 1", placeholder = "tom: findes selv"),
             textInput(ns("fyv"), "Værdier af y", "0, 1", placeholder = "tom: findes selv")),
-          tags$p(class = "input-hint", "Ukendt konstant: skriv c, fx c*(x + y). Den findes ud fra, at summen er 1. Lad værdierne stå tomme, så findes de heltal, hvor p ikke er 0.")),
+          tags$p(class = "input-hint",
+                 "Ukendt konstant: skriv c, fx c*(x + y). Den findes ud fra, at summen er 1. Lad værdierne stå tomme, så findes de heltal, hvor p ikke er 0.")),
         conditionalPanel(cond_js(ns, "mode", "maengde"),
           textInput(ns("setc"), "C = {(x, y) heltal :", "x^2 + abs(y) <= 2"),
-          tags$p(class = "input-hint", "Skriv betingelsen for C. Siden finder selv punkterne, og hvert punkt har sandsynlighed 1/(antal punkter).")),
+          tags$p(class = "input-hint",
+                 "Skriv betingelsen for C. Siden finder selv punkterne, og hvert punkt har sandsynlighed 1/(antal punkter).")),
         tags$div(class = "input-hint cond-help",
           tags$strong("Sådan skrives en betingelse"),
           tags$table(class = "cond-table",
@@ -67,11 +71,13 @@ mod_jpmf_server <- function(id) {
       if (identical(input$mode, "maengde")) {
         solve_joint_pmf(set_cond = input$setc, questions = qs())
       } else if (identical(input$mode, "formel")) {
-        solve_joint_pmf(opt_vec(input$fxv, "Værdier af x"), opt_vec(input$fyv, "Værdier af y"), p_expr = input$pexpr, questions = qs())
+        solve_joint_pmf(opt_vec(input$fxv, "Værdier af x"), opt_vec(input$fyv, "Værdier af y"), p_expr = input$pexpr,
+                        questions = qs())
       } else {
         xv <- parse_vec(input$xv, "Værdier af x"); yv <- parse_vec(input$yv, "Værdier af y")
         M <- parse_joint_table(input$tab, length(xv), length(yv))
-        solve_joint_pmf(xv, yv, M, px = opt_vec(input$px, "P(X = x)"), py = opt_vec(input$py, "P(Y = y)"), questions = qs())
+        solve_joint_pmf(xv, yv, M, px = opt_vec(input$px, "P(X = x)"), py = opt_vec(input$py, "P(Y = y)"),
+                        questions = qs())
       }
     })) |> debounce(400)
     bind_result(output, res)
@@ -97,8 +103,10 @@ mod_jpdf_ui <- function(id) {
       input_section("Den simultane tæthed",
         textInput(ns("f"), "f(x, y) =", "2*(x + y)"),
         textInput(ns("D"), "på området", "0 < y < x < 1"),
-        tags$p(class = "input-hint", "Skriv området som på eksamen, fx 0 <= y <= x^2, 0 <= x <= 1 eller x^2 + y^2 <= 1, x >= 0. Komma betyder og. Ukendt konstant: skriv c."),
-        selectInput(ns("order"), "Integrationsrækkefølge", c("Automatisk" = "auto", "dy dx (x yderst)" = "dydx", "dx dy (y yderst)" = "dxdy"))),
+        tags$p(class = "input-hint",
+               "Skriv området som på eksamen, fx 0 <= y <= x^2, 0 <= x <= 1 eller x^2 + y^2 <= 1, x >= 0. Komma betyder og. Ukendt konstant: skriv c."),
+        selectInput(ns("order"), "Integrationsrækkefølge",
+                    c("Automatisk" = "auto", "dy dx (x yderst)" = "dydx", "dx dy (y yderst)" = "dxdy"))),
       input_section("Spørgsmål",
         question_rows_ui(ns, JPDF_QUESTIONS, defaults = list(list(type = "expect", a = "x*y")),
           hint = "Marginalerne og uafhængighed gives altid. Hændelser skrives som uligheder i x og y, fx y <= 2*x^2.")),
@@ -126,18 +134,23 @@ mod_cov_ui <- function(id) {
         layout_columns(col_widths = c(6, 6), textInput(ns("U"), "U =", "x + y"), textInput(ns("V"), "V =", "x - y")),
         tags$p(class = "input-hint", "Skriv i x og y (og z), fx 2*x - 5*y + 1 eller x - y^2.")),
       input_section("Hvad kendes?",
-        radioButtons(ns("mode"), NULL, c("X og Y er uafhængige med kendte fordelinger" = "fordelinger", "Var(X), Var(Y) og Cov(X, Y) er givet" = "tal")),
+        radioButtons(ns("mode"), NULL,
+                     c("X og Y er uafhængige med kendte fordelinger" = "fordelinger",
+                       "Var(X), Var(Y) og Cov(X, Y) er givet" = "tal")),
         conditionalPanel(cond_js(ns, "mode", "tal"),
-          layout_columns(col_widths = c(6, 6), num_input(ns("vx"), "Var(X)", "0.61"), num_input(ns("vy"), "Var(Y)", "0.69")),
+          layout_columns(col_widths = c(6, 6), num_input(ns("vx"), "Var(X)", "0.61"),
+                         num_input(ns("vy"), "Var(Y)", "0.69")),
           num_input(ns("cxy"), "Cov(X, Y)", "0"),
           tags$p(class = "input-hint", "Cov(X, Y) = 0, når X og Y er uafhængige."),
-          layout_columns(col_widths = c(6, 6), num_input(ns("ex"), "E[X] (valgfri)", "", placeholder = "fx 1.3"), num_input(ns("ey"), "E[Y] (valgfri)", "", placeholder = "fx 1"))),
+          layout_columns(col_widths = c(6, 6), num_input(ns("ex"), "E[X] (valgfri)", "", placeholder = "fx 1.3"),
+                         num_input(ns("ey"), "E[Y] (valgfri)", "", placeholder = "fx 1"))),
         conditionalPanel(cond_js(ns, "mode", "fordelinger"),
           dist_picker_ui(ns("X"), "X følger", selected = "exponential", allow_list = TRUE, var = "X"),
           dist_picker_ui(ns("Y"), "Y følger (uafhængig af X)", selected = "exponential", allow_list = TRUE, var = "Y"),
           checkboxInput(ns("use_z"), "Også en tredje variabel Z", FALSE),
           conditionalPanel(sprintf("input['%s']", ns("use_z")),
-            dist_picker_ui(ns("Z"), "Z følger (uafhængig af X og Y)", selected = "exponential", allow_list = TRUE, var = "Z")))),
+            dist_picker_ui(ns("Z"), "Z følger (uafhængig af X og Y)", selected = "exponential", allow_list = TRUE,
+                           var = "Z")))),
       input_hint
     ),
     note_ids = c("kovarians", "uafh-generelt", "saetning-a2", "gamma-funktion"), plot = FALSE,
@@ -153,7 +166,8 @@ mod_cov_server <- function(id) {
     res <- reactive(safe_solve({
       if (identical(input$mode, "tal")) {
         solve_cov(input$U, input$V, "tal", VX = parse_num(input$vx, "Var(X)"), VY = parse_num(input$vy, "Var(Y)"),
-                  CXY = parse_num(input$cxy, "Cov(X, Y)"), EX = opt_num(input$ex, "E[X]"), EY = opt_num(input$ey, "E[Y]"))
+                  CXY = parse_num(input$cxy, "Cov(X, Y)"), EX = opt_num(input$ex, "E[X]"),
+                  EY = opt_num(input$ey, "E[Y]"))
       } else {
         d <- list(x = X(), y = Y())
         if (isTRUE(input$use_z)) d$z <- Z()
@@ -171,7 +185,8 @@ mod_totvar_ui <- function(id) {
     tagList(
       input_section("Modellen i to trin",
         dist_picker_ui(ns("X"), "X følger", selected = "exponential"),
-        selectInput(ns("ydist"), "Givet X = x følger Y", setNames(names(Y_GIVEN_X), vapply(Y_GIVEN_X, `[[`, "", "label")), selected = "normal"),
+        selectInput(ns("ydist"), "Givet X = x følger Y",
+                    setNames(names(Y_GIVEN_X), vapply(Y_GIVEN_X, `[[`, "", "label")), selected = "normal"),
         uiOutput(ns("yparams")),
         tags$p(class = "input-hint", "Skriv Y's parametre som udtryk i x, fx middelværdi x og varians 1.")),
       input_hint

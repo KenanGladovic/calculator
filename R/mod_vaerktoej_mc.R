@@ -17,7 +17,8 @@ mod_mc_ui <- function(id) {
   calc_page(ns,
     tagList(
       input_section("Scenariet",
-        textAreaInput(ns("scen"), "Variable, fordelinger og uafhængighed (én pr. linje)", MC_EXAMPLE_SCEN, rows = 5, resize = "vertical"),
+        textAreaInput(ns("scen"), "Variable, fordelinger og uafhængighed (én pr. linje)", MC_EXAMPLE_SCEN, rows = 5,
+                      resize = "vertical"),
         mc_help_table("Sådan skrives scenariet", list(
           c("fordeling ([IPSR]'s parametre)", "X ~ N(2, 9)   Y ~ Poisson(1)"),
           c("egen PMF", "X ~ pmf(c(-1, 0, 1), c(0.2, 0.3, 0.5))"),
@@ -28,7 +29,8 @@ mod_mc_ui <- function(id) {
           c("ukendt parameter", "parameter s > 0   parameter p i (0, 1)"),
           c("heltal eller n → ∞", "parameter n heltal >= 1   parameter n stor")))),
       input_section("Udsagnene",
-        textAreaInput(ns("claims"), "Én påstand pr. linje, med opgavens nummer", MC_EXAMPLE_CLAIMS, rows = 10, resize = "vertical"),
+        textAreaInput(ns("claims"), "Én påstand pr. linje, med opgavens nummer", MC_EXAMPLE_CLAIMS, rows = 10,
+                      resize = "vertical"),
         mc_help_table("Sådan skrives udsagn", list(
           c("sammenligning", "E(X^2) == 1   Var(2*X - Y) == 3"),
           c("sandsynlighed og givet", "P(X > 0)   P(X == 1 | Y == 0)"),
@@ -39,10 +41,13 @@ mod_mc_ui <- function(id) {
           c("kontinuert, diskret", "kontinuert(X^2 + Y^2)   diskret(W)"),
           c("værdimængde", "R(Z) == {0, 1, 2, 4}   R(X) == (0, Inf)"),
           c("gennemsnit af n kopier", "P(mean_n(Y, n) > 2) > 0.9"))),
-        tags$p(class = "input-hint", "Inde i P() betyder | \"givet\". Skriv \"eller\" og \"og\" som ord. Begrebsudsagn (fx om p-værdien) kan ikke skrives som påstande: se noten \"Multiple choice: typiske fælder\".")),
+        tags$p(class = "input-hint",
+               "Inde i P() betyder | \"givet\". Skriv \"eller\" og \"og\" som ord. Begrebsudsagn (fx om p-værdien) kan ikke skrives som påstande: se noten \"Multiple choice: typiske fælder\".")),
       input_section("Simulering", open = FALSE, hint = "kun når der ikke findes en eksakt metode",
-        layout_columns(col_widths = c(6, 6), num_input(ns("N"), "Antal N", "1000000"), num_input(ns("seed"), "Seed", "1")),
-        tags$p(class = "input-hint", "Samme seed giver samme resultat. Større N giver færre \"i tvivl\", men tager længere tid.")),
+        layout_columns(col_widths = c(6, 6), num_input(ns("N"), "Antal N", "1000000"),
+                       num_input(ns("seed"), "Seed", "1")),
+        tags$p(class = "input-hint",
+               "Samme seed giver samme resultat. Større N giver færre \"i tvivl\", men tager længere tid.")),
       input_hint),
     note_ids = c("mc-tjek", "mc-faelder"), plot = FALSE,
     intro = "Til \"List uden argumenter alle korrekte udsagn\". Skriv scenariet én gang og hvert udsagn som en påstand. Hvert udsagn får en dom: sikkert sand, sikkert falsk eller i tvivl, med grundlaget (eksakt eller simulering)."

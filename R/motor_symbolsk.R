@@ -210,7 +210,8 @@ slin_has_y <- function(l) any(vapply(setdiff(names(l), "."), function(k) has_var
 
 slin_add <- function(a, b) {
   n <- union(names(a), names(b))
-  r <- setNames(vapply(n, function(k) (if (k %in% names(a)) a[[k]] else 0) + (if (k %in% names(b)) b[[k]] else 0), 0), n)
+  r <- setNames(vapply(n,
+                       function(k) (if (k %in% names(a)) a[[k]] else 0) + (if (k %in% names(b)) b[[k]] else 0), 0), n)
   r[abs(r) > 1e-12]
 }
 

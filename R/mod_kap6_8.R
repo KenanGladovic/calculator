@@ -8,25 +8,29 @@ mod_minmax_ui <- function(id) {
   calc_page(ns,
     tagList(
       input_section("Opgaven",
-        radioButtons(ns("mode"), NULL, c("Min eller maks af uafhængige variable" = "minmax", "Sum af uafhængige variable" = "sum",
+        radioButtons(ns("mode"), NULL,
+                     c("Min eller maks af uafhængige variable" = "minmax", "Sum af uafhængige variable" = "sum",
                                          "Tilfældig sum Σ Yᵢ (tilfældigt antal led)" = "random")),
         conditionalPanel(cond_js(ns, "mode", "minmax"),
           radioButtons(ns("op"), "Y =", c("min{X₁, …, Xₙ}" = "min", "max{X₁, …, Xₙ}" = "max"), inline = TRUE),
           selectInput(ns("fam"), "Hver Xᵢ følger", fam_ch, selected = "exponential"),
           textInput(ns("pars"), "Parameter for hver variabel", "lambda1, lambda2"),
           textInput(ns("n"), "Eller n ens variable: n =", "", placeholder = "tom: én variabel pr. parameter"),
-          tags$p(class = "input-hint", "Parametre må være tal eller navne (lambda1, p, q), så svaret står med bogstaver. Ved n ens variable skrives én parameter, og n må være et navn.")),
+          tags$p(class = "input-hint",
+                 "Parametre må være tal eller navne (lambda1, p, q), så svaret står med bogstaver. Ved n ens variable skrives én parameter, og n må være et navn.")),
         conditionalPanel(cond_js(ns, "mode", "sum"),
           selectInput(ns("sfam"), "Hver Xᵢ følger", sum_ch, selected = "gamma"),
           textInput(ns("spars"), "Parameter for hver (eller antal n)", "1, 2"),
           conditionalPanel(cond_js(ns, "sfam", c("binomial", "bernoulli", "gamma", "exponential", "geometric")),
             textInput(ns("sextra"), "Fælles parameter (p eller λ)", "lambda")),
           conditionalPanel(cond_js(ns, "sfam", "normal"), textInput(ns("svar"), "Varians for hver", "1, 4")),
-          tags$p(class = "input-hint", "Poisson, Binomial, Gamma og Normal: én værdi pr. variabel. Bernoulli, Exponential og Geometric: antallet n af led.")),
+          tags$p(class = "input-hint",
+                 "Poisson, Binomial, Gamma og Normal: én værdi pr. variabel. Bernoulli, Exponential og Geometric: antallet n af led.")),
         conditionalPanel(cond_js(ns, "mode", "random"),
           dist_picker_ui(ns("N"), "Antallet N følger", selected = "binomial", cont = FALSE),
           dist_picker_ui(ns("Y"), "Hvert Yᵢ følger", selected = "geometric"),
-          radioButtons(ns("start"), "Summen starter i", c("i = 1 (N led)" = "1", "i = 0 (N + 1 led)" = "0"), selected = "0", inline = TRUE))),
+          radioButtons(ns("start"), "Summen starter i", c("i = 1 (N led)" = "1", "i = 0 (N + 1 led)" = "0"),
+                       selected = "0", inline = TRUE))),
       input_hint),
     note_ids = c("saetning-a2", "saetning-b", "minmax-noter"), plot = FALSE,
     intro = "Til opgaver som \"find fordelingen af \\(Y = \\min\\{X_1, X_2\\}\\)\", summer af uafhængige variable (Sætning B) og tilfældige summer \\(\\sum_{i=0}^{X} Y_i\\). Svaret står med parametrene som bogstaver, når de er skrevet som navne."
@@ -53,17 +57,21 @@ mod_clt_ui <- function(id) {
   calc_page(ns,
     tagList(
       input_section("Opgaven",
-        radioButtons(ns("mode"), NULL, c("Sandsynlighed for en sum eller et gennemsnit" = "prob", "Mindste n, så X̄ er tæt på μ" = "n"))),
+        radioButtons(ns("mode"), NULL,
+                     c("Sandsynlighed for en sum eller et gennemsnit" = "prob", "Mindste n, så X̄ er tæt på μ" = "n"))),
       conditionalPanel(cond_js(ns, "mode", "prob"),
         input_section("Summen",
           dist_picker_ui(ns("X"), "Hver Xᵢ følger", selected = "poisson"),
           layout_columns(col_widths = c(6, 6), num_input(ns("nn"), "Antal led n", "1"),
-                         selectInput(ns("what"), "Hændelsen gælder", c("summen S" = "sum", "gennemsnittet X̄" = "mean"))),
+                         selectInput(ns("what"), "Hændelsen gælder",
+                                     c("summen S" = "sum", "gennemsnittet X̄" = "mean"))),
           interval_row_ui(ns, "490", "510", var = "S"),
-          tags$p(class = "input-hint", "Tom grænse betyder ±∞. Én Poisson(500) er det samme som en sum af 500 Poisson(1), så n = 1 er fint."))),
+          tags$p(class = "input-hint",
+                 "Tom grænse betyder ±∞. Én Poisson(500) er det samme som en sum af 500 Poisson(1), så n = 1 er fint."))),
       conditionalPanel(cond_js(ns, "mode", "n"),
         input_section("Krav",
-          layout_columns(col_widths = c(6, 6), num_input(ns("s2"), "Var(Xᵢ) = σ²", "1"), num_input(ns("eps"), "Højst ε fra μ", "0.4")),
+          layout_columns(col_widths = c(6, 6), num_input(ns("s2"), "Var(Xᵢ) = σ²", "1"),
+                         num_input(ns("eps"), "Højst ε fra μ", "0.4")),
           num_input(ns("conf"), "Med sikkerhed", "0.95"),
           checkboxInput(ns("normal"), "Xᵢ er normalfordelte (ellers CLT)", TRUE))),
       input_hint),
@@ -77,12 +85,14 @@ mod_clt_server <- function(id) {
     X <- dist_picker_server("X", defaults = list(lambda = "500"), selected = "poisson")
     res <- reactive(safe_solve({
       if (identical(input$mode, "n")) {
-        solve_min_n_mean(parse_num(input$s2, "σ²"), parse_num(input$eps, "ε"), parse_prob(input$conf, "Sikkerheden"), isTRUE(input$normal))
+        solve_min_n_mean(parse_num(input$s2, "σ²"), parse_num(input$eps, "ε"), parse_prob(input$conf, "Sikkerheden"),
+                         isTRUE(input$normal))
       } else {
         x <- X()
         if (x$kind != "dist") stop("Vælg en standardfordeling.", call. = FALSE)
         a <- opt_num(input$a, "a"); b <- opt_num(input$b, "b")
-        solve_clt(x$dist, x$P, parse_int(input$nn, "n", 1), input$what, if (is.na(a)) -Inf else a, if (is.na(b)) Inf else b,
+        solve_clt(x$dist, x$P, parse_int(input$nn, "n", 1), input$what, if (is.na(a)) -Inf else a,
+                  if (is.na(b)) Inf else b,
                   input$a_op %||% "le", input$b_op %||% "le")
       }
     })) |> debounce(400)
@@ -108,16 +118,21 @@ mod_ttest_ui <- function(id) {
               num_input(ns("s2"), "s²", "4.43"), num_input(ns("n"), "n", "200")),
             tags$p(class = "input-hint", "Er standardafvigelsen s givet, så skriv s² som fx 17^2.")),
           conditionalPanel(cond_js(ns, "case", "prop"),
-            layout_columns(col_widths = c(6, 6), num_input(ns("k"), "Antal succeser k", "515"), num_input(ns("pn"), "Antal forsøg n", "1000")))),
+            layout_columns(col_widths = c(6, 6), num_input(ns("k"), "Antal succeser k", "515"),
+                           num_input(ns("pn"), "Antal forsøg n", "1000")))),
         conditionalPanel(cond_js(ns, "case", "z"), num_input(ns("sigma2"), "Kendt varians σ²", "1"))),
       input_section("Test og interval",
         conditionalPanel(cond_js(ns, "case", "var", negate = TRUE),
           layout_columns(col_widths = c(6, 6), num_input(ns("mu0"), "H₀: μ₀ (eller p₀) =", "4"),
-                         selectInput(ns("alt"), "H₁", c("≠ (tosidet)" = "ne", "> (ensidet)" = "gt", "< (ensidet)" = "lt"), selectize = FALSE))),
+                         selectInput(ns("alt"), "H₁",
+                                     c("≠ (tosidet)" = "ne", "> (ensidet)" = "gt", "< (ensidet)" = "lt"),
+                                     selectize = FALSE))),
         layout_columns(col_widths = c(6, 6),
-          conditionalPanel(cond_js(ns, "case", "var", negate = TRUE), num_input(ns("alpha"), "Signifikansniveau α", "0.05")),
+          conditionalPanel(cond_js(ns, "case", "var", negate = TRUE),
+                           num_input(ns("alpha"), "Signifikansniveau α", "0.05")),
           num_input(ns("conf"), "Konfidensniveau", "0.95")),
-        tags$p(class = "input-hint", "Lad μ₀ stå tom for kun at få konfidensintervallet. For σ² gives kun intervallet.")),
+        tags$p(class = "input-hint",
+               "Lad μ₀ stå tom for kun at få konfidensintervallet. For σ² gives kun intervallet.")),
       input_hint),
     note_ids = c("konfidensinterval", "hypotesetest", "p-vaerdi"), plot = FALSE,
     intro = "Til opgaver som \"opstil en statistisk model og test \\(H_0: \\mu = \\mu_0\\)\" og \"find et 95 %-konfidensinterval\" for \\(\\mu\\), \\(p\\) eller \\(\\sigma^2\\). Giver modellen, teststørrelsen, acceptområdet, p-værdien og intervallet, med forklaringer i ord."
@@ -129,7 +144,8 @@ mod_ttest_server <- function(id) {
     res <- reactive(safe_solve({
       case <- input$case
       mu0 <- if (case == "var") NA else opt_num(input$mu0, "μ₀")
-      args <- list(case = case, mu0 = mu0, alt = input$alt, alpha = parse_prob(input$alpha, "α"), conf = parse_prob(input$conf, "Konfidensniveauet"),
+      args <- list(case = case, mu0 = mu0, alt = input$alt, alpha = parse_prob(input$alpha, "α"),
+                   conf = parse_prob(input$conf, "Konfidensniveauet"),
                    sigma2 = if (case == "z") parse_num(input$sigma2, "σ²") else NA)
       if (identical(input$dmode, "data")) {
         args$x <- parse_vec(input$x, "Observationerne")
@@ -147,34 +163,42 @@ mod_ttest_server <- function(id) {
 
 # Estimatorer og MLE (kap. 8) ---------------------------------------------------------------------
 # Regnes først, når siden bygges: solvers_kap8_mle.R indlæses efter denne fil
-mle_choices <- function() c(setNames(names(MLE_CLOSED), vapply(MLE_CLOSED, `[[`, "", "label")), "Egen tæthed eller PMF f(x; θ)" = "custom")
+mle_choices <- function() c(setNames(names(MLE_CLOSED), vapply(MLE_CLOSED, `[[`, "", "label")),
+                            "Egen tæthed eller PMF f(x; θ)" = "custom")
 
 mod_estim_ui <- function(id) {
   ns <- NS(id)
   calc_page(ns,
     tagList(
       input_section("Opgaven",
-        radioButtons(ns("mode"), NULL, c("Bias, varians og MSE af en estimator" = "bias", "Maksimum likelihood (MLE)" = "mle"))),
+        radioButtons(ns("mode"), NULL,
+                     c("Bias, varians og MSE af en estimator" = "bias", "Maksimum likelihood (MLE)" = "mle"))),
       conditionalPanel(cond_js(ns, "mode", "bias"),
         input_section("Stikprøven",
-          selectInput(ns("dist"), "Hver Xᵢ følger", setNames(names(ESTIM_DISTS), vapply(ESTIM_DISTS, `[[`, "", "label"))),
+          selectInput(ns("dist"), "Hver Xᵢ følger",
+                      setNames(names(ESTIM_DISTS), vapply(ESTIM_DISTS, `[[`, "", "label"))),
           conditionalPanel(cond_js(ns, "dist", "binomial"), num_input(ns("m"), "m (kendt)", "3")),
           num_input(ns("n"), "Antal observationer n (tal eller n)", "4"),
           textInput(ns("e1"), "Estimator 1", "xbar"),
           textInput(ns("e2"), "Estimator 2 (valgfri, til sammenligning)", "(x1 + 2*x2 + 3*x3 + 4*x4)/10"),
           textInput(ns("target"), "Parameter der estimeres (valgfri)", "", placeholder = "fx mu^2 eller lambda"),
-          tags$p(class = "input-hint", "Skriv i x1, …, xn, S (summen) eller xbar (= S/n). Med n som bogstav: brug xbar, S, xbar^2 og s2 (stikprøvevariansen), fx xbar^2 - s2/n. Parameternavne: lambda, p, mu, sigma, theta."))),
+          tags$p(class = "input-hint",
+                 "Skriv i x1, …, xn, S (summen) eller xbar (= S/n). Med n som bogstav: brug xbar, S, xbar^2 og s2 (stikprøvevariansen), fx xbar^2 - s2/n. Parameternavne: lambda, p, mu, sigma, theta."))),
       conditionalPanel(cond_js(ns, "mode", "mle"),
         input_section("Model og data",
           selectInput(ns("model"), "Hver Xᵢ følger", mle_choices(), selected = "custom"),
           conditionalPanel(cond_js(ns, "model", "custom"),
             textInput(ns("f"), "f(x; theta) =", "(theta + 1)*x^theta"),
-            layout_columns(col_widths = c(6, 6), num_input(ns("tlo"), "θ fra", "-0.99"), num_input(ns("thi"), "θ til", "50")),
-            tags$p(class = "input-hint", "Skriv parameteren som theta. θ fra og til er søgeintervallet for maksimum. Lad observationerne stå tomme for at få fremgangsmåden for et generelt n (L, ℓ, ℓ′ = 0, θ̂ og ℓ″).")),
+            layout_columns(col_widths = c(6, 6), num_input(ns("tlo"), "θ fra", "-0.99"),
+                           num_input(ns("thi"), "θ til", "50")),
+            tags$p(class = "input-hint",
+                   "Skriv parameteren som theta. θ fra og til er søgeintervallet for maksimum. Lad observationerne stå tomme for at få fremgangsmåden for et generelt n (L, ℓ, ℓ′ = 0, θ̂ og ℓ″).")),
           conditionalPanel(cond_js(ns, "model", "binomial"), num_input(ns("mm"), "m (kendt)", "3")),
           textAreaInput(ns("x"), "Observationer", "0.91", rows = 2, resize = "vertical"),
-          tags$p(class = "input-hint", "Kendes kun n og x̄ (fx Bernoulli med x̄ = 0.54), så lad observationerne stå tomme og udfyld felterne nedenfor."),
-          layout_columns(col_widths = c(6, 6), num_input(ns("mn"), "n", "", placeholder = "fx 1000"), num_input(ns("mx"), "x̄", "", placeholder = "fx 0.54")))),
+          tags$p(class = "input-hint",
+                 "Kendes kun n og x̄ (fx Bernoulli med x̄ = 0.54), så lad observationerne stå tomme og udfyld felterne nedenfor."),
+          layout_columns(col_widths = c(6, 6), num_input(ns("mn"), "n", "", placeholder = "fx 1000"),
+                         num_input(ns("mx"), "x̄", "", placeholder = "fx 0.54")))),
       input_hint),
     note_ids = c("estimator", "mle"),
     intro = "Til opgaver som \"bestem bias og MSE for estimatoren\", \"hvilken af de to estimatorer er bedst?\" og \"find maksimum likelihood-estimatet\"."
@@ -186,7 +210,9 @@ mod_estim_server <- function(id) {
     res <- reactive(safe_solve({
       if (identical(input$mode, "bias")) {
         nn <- trimws(input$n %||% ""); nn <- if (grepl("^[A-Za-z]", nn)) nn else parse_int(nn, "n", 1)
-        solve_estimator(input$dist, nn, input$e1, input$e2 %||% "", m = if (input$dist == "binomial") parse_num(input$m, "m") else NA, target = input$target %||% "")
+        solve_estimator(input$dist, nn, input$e1, input$e2 %||% "",
+                        m = if (input$dist == "binomial") parse_num(input$m, "m") else NA,
+                        target = input$target %||% "")
       } else {
         x <- opt_vec(input$x, "Observationerne")
         solve_mle(input$model, x = x, n = opt_num(input$mn, "n"), xbar = opt_num(input$mx, "x̄"),
@@ -204,16 +230,19 @@ mod_pivot_ui <- function(id) {
   calc_page(ns,
     tagList(
       input_section("Model",
-        selectInput(ns("model"), "Hver Xᵢ følger", setNames(names(PIVOT_MODELS), vapply(PIVOT_MODELS, `[[`, "", "label"))),
+        selectInput(ns("model"), "Hver Xᵢ følger",
+                    setNames(names(PIVOT_MODELS), vapply(PIVOT_MODELS, `[[`, "", "label"))),
         conditionalPanel(cond_js(ns, "model", "exp", negate = TRUE),
           layout_columns(col_widths = c(6, 6), num_input(ns("a"), "a i aθ", "4"),
             conditionalPanel(cond_js(ns, "model", "norm_scale"), num_input(ns("b"), "b i bθ²", "1")),
             conditionalPanel(cond_js(ns, "model", "norm_loc"), num_input(ns("sigma2"), "σ²", "4")))),
         tags$p(class = "input-hint", "Fx Xᵢ ~ N(4θ, θ²): a = 4 og b = 1. Exponential(θ) bruger θ som rate.")),
       input_section("Data",
-        radioButtons(ns("dmode"), NULL, c("Observationerne" = "data", "x̄ og n er givet" = "sum", "Kun n (formlen)" = "n"), inline = TRUE),
+        radioButtons(ns("dmode"), NULL,
+                     c("Observationerne" = "data", "x̄ og n er givet" = "sum", "Kun n (formlen)" = "n"), inline = TRUE),
         conditionalPanel(cond_js(ns, "dmode", "data"),
-          textAreaInput(ns("x"), "Observationer", "3.20 3.53 2.8 3.36 2.37 3.11 3.76 2.31 2.97", rows = 3, resize = "vertical")),
+          textAreaInput(ns("x"), "Observationer", "3.20 3.53 2.8 3.36 2.37 3.11 3.76 2.31 2.97", rows = 3,
+                        resize = "vertical")),
         conditionalPanel(cond_js(ns, "dmode", "data", negate = TRUE),
           layout_columns(col_widths = c(6, 6),
             conditionalPanel(cond_js(ns, "dmode", "sum"), num_input(ns("xbar"), "x̄", "3.04556")),
@@ -221,7 +250,8 @@ mod_pivot_ui <- function(id) {
       input_section("Interval og test",
         layout_columns(col_widths = c(6, 6), num_input(ns("conf"), "Konfidensniveau", "0.95"),
                        num_input(ns("theta0"), "H₀: θ₀ = (valgfri)", "1")),
-        tags$p(class = "input-hint", "Med θ₀ testes H₀: θ = θ₀ mod θ ≠ θ₀ på niveau α = 1 − konfidensniveauet. Lad feltet stå tomt for kun intervallet.")),
+        tags$p(class = "input-hint",
+               "Med θ₀ testes H₀: θ = θ₀ mod θ ≠ θ₀ på niveau α = 1 − konfidensniveauet. Lad feltet stå tomt for kun intervallet.")),
       input_hint),
     note_ids = c("pivot", "konfidensinterval"), plot = FALSE,
     intro = "Til opgaver som \"find fordelingen af \\(Q\\), forklar hvorfor \\(Q\\) er en pivot, og vis at … er et 95 %-konfidensinterval for \\(\\theta\\)\". Følger pivotmetoden: find \\(Q\\), find et interval for \\(Q\\), og isolér \\(\\theta\\)."
@@ -232,7 +262,8 @@ mod_pivot_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     res <- reactive(safe_solve({
       model <- input$model
-      args <- list(model = model, conf = parse_prob(input$conf, "Konfidensniveauet"), theta0 = opt_num(input$theta0, "θ₀"))
+      args <- list(model = model, conf = parse_prob(input$conf, "Konfidensniveauet"),
+                   theta0 = opt_num(input$theta0, "θ₀"))
       if (model != "exp") args$a <- parse_num(input$a, "a")
       if (model == "norm_scale") args$b <- parse_num(input$b, "b")
       if (model == "norm_loc") args$sigma2 <- parse_num(input$sigma2, "σ²")

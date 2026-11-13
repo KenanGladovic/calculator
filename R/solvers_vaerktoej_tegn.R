@@ -64,7 +64,8 @@ solve_draw_lattice <- function(D_txt, A_txt = "") {
   inDA <- inA(pts$x, pts$y)
   rows <- vapply(sup$x, function(x0) {
     ys <- pts$y[pts$x == x0]
-    sprintf("x = %s: &\\quad y \\in \\{%s\\} &&(%d \\text{ punkt%s})", fmt(x0), paste(fmt(ys), collapse = ", "), length(ys), if (length(ys) == 1) "" else "er")
+    sprintf("x = %s: &\\quad y \\in \\{%s\\} &&(%d \\text{ punkt%s})", fmt(x0), paste(fmt(ys), collapse = ", "),
+            length(ys), if (length(ys) == 1) "" else "er")
   }, "")
   steps <- list(
     step("Mængden er de punkter \\((x, y)\\) med hele tal, der opfylder alle ulighederne:",
@@ -74,7 +75,8 @@ solve_draw_lattice <- function(D_txt, A_txt = "") {
     step(sprintf("I alt %d punkter:", n),
          sprintf("D = \\{%s\\}", paste(sprintf("(%s, %s)", fmt(pts$x), fmt(pts$y)), collapse = ",\\ "))),
     step("Værdimængderne er de \\(x\\) og \\(y\\), der forekommer:",
-         sprintf("R_X = \\{%s\\}, \\qquad R_Y = \\{%s\\}", paste(fmt(sup$x), collapse = ", "), paste(fmt(sup$y), collapse = ", "))))
+         sprintf("R_X = \\{%s\\}, \\qquad R_Y = \\{%s\\}", paste(fmt(sup$x), collapse = ", "),
+                 paste(fmt(sup$y), collapse = ", "))))
   answers <- list(answer("|D|", n), answer("R_X", sprintf("\\{%s\\}", paste(fmt(sup$x), collapse = ", ")), rel = "="),
                   answer("R_Y", sprintf("\\{%s\\}", paste(fmt(sup$y), collapse = ", ")), rel = "="))
   if (hasA) {
@@ -162,7 +164,8 @@ solve_draw_region <- function(D_txt, A_txt = "", xlim_txt = "", ylim_txt = "", i
 
   steps <- list(step("Mængden er de punkter \\((x, y)\\), der opfylder alle ulighederne (komma betyder og):",
                      sprintf("D = \\{(x, y) : %s\\}", atoms_tex(atoms))))
-  if (hasA) steps <- c(steps, list(step("Den anden mængde, fx hændelsen. Det mørke område på tegningen er \\(D \\cap A\\):",
+  if (hasA) steps <- c(steps,
+                       list(step("Den anden mængde, fx hændelsen. Det mørke område på tegningen er \\(D \\cap A\\):",
                                         sprintf("A = \\{(x, y) : %s\\}", atoms_tex(atomsA)))))
   steps <- c(steps, list(step("Tegn først randkurverne: erstat hvert ulighedstegn med lighedstegn. Prøv så et punkt for at se, hvilken side af kurven der hører med.",
                               paste(vapply(c(atoms, atomsA), function(a) sprintf("%s = %s", to_tex(a$l), to_tex(a$r)), ""), collapse = ",\\quad "))))
@@ -176,7 +179,8 @@ solve_draw_region <- function(D_txt, A_txt = "", xlim_txt = "", ylim_txt = "", i
       next
     }
     steps <- c(steps, list(step(sprintf("Beskrevet med \\(%s\\) yderst: for fast \\(%s\\) går \\(%s\\) fra den største nedre grænse til den mindste øvre%s:",
-                                        w, w, v, if (length(pcs) > 1) ". Grænserne skifter, så mængden deles op" else ""),
+                                        w, w, v,
+                                        if (length(pcs) > 1) ". Grænserne skifter, så mængden deles op" else ""),
                                 pieces_tex(pcs, v, w))))
     if (!nrow(corners)) corners <- region_corners(pcs, v, w)
   }
@@ -200,7 +204,8 @@ solve_draw_region <- function(D_txt, A_txt = "", xlim_txt = "", ylim_txt = "", i
     r <- iter_integral(1, P[[ord]], JPDF_ORDERS[[ord]][["v"]], JPDF_ORDERS[[ord]][["w"]], "\\text{Areal}(D)")
     steps <- c(steps, list(step("Arealet er dobbeltintegralet af 1 over mængden. Er \\((X, Y)\\) uniformt fordelt på \\(D\\), er tætheden 1/arealet:",
                                 "\\text{Areal}(D) = \\iint_D 1\\,dA")), r$steps)
-    answers <- c(list(answer("\\text{Areal}(D)", r$value, exact_tex = if (is.null(frac_tex(r$value))) r$exact)), answers)
+    answers <- c(list(answer("\\text{Areal}(D)", r$value,
+                             exact_tex = if (is.null(frac_tex(r$value))) r$exact)), answers)
     if (hasA) {
       pA <- tryCatch(region_pieces(c(atoms, atomsA), "y", "x"), error = function(e) NULL)
       if (!is.null(pA)) {
@@ -219,7 +224,8 @@ solve_draw_region <- function(D_txt, A_txt = "", xlim_txt = "", ylim_txt = "", i
     z <- matrix(as.integer(inD(gx, gy)), n, n)
     if (hasA) z <- z + matrix(2L * as.integer(inD(gx, gy) & inA(gx, gy)), n, n)
     par(mar = c(4, 4, 1, 1))
-    plot(NA, xlim = xl, ylim = yl, xlab = "x", ylab = "y", bty = "l", las = 1, asp = if (diff(xl) / diff(yl) < 4 && diff(yl) / diff(xl) < 4) 1 else NA)
+    plot(NA, xlim = xl, ylim = yl, xlab = "x", ylab = "y", bty = "l", las = 1,
+         asp = if (diff(xl) / diff(yl) < 4 && diff(yl) / diff(xl) < 4) 1 else NA)
     cols <- c("#FFFFFF00", COL_FILL, COL_FILL, adjustcolor(COL_INK, 0.6))
     image(xs, ys, z, breaks = c(-0.5, 0.5, 1.5, 2.5, 3.5), col = cols, add = TRUE, useRaster = TRUE)
     abline(h = 0, v = 0, col = COL_MUTED, lwd = 0.8)
@@ -260,7 +266,8 @@ solve_draw_region <- function(D_txt, A_txt = "", xlim_txt = "", ylim_txt = "", i
     lab_at(if (hasA) inDv & !inA(gx, gy) else inDv, "D", COL_MARK)
     if (hasA) lab_at(inDv & inA(gx, gy), "D ∩ A", "#FFFFFF")
   }
-  code <- c(sprintf("x <- seq(%s, %s, length.out = 400); y <- seq(%s, %s, length.out = 400)", rnum(xl[1]), rnum(xl[2]), rnum(yl[1]), rnum(yl[2])),
+  code <- c(sprintf("x <- seq(%s, %s, length.out = 400); y <- seq(%s, %s, length.out = 400)", rnum(xl[1]), rnum(xl[2]),
+                    rnum(yl[1]), rnum(yl[2])),
             sprintf("inde <- outer(x, y, function(x, y) %s)", atoms_r(atoms)),
             "image(x, y, inde, col = c(\"white\", \"lightblue\"), xlab = \"x\", ylab = \"y\")   # mængden D",
             if (hasA) c(sprintf("A <- outer(x, y, function(x, y) %s)", atoms_r(atomsA)),

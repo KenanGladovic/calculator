@@ -204,7 +204,8 @@ top_pm <- function(t) {
 paren <- function(t) if (top_pm(t)) sprintf("(%s)", t) else t
 
 # x og y bliver til X og Y i en TeX-streng, også i 2x (men ikke i \max eller exp)
-up_xy <- function(tex) gsub("(?<![A-Za-z\\\\])y(?![A-Za-z])", "Y", gsub("(?<![A-Za-z\\\\])x(?![A-Za-z])", "X", tex, perl = TRUE), perl = TRUE)
+up_xy <- function(tex) gsub("(?<![A-Za-z\\\\])y(?![A-Za-z])", "Y",
+                            gsub("(?<![A-Za-z\\\\])x(?![A-Za-z])", "X", tex, perl = TRUE), perl = TRUE)
 
 # Udtryk i x (og y) som TeX med store bogstaver: x^2 -> {X}^{2}
 var_tex <- function(expr) up_xy(to_tex(str2lang(expr)))
@@ -233,7 +234,8 @@ recognize_constant <- function(v) {
   if (abs(v - round(v)) < 1e-10) return(fmt(round(v)))
   if (!is.null(small_frac(v, 1000))) return(val_tex(small_frac(v, 1000)))
   known <- list(list(k = pi, tex = "\\pi"), list(k = exp(1), tex = "e"), list(k = sqrt(2), tex = "\\sqrt{2}"),
-                list(k = sqrt(3), tex = "\\sqrt{3}"), list(k = log(2), tex = "\\ln 2"), list(k = log(3), tex = "\\ln 3"),
+                list(k = sqrt(3), tex = "\\sqrt{3}"), list(k = log(2), tex = "\\ln 2"),
+                list(k = log(3), tex = "\\ln 3"),
                 list(k = pi^2, tex = "\\pi^2"), list(k = sqrt(pi), tex = "\\sqrt{\\pi}"))
   for (c in known) {
     s <- small_frac(v / c$k)

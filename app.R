@@ -11,7 +11,8 @@ theme <- bs_theme(
   version = 5,
   bg = "#FBFCFE", fg = "#1D2330",
   primary = "#1F3A8A", secondary = "#5B6576", danger = "#C73E48",
-  base_font = font_collection("system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"),
+  base_font = font_collection("system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial",
+                              "sans-serif"),
   code_font = font_collection("ui-monospace", "SFMono-Regular", "Consolas", "Menlo", "monospace"),
   "border-radius" = "4px", "navbar-bg" = "#FBFCFE"
 )
@@ -26,7 +27,8 @@ head_tags <- tags$head(
 
 # Menuen bygges ud fra registret i R/registry.R. Nye sider og kapitler tilføjes dér.
 ui <- do.call(page_navbar, c(
-  list(title = "Eksamensberegner", window_title = "Sandsynlighedsteori og statistik", id = "nav", theme = theme, header = head_tags, fillable = FALSE,
+  list(title = "Eksamensberegner", window_title = "Sandsynlighedsteori og statistik", id = "nav", theme = theme,
+       header = head_tags, fillable = FALSE,
        nav_panel("Start", mod_guide_ui("guide"), value = "guide")),
   registry_nav(),
   list(nav_panel("Noter", mod_notes_ui("notes"), value = "notes"),

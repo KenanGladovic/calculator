@@ -37,7 +37,8 @@ answer_tag <- function(a, main = FALSE) {
     rel <- if (isTRUE(all.equal(signif(v, DIGITS), v, tolerance = 1e-14))) "=" else "\\approx"
     if (is.null(fr)) fmt(v) else paste(fr, rel, fmt(v))
   } else as.character(v)
-  tags$div(class = if (main) "answer answer-main" else "answer", sprintf("\\(%s %s %s\\)", a$label, if (is.null(a$rel)) "=" else a$rel, rhs))
+  tags$div(class = if (main) "answer answer-main" else "answer",
+           sprintf("\\(%s %s %s\\)", a$label, if (is.null(a$rel)) "=" else a$rel, rhs))
 }
 
 steps_tag <- function(steps) {

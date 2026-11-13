@@ -24,7 +24,8 @@ solve_sample_space <- function(outcomes, n, probs = NULL, A = "", B = "", C = ""
 
   hits <- function(expr, what) {
     h <- make_fun_vars(expr, c(vars, "s"))(vals)
-    if (!is.logical(h)) stop(sprintf("%s skal være en betingelse, fx x1 %%%% 2 == 0 eller s >= 10.", what), call. = FALSE)
+    if (!is.logical(h)) stop(sprintf("%s skal være en betingelse, fx x1 %%%% 2 == 0 eller s >= 10.", what),
+                             call. = FALSE)
     h[is.na(h)] <- FALSE
     h
   }
@@ -34,14 +35,17 @@ solve_sample_space <- function(outcomes, n, probs = NULL, A = "", B = "", C = ""
   show_set <- function(h) {
     idx <- which(h)
     if (!length(idx)) return("\\emptyset")
-    tup <- apply(om[idx[seq_len(min(8, length(idx)))], , drop = FALSE], 1, function(r) sprintf("(%s)", paste(r, collapse = ",")))
+    tup <- apply(om[idx[seq_len(min(8, length(idx)))], , drop = FALSE], 1,
+                 function(r) sprintf("(%s)", paste(r, collapse = ",")))
     paste0("\\{", paste(tup, collapse = ", "), if (length(idx) > 8) ", \\ldots" else "", "\\}")
   }
 
   steps <- list(step(
-    sprintf("Udfaldsrummet består af alle %s af %d forsøg med udfald \\(\\{%s\\}\\)%s:", if (n == 1) "udfaldene" else "kombinationer", n,
+    sprintf("Udfaldsrummet består af alle %s af %d forsøg med udfald \\(\\{%s\\}\\)%s:",
+            if (n == 1) "udfaldene" else "kombinationer", n,
             paste(outcomes, collapse = ", "),
-            if (uniform) paste(", som alle er lige sandsynlige. Så er \\(P(A) = |A| / |\\Omega|\\)", book_ref("lige")) else ", med de givne sandsynligheder for hvert forsøg"),
+            if (uniform) paste(", som alle er lige sandsynlige. Så er \\(P(A) = |A| / |\\Omega|\\)",
+                               book_ref("lige")) else ", med de givne sandsynligheder for hvert forsøg"),
     sprintf("|\\Omega| = %d^{%d} = %d", k, n, nrow(om))))
   answers <- list()
   hs <- list()
@@ -50,7 +54,8 @@ solve_sample_space <- function(outcomes, n, probs = NULL, A = "", B = "", C = ""
     h <- hits(ev$e, paste("Hændelsen", ev$nm))
     hs[[ev$nm]] <- h
     # Hændelsen som formel: x1 %% 2 == 0 vises som x₁ mod 2 = 0
-    ev_tex <- gsub("\\b([xs])([0-9]+)\\b", "\\1_{\\2}", tryCatch(to_tex(str2lang(ev$e)), error = function(err) ev$e), perl = TRUE)
+    ev_tex <- gsub("\\b([xs])([0-9]+)\\b", "\\1_{\\2}", tryCatch(to_tex(str2lang(ev$e)), error = function(err) ev$e),
+                   perl = TRUE)
     steps <- c(steps, list(step(sprintf("\\(%s = \\{%s\\}\\) har %d udfald:", ev$nm, ev_tex, cnt(h)),
                                 sprintf("%s = %s, \\quad P(%s) = %s", ev$nm, show_set(h), ev$nm, pr_tex(h)))))
     answers <- c(answers, list(answer(sprintf("P(%s)", ev$nm), P(h))))
@@ -59,7 +64,8 @@ solve_sample_space <- function(outcomes, n, probs = NULL, A = "", B = "", C = ""
     hAB <- hs$A & hs$B
     pA <- P(hs$A); pB <- P(hs$B); pAB <- P(hAB)
     steps <- c(steps, list(
-      step("Snittet \\(A \\cap B\\) (begge sker):", sprintf("A \\cap B = %s, \\quad P(A \\cap B) = %s", show_set(hAB), pr_tex(hAB)))))
+      step("Snittet \\(A \\cap B\\) (begge sker):",
+           sprintf("A \\cap B = %s, \\quad P(A \\cap B) = %s", show_set(hAB), pr_tex(hAB)))))
     answers <- c(answers, list(answer("P(A \\cap B)", pAB)))
     if (pB > 0) {
       steps <- c(steps, list(step(paste("Betinget sandsynlighed", book_ref("betinget")) |> paste0(":"), tpl("P(A \\mid B) = \\frac{P(A \\cap B)}{P(B)} = \\frac{`n`}{`d`} = `v`", n = val_tex(pAB), d = val_tex(pB), v = val_tex(pAB / pB)))))
@@ -67,8 +73,10 @@ solve_sample_space <- function(outcomes, n, probs = NULL, A = "", B = "", C = ""
     }
     indep <- abs(pAB - pA * pB) < 1e-12
     steps <- c(steps, list(step(paste(if (indep) "A og B er uafhængige, fordi produktreglen holder" else "A og B er ikke uafhængige, fordi produktreglen ikke holder", book_ref("uafh")) |> paste0(":"),
-      sprintf("P(A)P(B) = %s \\cdot %s = %s \\;%s\\; P(A \\cap B) = %s", val_tex(pA), val_tex(pB), val_tex(pA * pB), if (indep) "=" else "\\neq", val_tex(pAB)))))
-    answers <- c(answers, list(answer("\\text{A og B uafhængige}", if (indep) "\\text{ja}" else "\\text{nej}", rel = ":")))
+      sprintf("P(A)P(B) = %s \\cdot %s = %s \\;%s\\; P(A \\cap B) = %s", val_tex(pA), val_tex(pB), val_tex(pA * pB),
+              if (indep) "=" else "\\neq", val_tex(pAB)))))
+    answers <- c(answers,
+                 list(answer("\\text{A og B uafhængige}", if (indep) "\\text{ja}" else "\\text{nej}", rel = ":")))
 
     if (!is.null(hs$C)) {
       pC <- P(hs$C)
@@ -79,12 +87,15 @@ solve_sample_space <- function(outcomes, n, probs = NULL, A = "", B = "", C = ""
         sprintf("P(A \\mid C)P(B \\mid C) = %s \\cdot %s = %s \\;%s\\; P(A \\cap B \\mid C) = %s",
                 val_tex(pAC), val_tex(pBC), val_tex(pAC * pBC), if (cind) "=" else "\\neq", val_tex(pABC)))))
       answers <- c(answers, list(answer("P(A \\cap B \\mid C)", pABC),
-                                 answer("\\text{A og B betinget uafhængige givet C}", if (cind) "\\text{ja}" else "\\text{nej}", rel = ":")))
+                                 answer("\\text{A og B betinget uafhængige givet C}",
+                                        if (cind) "\\text{ja}" else "\\text{nej}", rel = ":")))
     }
   }
-  code <- c(sprintf("om <- expand.grid(%s)", paste(sprintf("%s = c(%s)", vars, paste(outcomes, collapse = ", ")), collapse = ", ")),
+  code <- c(sprintf("om <- expand.grid(%s)",
+                    paste(sprintf("%s = c(%s)", vars, paste(outcomes, collapse = ", ")), collapse = ", ")),
             sprintf("s <- rowSums(om); %s", paste(sprintf("%s <- om$%s", vars, vars), collapse = "; ")))
-  for (nm in names(hs)) code <- c(code, sprintf("%s <- with(cbind(om, s = s), %s)", nm, list(A = A, B = B, C = C)[[nm]]))
+  for (nm in names(hs)) code <- c(code,
+                                  sprintf("%s <- with(cbind(om, s = s), %s)", nm, list(A = A, B = B, C = C)[[nm]]))
   code <- c(code, if (uniform) "mean(A)   # P(A) = |A| / |Ω|" else "# vægtet: sum(w[A]) med w = produktet af sandsynlighederne")
   res <- new_result(answers, steps, code = code)
   res$main <- 0

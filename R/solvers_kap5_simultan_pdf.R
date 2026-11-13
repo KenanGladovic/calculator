@@ -10,7 +10,8 @@
 # order: "auto" (den rækkefølge, hvor reglerne rækker, og der er færrest stykker), "dydx" eller "dxdy".
 
 # Ulighederne som R-betingelse, fx "0 <= y & y <= x & x <= 1"
-atoms_r <- function(atoms) paste(vapply(atoms, function(a) sprintf("%s %s %s", deparse1(a$l), a$op, deparse1(a$r)), ""), collapse = " & ")
+atoms_r <- function(atoms) paste(vapply(atoms, function(a) sprintf("%s %s %s", deparse1(a$l), a$op, deparse1(a$r)), ""),
+                                 collapse = " & ")
 
 JPDF_ORDERS <- list(dydx = c(v = "y", w = "x"), dxdy = c(v = "x", w = "y"))
 
@@ -79,7 +80,8 @@ marg_cond <- function(pc, v) {
 }
 
 solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "auto") {
-  fl0 <- tryCatch(parse_safe(f_expr, c("x", "y", "c")), error = function(e) stop(sprintf("f(x, y): %s", conditionMessage(e)), call. = FALSE))
+  fl0 <- tryCatch(parse_safe(f_expr, c("x", "y", "c")),
+                  error = function(e) stop(sprintf("f(x, y): %s", conditionMessage(e)), call. = FALSE))
   atoms <- region_atoms(region_txt)
   P <- list(dydx = region_pieces(atoms, "y", "x"), dxdy = region_pieces(atoms, "x", "y"))
   if (is.null(P$dydx) && is.null(P$dxdy)) {
@@ -125,8 +127,10 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
     }
   }
   ftex <- show_tex(fl, "y")
-  steps <- c(list(step(sprintf("Tætheden er \\(f(x, y)\\) på området \\(D\\) og 0 udenfor %s:", book_ref("simultan_pdf")),
-                       sprintf("f_{X,Y}(x, y) = \\begin{cases} %s & %s \\\\ 0 & \\text{ellers} \\end{cases}", ftex, Dtex))),
+  steps <- c(list(step(sprintf("Tætheden er \\(f(x, y)\\) på området \\(D\\) og 0 udenfor %s:",
+                               book_ref("simultan_pdf")),
+                       sprintf("f_{X,Y}(x, y) = \\begin{cases} %s & %s \\\\ 0 & \\text{ellers} \\end{cases}",
+                               ftex, Dtex))),
              steps)
   if (!has_c) steps <- c(steps, list(step("Kontrol: tætheden integrerer til 1 over \\(D\\) (numerisk):", "\\iint_D f(x, y)\\,dA = 1")))
 
@@ -156,7 +160,8 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
       At <- ms_tex0(is_$A, w)
       fint <- if (length(is_$msf) > 1) sprintf("\\left(%s\\right)", with_var(v, ms_tex(is_$msf))) else with_var(v, ms_tex(is_$msf))
       sub <- c(sub, list(sprintf("\\int_{%s}^{%s} %s\\,d%s = \\Big[ %s \\Big]_{%s = %s}^{%s = %s} = %s",
-                                 bound_tex(pc$lo), bound_tex(pc$hi), fint, v, with_var(v, ms_tex(is_$F)), v, bound_tex(pc$lo), v, bound_tex(pc$hi), At)))
+                                 bound_tex(pc$lo), bound_tex(pc$hi), fint, v, with_var(v, ms_tex(is_$F)), v,
+                                 bound_tex(pc$lo), v, bound_tex(pc$hi), At)))
       nr <- length(rows)
       if (nr && rows[[nr]]$tex == At && identical(rows[[nr]]$b, pc$a)) rows[[nr]]$b <- pc$b
       else rows[[nr + 1]] <- list(tex = At, a = pc$a, b = pc$b, A = is_$A)
@@ -168,7 +173,8 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
       body <- lapply(rows, function(r) c(r$tex, marg_cond(list(a = r$a, b = r$b), w)))
       cases_tex(c(body, list(c("0", "\\text{ellers}"))))
     }
-    list(ok = ok, tex = tex, rows = rows, sub = sub, f = fnum, lo = lo, hi = hi, E = EX, V = E2 - EX^2, pcs = pcs, v = v, w = w, W = W)
+    list(ok = ok, tex = tex, rows = rows, sub = sub, f = fnum, lo = lo, hi = hi, E = EX, V = E2 - EX^2, pcs = pcs,
+         v = v, w = w, W = W)
   }
   mX <- marginal("dydx"); mY <- marginal("dxdy")
   for (m in list(mX, mY)) {
@@ -177,11 +183,15 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
     if (m$ok) {
       steps <- c(steps, list(
         step(sprintf("Den marginale tæthed for \\(%s\\): integrér \\(%s\\) ud %s. For fast \\(%s\\) går \\(%s\\) mellem grænserne fra \\(D\\)%s:",
-                     m$W, m$v, book_ref("marginal_pdf"), m$w, m$v, if (length(m$pcs) > 1) sprintf(", som skifter, så der er %d stykker", length(m$pcs)) else ""),
-             paste0(sprintf("%s = \\int_{-\\infty}^{\\infty} f_{X,Y}(x, y)\\,d%s", lab, m$v), ",\\qquad ", pieces_tex(m$pcs, m$v, m$w))),
+                     m$W, m$v, book_ref("marginal_pdf"), m$w, m$v,
+                     if (length(m$pcs) > 1) sprintf(", som skifter, så der er %d stykker", length(m$pcs)) else ""),
+             paste0(sprintf("%s = \\int_{-\\infty}^{\\infty} f_{X,Y}(x, y)\\,d%s", lab, m$v), ",\\qquad ",
+                    pieces_tex(m$pcs, m$v, m$w))),
         step("Regn det indre integral for hvert stykke:", if (length(m$sub) == 1) m$sub[[1]] else
-             sprintf("\\begin{aligned} %s \\end{aligned}", paste(vapply(m$sub, function(t) sub(" = ", " &= ", t, fixed = TRUE), ""), collapse = " \\\\ "))),
-        step(sprintf("Den marginale tæthed for \\(%s\\), med 0 uden for \\(R_%s\\):", m$W, m$W), paste(lab, "=", m$tex))))
+             sprintf("\\begin{aligned} %s \\end{aligned}",
+                     paste(vapply(m$sub, function(t) sub(" = ", " &= ", t, fixed = TRUE), ""), collapse = " \\\\ "))),
+        step(sprintf("Den marginale tæthed for \\(%s\\), med 0 uden for \\(R_%s\\):", m$W, m$W),
+             paste(lab, "=", m$tex))))
       answers <- c(answers, list(answer(lab, m$tex)))
       if (length(m$rows) == 1) {
         rd <- tryCatch(recognize_density(m$f, m$lo, m$hi, m$E, m$V, m$w), error = function(e) NULL)
@@ -207,7 +217,8 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
     same <- max(abs(prod - fv)) < 1e-7 * max(1, abs(fv))
     if (same) {
       ptex <- if (mX$ok && mY$ok && length(mX$rows) == 1 && length(mY$rows) == 1) {
-        tryCatch(sprintf("f_X(x)\\,f_Y(y) = %s \\cdot %s = %s = f_{X,Y}(x, y)", paren_tex(mX$rows[[1]]$A, "x"), paren_tex(mY$rows[[1]]$A, "y"),
+        tryCatch(sprintf("f_X(x)\\,f_Y(y) = %s \\cdot %s = %s = f_{X,Y}(x, y)", paren_tex(mX$rows[[1]]$A, "x"),
+                         paren_tex(mY$rows[[1]]$A, "y"),
                          with_var("y", ms_tex(ms_mul(mX$rows[[1]]$A, mY$rows[[1]]$A)))), error = function(e) NULL)
       }
       steps <- c(steps, list(step(sprintf("Uafhængighed %s: \\(R_{XY}\\) er et rektangel, og tætheden kan skrives som et produkt \\(g(x)h(y)\\), her af marginalerne. Når \\(f_{X,Y}(x, y) = g(x)h(y)\\), er \\(X\\) og \\(Y\\) uafhængige %s.",
@@ -226,7 +237,8 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
       fx0 <- mX$f(x0); fy0 <- mY$f(y0); f0 <- if (inD(x0, y0)) fxy(x0, y0) else 0
       why <- if (!rect && !inD(x0, y0)) {
         sprintf("\\(R_{XY}\\) er ikke et rektangel. Fx ligger \\((x, y) = (%s, %s)\\) uden for \\(D\\), så \\(f_{X,Y} = 0\\) dér, mens begge marginaler er positive:", val_tex(x0), val_tex(y0))
-      } else sprintf("Tætheden er ikke produktet af marginalerne. Fx i \\((x, y) = (%s, %s)\\):", val_tex(x0), val_tex(y0))
+      } else sprintf("Tætheden er ikke produktet af marginalerne. Fx i \\((x, y) = (%s, %s)\\):", val_tex(x0),
+                     val_tex(y0))
       ct <- function(v) recognize_constant(v) %||% fmt(v)
       steps <- c(steps, list(step(paste(sprintf("Uafhængighed %s:", book_ref("uafh_kont")), why),
         tpl("f_X(`x`)\\,f_Y(`y`) = `a` \\cdot `b` = `p` \\ne `f` = f_{X,Y}(`x`, `y`)", x = val_tex(x0), y = val_tex(y0),
@@ -297,13 +309,15 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
                                   sprintf("E[%s] = \\iint_D %s \\cdot f(x, y)\\,dA", gt,
                                           if (is.call(g) && as.character(g[[1]]) %in% c("+", "-")) sprintf("\\left(%s\\right)", to_tex(g)) else to_tex(g)))), r$steps)
       if (qq$type == "expect") {
-        answers <- c(answers, list(answer(sprintf("E[%s]", gt), r$value, exact_tex = if (is.null(frac_tex(r$value))) r$exact)))
+        answers <- c(answers,
+                     list(answer(sprintf("E[%s]", gt), r$value, exact_tex = if (is.null(frac_tex(r$value))) r$exact)))
         code <- c(code, sprintf("dobbelt(function(x, y) %s)   # E[g(X, Y)]", a))
       } else {
         r2 <- Eof(call("^", call("(", g), 2), sprintf("E[(%s)^2]", gt))
         vv <- r2$value - r$value^2
         steps <- c(steps, r2$steps, list(step(sprintf("Variansen %s:", book_ref("varians")),
-          tpl("\\operatorname{Var}(`g`) = E[(`g`)^2] - (E[`g`])^2 = `a` - (`b`)^2 = `v`", g = gt, a = r2$exact %||% fmt(r2$value), b = r$exact %||% fmt(r$value), v = vv))))
+          tpl("\\operatorname{Var}(`g`) = E[(`g`)^2] - (E[`g`])^2 = `a` - (`b`)^2 = `v`", g = gt,
+              a = r2$exact %||% fmt(r2$value), b = r$exact %||% fmt(r$value), v = vv))))
         answers <- c(answers, list(answer(sprintf("\\operatorname{Var}(%s)", gt), vv)))
       }
     } else if (qq$type %in% c("cov", "corr")) {
@@ -316,16 +330,19 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
       steps <- c(steps, list(step(sprintf("Kovarians %s: \\(\\operatorname{Cov}(U, V) = E[UV] - E[U]E[V]\\). Først \\(E[UV]\\) med LOTUS:", book_ref("kovarians")))),
                  rUV$steps,
                  list(step("\\(E[U]\\) og \\(E[V]\\) på samme måde (her kun resultaterne):",
-                           tpl("E[`u`] = `a`, \\qquad E[`v`] = `b`", u = Ut, v = Vt, a = EU$exact %||% fmt(EU$value), b = EV$exact %||% fmt(EV$value))),
+                           tpl("E[`u`] = `a`, \\qquad E[`v`] = `b`", u = Ut, v = Vt, a = EU$exact %||% fmt(EU$value),
+                               b = EV$exact %||% fmt(EV$value))),
                       step("Sæt ind:", tpl("\\operatorname{Cov}(`u`,\\ `v`) = `uv` - `a` \\cdot `b` = `r`", u = Ut, v = Vt, uv = rUV$exact %||% fmt(rUV$value),
-                                           a = EU$exact %||% fmt(EU$value), b = fmtp(EV$value), r = recognize_constant(cv) %||% fmt(cv)))))
+                                           a = EU$exact %||% fmt(EU$value), b = fmtp(EV$value),
+                                           r = recognize_constant(cv) %||% fmt(cv)))))
       if (qq$type == "cov") {
         answers <- c(answers, list(answer(sprintf("\\operatorname{Cov}(%s,\\ %s)", Ut, Vt), cv)))
       } else {
         VU <- Eof(call("^", call("(", U), 2), "")$value - EU$value^2
         VV <- Eof(call("^", call("(", V), 2), "")$value - EV$value^2
         rho <- cv / sqrt(VU * VV)
-        steps <- c(steps, list(step(sprintf("Korrelationen %s deler kovariansen med spredningerne:", book_ref("korrelation")),
+        steps <- c(steps,
+                   list(step(sprintf("Korrelationen %s deler kovariansen med spredningerne:", book_ref("korrelation")),
           tpl("\\rho(`u`, `v`) = \\frac{\\operatorname{Cov}(`u`, `v`)}{\\sqrt{\\operatorname{Var}(`u`)\\operatorname{Var}(`v`)}} = \\frac{`c`}{\\sqrt{`a` \\cdot `b`}} = `r`",
               u = Ut, v = Vt, c = cv, a = VU, b = VV, r = rho))))
         answers <- c(answers, list(answer(sprintf("\\rho(%s,\\ %s)", Ut, Vt), rho, exact = FALSE, exact_tex = recognize_constant(rho))))
@@ -346,7 +363,8 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
       fsub <- do.call(substitute, list(fl, setNames(list(num_lang(snap(t0))), given)))
       mtex <- recognize_constant(fm) %||% fmt(fm)
       # Tæller over nævner som udtryk i den frie variabel
-      cond_l <- call("/", call("(", fsub), call("(", if (!is.null(rat(snap(fm)))) num_lang(snap(fm)) else str2lang(sprintf("%.15g", fm))))
+      cond_l <- call("/", call("(", fsub),
+                     call("(", if (!is.null(rat(snap(fm)))) num_lang(snap(fm)) else str2lang(sprintf("%.15g", fm))))
       ctex <- if (!is.null(rat(snap(fm)))) tryCatch(with_var(free, ms_tex(ms_of(cond_l, function(z) NA))), error = function(e) NULL)
       if (is.null(ctex) && m$ok) {
         # Nævneren eksakt fra marginalens udtryk, fx 1/2 - e^{-1}/2
@@ -360,9 +378,11 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
       steps <- c(steps, list(step(sprintf("Betinget tæthed %s: del den simultane tæthed med marginalen i \\(%s = %s\\). Først \\(f_%s(%s)\\) fra marginalen ovenfor:",
                                           book_ref("betinget_pdf"), given, fmt(t0), G, fmt(t0)),
                                   sprintf("f_%s(%s) = %s", G, fmt(t0), mtex)),
-                             step(sprintf("Sæt \\(%s = %s\\) ind i \\(f(x, y)\\). Den er kun positiv for \\(%s\\):", given, fmt(t0), cnd),
+                             step(sprintf("Sæt \\(%s = %s\\) ind i \\(f(x, y)\\). Den er kun positiv for \\(%s\\):",
+                                          given, fmt(t0), cnd),
                                   sprintf("%s = \\frac{f_{X,Y}(%s)}{f_%s(%s)} = \\frac{%s}{%s} = %s", lab,
-                                          if (given == "y") sprintf("x, %s", fmt(t0)) else sprintf("%s, y", fmt(t0)), G, fmt(t0), show_tex(fsub, free), mtex, body))))
+                                          if (given == "y") sprintf("x, %s", fmt(t0)) else sprintf("%s, y", fmt(t0)), G,
+                                          fmt(t0), show_tex(fsub, free), mtex, body))))
       answers <- c(answers, list(answer(lab, cases_tex(list(c(body, cnd), c("0", "\\text{ellers}"))))))
       condf <- function(s) (if (given == "y") fxy(s, rep(t0, length(s))) else fxy(rep(t0, length(s)), s)) / fm
       EC <- integ_or_inf(function(s) s * condf(s), lo, hi)
@@ -379,13 +399,15 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
             sprintf("dobbelt <- function(g) integrate(Vectorize(function(x) integrate(function(y) g(x, y) * f(x, y), %s, %s)$value), %s, %s)$value",
                     rnum(by[1]), rnum(by[2]), rnum(bx[1]), rnum(bx[2])),
             "dobbelt(function(x, y) 1)   # kontrol: 1",
-            sprintf("fX <- function(x) integrate(function(y) f(x, y), %s, %s)$value   # marginal i et punkt", rnum(by[1]), rnum(by[2])),
+            sprintf("fX <- function(x) integrate(function(y) f(x, y), %s, %s)$value   # marginal i et punkt",
+                    rnum(by[1]), rnum(by[2])),
             code)
 
   # Skitse: D skraveret lyst, den første hændelse A mørkere
   plot_fn <- function() {
     pcsD <- P$dydx %||% list()
-    xr <- finite_range(min(vapply(any_p, function(p) if (!is.null(P$dydx)) p$a else -Inf, 0)), max(vapply(any_p, function(p) if (!is.null(P$dydx)) p$b else Inf, 0)))
+    xr <- finite_range(min(vapply(any_p, function(p) if (!is.null(P$dydx)) p$a else -Inf, 0)),
+                       max(vapply(any_p, function(p) if (!is.null(P$dydx)) p$b else Inf, 0)))
     if (is.null(P$dydx)) xr <- c(-3, 3)
     poly_of <- function(pcs) lapply(pcs, function(pc) {
       r <- finite_range(pc$a, pc$b)
@@ -399,11 +421,13 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
     clipy <- function(v, lohi) { v[is.na(v)] <- lohi; pmin(pmax(v, yr[1] - 1), yr[2] + 1) }
     plot(NA, xlim = xr, ylim = yr, xlab = "x", ylab = "y", bty = "l", las = 1)
     abline(h = 0, v = 0, col = COL_GRID)
-    for (p in PD) polygon(c(p$t, rev(p$t)), c(clipy(p$lo, yr[1] - 1), rev(clipy(p$hi, yr[2] + 1))), col = COL_FILL, border = COL_INK, lwd = 1.5)
+    for (p in PD) polygon(c(p$t, rev(p$t)), c(clipy(p$lo, yr[1] - 1), rev(clipy(p$hi, yr[2] + 1))), col = COL_FILL,
+                          border = COL_INK, lwd = 1.5)
     if (!is.null(first_event)) {
       PA <- tryCatch(region_pieces(c(atoms, first_event), "y", "x"), error = function(e) NULL)
       if (!is.null(PA)) for (p in poly_of(PA)) {
-        polygon(c(p$t, rev(p$t)), c(clipy(p$lo, yr[1] - 1), rev(clipy(p$hi, yr[2] + 1))), col = COL_INK, density = 14, angle = 45, border = COL_MARK, lwd = 2)
+        polygon(c(p$t, rev(p$t)), c(clipy(p$lo, yr[1] - 1), rev(clipy(p$hi, yr[2] + 1))), col = COL_INK, density = 14,
+                angle = 45, border = COL_MARK, lwd = 2)
       }
     }
     for (pc in pcsD) {

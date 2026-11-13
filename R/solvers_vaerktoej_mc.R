@@ -17,7 +17,8 @@ mc_verdict <- function(d, se, delta, op) {
   if (!is.finite(d)) return("tvivl")
   if (se == 0) {
     eq <- abs(d) <= delta
-    ok <- switch(op, "==" = eq, "!=" = !eq, "<" = d < 0 && !eq, "<=" = d < 0 || eq, ">" = d > 0 && !eq, ">=" = d > 0 || eq)
+    ok <- switch(op, "==" = eq, "!=" = !eq, "<" = d < 0 && !eq, "<=" = d < 0 || eq, ">" = d > 0 && !eq,
+                 ">=" = d > 0 || eq)
     return(if (ok) "sand" else "falsk")
   }
   lo <- d - MC_Z * se; hi <- d + MC_Z * se
@@ -62,8 +63,10 @@ mc_sub_mean_n <- function(e, ctx) {
         # Ingen eksakt fordeling: simulér gennemsnit, højst ca. 1e7 træk i alt
         base <- sc$rvs[[v]]
         reps <- max(1000, min(1e5, floor(1e7 / n)))
-        rv <- list(disc = FALSE, name = "", d = function(x) rep(NA_real_, length(x)), p = function(x) rep(NA_real_, length(x)),
-                   q = function(u) rep(NA_real_, length(u)), lo = -Inf, hi = Inf, mean = NA, var = NA, mom = function(k) NA,
+        rv <- list(disc = FALSE, name = "", d = function(x) rep(NA_real_, length(x)),
+                   p = function(x) rep(NA_real_, length(x)),
+                   q = function(u) rep(NA_real_, length(u)), lo = -Inf, hi = Inf, mean = NA, var = NA,
+                   mom = function(k) NA,
                    r = function(k) rowMeans(matrix(base$r(n * k), nrow = k)), simonly = reps)
       }
       sc$rvs[[nm]] <- rv; sc$block_of[[nm]] <- nm
@@ -122,9 +125,11 @@ mc_quantity <- function(e, ctx) {
     g <- args[[1]]; h <- args[[2]]
     if (!length(mc_vars(mc_expand(g, sc), sc)) || !length(mc_vars(mc_expand(h, sc), sc))) return(Q(0, NULL, "eksakt: konstant"))
     qgh <- mc_quantity(call("E", call("*", call("(", g), call("(", h))), ctx)
-    cv <- mc_q_combine(function(a, b, c) a - b * c, list(qgh, mc_quantity(call("E", g), ctx), mc_quantity(call("E", h), ctx)))
+    cv <- mc_q_combine(function(a, b, c) a - b * c,
+                       list(qgh, mc_quantity(call("E", g), ctx), mc_quantity(call("E", h), ctx)))
     if (f == "Cov") return(cv)
-    return(mc_q_combine(function(c, a, b) c / sqrt(a * b), list(cv, mc_quantity(call("Var", g), ctx), mc_quantity(call("Var", h), ctx))))
+    return(mc_q_combine(function(c, a, b) c / sqrt(a * b),
+                        list(cv, mc_quantity(call("Var", g), ctx), mc_quantity(call("Var", h), ctx))))
   }
   if (f == "P") {
     A <- strip_paren(args[[1]])
@@ -157,7 +162,8 @@ mc_quantity <- function(e, ctx) {
     }
     W <- mc_sim_world(vs, s, ctx$N, ctx$seed)
     x <- mc_eval(g, W$env)
-    return(Q(quantile(x, q, names = FALSE), vapply(split(x, W$batch), quantile, 0, probs = q, names = FALSE), sprintf("simulering, N = %s", ctx$N)))
+    return(Q(quantile(x, q, names = FALSE), vapply(split(x, W$batch), quantile, 0, probs = q, names = FALSE),
+             sprintf("simulering, N = %s", ctx$N)))
   }
 }
 
@@ -199,7 +205,8 @@ mc_dist_claim <- function(lhs, rhs, ctx) {
   # 1. Opremsning
   pm <- mc_lhs_pmf(g, ctx)
   if (!is.null(pm)) {
-    if (!C$disc) return(out("falsk", "eksakt: opremsning", "venstre side er diskret, men den påståede fordeling er kontinuert", 1))
+    if (!C$disc) return(out("falsk", "eksakt: opremsning",
+                            "venstre side er diskret, men den påståede fordeling er kontinuert", 1))
     bad <- pm$x[pm$p > 1e-15 & C$d(pm$x) == 0]
     if (length(bad)) return(out("falsk", "eksakt: opremsning", sprintf("venstre side kan være %s, som ikke er i den påståede fordelings værdimængde", fmt_txt(bad[1])), max(pm$p[pm$x %in% bad])))
     xs <- sort(unique(c(pm$x, C$vals)))
@@ -220,7 +227,8 @@ mc_dist_claim <- function(lhs, rhs, ctx) {
   k <- mc_chisq_k(g, s)
   if (!is.null(k)) {
     ok <- identical(C$family, "chisq") && abs(C$par$k - k) < 1e-9
-    return(out(if (ok) "sand" else "falsk", "eksakt: sum af kvadrerede uafhængige N(0, 1)", sprintf("venstre side er \\(\\chi^2(%d)\\)", k), if (ok) 0 else 1))
+    return(out(if (ok) "sand" else "falsk", "eksakt: sum af kvadrerede uafhængige N(0, 1)",
+               sprintf("venstre side er \\(\\chi^2(%d)\\)", k), if (ok) 0 else 1))
   }
   # 4. Momenter: forkert middelværdi eller varians betyder falsk
   E1 <- tryCatch(mc_E_exact(g, s), error = function(e) NULL); E2 <- tryCatch(mc_E_exact(call("^", call("(", g), 2), s), error = function(e) NULL)
@@ -257,7 +265,8 @@ mc_dist_claim <- function(lhs, rhs, ctx) {
   x <- mc_eval(g, W$env)
   tol <- 0.005 + 2 / sqrt(N)
   sim_txt <- sprintf("simulering, N = %s", mc_fmtN(N))
-  cmp <- sprintf("simuleret \\(E = %s,\\ \\operatorname{Var} = %s\\), påstået \\(E = %s,\\ \\operatorname{Var} = %s\\)", fmt(mean(x)), fmt(var(x)), fmt(C$mean), fmt(C$var))
+  cmp <- sprintf("simuleret \\(E = %s,\\ \\operatorname{Var} = %s\\), påstået \\(E = %s,\\ \\operatorname{Var} = %s\\)",
+                 fmt(mean(x)), fmt(var(x)), fmt(C$mean), fmt(C$var))
   if (C$disc) {
     tb <- table(round(x, 10)) / N; xv <- as.numeric(names(tb))
     if (any(C$d(xv) == 0 & tb > 2 / sqrt(N))) return(out("falsk", sim_txt, paste("venstre side tager værdier uden for den påståede værdimængde.", cmp), 1))
@@ -279,7 +288,8 @@ mc_predicate <- function(e, ctx, op = NULL, rhs = NULL) {
     g <- mc_expand(e[[2]], s); h <- mc_expand(e[[3]], s)
     v1 <- mc_vars(g, s); v2 <- mc_vars(h, s)
     b1 <- unique(unname(s$block_of[v1])); b2 <- unique(unname(s$block_of[v2]))
-    if (!length(intersect(b1, b2)) && mc_joint_ok(c(v1, v2), s)) return(out("sand", "Ugeseddel 9, Sætning A′", "funktioner af forskellige uafhængige variable er uafhængige"))
+    if (!length(intersect(b1, b2)) && mc_joint_ok(c(v1, v2), s)) return(out("sand", "Ugeseddel 9, Sætning A′",
+        "funktioner af forskellige uafhængige variable er uafhængige"))
     vs <- unique(c(v1, v2)); mc_need_joint(vs, s)
     W <- mc_enum_world(vs, s)
     if (is.null(W)) return(out("tvivl", "", "kan kun afgøres i hånden for kontinuerte variable, der deler variable"))
@@ -303,19 +313,24 @@ mc_predicate <- function(e, ctx, op = NULL, rhs = NULL) {
     na <- mc_normal_lin(mc_expand(a, s), s); nb <- mc_normal_lin(mc_expand(b, s), s)
     if (!is.null(na) && !is.null(nb)) {
       ok <- abs(na$mu - nb$mu) < 1e-9 && abs(na$s2 - nb$s2) < 1e-9
-      return(out(if (ok) "sand" else "falsk", "eksakt: normalfordelt", sprintf("\\(N(%s, %s)\\) og \\(N(%s, %s)\\)", fmt(na$mu), fmt(na$s2), fmt(nb$mu), fmt(nb$s2))))
+      return(out(if (ok) "sand" else "falsk", "eksakt: normalfordelt",
+                 sprintf("\\(N(%s, %s)\\) og \\(N(%s, %s)\\)", fmt(na$mu), fmt(na$s2), fmt(nb$mu), fmt(nb$s2))))
     }
     ma <- mc_quantity(call("E", a), ctx); mb <- mc_quantity(call("E", b), ctx)
     va <- mc_quantity(call("Var", a), ctx); vb <- mc_quantity(call("Var", b), ctx)
-    if (is.null(ma$b) && is.null(mb$b) && abs(ma$v - mb$v) > 1e-7) return(out("falsk", ma$basis, sprintf("middelværdierne er forskellige: %s mod %s", fmt(ma$v), fmt(mb$v))))
-    if (is.null(va$b) && is.null(vb$b) && abs(va$v - vb$v) > 1e-7) return(out("falsk", va$basis, sprintf("varianserne er forskellige: %s mod %s", fmt(va$v), fmt(vb$v))))
-    return(out("tvivl", "", "samme middelværdi og varians, men fordelingerne kan stadig være forskellige. Tjek i hånden"))
+    if (is.null(ma$b) && is.null(mb$b) && abs(ma$v - mb$v) > 1e-7) return(out("falsk", ma$basis,
+        sprintf("middelværdierne er forskellige: %s mod %s", fmt(ma$v), fmt(mb$v))))
+    if (is.null(va$b) && is.null(vb$b) && abs(va$v - vb$v) > 1e-7) return(out("falsk", va$basis,
+        sprintf("varianserne er forskellige: %s mod %s", fmt(va$v), fmt(vb$v))))
+    return(out("tvivl", "",
+               "samme middelværdi og varians, men fordelingerne kan stadig være forskellige. Tjek i hånden"))
   }
   if (f %in% c("kontinuert", "diskret")) {
     g <- mc_sub_mean_n(mc_expand(e[[2]], s), ctx); s <- ctx$holder$sc
     vs <- mc_vars(g, s)
     if (all(vapply(vs, function(v) s$rvs[[v]]$disc, logical(1)))) {
-      return(out(if (f == "diskret") "sand" else "falsk", "eksakt", "alle variable i udtrykket er diskrete, så udtrykket er diskret"))
+      return(out(if (f == "diskret") "sand" else "falsk", "eksakt",
+                 "alle variable i udtrykket er diskrete, så udtrykket er diskret"))
     }
     mc_need_joint(vs, s)
     if (length(vs) == 1 && identical(strip_paren(g), as.symbol(vs))) {
@@ -323,9 +338,12 @@ mc_predicate <- function(e, ctx, op = NULL, rhs = NULL) {
     }
     W <- mc_sim_world(vs, s, min(ctx$N, 1e5), ctx$seed)
     x <- mc_eval(g, W$env); nu <- length(unique(round(x, 12)))
-    if (nu >= 0.99 * length(x)) return(out(if (f == "kontinuert") "sand" else "falsk", "simulering, 100.000 udfald", "ingen gentagne værdier, så der er ingen punkter med positiv sandsynlighed"))
-    if (nu <= 0.01 * length(x)) return(out(if (f == "diskret") "sand" else "falsk", "simulering, 100.000 udfald", sprintf("kun %d forskellige værdier", nu)))
-    return(out("tvivl", "simulering", "både gentagne og forskellige værdier. Tjek i hånden, om der er punkter med positiv sandsynlighed"))
+    if (nu >= 0.99 * length(x)) return(out(if (f == "kontinuert") "sand" else "falsk", "simulering, 100.000 udfald",
+                                           "ingen gentagne værdier, så der er ingen punkter med positiv sandsynlighed"))
+    if (nu <= 0.01 * length(x)) return(out(if (f == "diskret") "sand" else "falsk", "simulering, 100.000 udfald",
+                                           sprintf("kun %d forskellige værdier", nu)))
+    return(out("tvivl", "simulering",
+               "både gentagne og forskellige værdier. Tjek i hånden, om der er punkter med positiv sandsynlighed"))
   }
   if (f == "R") {
     g <- mc_sub_mean_n(mc_expand(e[[2]], s), ctx); s <- ctx$holder$sc
@@ -336,7 +354,8 @@ mc_predicate <- function(e, ctx, op = NULL, rhs = NULL) {
       if (is.null(pm)) return(out("falsk", "", "udtrykket er ikke diskret med endelig værdimængde"))
       got <- sort(pm$x[pm$p > 1e-15])
       ok <- length(got) == length(want) && all(abs(got - want) < 1e-9)
-      return(out(if ((op == "==") == ok) "sand" else "falsk", "eksakt: opremsning", sprintf("\\(R = \\{%s\\}\\)", paste(fmt(got), collapse = ", "))))
+      return(out(if ((op == "==") == ok) "sand" else "falsk", "eksakt: opremsning",
+                 sprintf("\\(R = \\{%s\\}\\)", paste(fmt(got), collapse = ", "))))
     }
     if (is_fn(rhs, "interval")) {
       a <- eval(rhs[[2]], baseenv()); b <- eval(rhs[[3]], baseenv())
@@ -349,7 +368,8 @@ mc_predicate <- function(e, ctx, op = NULL, rhs = NULL) {
         if (!is.finite(rv$hi) && identical(strip_paren(g), as.symbol(vs))) ghi <- Inf
         same <- function(u, v) (is.infinite(u) && is.infinite(v) && sign(u) == sign(v)) || (is.finite(u) && is.finite(v) && abs(u - v) < 1e-6 * max(1, abs(v)))
         ok <- same(glo, a) && same(ghi, b)
-        return(out(if ((op == "==") == ok) "sand" else "falsk", "eksakt: én variabel", sprintf("værdimængden er fra %s til %s", fmt(glo), fmt(ghi))))
+        return(out(if ((op == "==") == ok) "sand" else "falsk", "eksakt: én variabel",
+                   sprintf("værdimængden er fra %s til %s", fmt(glo), fmt(ghi))))
       }
       return(out("tvivl", "", "værdimængden kan kun findes for én kontinuert variabel"))
     }
@@ -370,20 +390,23 @@ mc_preprocess <- function(txt) {
 }
 
 mc_eval_claim <- function(txt, sc_list, ctx0) {
-  e <- tryCatch(str2lang(mc_preprocess(txt)), error = function(err) mc_stop("kan ikke læse påstanden. Tjek parenteser og tegn som == og <=."))
+  e <- tryCatch(str2lang(mc_preprocess(txt)),
+                error = function(err) mc_stop("kan ikke læse påstanden. Tjek parenteser og tegn som == og <=."))
   f <- if (is.call(e)) as.character(e[[1]]) else ""
   eval_one <- function(sc) {
     ctx <- ctx0; ctx$holder <- new.env(); ctx$holder$sc <- sc
     if (f == "~") return(c(mc_dist_claim(e[[2]], e[[3]], ctx), list(lhs = NA, rhs = NA, se = 0)))
     if (f %in% c("uafh", "samme", "kontinuert", "diskret")) return(c(mc_predicate(e, ctx), list(lhs = NA, rhs = NA, se = 0, dist = NA)))
     if (f %in% c("==", "!=", "<", "<=", ">", ">=")) {
-      if (is_fn(e[[2]], "R")) return(c(mc_predicate(e[[2]], ctx, f, e[[3]]), list(lhs = NA, rhs = NA, se = 0, dist = NA)))
+      if (is_fn(e[[2]], "R")) return(c(mc_predicate(e[[2]], ctx, f, e[[3]]),
+                                       list(lhs = NA, rhs = NA, se = 0, dist = NA)))
       L <- mc_quantity(e[[2]], ctx); R <- mc_quantity(e[[3]], ctx)
       d <- mc_q_combine(function(a, b) a - b, list(L, R))
       if (!is.finite(d$v)) mc_numfail()
       se <-if (is.null(d$b)) 0 else sd(d$b) / sqrt(MC_BATCH)
       # Tolerancen kommer kun fra en side, der er et rent decimaltal (fx 0.57 eller 0.9)
-      num_side <- Filter(function(z) is.numeric(z) || (is_fn(z, "-") && length(z) == 2 && is.numeric(z[[2]])), list(e[[2]], e[[3]]))
+      num_side <- Filter(function(z) is.numeric(z) || (is_fn(z, "-") && length(z) == 2 && is.numeric(z[[2]])),
+                         list(e[[2]], e[[3]]))
       dl <- if (length(num_side)) mc_delta_txt(deparse1(num_side[[1]])) else NA
       sim <- !is.null(d$b)
       num <- grepl("numerisk", d$basis)
@@ -398,7 +421,8 @@ mc_eval_claim <- function(txt, sc_list, ctx0) {
   if (length(sc_list) == 1) return(c(tryCatch(eval_one(sc_list[[1]]$sc), mc_numfail = numfail_one), list(param = NULL)))
   res <- lapply(sc_list, function(x) tryCatch(c(eval_one(x$sc), list(pv = x$label)),
     mc_uncheckable = function(err) list(verdict = "ikke", why = conditionMessage(err), pv = x$label, basis = ""),
-    mc_numfail = function(err) list(verdict = "numfail", why = conditionMessage(err), pv = x$label, basis = "", lhs = NA, rhs = NA)))
+    mc_numfail = function(err) list(verdict = "numfail", why = conditionMessage(err), pv = x$label, basis = "",
+                                    lhs = NA, rhs = NA)))
   vs <- vapply(res, `[[`, "", "verdict")
   # Kombinationer, hvor tallene er for store eller små til R, tæller hverken for eller imod
   nf <- vs == "numfail"
@@ -418,20 +442,25 @@ mc_eval_claim <- function(txt, sc_list, ctx0) {
   }
   if (any(vs == "falsk")) {
     k <- which(vs == "falsk")[1]
-    return(list(verdict = "falsk", basis = res[[k]]$basis, lhs = res[[k]]$lhs, rhs = res[[k]]$rhs, se = res[[k]]$se %||% 0,
+    return(list(verdict = "falsk", basis = res[[k]]$basis, lhs = res[[k]]$lhs, rhs = res[[k]]$rhs,
+                se = res[[k]]$se %||% 0,
                 why = sprintf("modeksempel: falsk for %s", res[[k]]$pv), param = rows))
   }
   if (all(vs == "sand")) {
     pvs <- vapply(res, `[[`, "", "pv")
-    shown <- if (length(pvs) > 8) sprintf("%s, … i alt %d kombinationer", paste(pvs[1:6], collapse = "; "), length(pvs)) else paste(pvs, collapse = "; ")
+    shown <- if (length(pvs) > 8) sprintf("%s, … i alt %d kombinationer", paste(pvs[1:6], collapse = "; "),
+                                          length(pvs)) else paste(pvs, collapse = "; ")
     return(list(verdict = "sand_alle", basis = first$basis, lhs = NA, rhs = NA, se = 0,
-                why = sprintf("sand for alle afprøvede værdier (%s). Det er ikke et bevis%s", shown, nf_txt), param = rows))
+                why = sprintf("sand for alle afprøvede værdier (%s). Det er ikke et bevis%s", shown, nf_txt),
+                param = rows))
   }
-  list(verdict = "tvivl", basis = first$basis, lhs = NA, rhs = NA, se = 0, why = "ikke sand for alle afprøvede værdier, se tabellen", param = rows)
+  list(verdict = "tvivl", basis = first$basis, lhs = NA, rhs = NA, se = 0,
+       why = "ikke sand for alle afprøvede værdier, se tabellen", param = rows)
 }
 
 MC_VERDICT_TXT <- c(sand = "sikkert sand", falsk = "sikkert falsk", tvivl = "i tvivl", ikke = "kan ikke tjekkes",
-                    sand_alle = "sand for alle afprøvede værdier", fejl = "kan ikke læses", numfail = "kan ikke regnes præcist")
+                    sand_alle = "sand for alle afprøvede værdier", fejl = "kan ikke læses",
+                    numfail = "kan ikke regnes præcist")
 
 # Påstandene skrevet én pr. linje, evt. med nummer: "3: fraktil(Z, 0.5) == 0"
 mc_parse_claims <- function(text) {
@@ -458,13 +487,16 @@ mc_tex <- function(e) {
   if (f == "P") return(sprintf("P(%s)", mc_tex(a[[1]])))
   if (f == "mean_n") return(sprintf("\\bar %s_{%s}", mc_tex(a[[1]]), mc_tex(a[[2]])))
   # Fordelinger på højre side af ~
-  dn <- c(chisq = "\\chi^2", bernoulli = "\\text{Bernoulli}", binomial = "\\text{Binomial}", geometric = "\\text{Geometric}", pascal = "\\text{Pascal}",
-          poisson = "\\text{Poisson}", uniform = "\\text{Uniform}", exponential = "\\text{Exponential}", gamma = "\\text{Gamma}", n = "N", normal = "N", t = "t",
+  dn <- c(chisq = "\\chi^2", bernoulli = "\\text{Bernoulli}", binomial = "\\text{Binomial}",
+          geometric = "\\text{Geometric}", pascal = "\\text{Pascal}",
+          poisson = "\\text{Poisson}", uniform = "\\text{Uniform}", exponential = "\\text{Exponential}",
+          gamma = "\\text{Gamma}", n = "N", normal = "N", t = "t",
           hypergeometric = "\\text{Hypergeometric}")
   if (tolower(f) %in% names(dn)) return(sprintf("%s(%s)", dn[[tolower(f)]], paste(vapply(a, mc_tex, ""), collapse = ", ")))
   if (f == "set") return(sprintf("\\{%s\\}", paste(vapply(a, mc_tex, ""), collapse = ", ")))
   if (f == "interval") return(sprintf("(%s, %s)", mc_tex(a[[1]]), mc_tex(a[[2]])))
-  if (f %in% c("fraktil", "median", "uafh", "samme", "kontinuert", "diskret", "R", "sd")) return(sprintf("\\text{%s}(%s)", f, paste(vapply(a, mc_tex, ""), collapse = ", ")))
+  if (f %in% c("fraktil", "median", "uafh", "samme", "kontinuert", "diskret", "R",
+               "sd")) return(sprintf("\\text{%s}(%s)", f, paste(vapply(a, mc_tex, ""), collapse = ", ")))
   if (f %in% c("+", "-", "*", "/", "^", "(") || f %in% SAFE_FUNS) {
     # Erstat indre MC-kald med pladsholdere, så to_tex kan formatere resten
     holders <- list(); k <- 0
@@ -527,13 +559,16 @@ solve_mc <- function(scenario, claims_txt, N = 1e6, seed = 1) {
       res <- mc_eval_claim(cl$txt, lst, ctx0)
       c(res, list(tex = mc_tex(e)))
     }, mc_uncheckable = function(err) list(verdict = "ikke", why = conditionMessage(err), basis = "", lhs = NA, rhs = NA, se = 0, tex = tryCatch(mc_tex(str2lang(mc_preprocess(cl$txt))), error = function(e) NULL)),
-       mc_error = function(err) list(verdict = "fejl", why = conditionMessage(err), basis = "", lhs = NA, rhs = NA, se = 0, tex = NULL),
+       mc_error = function(err) list(verdict = "fejl", why = conditionMessage(err), basis = "", lhs = NA, rhs = NA,
+                                     se = 0, tex = NULL),
        error = function(err) list(verdict = "fejl", why = sprintf("udsagnet kunne ikke regnes (%s)", conditionMessage(err)), basis = "", lhs = NA, rhs = NA, se = 0, tex = NULL))
     r$nr <- cl$nr; r$txt <- cl$txt
     results[[length(results) + 1]] <- r
     num <- function(v) if (is.numeric(v) && length(v) == 1 && is.finite(v)) fmt_txt(v) else ""
-    rows[[length(rows) + 1]] <- data.frame(check.names = FALSE, "Nr" = cl$nr, "Påstand" = cl$txt, "Venstre" = num(r$lhs), "Højre" = num(r$rhs),
-                                           "± 4·SE" = if (isTRUE(r$se > 0)) fmt_txt(MC_Z * r$se) else "", "Dom" = MC_VERDICT_TXT[[r$verdict]], "Grundlag" = r$basis %||% "")
+    rows[[length(rows) + 1]] <- data.frame(check.names = FALSE, "Nr" = cl$nr, "Påstand" = cl$txt,
+                                           "Venstre" = num(r$lhs), "Højre" = num(r$rhs),
+                                           "± 4·SE" = if (isTRUE(r$se > 0)) fmt_txt(MC_Z * r$se) else "",
+                                           "Dom" = MC_VERDICT_TXT[[r$verdict]], "Grundlag" = r$basis %||% "")
     vals <- if (is.numeric(r$lhs) && is.finite(r$lhs)) sprintf(" Venstre side \\(= %s\\), højre side \\(= %s\\)%s.", fmt(r$lhs), fmt(r$rhs), if (isTRUE(r$se > 0)) sprintf(", usikkerhed \\(\\pm %s\\)", fmt(MC_Z * r$se)) else "") else ""
     why <- if (nzchar(r$why %||% "")) paste0(" ", toupper(substr(r$why, 1, 1)), substring(r$why, 2), if (grepl("[.)]$", r$why)) "" else ".") else ""
     hint <- switch(r$verdict, tvivl = " Regn den eksakt i hånden, eller øg N.", ikke = "", fejl = "", "")
@@ -547,10 +582,12 @@ solve_mc <- function(scenario, claims_txt, N = 1e6, seed = 1) {
   attr(tab, "align") <- "left"
   pick <- function(v) { nrs <- vapply(results, `[[`, "", "nr")[vapply(results, `[[`, "", "verdict") %in% v]; if (length(nrs)) paste(sprintf("(%s)", nrs), collapse = ", ") else "ingen" }
   answers <- list(answer("\\text{Sikkert sande}", sprintf("\\text{%s}", pick("sand")), rel = ":"))
-  if (any(vapply(results, `[[`, "", "verdict") == "sand_alle")) answers <- c(answers, list(answer("\\text{Sande for alle afprøvede værdier}", sprintf("\\text{%s}", pick("sand_alle")), rel = ":")))
+  if (any(vapply(results, `[[`, "", "verdict") == "sand_alle")) answers <- c(answers,
+      list(answer("\\text{Sande for alle afprøvede værdier}", sprintf("\\text{%s}", pick("sand_alle")), rel = ":")))
   answers <- c(answers, list(answer("\\text{Sikkert falske}", sprintf("\\text{%s}", pick("falsk")), rel = ":")))
   if (any(vapply(results, `[[`, "", "verdict") %in% c("tvivl", "ikke", "fejl"))) {
-    answers <- c(answers, list(answer("\\text{Afgør selv}", sprintf("\\text{%s}", pick(c("tvivl", "ikke", "fejl"))), rel = ":")))
+    answers <- c(answers,
+                 list(answer("\\text{Afgør selv}", sprintf("\\text{%s}", pick(c("tvivl", "ikke", "fejl"))), rel = ":")))
   }
   extra <- list()
   for (r in results) if (!is.null(r$param)) extra <- c(extra, list(list(title = sprintf("Udsagn (%s) for hver parameterværdi", r$nr), df = r$param)))
@@ -558,7 +595,8 @@ solve_mc <- function(scenario, claims_txt, N = 1e6, seed = 1) {
   res <- new_result(answers, steps, table = tab,
     notes = list(sprintf("Svar på eksamen med de sikkert sande, fx \"%s\". Udsagn under \"Afgør selv\" skal du vurdere i hånden. Simuleringer bruger seed %s og N = %s (%s sekunder).",
                          pick("sand"), seed, mc_fmtN(N), fmt_txt(round(elapsed, 1)))),
-    code = c(sprintf("set.seed(%s); N <- %s", seed, format(N, scientific = FALSE)), "# Simuler variablene i scenariet, fx x <- rnorm(N, 2, 3), og tjek et udsagn som mean(x^2)"))
+    code = c(sprintf("set.seed(%s); N <- %s", seed, format(N, scientific = FALSE)),
+             "# Simuler variablene i scenariet, fx x <- rnorm(N, 2, 3), og tjek et udsagn som mean(x^2)"))
   res$mc <- results
   res$extra <- extra
   res$main <- 0

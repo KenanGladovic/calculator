@@ -38,7 +38,8 @@ solve_clt <- function(dist, P, n = 1, what = c("sum", "mean"), a = -Inf, b = Inf
   ev_tex <- ev_for(V, a, b)
   dn <- dist_name_tex(dist, P)
   steps <- list(step(if (n == 1) sprintf("\\(S = X\\) med \\(X \\sim %s\\):", dn) else sprintf("\\(S = X_1 + \\dots + X_{%d}\\) for uafhængige \\(X_i \\sim %s\\)%s:", n, dn, if (what == "mean") ", og \\(\\bar X = S/n\\)" else ""),
-                     tpl("E[S] = n\\,E[X] = `es`, \\qquad \\operatorname{Var}(S) = n\\operatorname{Var}(X) = `vs`", es = ES, vs = VS)))
+                     tpl("E[S] = n\\,E[X] = `es`, \\qquad \\operatorname{Var}(S) = n\\operatorname{Var}(X) = `vs`",
+                         es = ES, vs = VS)))
   if (what == "mean") steps <- c(steps, list(step("Omskriv hændelsen for \\(\\bar X\\) til en hændelse for \\(S = n\\bar X\\):",
                                                   sprintf("P(%s) = P(%s)", ev_tex, ev_for("S", sa, sb)))))
   answers <- list(); code <- character()
@@ -52,7 +53,8 @@ solve_clt <- function(dist, P, n = 1, what = c("sum", "mean"), a = -Inf, b = Inf
   if (!is.null(sd)) {
     ex <- dist_interval_prob(sd$dist, sd$P, lo, hi)
     why <- if (n == 1) "Den eksakte sandsynlighed med fordelingen selv" else
-      sprintf("Den eksakte fordeling af summen er kendt %s", if (dist %in% c("exponential", "gamma")) sheet_ref("saetning_b") else book_ref("summer"))
+      sprintf("Den eksakte fordeling af summen er kendt %s",
+              if (dist %in% c("exponential", "gamma")) sheet_ref("saetning_b") else book_ref("summer"))
     steps <- c(steps, list(step(paste0(why, ":"), sprintf("S \\sim %s, \\qquad P(%s \\le S \\le %s) = %s", dist_name_tex(sd$dist, sd$P), fmt(lo), fmt(hi), fmt(ex)))))
     answers <- c(answers, list(answer("P_{\\text{eksakt}}", ex, exact = FALSE)))
     sdP <- sd$P
@@ -71,24 +73,28 @@ solve_clt <- function(dist, P, n = 1, what = c("sum", "mean"), a = -Inf, b = Inf
   phi_tex <- function(l, h) {
     if (is.infinite(l)) sprintf("\\Phi\\left(%s\\right) = \\Phi(%s)", zt(h), fmt(round(z(h), 4)))
     else if (is.infinite(h)) sprintf("1 - \\Phi\\left(%s\\right) = 1 - \\Phi(%s)", zt(l), fmt(round(z(l), 4)))
-    else sprintf("\\Phi\\left(%s\\right) - \\Phi\\left(%s\\right) = \\Phi(%s) - \\Phi(%s)", zt(h), zt(l), fmt(round(z(h), 4)), fmt(round(z(l), 4)))
+    else sprintf("\\Phi\\left(%s\\right) - \\Phi\\left(%s\\right) = \\Phi(%s) - \\Phi(%s)", zt(h), zt(l),
+                 fmt(round(z(h), 4)), fmt(round(z(l), 4)))
   }
   A1 <- appr(lo, hi)
   steps <- c(steps, list(
     step(sprintf("Den centrale grænseværdisætning %s: for stort \\(n\\) er \\(S\\) tilnærmelsesvis normalfordelt med samme middelværdi og varians%s:",
                  book_ref("clt"), if (n == 1 && dist == "poisson") " (Poisson\\((\\lambda)\\) er en sum af \\(\\lambda\\) uafhængige Poisson(1), så CLT gælder for stort \\(\\lambda\\))" else ""),
          tpl("S \\approx N(`es`,\\ `vs`), \\qquad \\frac{S - `es`}{\\sqrt{`vs`}} \\approx N(0, 1)", es = ES, vs = VS)),
-    step("Standardisér grænserne:", sprintf("P(%s \\le S \\le %s) \\approx %s = %s", fmt(lo), fmt(hi), phi_tex(lo, hi), fmt(A1)))))
+    step("Standardisér grænserne:",
+         sprintf("P(%s \\le S \\le %s) \\approx %s = %s", fmt(lo), fmt(hi), phi_tex(lo, hi), fmt(A1)))))
   answers <- c(answers, list(answer("P_{\\text{CLT}}", A1, exact = FALSE)))
   code <- c(code, sprintf("# normalapproksimation: S ≈ N(%s, %s)", rnum(ES), rnum(VS)),
             if (is.infinite(lo)) sprintf("pnorm(%s, %s, sqrt(%s))", rnum(hi), rnum(ES), rnum(VS))
             else if (is.infinite(hi)) sprintf("1 - pnorm(%s, %s, sqrt(%s))", rnum(lo), rnum(ES), rnum(VS))
-            else sprintf("pnorm(%s, %s, sqrt(%s)) - pnorm(%s, %s, sqrt(%s))", rnum(hi), rnum(ES), rnum(VS), rnum(lo), rnum(ES), rnum(VS)))
+            else sprintf("pnorm(%s, %s, sqrt(%s)) - pnorm(%s, %s, sqrt(%s))", rnum(hi), rnum(ES), rnum(VS), rnum(lo),
+                         rnum(ES), rnum(VS)))
   if (disc) {
     lo2 <- lo - 0.5; hi2 <- hi + 0.5
     A2 <- appr(lo2, hi2)
     steps <- c(steps, list(step("\\(S\\) er heltallig, så med kontinuitetskorrektion udvides intervallet med \\(\\tfrac12\\) i hver ende (hver heltalsværdi \\(k\\) svarer til intervallet \\([k - \\tfrac12, k + \\tfrac12]\\)):",
-                                sprintf("P(%s \\le S \\le %s) \\approx %s = %s", fmt(lo2), fmt(hi2), phi_tex(lo2, hi2), fmt(A2)))))
+                                sprintf("P(%s \\le S \\le %s) \\approx %s = %s", fmt(lo2), fmt(hi2),
+                                        phi_tex(lo2, hi2), fmt(A2)))))
     answers <- c(answers, list(answer("P_{\\text{CLT, korr.}}", A2, exact = FALSE)))
     code <- c(code, "# med kontinuitetskorrektion: ± 0.5 på grænserne")
   }
@@ -98,7 +104,8 @@ solve_clt <- function(dist, P, n = 1, what = c("sum", "mean"), a = -Inf, b = Inf
     xs <- seq(ES - 4 * sdS, ES + 4 * sdS, length.out = 400)
     plot(xs, dnorm(xs, ES, sdS), type = "l", lwd = 2, col = COL_INK, xlab = "s", ylab = "", bty = "l", las = 1)
     if (!is.null(sd) && disc) {
-      ks <- unique(round(seq(max(ceiling(min(xs)), 0), floor(max(xs)), length.out = min(80, floor(max(xs)) - max(ceiling(min(xs)), 0) + 1))))
+      ks <- unique(round(seq(max(ceiling(min(xs)), 0), floor(max(xs)),
+                             length.out = min(80, floor(max(xs)) - max(ceiling(min(xs)), 0) + 1))))
       pk <- DISC_DISTS[[sd$dist]]$d(ks, sd$P)
       inside <- ks >= lo & ks <= hi
       segments(ks, 0, ks, pk, col = ifelse(inside, COL_MARK, COL_FILL), lwd = ifelse(inside, 2, 1.5))
@@ -122,9 +129,12 @@ solve_min_n_mean <- function(sigma2, eps, conf = 0.95, normal = TRUE) {
   n <- ceiling(nmin - 1e-9)
   steps <- list(
     step(sprintf("%s er \\(\\bar X \\sim N(\\mu, \\sigma^2/n)\\), så \\(\\frac{\\bar X - \\mu}{\\sigma/\\sqrt{n}} \\sim N(0, 1)\\)%s:",
-                 if (normal) "Med normalfordelte \\(X_i\\)" else "Efter den centrale grænseværdisætning", if (normal) "" else " tilnærmelsesvis"),
-         tpl("P(|\\bar X - \\mu| \\le `e`) = P\\left(|Z| \\le \\frac{`e`\\sqrt{n}}{\\sigma}\\right) \\ge `c`", e = eps, c = conf)),
-    step(sprintf("\\(P(|Z| \\le z) = %s\\) giver \\(z = z_{%s} = \\Phi^{-1}(%s)\\):", fmt(conf), fmt(al / 2), fmt(1 - al / 2)),
+                 if (normal) "Med normalfordelte \\(X_i\\)" else "Efter den centrale grænseværdisætning",
+                 if (normal) "" else " tilnærmelsesvis"),
+         tpl("P(|\\bar X - \\mu| \\le `e`) = P\\left(|Z| \\le \\frac{`e`\\sqrt{n}}{\\sigma}\\right) \\ge `c`",
+             e = eps, c = conf)),
+    step(sprintf("\\(P(|Z| \\le z) = %s\\) giver \\(z = z_{%s} = \\Phi^{-1}(%s)\\):", fmt(conf), fmt(al / 2),
+                 fmt(1 - al / 2)),
          tpl("\\frac{`e`\\sqrt{n}}{\\sqrt{`s`}} \\ge `z` \\quad\\Leftrightarrow\\quad n \\ge \\left(\\frac{`z` \\cdot \\sqrt{`s`}}{`e`}\\right)^2 = `nm`", e = eps, s = sigma2, z = round(z, 4), nm = nmin)),
     step("\\(n\\) er et helt tal, så rund op:", sprintf("n = %d", n)))
   res <- new_result(list(answer("n", n)), steps, code = c(sprintf("z <- qnorm(%s)", rnum(1 - al / 2)), sprintf("ceiling((z * sqrt(%s) / %s)^2)", rnum(sigma2), rnum(eps))))

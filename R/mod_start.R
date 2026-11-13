@@ -10,19 +10,25 @@ INPUT_RULES <- list(
   c("Lister", "1, 2, 3   1:6", "Adskil med komma. 1:6 betyder 1, 2, …, 6."),
   c("Uendelig", "Inf   -Inf", "Fx en tæthed fra 0 til Inf."),
   c("Gange", "2*x   c*x^2", "Skriv altid *. 2x virker ikke."),
-  c("Potenser", "0.2^(-2*x)   x^(1/3)   exp(-3*x)", "Sæt parentes om hele eksponenten. 0.2^-2*x betyder (0.2^-2)·x = 25x, ikke 0.2^(−2x). Tilsvarende er x^1/3 = x/3."),
-  c("e og exp", "exp(-4*x)   4*exp(-4*x)   exp(1)", "e^(…) skrives exp(…), altså med eksponenten inde i parentesen. exp^(-4*x) og e^(-4*x) virker ikke. Tallet e er exp(1)."),
+  c("Potenser", "0.2^(-2*x)   x^(1/3)   exp(-3*x)",
+    "Sæt parentes om hele eksponenten. 0.2^-2*x betyder (0.2^-2)·x = 25x, ikke 0.2^(−2x). Tilsvarende er x^1/3 = x/3."),
+  c("e og exp", "exp(-4*x)   4*exp(-4*x)   exp(1)",
+    "e^(…) skrives exp(…), altså med eksponenten inde i parentesen. exp^(-4*x) og e^(-4*x) virker ikke. Tallet e er exp(1)."),
   c("Funktioner", "sqrt exp log abs sin cos choose factorial", "log er den naturlige logaritme (ln)."),
-  c("Betingelser", "x > 1/2   x >= 3 & x <= 5   x == 1 | x == 4   x %% 2 == 0", "& er og, | er eller, == er lig med, %% 2 == 0 er lige tal."),
-  c("Parametre", "lambda = 2, alpha = 3", "Under Kontinuert variabel med given PDF og Transformation: parametre som navne med en testværdi."),
+  c("Betingelser", "x > 1/2   x >= 3 & x <= 5   x == 1 | x == 4   x %% 2 == 0",
+    "& er og, | er eller, == er lig med, %% 2 == 0 er lige tal."),
+  c("Parametre", "lambda = 2, alpha = 3",
+    "Under Kontinuert variabel med given PDF og Transformation: parametre som navne med en testværdi."),
   c("Valgfrie felter", "", "Lad feltet stå tomt for at springe det over.")
 )
 
 HOWTO <- list(
-  c("Svaret", "Hovedsvaret står øverst, stort og dobbeltunderstreget. Eksakte brøker vises før decimaltallet. Andre svar (fx E og Var) står under."),
+  c("Svaret",
+    "Hovedsvaret står øverst, stort og dobbeltunderstreget. Eksakte brøker vises før decimaltallet. Andre svar (fx E og Var) står under."),
   c("Mellemregninger", "Ét trin pr. linje: formel, indsatte tal, resultat. Skrevet så de kan skrives af i hånden."),
   c("Plot", "Tryk \"Tegn plot\" for PMF/PDF og CDF med en forklaring under. Plottet regnes kun, når det vises."),
-  c("Tabel og R-kode", "Under plottet: en tabel og R-kode, der giver samme resultat. \"Kopiér\" kopierer koden, fx til statistiklaboratoriet."),
+  c("Tabel og R-kode",
+    "Under plottet: en tabel og R-kode, der giver samme resultat. \"Kopiér\" kopierer koden, fx til statistiklaboratoriet."),
   c("Formler", "Nederst på hver side: de relevante definitioner fra noterne. Alle noter kan søges under Noter."),
   c("Øvetilstand", "Slå til øverst til højre. Så vises ét trin ad gangen, og svaret skjules, til alle trin er vist."),
   c("Fejl", "Står der \"Tjek input:\", forklarer teksten, hvad der er galt, og hvordan det rettes.")
@@ -97,7 +103,8 @@ chapter_card <- function(ch) {
       if (!ready) tags$span(class = "chap-status", "kommer")),
     tags$p(class = "chap-about", ch$about),
     if (single) NULL else if (ready) {
-      tags$ul(class = "chap-pages", lapply(ch$pages, function(p) tags$li(goto_link(p$id, p$title, class = "chap-link"))))
+      tags$ul(class = "chap-pages",
+              lapply(ch$pages, function(p) tags$li(goto_link(p$id, p$title, class = "chap-link"))))
     } else {
       n <- length(ch$planned)
       tags$ul(class = "chap-planned",
@@ -119,7 +126,8 @@ mod_guide_ui <- function(id) {
                    `aria-label` = "Søg efter opgavetype")),
       tags$p(class = "input-hint", "Enter åbner det første træf. Eller vælg et kapitel nedenfor.")),
     start_results(),
-    tags$p(class = "start-empty", hidden = NA, "Ingen opgavetyper matcher. Prøv et kortere ord, eller ryd feltet for at se kapitlerne."),
+    tags$p(class = "start-empty", hidden = NA,
+           "Ingen opgavetyper matcher. Prøv et kortere ord, eller ryd feltet for at se kapitlerne."),
     tags$div(class = "chapter-area",
       lapply(PARTS, function(pt) tags$div(class = "part",
         tags$h2(class = "part-title", pt$title),
@@ -129,11 +137,13 @@ mod_guide_ui <- function(id) {
         tags$div(class = "chap-grid",
           lapply(TOOLS, function(p) tags$section(class = "chap-card",
             tags$div(class = "chap-head", icon_for(p$id),
-              tags$div(class = "chap-head-text", tags$h3(class = "chap-title", goto_link(p$id, p$title, class = "chap-title-link")))),
+              tags$div(class = "chap-head-text",
+                       tags$h3(class = "chap-title", goto_link(p$id, p$title, class = "chap-title-link")))),
             tags$p(class = "chap-about", p$types[[1]]$q))),
           tags$section(class = "chap-card",
             tags$div(class = "chap-head", icon_for("notes"),
-              tags$div(class = "chap-head-text", tags$h3(class = "chap-title", goto_link("notes", "Noter", class = "chap-title-link")))),
+              tags$div(class = "chap-head-text",
+                       tags$h3(class = "chap-title", goto_link("notes", "Noter", class = "chap-title-link")))),
             tags$p(class = "chap-about", "Definitioner, formler og R-oversigter fra alle kapitler, med søgning.")))))
   )
   tags$div(class = "start-page",
@@ -147,7 +157,8 @@ mod_guide_ui <- function(id) {
 
 howto_input <- function() {
   tagList(
-    tags$p(class = "page-intro", "Alle talfelter er tekstfelter, så du kan skrive brøker og udtryk. Reglerne her gælder på alle sider."),
+    tags$p(class = "page-intro",
+           "Alle talfelter er tekstfelter, så du kan skrive brøker og udtryk. Reglerne her gælder på alle sider."),
     tags$table(class = "rules",
       tags$thead(tags$tr(tags$th("Hvad"), tags$th("Eksempel"), tags$th("Bemærk"))),
       tags$tbody(lapply(INPUT_RULES, function(r) {
@@ -161,7 +172,8 @@ howto_input <- function() {
 
 howto_read <- function() {
   tagList(
-    tags$p(class = "page-intro", "Alle sider er bygget ens: input til venstre, resultatet på papiret til højre, i den rækkefølge du skal bruge det."),
+    tags$p(class = "page-intro",
+           "Alle sider er bygget ens: input til venstre, resultatet på papiret til højre, i den rækkefølge du skal bruge det."),
     tags$div(class = "howto", lapply(HOWTO, function(h) tags$div(tags$h3(h[1]), tags$p(h[2]))))
   )
 }

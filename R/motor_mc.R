@@ -101,7 +101,8 @@ mc_gamma_mom <- function(a, l) function(k) if (k < 0 || k != round(k)) NA_real_ 
 
 # Egen tæthed eller CDF på [a, b]. Simulering med invers CDF på et fint gitter (approxfun)
 mc_custom_cont <- function(expr, a, b, is_cdf) {
-  fl <- tryCatch(parse_safe(deparse1(expr), "x"), error = function(e) mc_stop(sprintf("Fordelingen: %s", conditionMessage(e))))
+  fl <- tryCatch(parse_safe(deparse1(expr), "x"),
+                 error = function(e) mc_stop(sprintf("Fordelingen: %s", conditionMessage(e))))
   ev <- function(x) { r <- eval(fl, list2env(list(x = x), parent = baseenv())); if (length(r) == 1) rep(r, length(x)) else r }
   g <- seq(a, b, length.out = 4001)
   if (is_cdf) {
@@ -109,7 +110,8 @@ mc_custom_cont <- function(expr, a, b, is_cdf) {
     dens <- if (!is.null(dfl)) function(x) { r <- eval(dfl, list2env(list(x = x), parent = baseenv())); if (length(r) == 1) r <- rep(r, length(x)); ifelse(x >= a & x <= b, r, 0) }
             else function(x) { h <- 1e-6; ifelse(x >= a & x <= b, (ev(pmin(x + h, b)) - ev(pmax(x - h, a))) / (pmin(x + h, b) - pmax(x - h, a)), 0) }
     Fg <- ev(g)
-    if (abs(Fg[1]) > 1e-6 || abs(Fg[length(Fg)] - 1) > 1e-6) mc_stop(sprintf("CDF'en skal være 0 i %s og 1 i %s.", fmt_txt(a), fmt_txt(b)))
+    if (abs(Fg[1]) > 1e-6 || abs(Fg[length(Fg)] - 1) > 1e-6) mc_stop(sprintf("CDF'en skal være 0 i %s og 1 i %s.",
+        fmt_txt(a), fmt_txt(b)))
   } else {
     dens <- function(x) ifelse(x >= a & x <= b, ev(x), 0)
     tot <- integrate(dens, a, b)$value
@@ -131,7 +133,8 @@ mc_build_rv <- function(call, env = list()) {
   args <- as.list(call)[-1]
   num <- function(i, what) {
     if (length(args) < i) mc_stop(sprintf("%s mangler parameteren %s.", as.character(call[[1]]), what))
-    v <- tryCatch(eval(args[[i]], list2env(env, parent = baseenv())), error = function(e) mc_stop(sprintf("Kan ikke læse parameteren %s i %s.", what, deparse1(call))))
+    v <- tryCatch(eval(args[[i]], list2env(env, parent = baseenv())),
+                  error = function(e) mc_stop(sprintf("Kan ikke læse parameteren %s i %s.", what, deparse1(call))))
     if (!is.numeric(v)) mc_stop(sprintf("Parameteren %s i %s skal være et tal.", what, deparse1(call)))
     v
   }
@@ -144,22 +147,28 @@ mc_build_rv <- function(call, env = list()) {
     hypergeometric = { b <- num(1, "b"); r <- num(2, "r"); k <- num(3, "k"); mc_disc_rv(sprintf("\\text{Hypergeometric}(%s, %s, %s)", b, r, k), function(x) dhyper(x, b, r, k), 0, k) },
     poisson = { l <- num(1, "λ"); mc_disc_rv(sprintf("\\text{Poisson}(%s)", nt(l)), function(x) dpois(x, l), 0, family = "poisson", par = list(lambda = l), center = l, spread = sqrt(l)) },
     uniform = { a <- num(1, "a"); b <- num(2, "b"); if (a >= b) mc_stop("Uniform(a, b) kræver a < b.")
-      mc_cont_rv(sprintf("\\text{Uniform}(%s, %s)", nt(a), nt(b)), function(x) dunif(x, a, b), function(x) punif(x, a, b), function(u) qunif(u, a, b), function(n) runif(n, a, b), a, b,
+      mc_cont_rv(sprintf("\\text{Uniform}(%s, %s)", nt(a), nt(b)), function(x) dunif(x, a, b),
+                 function(x) punif(x, a, b), function(u) qunif(u, a, b), function(n) runif(n, a, b), a, b,
                  exact_mom = function(k) if (k == -1) NA else (b^(k + 1) - a^(k + 1)) / ((k + 1) * (b - a))) },
     exponential = { l <- num(1, "λ")
-      mc_cont_rv(sprintf("\\text{Exponential}(%s)", nt(l)), function(x) dexp(x, l), function(x) pexp(x, l), function(u) qexp(u, l), function(n) rexp(n, l), 0, Inf, "gamma", list(alpha = 1, lambda = l),
+      mc_cont_rv(sprintf("\\text{Exponential}(%s)", nt(l)), function(x) dexp(x, l), function(x) pexp(x, l),
+                 function(u) qexp(u, l), function(n) rexp(n, l), 0, Inf, "gamma", list(alpha = 1, lambda = l),
                  exact_mom = mc_gamma_mom(1, l)) },
     n = , normal = { m <- num(1, "μ"); s2 <- num(2, "σ²"); if (s2 <= 0) mc_stop("Variansen i N(μ, σ²) skal være positiv.")
-      mc_cont_rv(sprintf("N(%s, %s)", nt(m), nt(s2)), function(x) dnorm(x, m, sqrt(s2)), function(x) pnorm(x, m, sqrt(s2)), function(u) qnorm(u, m, sqrt(s2)),
-                 function(n) rnorm(n, m, sqrt(s2)), -Inf, Inf, "normal", list(mu = m, s2 = s2), exact_mom = mc_normal_mom(m, s2)) },
+      mc_cont_rv(sprintf("N(%s, %s)", nt(m), nt(s2)), function(x) dnorm(x, m, sqrt(s2)),
+                 function(x) pnorm(x, m, sqrt(s2)), function(u) qnorm(u, m, sqrt(s2)),
+                 function(n) rnorm(n, m, sqrt(s2)), -Inf, Inf, "normal", list(mu = m, s2 = s2),
+                 exact_mom = mc_normal_mom(m, s2)) },
     gamma = { a <- num(1, "α"); l <- num(2, "λ")
       mc_cont_rv(sprintf("\\text{Gamma}(%s, %s)", nt(a), nt(l)), function(x) dgamma(x, a, l), function(x) pgamma(x, a, l), function(u) qgamma(u, a, l), function(n) rgamma(n, a, l), 0, Inf, "gamma", list(alpha = a, lambda = l),
                  exact_mom = mc_gamma_mom(a, l)) },
     chisq = { k <- num(1, "frihedsgrader")
-      mc_cont_rv(sprintf("\\chi^2(%s)", nt(k)), function(x) dchisq(x, k), function(x) pchisq(x, k), function(u) qchisq(u, k), function(n) rchisq(n, k), 0, Inf, "chisq", list(k = k),
+      mc_cont_rv(sprintf("\\chi^2(%s)", nt(k)), function(x) dchisq(x, k), function(x) pchisq(x, k),
+                 function(u) qchisq(u, k), function(n) rchisq(n, k), 0, Inf, "chisq", list(k = k),
                  exact_mom = mc_gamma_mom(k / 2, 1 / 2)) },
     t = { k <- num(1, "frihedsgrader")
-      mc_cont_rv(sprintf("t(%s)", nt(k)), function(x) stats::dt(x, k), function(x) stats::pt(x, k), function(u) stats::qt(u, k), function(n) stats::rt(n, k), -Inf, Inf, "t", list(k = k)) },
+      mc_cont_rv(sprintf("t(%s)", nt(k)), function(x) stats::dt(x, k), function(x) stats::pt(x, k),
+                 function(u) stats::qt(u, k), function(n) stats::rt(n, k), -Inf, Inf, "t", list(k = k)) },
     pmf = { x <- num(1, "værdierne"); p <- num(2, "sandsynlighederne")
       if (length(x) != length(p) || any(p < 0) || abs(sum(p) - 1) > 1e-8) mc_stop("pmf(x, p): lige mange værdier og sandsynligheder, og de skal summere til 1.")
       mc_rv_from_pmf("\\text{egen PMF}", x, p) },
@@ -179,7 +188,8 @@ mc_mean_rv <- function(rv, n) {
   if (identical(f, "normal")) { m <- rv$par$mu; s2 <- rv$par$s2 / n
     return(mc_cont_rv("", function(x) dnorm(x, m, sqrt(s2)), function(x) pnorm(x, m, sqrt(s2)), function(u) qnorm(u, m, sqrt(s2)), function(k) rnorm(k, m, sqrt(s2)), -Inf, Inf, "normal", list(mu = m, s2 = s2))) }
   if (identical(f, "gamma")) { a <- n * rv$par$alpha; l <- n * rv$par$lambda
-    return(mc_cont_rv("", function(x) dgamma(x, a, l), function(x) pgamma(x, a, l), function(u) qgamma(u, a, l), function(k) rgamma(k, a, l), 0, Inf, "gamma", list(alpha = a, lambda = l))) }
+    return(mc_cont_rv("", function(x) dgamma(x, a, l), function(x) pgamma(x, a, l), function(u) qgamma(u, a, l),
+                      function(k) rgamma(k, a, l), 0, Inf, "gamma", list(alpha = a, lambda = l))) }
   NULL
 }
 
@@ -210,7 +220,8 @@ mc_parse_scenario <- function(text) {
     } else if (grepl("^\\(\\s*[A-Za-z]\\w*\\s*,\\s*[A-Za-z]\\w*\\s*\\)\\s*~", ln)) {
       m <- regmatches(ln, regexec("^\\(\\s*([A-Za-z]\\w*)\\s*,\\s*([A-Za-z]\\w*)\\s*\\)\\s*~\\s*tabel\\((.*)\\)\\s*$", ln))[[1]]
       if (!length(m)) mc_stop(sprintf("Kan ikke læse '%s'. Skriv (X, Y) ~ tabel(x = c(...), y = c(...), p = c(...)).", ln))
-      a <- tryCatch(eval(str2lang(sprintf("list(%s)", m[4])), baseenv()), error = function(e) mc_stop(sprintf("Kan ikke læse tabellen i '%s'.", ln)))
+      a <- tryCatch(eval(str2lang(sprintf("list(%s)", m[4])), baseenv()),
+                    error = function(e) mc_stop(sprintf("Kan ikke læse tabellen i '%s'.", ln)))
       if (is.null(a$x) || is.null(a$y) || is.null(a$p) || length(a$p) != length(a$x) * length(a$y)) {
         mc_stop("tabel(x = …, y = …, p = …): p skal have én værdi for hver celle, rækkevis (længde x gange længde y).")
       }
@@ -433,7 +444,8 @@ mc_E_exact <- function(e, sc, depth = 0) {
     if (length(gr) > 1) {
       parts <- lapply(gr, function(ix) mc_E_exact(mc_prod(fs[ix]), sc, depth + 1))
       if (any(vapply(parts, is.null, logical(1)))) return(NULL)
-      return(Q(prod(vapply(parts, `[[`, 0, "v")), NULL, mc_basis_join(c("eksakt: uafhængige faktorer", vapply(parts, `[[`, "", "basis")))))
+      return(Q(prod(vapply(parts, `[[`, 0, "v")), NULL,
+               mc_basis_join(c("eksakt: uafhængige faktorer", vapply(parts, `[[`, "", "basis")))))
     }
   }
   # Lineær i normalfordelte: E er lineær
@@ -474,7 +486,8 @@ mc_integrate_split <- function(h, rv) {
   if (rv$lo < 0 && rv$hi > 0) cuts <- sort(unique(c(cuts, 0)))
   cuts <- sort(cuts[is.finite(cuts) | TRUE])
   s <- 0
-  for (i in seq_len(length(cuts) - 1)) if (cuts[i + 1] > cuts[i]) s <- s + integrate(h, cuts[i], cuts[i + 1], rel.tol = 1e-10, subdivisions = 500L)$value
+  for (i in seq_len(length(cuts) - 1)) if (cuts[i + 1] > cuts[i]) s <- s + integrate(h, cuts[i], cuts[i + 1],
+      rel.tol = 1e-10, subdivisions = 500L)$value
   s
 }
 

@@ -56,7 +56,8 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   VY <- if (is.finite(EY) && is.finite(EY2)) EY2 - EY^2 else Inf
   lotus_steps <- list(
     step(paste("Valgfri kontrol med LOTUS (kræver ikke fordelingen af \\(Y\\))", book_ref("kont_forv")) |> paste0(":"),
-         tpl("E[Y] = \\int_{`lo`}^{`hi`} `g` \\cdot f_X(x)\\,dx = `v`", lo = B[1], hi = B[2], g = gtex_f, v = val_tex(EY))),
+         tpl("E[Y] = \\int_{`lo`}^{`hi`} `g` \\cdot f_X(x)\\,dx = `v`", lo = B[1], hi = B[2], g = gtex_f,
+             v = val_tex(EY))),
     step(NULL, tpl("E[Y^2] = \\int g(x)^2 f_X(x)\\,dx = `a`, \\quad \\operatorname{Var}(Y) = E[Y^2] - E[Y]^2 = `a` - \\left(`b`\\right)^2 = `v`",
                    a = val_tex(EY2), b = val_tex(EY), v = val_tex(VY)))
   )
@@ -144,7 +145,8 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   } else {
     steps <- c(steps, list(step(sprintf(
       "Tjek monotoni: \\(g'(x)\\) skifter fortegn på \\(R_X = %s\\), så \\(g\\) er ikke monoton. Del \\(R_X\\) op i %d stykker, hvor \\(g\\) er monoton: %s. Hvert stykke giver et led %s:",
-      supp_tex, length(pieces), paste(vapply(pieces, function(p) sprintf("\\((%s, %s)\\)", fmt(p$a), fmt(p$b)), ""), collapse = ", "), ref),
+      supp_tex, length(pieces),
+      paste(vapply(pieces, function(p) sprintf("\\((%s, %s)\\)", fmt(p$a), fmt(p$b)), ""), collapse = ", "), ref),
       paste0(if (!is.null(dg_tex)) paste0("g'(x) = ", dg_tex, ", \\qquad ") else "",
              "f_Y(y) = \\sum_{i} \\frac{f_X(x_i)}{\\left|g'(x_i)\\right|}, \\quad g(x_i) = y"))))
   }
@@ -218,7 +220,8 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
       })
       chain <- unique(c(sprintf("\\frac{%s}{%s}", fx_tex, abs_tex), mid, q_tex))
       steps <- c(steps, list(
-        step(sprintf("Sæt ind. Da \\(g'(x_1) %s 0\\), er \\(\\left|g'(x_1)\\right| = %sg'(x_1)\\):", if (q$s > 0) ">" else "<", if (q$s > 0) "" else "-"),
+        step(sprintf("Sæt ind. Da \\(g'(x_1) %s 0\\), er \\(\\left|g'(x_1)\\right| = %sg'(x_1)\\):",
+                     if (q$s > 0) ">" else "<", if (q$s > 0) "" else "-"),
              paste0("\\left|g'(x_1)\\right| = ", abs_tex)),
         step("Del med \\(\\left|g'(x_1)\\right|\\), og behold alt i \\(x_1\\) indtil videre:",
              paste0("f_Y(y) = \\frac{f_X(x_1)}{\\left|g'(x_1)\\right|} = ", paste(chain, collapse = " = ")))))
@@ -241,7 +244,8 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   } else if (!is.null(hs)) {
     # Ikke monoton: ét led pr. stykke, med x_i = g^{-1}(y) på stykke i
     steps <- c(steps, list(step("Find \\(x_i = g^{-1}(y)\\) på hvert stykke (isolér \\(x\\) i \\(y = g(x)\\)):",
-      paste(vapply(seq_along(hs), function(i) sprintf("x_{%d} = %s", i, to_tex(hs[[i]])), ""), collapse = ", \\quad "))))
+      paste(vapply(seq_along(hs), function(i) sprintf("x_{%d} = %s", i, to_tex(hs[[i]])), ""),
+            collapse = ", \\quad "))))
     same_range <- all(vapply(pieces, function(p) isTRUE(all.equal(c(p$ylo, p$yhi), c(ylo, yhi))), logical(1)))
     if (same_range) {
       SYMV$rules <- character()
@@ -277,7 +281,8 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   } else if (length(consts)) {
     steps <- c(steps, list(step("Med parametre som symboler tjekkes kendte standardfordelinger ikke automatisk. Skriv et tal i stedet for parameteren for at tjekke det.")))
   } else {
-    steps <- c(steps, list(step("Y ligner ikke nogen af standardfordelingerne (uniform, eksponential, normal, gamma).")))
+    steps <- c(steps,
+               list(step("Y ligner ikke nogen af standardfordelingerne (uniform, eksponential, normal, gamma).")))
   }
   if (!is.null(FY_tex)) steps <- c(steps, list(step("Fordelingsfunktionen for \\(Y\\):", paste0("F_Y(y) = ", FY_tex))))
 
@@ -320,7 +325,8 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
     res$notes <- c(res$notes, list(sprintf(
       "\\(%s\\) står som symbol i formlerne. Tallene (E[Y], plottet og tjekket af f_Y) er regnet med testværdien \\(%s\\). Du kan vælge en anden under \"Symbolske parametre\".",
       paste(vapply(auto, function(a) to_tex(as.symbol(a)), ""), collapse = ", "),
-      paste(sprintf("%s = %s", vapply(auto, function(a) to_tex(as.symbol(a)), ""), fmt_txt(unlist(consts[auto]))), collapse = ", "))))
+      paste(sprintf("%s = %s", vapply(auto, function(a) to_tex(as.symbol(a)), ""), fmt_txt(unlist(consts[auto]))),
+            collapse = ", "))))
   }
   if (length(consts)) {
     res$notes <- c(res$notes, list(

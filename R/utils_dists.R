@@ -5,16 +5,27 @@
 # så parametriseringen følger bogen (Geometric og Pascal tæller forsøg).
 
 DIST_SAMPLERS <- list(
-  bernoulli = list(r = function(n, P) rbinom(n, 1, P$p), code = function(P) sprintf("rbinom(N, size = 1, prob = %s)", rnum(P$p))),
-  binomial = list(r = function(n, P) rbinom(n, P$n, P$p), code = function(P) sprintf("rbinom(N, size = %s, prob = %s)", P$n, rnum(P$p))),
-  geometric = list(r = function(n, P) rgeom(n, P$p) + 1, code = function(P) sprintf("rgeom(N, prob = %s) + 1   # + 1: [IPSR] tæller forsøg", rnum(P$p))),
-  pascal = list(r = function(n, P) rnbinom(n, P$m, P$p) + P$m, code = function(P) sprintf("rnbinom(N, size = %s, prob = %s) + %s   # + m: [IPSR] tæller forsøg", P$m, rnum(P$p), P$m)),
-  hypergeometric = list(r = function(n, P) rhyper(n, P$b, P$r, P$k), code = function(P) sprintf("rhyper(N, m = %s, n = %s, k = %s)", P$b, P$r, P$k)),
-  poisson = list(r = function(n, P) rpois(n, P$lambda), code = function(P) sprintf("rpois(N, lambda = %s)", rnum(P$lambda))),
-  uniform = list(r = function(n, P) runif(n, P$a, P$b), code = function(P) sprintf("runif(N, min = %s, max = %s)", rnum(P$a), rnum(P$b))),
-  exponential = list(r = function(n, P) rexp(n, P$lambda), code = function(P) sprintf("rexp(N, rate = %s)", rnum(P$lambda))),
-  normal = list(r = function(n, P) rnorm(n, P$mu, sqrt(P$sigma2)), code = function(P) sprintf("rnorm(N, mean = %s, sd = sqrt(%s))", rnum(P$mu), rnum(P$sigma2))),
-  gamma = list(r = function(n, P) rgamma(n, P$alpha, P$lambda), code = function(P) sprintf("rgamma(N, shape = %s, rate = %s)", rnum(P$alpha), rnum(P$lambda)))
+  bernoulli = list(r = function(n, P) rbinom(n, 1, P$p),
+                   code = function(P) sprintf("rbinom(N, size = 1, prob = %s)", rnum(P$p))),
+  binomial = list(r = function(n, P) rbinom(n, P$n, P$p),
+                  code = function(P) sprintf("rbinom(N, size = %s, prob = %s)", P$n, rnum(P$p))),
+  geometric = list(r = function(n, P) rgeom(n, P$p) + 1,
+                   code = function(P) sprintf("rgeom(N, prob = %s) + 1   # + 1: [IPSR] tæller forsøg", rnum(P$p))),
+  pascal = list(r = function(n, P) rnbinom(n, P$m, P$p) + P$m,
+                code = function(P) sprintf("rnbinom(N, size = %s, prob = %s) + %s   # + m: [IPSR] tæller forsøg", P$m,
+                                           rnum(P$p), P$m)),
+  hypergeometric = list(r = function(n, P) rhyper(n, P$b, P$r, P$k),
+                        code = function(P) sprintf("rhyper(N, m = %s, n = %s, k = %s)", P$b, P$r, P$k)),
+  poisson = list(r = function(n, P) rpois(n, P$lambda),
+                 code = function(P) sprintf("rpois(N, lambda = %s)", rnum(P$lambda))),
+  uniform = list(r = function(n, P) runif(n, P$a, P$b),
+                 code = function(P) sprintf("runif(N, min = %s, max = %s)", rnum(P$a), rnum(P$b))),
+  exponential = list(r = function(n, P) rexp(n, P$lambda),
+                     code = function(P) sprintf("rexp(N, rate = %s)", rnum(P$lambda))),
+  normal = list(r = function(n, P) rnorm(n, P$mu, sqrt(P$sigma2)),
+                code = function(P) sprintf("rnorm(N, mean = %s, sd = sqrt(%s))", rnum(P$mu), rnum(P$sigma2))),
+  gamma = list(r = function(n, P) rgamma(n, P$alpha, P$lambda),
+               code = function(P) sprintf("rgamma(N, shape = %s, rate = %s)", rnum(P$alpha), rnum(P$lambda)))
 )
 
 # R-kald for hver fordeling med BOGENS parametre (efter "Fordelinger i R" fra kurset).
@@ -22,17 +33,26 @@ DIST_SAMPLERS <- list(
 # Geometric og Pascal: R tæller antal FIASKOER, bogen tæller antal FORSØG. Derfor
 # x - 1 / x - m i CDF og PMF og + 1 / + m i fraktil og simulering.
 R_FUNS <- list(
-  bernoulli = list(name = "Bernoulli(p)", cdf = "pbinom(x, 1, p)", pdf = "dbinom(x, 1, p)", q = "qbinom(q, 1, p)", r = "rbinom(N, 1, p)"),
-  binomial = list(name = "Binomial(n, p)", cdf = "pbinom(x, n, p)", pdf = "dbinom(x, n, p)", q = "qbinom(q, n, p)", r = "rbinom(N, n, p)"),
-  geometric = list(name = "Geometric(p)", star = TRUE, cdf = "pgeom(x - 1, p)", pdf = "dgeom(x - 1, p)", q = "qgeom(q, p) + 1", r = "rgeom(N, p) + 1"),
-  pascal = list(name = "Pascal(m, p)", star = TRUE, cdf = "pnbinom(x - m, m, p)", pdf = "dnbinom(x - m, m, p)", q = "qnbinom(q, m, p) + m", r = "rnbinom(N, m, p) + m"),
-  hypergeometric = list(name = "Hypergeometric(b, r, k)", cdf = "phyper(x, b, r, k)", pdf = "dhyper(x, b, r, k)", q = "qhyper(q, b, r, k)", r = "rhyper(N, b, r, k)"),
+  bernoulli = list(name = "Bernoulli(p)", cdf = "pbinom(x, 1, p)", pdf = "dbinom(x, 1, p)", q = "qbinom(q, 1, p)",
+                   r = "rbinom(N, 1, p)"),
+  binomial = list(name = "Binomial(n, p)", cdf = "pbinom(x, n, p)", pdf = "dbinom(x, n, p)", q = "qbinom(q, n, p)",
+                  r = "rbinom(N, n, p)"),
+  geometric = list(name = "Geometric(p)", star = TRUE, cdf = "pgeom(x - 1, p)", pdf = "dgeom(x - 1, p)",
+                   q = "qgeom(q, p) + 1", r = "rgeom(N, p) + 1"),
+  pascal = list(name = "Pascal(m, p)", star = TRUE, cdf = "pnbinom(x - m, m, p)", pdf = "dnbinom(x - m, m, p)",
+                q = "qnbinom(q, m, p) + m", r = "rnbinom(N, m, p) + m"),
+  hypergeometric = list(name = "Hypergeometric(b, r, k)", cdf = "phyper(x, b, r, k)", pdf = "dhyper(x, b, r, k)",
+                        q = "qhyper(q, b, r, k)", r = "rhyper(N, b, r, k)"),
   poisson = list(name = "Poisson(λ)", cdf = "ppois(x, λ)", pdf = "dpois(x, λ)", q = "qpois(q, λ)", r = "rpois(N, λ)"),
-  uniform = list(name = "Uniform(a, b)", cdf = "punif(x, a, b)", pdf = "dunif(x, a, b)", q = "qunif(q, a, b)", r = "runif(N, a, b)"),
-  exponential = list(name = "Exponential(λ)", cdf = "pexp(x, λ)", pdf = "dexp(x, λ)", q = "qexp(q, λ)", r = "rexp(N, λ)"),
-  normal = list(name = "Normal N(μ, σ²)", cdf = "pnorm(x, μ, σ)", pdf = "dnorm(x, μ, σ)", q = "qnorm(q, μ, σ)", r = "rnorm(N, μ, σ)",
+  uniform = list(name = "Uniform(a, b)", cdf = "punif(x, a, b)", pdf = "dunif(x, a, b)", q = "qunif(q, a, b)",
+                 r = "runif(N, a, b)"),
+  exponential = list(name = "Exponential(λ)", cdf = "pexp(x, λ)", pdf = "dexp(x, λ)", q = "qexp(q, λ)",
+                     r = "rexp(N, λ)"),
+  normal = list(name = "Normal N(μ, σ²)", cdf = "pnorm(x, μ, σ)", pdf = "dnorm(x, μ, σ)", q = "qnorm(q, μ, σ)",
+                r = "rnorm(N, μ, σ)",
                 note = "σ er spredningen. Kender du variansen σ², så skriv sqrt(σ²)."),
-  gamma = list(name = "Gamma(α, λ)", cdf = "pgamma(x, α, λ)", pdf = "dgamma(x, α, λ)", q = "qgamma(q, α, λ)", r = "rgamma(N, α, λ)"),
+  gamma = list(name = "Gamma(α, λ)", cdf = "pgamma(x, α, λ)", pdf = "dgamma(x, α, λ)", q = "qgamma(q, α, λ)",
+               r = "rgamma(N, α, λ)"),
   chisq = list(name = "χ²(fg)", cdf = "pchisq(x, fg)", pdf = "dchisq(x, fg)", q = "qchisq(q, fg)", r = "rchisq(N, fg)"),
   t = list(name = "t(fg)", cdf = "pt(x, fg)", pdf = "dt(x, fg)", q = "qt(q, fg)", r = "rt(N, fg)")
 )
@@ -112,5 +132,6 @@ Y_GIVEN_X <- list(
 )
 
 # Startværdier for Y's parametre, fx Y | X ~ N(x, 1) (Vinter 2024/25)
-Y_GIVEN_X_DEFAULTS <- list(normal = c(mu = "x", sigma2 = "1"), poisson = c(lambda = "x"), exponential = c(lambda = "1/x"),
+Y_GIVEN_X_DEFAULTS <- list(normal = c(mu = "x", sigma2 = "1"), poisson = c(lambda = "x"),
+                           exponential = c(lambda = "1/x"),
                            uniform = c(a = "0", b = "x"), binomial = c(n = "10", p = "x"))

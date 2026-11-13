@@ -18,12 +18,15 @@ CONT_DISTS <- list(
     cdf_step = function(x, P) {
       if (x <= P$a) return(tpl("F_X(`x`) = 0 \\quad (x \\le a)", x = x))
       if (x >= P$b) return(tpl("F_X(`x`) = 1 \\quad (x \\ge b)", x = x))
-      tpl("F_X(`x`) = \\frac{x-a}{b-a} = \\frac{`x` - `a`}{`b` - `a`} = `v`", x = x, a = fmtp(P$a), b = P$b, v = punif(x, P$a, P$b))
+      tpl("F_X(`x`) = \\frac{x-a}{b-a} = \\frac{`x` - `a`}{`b` - `a`} = `v`", x = x, a = fmtp(P$a), b = P$b,
+          v = punif(x, P$a, P$b))
     },
     q_step = function(u, P) tpl("\\frac{x-a}{b-a} = `u` \\;\\Rightarrow\\; x = a + `u`(b-a) = `a` + `u` \\cdot `d` = `v`",
                                 u = u, a = P$a, d = P$b - P$a, v = qunif(u, P$a, P$b)),
-    mean_tex = function(P) tpl("E[X] = \\frac{a+b}{2} = \\frac{`a` + `b`}{2} = `m`", a = P$a, b = fmtp(P$b), m = (P$a + P$b) / 2),
-    var_tex = function(P) tpl("\\operatorname{Var}(X) = \\frac{(b-a)^2}{12} = \\frac{`d`^2}{12} = `v`", d = P$b - P$a, v = (P$b - P$a)^2 / 12),
+    mean_tex = function(P) tpl("E[X] = \\frac{a+b}{2} = \\frac{`a` + `b`}{2} = `m`", a = P$a, b = fmtp(P$b),
+                               m = (P$a + P$b) / 2),
+    var_tex = function(P) tpl("\\operatorname{Var}(X) = \\frac{(b-a)^2}{12} = \\frac{`d`^2}{12} = `v`", d = P$b - P$a,
+                              v = (P$b - P$a)^2 / 12),
     r_p = function(x, P) sprintf("punif(%s, min = %s, max = %s)", rnum(x), rnum(P$a), rnum(P$b)),
     r_q = function(u, P) sprintf("qunif(%s, min = %s, max = %s)", rnum(u), rnum(P$a), rnum(P$b))
   ),
@@ -44,7 +47,8 @@ CONT_DISTS <- list(
     q_step = function(u, P) tpl("1 - e^{-\\lambda x} = `u` \\;\\Rightarrow\\; x = -\\frac{\\ln(1 - `u`)}{\\lambda} = -\\frac{\\ln(`w`)}{`l`} = `v`",
                                 u = u, w = 1 - u, l = P$lambda, v = qexp(u, P$lambda)),
     mean_tex = function(P) tpl("E[X] = \\frac{1}{\\lambda} = \\frac{1}{`l`} = `m`", l = P$lambda, m = 1 / P$lambda),
-    var_tex = function(P) tpl("\\operatorname{Var}(X) = \\frac{1}{\\lambda^2} = \\frac{1}{`l`^2} = `v`", l = P$lambda, v = 1 / P$lambda^2),
+    var_tex = function(P) tpl("\\operatorname{Var}(X) = \\frac{1}{\\lambda^2} = \\frac{1}{`l`^2} = `v`", l = P$lambda,
+                              v = 1 / P$lambda^2),
     r_p = function(x, P) sprintf("pexp(%s, rate = %s)", rnum(x), rnum(P$lambda)),
     r_q = function(u, P) sprintf("qexp(%s, rate = %s)", rnum(u), rnum(P$lambda))
   ),
@@ -99,9 +103,12 @@ CONT_DISTS <- list(
       }
       tpl("F_X(`x`) = \\int_0^{`x`} f_X(t)\\,dt = `v` \\quad \\text{(numerisk, pgamma)}", x = x, v = v)
     },
-    q_step = function(u, P) tpl("F_X(x) = `u` \\Rightarrow x = `v` \\quad \\text{(numerisk, qgamma)}", u = u, v = qgamma(u, P$alpha, P$lambda)),
-    mean_tex = function(P) tpl("E[X] = \\frac{\\alpha}{\\lambda} = \\frac{`a`}{`l`} = `m`", a = P$alpha, l = P$lambda, m = P$alpha / P$lambda),
-    var_tex = function(P) tpl("\\operatorname{Var}(X) = \\frac{\\alpha}{\\lambda^2} = \\frac{`a`}{`l`^2} = `v`", a = P$alpha, l = P$lambda, v = P$alpha / P$lambda^2),
+    q_step = function(u, P) tpl("F_X(x) = `u` \\Rightarrow x = `v` \\quad \\text{(numerisk, qgamma)}", u = u,
+                                v = qgamma(u, P$alpha, P$lambda)),
+    mean_tex = function(P) tpl("E[X] = \\frac{\\alpha}{\\lambda} = \\frac{`a`}{`l`} = `m`", a = P$alpha, l = P$lambda,
+                               m = P$alpha / P$lambda),
+    var_tex = function(P) tpl("\\operatorname{Var}(X) = \\frac{\\alpha}{\\lambda^2} = \\frac{`a`}{`l`^2} = `v`",
+                              a = P$alpha, l = P$lambda, v = P$alpha / P$lambda^2),
     r_p = function(x, P) sprintf("pgamma(%s, shape = %s, rate = %s)", rnum(x), rnum(P$alpha), rnum(P$lambda)),
     r_q = function(u, P) sprintf("qgamma(%s, shape = %s, rate = %s)", rnum(u), rnum(P$alpha), rnum(P$lambda))
   )
@@ -131,8 +138,10 @@ cont_density_expr <- function(dist, P, consts = list()) {
     uniform = list(f = if (is.character(P$a) || is.character(P$b)) sprintf("1/(%s - %s)", pv(P$b), pv(P$a)) else sprintf("1/(%s)", rnum(P$b - P$a)),
                    lo = nv(P$a), hi = nv(P$b)),
     exponential = list(f = sprintf("%s*exp(-%s*x)", pv(P$lambda), pv(P$lambda)), lo = 0, hi = Inf),
-    normal = list(f = sprintf("exp(-(x - %s)^2/(2*%s))/sqrt(2*pi*%s)", pv(P$mu), pv(P$sigma2), pv(P$sigma2)), lo = -Inf, hi = Inf),
-    gamma = list(f = sprintf("%s^%s*x^(%s - 1)*exp(-%s*x)/gamma(%s)", pv(P$lambda), pv(P$alpha), pv(P$alpha), pv(P$lambda), pv(P$alpha)),
+    normal = list(f = sprintf("exp(-(x - %s)^2/(2*%s))/sqrt(2*pi*%s)", pv(P$mu), pv(P$sigma2), pv(P$sigma2)),
+                  lo = -Inf, hi = Inf),
+    gamma = list(f = sprintf("%s^%s*x^(%s - 1)*exp(-%s*x)/gamma(%s)", pv(P$lambda), pv(P$alpha), pv(P$alpha),
+                             pv(P$lambda), pv(P$alpha)),
                  lo = 0, hi = Inf),
     stop("Ukendt fordeling.", call. = FALSE))
 }
@@ -171,11 +180,13 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
     between = {
       if (a > b) stop("a skal være mindre end b.", call. = FALSE)
       v <- D$p(b, P) - D$p(a, P)
-      ev <- tpl("`a` `ra` X `rb` `b`", a = a, b = b, ra = if (a_strict) "<" else "\\le", rb = if (b_strict) "<" else "\\le")
+      ev <- tpl("`a` `ra` X `rb` `b`", a = a, b = b, ra = if (a_strict) "<" else "\\le",
+                rb = if (b_strict) "<" else "\\le")
       steps <- c(steps, list(step("Forskel af fordelingsfunktioner. For en kontinuert variabel er \\(P(X = a) = 0\\), så det er ligegyldigt, om grænserne er \\(<\\) eller \\(\\le\\):",
                                   tpl("P(`ev`) = F_X(`b`) - F_X(`a`)", ev = ev, a = a, b = b)),
                              step(NULL, D$cdf_step(b, P)), step(NULL, D$cdf_step(a, P)),
-                             step(NULL, tpl("P(`ev`) = `fb` - `fa` = `v`", ev = ev, fb = D$p(b, P), fa = D$p(a, P), v = v))))
+                             step(NULL,
+                                  tpl("P(`ev`) = `fb` - `fa` = `v`", ev = ev, fb = D$p(b, P), fa = D$p(a, P), v = v))))
       shade <- c(a, b)
       list(lab = sprintf("P(%s)", ev), v = v,
            code = sprintf("%s - %s", D$r_p(b, P), D$r_p(a, P)),
@@ -207,7 +218,8 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
       ))
       if (dist == "exponential") {
         steps <- c(steps, list(step("Hukommelsesløshed: for eksponentialfordelingen er svaret altid \\(P(X > t)\\).",
-                                    tpl("P(X > `t`) = e^{-`l` \\cdot `t`} = `v`", t = t, l = P$lambda, v = exp(-P$lambda * t)))))
+                                    tpl("P(X > `t`) = e^{-`l` \\cdot `t`} = `v`", t = t, l = P$lambda,
+                                        v = exp(-P$lambda * t)))))
       }
       shade <- c(s + t, Inf)
       list(lab = tpl("P(X > `st` \\mid X > `s`)", st = s + t, s = s), v = v,
@@ -222,7 +234,8 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
 
   m <- D$mean(P); vv <- D$var(P)
   steps <- c(steps, list(step(paste("Middelværdi", book_ref("kont_forv")) |> paste0(":"), D$mean_tex(P)),
-                         step("Varians og spredning:", paste0(D$var_tex(P), tpl(", \\quad \\sigma = `s`", s = sqrt(vv))))))
+                         step("Varians og spredning:",
+                              paste0(D$var_tex(P), tpl(", \\quad \\sigma = `s`", s = sqrt(vv))))))
 
   # Tætheden i punktet x (som bogens lommeregner viser)
   f_ans <- NULL

@@ -26,7 +26,8 @@ reg_chapter <- function(nr, title, about, pages = list(), planned = character(),
 
 PARTS <- list(
   list(title = "Sandsynlighed", chapters = list(
-    reg_chapter("1", "Grundlæggende sandsynlighed", "Hændelser, betinget sandsynlighed, uafhængighed og Bayes.", menu = "1 Sandsynlighed", list(
+    reg_chapter("1", "Grundlæggende sandsynlighed", "Hændelser, betinget sandsynlighed, uafhængighed og Bayes.",
+                menu = "1 Sandsynlighed", list(
       reg_page("two", "To hændelser", mod_two_events_ui, mod_two_events_server, list(
         qt("P(A), P(B) og én oplysning mere: snit, forening, betinget, uafhængig"))),
       reg_page("three", "Tre hændelser", mod_three_events_ui, mod_three_events_server, list(
@@ -47,7 +48,8 @@ PARTS <- list(
     )
   )),
   list(title = "Stokastiske variable", chapters = list(
-    reg_chapter("3", "Diskrete stokastiske variable", "PMF, CDF, middelværdi, varians og standardfordelinger.", menu = "3 Diskrete", list(
+    reg_chapter("3", "Diskrete stokastiske variable", "PMF, CDF, middelværdi, varians og standardfordelinger.",
+                menu = "3 Diskrete", list(
       reg_page("disc", "Standardfordelinger", mod_disc_ui, mod_disc_server, list(
         qt("Binomial, Poisson, Geometric …: P(X ≤ x), E[X], Var(X)"),
         qt("Argumentér for, hvilken fordeling du vil vælge til at beskrive antallet", "begrundelsen i første trin"),
@@ -55,12 +57,14 @@ PARTS <- list(
       reg_page("cdisc", "Diskret variabel med given PMF", mod_custom_disc_ui, mod_custom_disc_server, list(
         qt("P(X = x) = c·x: find c, E[g(X)] og fordelingen af g(X)"),
         qt("Fordeling givet som trappe-CDF", "Trappe-CDF"),
-        qt("Betinget sandsynlighed for en variabel med given PMF: P(X = x | X > 0), P(X ≤ 1 | X ≥ 1)", "Betinget af B"))),
+        qt("Betinget sandsynlighed for en variabel med given PMF: P(X = x | X > 0), P(X ≤ 1 | X ≥ 1)",
+           "Betinget af B"))),
       reg_page("twoindep", "To uafhængige variable", mod_twoindep_ui, mod_twoindep_server, list(
         qt("X og Y uafhængige med givne marginaler: P(X < 2, Y > 1)"),
         qt("Betinget: P(Y = 2 | X + Y = 2), og fordelingen af Z = g(X, Y)")))
     )),
-    reg_chapter("4", "Kontinuerte stokastiske variable", "Tætheder, standardfordelinger og transformationer.", menu = "4 Kontinuerte", list(
+    reg_chapter("4", "Kontinuerte stokastiske variable", "Tætheder, standardfordelinger og transformationer.",
+                menu = "4 Kontinuerte", list(
       reg_page("cont", "Standardfordelinger", mod_cont_ui, mod_cont_server, list(
         qt("Normal, eksponential, gamma: P(X ≤ x), fraktil, f(x)"),
         qt("Argumentér for, hvilken fordeling du vil vælge (kontinuert)", "begrundelsen i første trin"),
@@ -74,7 +78,8 @@ PARTS <- list(
         qt("Y = g(X): find f_Y(y), og har Y en kendt standardfordeling?"),
         qt("Y = X² eller |X| (ikke-monoton g)")))
     )),
-    reg_chapter("5", "To stokastiske variable", "Simultane fordelinger, kovarians og betingning.", menu = "5 To variable", list(
+    reg_chapter("5", "To stokastiske variable", "Simultane fordelinger, kovarians og betingning.",
+                menu = "5 To variable", list(
       reg_page("jpmf", "Simultan PMF (tabel)", mod_jpmf_ui, mod_jpmf_server, list(
         qt("Simultan PMF givet i en tabel: marginale PMF'er, E[X], Cov(X, Y), er X og Y uafhængige?"),
         qt("P(X = 1 eller Y = 2), P(X + Y = 2 | Y = 1)", "Spørgsmål"),
@@ -82,7 +87,8 @@ PARTS <- list(
         qt("Lad Z = |X|. Angiv den simultane PMF for (Z, Y) ved hjælp af en tabel", "Simultan PMF for (Z, W)"),
         qt("Udfyld de manglende sandsynligheder i tabellen ud fra marginalerne", "? i tabellen"),
         qt("Simultan PMF givet ved en formel, fx (2x² + y² + 1)/21", "Formel i x og y"),
-        qt("Vælg et punkt helt tilfældigt fra mængden C = {(x, y) heltal : x² + |y| ≤ 2}", "Punkt valgt tilfældigt fra en mængde C"),
+        qt("Vælg et punkt helt tilfældigt fra mængden C = {(x, y) heltal : x² + |y| ≤ 2}",
+           "Punkt valgt tilfældigt fra en mængde C"),
         qt("Er hændelserne {X = 1} og {Y = 2} uafhængige?", "Spørgsmål"))),
       reg_page("jpdf", "Simultan tæthed", mod_jpdf_ui, mod_jpdf_server, list(
         qt("Simultan tæthed på et område, fx 0 < y < x < 1: marginal tæthed f_X, er X og Y uafhængige?"),
@@ -100,7 +106,8 @@ PARTS <- list(
         qt("Givet X = x er Y ~ N(x, 1): find E[Y] og Var(Y)"),
         qt("Loven om total forventning og total varians, E[Y | X] og Var(Y | X)")))
     )),
-    reg_chapter("6", "Flere variable og grænser", "Min og maks, summer af uafhængige variable og MGF (delvist pensum).", menu = "6 Flere variable", list(
+    reg_chapter("6", "Flere variable og grænser", "Min og maks, summer af uafhængige variable og MGF (delvist pensum).",
+                menu = "6 Flere variable", list(
       reg_page("minmax", "Min, maks og summer", mod_minmax_ui, mod_minmax_server, list(
         qt("Find fordelingen for Y = min{X₁, X₂} med X₁ ~ Exponential(λ₁) og X₂ ~ Exponential(λ₂)"),
         qt("Beregn middelværdien af Y = min{X₁, …, Xₙ} for n uafhængige Exponential(λ)", "n ens variable"),
@@ -113,13 +120,16 @@ PARTS <- list(
       "Markov- og Chebyshev-ulighed (6.2.2, muligvis)"))
   )),
   list(title = "Statistik", chapters = list(
-    reg_chapter("7", "Grænsesætninger", "Store tals lov, den centrale grænseværdisætning og konvergens (delvist pensum).", menu = "7 Grænser", list(
+    reg_chapter("7", "Grænsesætninger",
+                "Store tals lov, den centrale grænseværdisætning og konvergens (delvist pensum).",
+                menu = "7 Grænser", list(
       reg_page("clt", "Normalapproksimation (CLT)", mod_clt_ui, mod_clt_server, list(
         qt("Sandsynligheden for mellem 490 og 510 dødsulykker med Poisson(500): eksakt og med normalapproksimation"),
         qt("Mindst 3050 færdselsuheld med Poisson(3000), 180 eller færre med Poisson(200)"),
         qt("Normalapproksimation med kontinuitetskorrektion", "korr."),
         qt("Hvor stor skal n vælges for at X̄ er højest 0.4 fra μ med 95 % sikkerhed?", "Mindste n"))))),
-    reg_chapter("8", "Statistisk inferens", "Estimation, konfidensintervaller, test og regression.", menu = "8 Inferens", list(
+    reg_chapter("8", "Statistisk inferens", "Estimation, konfidensintervaller, test og regression.",
+                menu = "8 Inferens", list(
       reg_page("ttest", "Konfidensinterval og test", mod_ttest_ui, mod_ttest_server, list(
         qt("Opstil en statistisk model og test H₀: μ = μ₀ på signifikansniveau α (t-test)"),
         qt("Lav et 95 % konfidensinterval for μ, og forklar hvad det beskriver"),

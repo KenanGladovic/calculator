@@ -144,7 +144,8 @@ fit_closed_form <- function(f, lo, hi, v = "y") {
   # Polynomium (endelig støtte)
   if (is.finite(lo) && is.finite(hi)) {
     cf <- fit_poly(f, lo, hi)
-    if (!is.null(cf)) return(list(tex = poly_tex(cf, v), F_tex = cdf_cases(poly_tex(poly_cdf_coefs(cf, lo), v), lo, hi, v)))
+    if (!is.null(cf)) return(list(tex = poly_tex(cf, v),
+                                  F_tex = cdf_cases(poly_tex(poly_cdf_coefs(cf, lo), v), lo, hi, v)))
   }
   # C·e^{-λv}
   cf <- loglin(function(t) t)
@@ -209,7 +210,8 @@ fit_closed_form <- function(f, lo, hi, v = "y") {
       num <- if (m == 0) sprintf("%s^2", v) else sprintf("(%s)^2", x_minus(m, v))
       ex <- if (s2 == 0.5) sprintf("e^{-%s}", num) else sprintf("e^{-\\frac{%s}{%s}}", num, val_tex(2 * s2))
       K <- snap(C * sd * sqrt(2 * pi), 1e-9)
-      Phi <- sprintf("\\Phi\\left(%s\\right)", if (s2 == 1) x_minus(m, v) else sprintf("\\frac{%s}{%s}", x_minus(m, v), fmt(sd)))
+      Phi <- sprintf("\\Phi\\left(%s\\right)",
+                     if (s2 == 1) x_minus(m, v) else sprintf("\\frac{%s}{%s}", x_minus(m, v), fmt(sd)))
       const <- if (is.finite(lo)) snap(-K * pnorm((lo - m) / sd), 1e-9) else 0
       return(list(tex = paste0(if (isTRUE(all.equal(C, 1))) "" else ctex(C), ex),
                   F_tex = cdf_cases(affine_tex(const, K, Phi), lo, hi, v)))
@@ -221,7 +223,8 @@ fit_closed_form <- function(f, lo, hi, v = "y") {
     if (!is.null(cf)) {
       C <- snap(exp(cf[1])); k <- snap(cf[2]); lam <- snap(-cf[3])
       if (lam > 0 && check(function(t) C * t^k * exp(-lam * t))) {
-        return(list(tex = paste0(if (isTRUE(all.equal(C, 1))) "" else val_tex(C), pow_tex(v, k), sprintf("e^{-%s}", lin_x(lam, v))),
+        return(list(tex = paste0(if (isTRUE(all.equal(C, 1))) "" else val_tex(C), pow_tex(v, k),
+                                 sprintf("e^{-%s}", lin_x(lam, v))),
                     F_tex = NULL))
       }
     }
@@ -244,7 +247,8 @@ recognize_density <- function(f, lo, hi, EX, V, v = "x") {
         r_code = sprintf("punif(%s, %s, %s)", v, rnum(lo), rnum(hi)),
         interval = function(a, b) {
           a2 <- max(a, lo); b2 <- min(b, hi)
-          list(tex = NULL, step = tpl("P(`a` < X < `b`) = \\frac{`b2` - `a2`}{`w`}", a = a, b = b, a2 = a2, b2 = b2, w = hi - lo))
+          list(tex = NULL,
+               step = tpl("P(`a` < X < `b`) = \\frac{`b2` - `a2`}{`w`}", a = a, b = b, a2 = a2, b2 = b2, w = hi - lo))
         }
       ))
     }
@@ -262,7 +266,8 @@ recognize_density <- function(f, lo, hi, EX, V, v = "x") {
         interval = function(a, b) {
           a2 <- max(a, lo); b2 <- min(b, hi)
           list(tex = NULL, step = tpl("P(`a` < X < `b`) = F(`b2`) - F(`a2`) = `fb` - `fa` = `v`",
-                                      a = a, b = b, a2 = a2, b2 = b2, fb = val_tex(Fp(b2)), fa = val_tex(Fp(a2)), v = val_tex(Fp(b2) - Fp(a2))))
+                                      a = a, b = b, a2 = a2, b2 = b2, fb = val_tex(Fp(b2)), fa = val_tex(Fp(a2)),
+                                      v = val_tex(Fp(b2) - Fp(a2))))
         }
       ))
     }
@@ -297,10 +302,12 @@ recognize_density <- function(f, lo, hi, EX, V, v = "x") {
         }, "")
         cdf_cases(sprintf("1 - e^{-%s}\\left(%s\\right)", lin_x(lam, v), paste(terms, collapse = " + ")), 0, Inf, v)
       } else {
-        sprintf("\\frac{\\gamma(%s,\\, %s)}{\\Gamma(%s)} \\text{ (ingen elementær formel)}", fmt(alpha), lin_x(lam, v), fmt(alpha))
+        sprintf("\\frac{\\gamma(%s,\\, %s)}{\\Gamma(%s)} \\text{ (ingen elementær formel)}", fmt(alpha),
+                lin_x(lam, v), fmt(alpha))
       }
       return(list(
-        key = "gamma", name = tpl("\\text{Gamma}(\\alpha = `a`,\\ \\lambda = `l`)", a = val_tex(alpha), l = val_tex(lam)),
+        key = "gamma",
+        name = tpl("\\text{Gamma}(\\alpha = `a`,\\ \\lambda = `l`)", a = val_tex(alpha), l = val_tex(lam)),
         why = sprintf("Tætheden har formen \\(f(%s) \\propto %s^{\\alpha-1} e^{-\\lambda %s}\\) for \\(%s > 0\\), med \\(\\alpha = E^2/\\operatorname{Var} = %s\\) og \\(\\lambda = E/\\operatorname{Var} = %s\\).",
                       v, v, v, v, val_tex(alpha), val_tex(lam)),
         F_tex = Ftex,

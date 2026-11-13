@@ -185,7 +185,8 @@ integ_rec <- function(e, st, d = 0) {
   if (!has_x(e)) return(note("Konstant: regel 1 med \\(\\alpha = 0\\).", s_mul(e, quote(x))))
 
   p <- poly_of(e)
-  if (!is.null(p)) return(note("Polynomium: regel 1 på hvert led, \\(\\int x^n\\,dx = \\frac{x^{n+1}}{n+1}\\).", poly_expr(pint(p))))
+  if (!is.null(p)) return(note("Polynomium: regel 1 på hvert led, \\(\\int x^n\\,dx = \\frac{x^{n+1}}{n+1}\\).",
+                               poly_expr(pint(p))))
 
   if (is_fn(e, "+") || is_fn(e, "-")) {
     if (length(e) == 2) { A <- integ_rec(e[[2]], st, d + 1); return(if (is.null(A)) NULL else s_neg(A)) }
@@ -201,8 +202,10 @@ integ_rec <- function(e, st, d = 0) {
       n <- eval(ex, baseenv()); L <- lin_of(base)
       if (is.null(L)) return(NULL)
       sub <- if (L[2] != 1 || L[1] != 0) " med substitution \\(u = kx + m\\)" else ""
-      if (abs(n + 1) < 1e-12) return(note(paste0("Regel 2: \\(\\int \\frac{1}{x}\\,dx = \\ln(x)\\)", sub, "."), s_mul(num_expr(1 / L[2]), call("log", base))))
-      return(note(paste0("Regel 1 med \\(\\alpha = ", val_tex(n), "\\)", sub, "."),s_mul(num_expr(1 / (L[2] * (n + 1))), call("^", base, num_expr(n + 1)))))
+      if (abs(n + 1) < 1e-12) return(note(paste0("Regel 2: \\(\\int \\frac{1}{x}\\,dx = \\ln(x)\\)", sub, "."),
+                                          s_mul(num_expr(1 / L[2]), call("log", base))))
+      return(note(paste0("Regel 1 med \\(\\alpha = ", val_tex(n), "\\)", sub, "."),
+                  s_mul(num_expr(1 / (L[2] * (n + 1))), call("^", base, num_expr(n + 1)))))
     }
     if (!has_x(base)) {
       L <- lin_of(ex); if (is.null(L)) return(NULL)
@@ -249,7 +252,8 @@ integ_product <- function(e, st, d) {
     if (length(q) == 1) return(times_c(integ_rec(poly_expr(p / q), st, d + 1)))
     qx <- poly_expr(q)
     if (length(p) == 1 && length(q) == 2 && abs(q[1]) < 1e-14) {  # c/(kx): regel 2 direkte
-      return(note("Regel 2: \\(\\int \\frac{1}{x}\\,dx = \\ln(x)\\).", times_c(s_mul(num_expr(p / q[2]), call("log", quote(x))))))
+      return(note("Regel 2: \\(\\int \\frac{1}{x}\\,dx = \\ln(x)\\).",
+                  times_c(s_mul(num_expr(p / q[2]), call("log", quote(x))))))
     }
     r <- poly_ratio(p, pderiv(q))
     if (!is.na(r)) {
@@ -266,7 +270,8 @@ integ_product <- function(e, st, d) {
       for (j in seq_along(p) - 1) {
         cf <- p[j + 1] / cq; if (abs(cf) < 1e-14) next
         a <- j - n
-        term <- if (a == -1) s_mul(num_expr(cf), call("log", quote(x))) else s_mul(num_expr(cf / (a + 1)), call("^", quote(x), num_expr(a + 1)))
+        term <- if (a == -1) s_mul(num_expr(cf), call("log", quote(x))) else s_mul(num_expr(cf / (a + 1)),
+            call("^", quote(x), num_expr(a + 1)))
         F <- s_add(F, term)
       }
       return(note("Skriv som potenser af x og brug regel 1 og 2 led for led.", times_c(F)))

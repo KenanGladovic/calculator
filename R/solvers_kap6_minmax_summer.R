@@ -67,7 +67,8 @@ solve_minmax <- function(family, par_txt, op = c("min", "max"), n_txt = "") {
   dist_tex <- function(p) sprintf("\\text{%s}(%s)", sub("\\(.*", "", fam$label), p$tex)
   if (iid) dists <- sprintf("X_i \\sim %s", dist_tex(p1))
   else dists <- paste(sprintf("X_{%d} \\sim %s", seq_along(ps), vapply(ps, dist_tex, "")), collapse = ",\\; ")
-  steps <- list(step(sprintf("%s er uafhængige:", paste0("\\(", Xs, "\\)")), sprintf("%s, \\qquad Y = \\%s\\{%s\\}", dists, op, Xs)))
+  steps <- list(step(sprintf("%s er uafhængige:", paste0("\\(", Xs, "\\)")),
+                     sprintf("%s, \\qquad Y = \\%s\\{%s\\}", dists, op, Xs)))
   answers <- list(); code <- character()
   # Produkt over variablene som TeX: ∏ med iid, ellers faktor for faktor
   prod_tex <- function(f) if (iid) sprintf(if (top_pm(f(p1))) "\\left(%s\\right)^{%s}" else "%s^{%s}", f(p1), ntex) else paste(vapply(ps, function(p) paren(f(p)), ""), collapse = " \\cdot ")
@@ -89,9 +90,11 @@ solve_minmax <- function(family, par_txt, op = c("min", "max"), n_txt = "") {
     if (op == "min") {
       steps <- c(steps, list(
         step(sprintf("For en eksponentialfordelt variabel er \\(P(X > y) = e^{-\\lambda y}\\) for \\(y \\ge 0\\) %s. Sæt ind, og brug \\(e^a e^b = e^{a + b}\\):", book_ref("exponential")),
-             sprintf("P(Y > y) = %s = e^{-(%s)y}, \\quad y \\ge 0", prod_tex(function(p) sprintf("e^{-%sy}", ytimes(p))), lam_sum)),
+             sprintf("P(Y > y) = %s = e^{-(%s)y}, \\quad y \\ge 0",
+                     prod_tex(function(p) sprintf("e^{-%sy}", ytimes(p))), lam_sum)),
         step("Det er halen af en eksponentialfordeling, så \\(Y\\) er eksponentialfordelt med summen af raterne:",
-             sprintf("F_Y(y) = 1 - e^{-(%s)y}, \\quad Y \\sim \\text{Exponential}(%s), \\quad E[Y] = \\frac{1}{%s}", lam_sum, lam_sum, lam_sum))))
+             sprintf("F_Y(y) = 1 - e^{-(%s)y}, \\quad Y \\sim \\text{Exponential}(%s), \\quad E[Y] = \\frac{1}{%s}",
+                     lam_sum, lam_sum, lam_sum))))
       answers <- c(answers, list(answer("Y", sprintf("\\text{Exponential}(%s)", lam_sum), rel = "\\sim"),
                                  answer("F_Y(y)", cases_tex(list(c(sprintf("1 - e^{-(%s)y}", lam_sum), "y \\ge 0"), c("0", "\\text{ellers}"))))))
       if (num) answers <- c(answers, list(answer("E[Y]", 1 / sum(vals))))
@@ -151,8 +154,10 @@ solve_minmax <- function(family, par_txt, op = c("min", "max"), n_txt = "") {
   }
   if (num) {
     rr <- vapply(seq_along(vals), function(i) switch(family, exponential = sprintf("rexp(N, %s)", rnum(vals[i])),
-                                                     geometric = sprintf("rgeom(N, %s) + 1", rnum(vals[i])), uniform = sprintf("runif(N, 0, %s)", rnum(vals[i]))), "")
-    code <- c("set.seed(1); N <- 1e5   # kontrol ved simulering", sprintf("y <- p%s(%s)", op, paste(rr, collapse = ", ")), "mean(y)   # tæt på E[Y]")
+                                                     geometric = sprintf("rgeom(N, %s) + 1", rnum(vals[i])),
+                                                     uniform = sprintf("runif(N, 0, %s)", rnum(vals[i]))), "")
+    code <- c("set.seed(1); N <- 1e5   # kontrol ved simulering",
+              sprintf("y <- p%s(%s)", op, paste(rr, collapse = ", ")), "mean(y)   # tæt på E[Y]")
   }
   res <- new_result(answers, steps, code = if (length(code)) code)
   res$main <- 0
@@ -183,13 +188,17 @@ solve_sum <- function(family, par_txt, extra_txt = "", extra2_txt = "") {
   }
   Xs <- if (count_n) sprintf("X_1 + \\dots + X_{%s}", ntex) else paste(sprintf("X_{%d}", seq_len(k)), collapse = " + ")
   dist1 <- switch(family,
-    poisson = paste(sprintf("X_{%d} \\sim \\text{Poisson}(%s)", seq_len(k), vapply(ps, `[[`, "", "tex")), collapse = ",\\; "),
-    binomial = paste(sprintf("X_{%d} \\sim \\text{Binomial}(%s, %s)", seq_len(k), vapply(ps, `[[`, "", "tex"), ex$tex), collapse = ",\\; "),
-    gamma = paste(sprintf("X_{%d} \\sim \\text{Gamma}(%s, %s)", seq_len(k), vapply(ps, `[[`, "", "tex"), ex$tex), collapse = ",\\; "),
+    poisson = paste(sprintf("X_{%d} \\sim \\text{Poisson}(%s)", seq_len(k), vapply(ps, `[[`, "", "tex")),
+                    collapse = ",\\; "),
+    binomial = paste(sprintf("X_{%d} \\sim \\text{Binomial}(%s, %s)", seq_len(k), vapply(ps, `[[`, "", "tex"), ex$tex),
+                     collapse = ",\\; "),
+    gamma = paste(sprintf("X_{%d} \\sim \\text{Gamma}(%s, %s)", seq_len(k), vapply(ps, `[[`, "", "tex"), ex$tex),
+                  collapse = ",\\; "),
     normal = {
       s2 <- par_list(extra2_txt, "Varianserne")
       if (length(s2) != k) stop("Skriv én varians for hver variabel.", call. = FALSE)
-      paste(sprintf("X_{%d} \\sim N(%s, %s)", seq_len(k), vapply(ps, `[[`, "", "tex"), vapply(s2, `[[`, "", "tex")), collapse = ",\\; ")
+      paste(sprintf("X_{%d} \\sim N(%s, %s)", seq_len(k), vapply(ps, `[[`, "", "tex"), vapply(s2, `[[`, "", "tex")),
+            collapse = ",\\; ")
     },
     bernoulli = sprintf("X_i \\sim \\text{Bernoulli}(%s)", ex$tex),
     exponential = sprintf("X_i \\sim \\text{Exponential}(%s)", ex$tex),
@@ -203,10 +212,12 @@ solve_sum <- function(family, par_txt, extra_txt = "", extra2_txt = "") {
     normal = sprintf("N(%s,\\ %s)", st, par_sum_tex(s2)),
     geometric = sprintf("\\text{Pascal}(%s, %s)", ntex, ex$tex))
   why <- switch(family,
-    poisson = sprintf("En sum af uafhængige Poisson-variable er Poisson med summen af parametrene %s.", book_ref("summer")),
+    poisson = sprintf("En sum af uafhængige Poisson-variable er Poisson med summen af parametrene %s.",
+                      book_ref("summer")),
     binomial = sprintf("En sum af uafhængige binomialfordelte med samme \\(p\\) er binomialfordelt: antal succeser i alle forsøg tilsammen %s.", book_ref("summer")),
     bernoulli = sprintf("\\(n\\) uafhængige Bernoulli-forsøg med samme \\(p\\): summen er antal succeser, altså binomialfordelt %s.", book_ref("summer")),
-    gamma = sprintf("Gamma-variable med samme rate lægges sammen ved at lægge formparametrene sammen %s.", sheet_ref("saetning_b")),
+    gamma = sprintf("Gamma-variable med samme rate lægges sammen ved at lægge formparametrene sammen %s.",
+                    sheet_ref("saetning_b")),
     exponential = sprintf("\\(\\text{Exponential}(\\lambda) = \\text{Gamma}(1, \\lambda)\\), så summen af \\(n\\) uafhængige er \\(\\text{Gamma}(n, \\lambda)\\) %s.", sheet_ref("saetning_b")),
     normal = sprintf("En sum af uafhængige normalfordelte er normalfordelt, og middelværdier og varianser lægges sammen %s.", book_ref("summer")),
     geometric = sprintf("Summen af \\(n\\) uafhængige \\(\\text{Geometric}(p)\\) er antal forsøg til den \\(n\\)'te succes, altså \\(\\text{Pascal}(n, p)\\) %s.", book_ref("summer")))
@@ -219,9 +230,12 @@ solve_sum <- function(family, par_txt, extra_txt = "", extra2_txt = "") {
     e <- if (!is.null(ex)) ex$v
     ES <- switch(family, poisson = sum(vals), binomial = sum(vals) * e, bernoulli = vals * e, gamma = sum(vals) / e,
                  exponential = vals / e, normal = sum(vals), geometric = vals / e)
-    VS <- switch(family, poisson = sum(vals), binomial = sum(vals) * e * (1 - e), bernoulli = vals * e * (1 - e), gamma = sum(vals) / e^2,
-                 exponential = vals / e^2, normal = if (all_num(s2)) sum(pvals(s2)) else NA, geometric = vals * (1 - e) / e^2)
-    steps <- c(steps, list(step(sprintf("Middelværdi og varians lægges sammen (uafhængige) %s:", book_ref("linearitet")),
+    VS <- switch(family, poisson = sum(vals), binomial = sum(vals) * e * (1 - e), bernoulli = vals * e * (1 - e),
+                 gamma = sum(vals) / e^2,
+                 exponential = vals / e^2, normal = if (all_num(s2)) sum(pvals(s2)) else NA,
+                 geometric = vals * (1 - e) / e^2)
+    steps <- c(steps,
+               list(step(sprintf("Middelværdi og varians lægges sammen (uafhængige) %s:", book_ref("linearitet")),
                                 tpl("E[S] = `e`, \\qquad \\operatorname{Var}(S) = `v`", e = ES, v = VS))))
     answers <- c(answers, list(answer("E[S]", ES), answer("\\operatorname{Var}(S)", VS)))
   }
@@ -243,9 +257,11 @@ solve_random_sum <- function(N, Y, start = 1) {
   steps <- list(
     step(sprintf("\\(V\\) er en sum med et tilfældigt antal led. Summen starter i \\(i = %d\\), så der er \\(%s\\) led. \\(N\\) og alle \\(Y_i\\) er uafhængige:", start, K),
          sprintf("V = \\sum_{i=%d}^{N} Y_i, \\qquad N \\sim %s, \\quad Y_i \\sim %s", start, nm(N), nm(Y))),
-    step(sprintf("Betinget på antallet af led er \\(E[V \\mid N] = (%s)\\,E[Y]\\). Loven om total forventning %s:", K, book_ref("itereret")),
+    step(sprintf("Betinget på antallet af led er \\(E[V \\mid N] = (%s)\\,E[Y]\\). Loven om total forventning %s:", K,
+                 book_ref("itereret")),
          tpl("E[V] = E[`k`]\\,E[Y] = `ek` \\cdot `ey` = `ev`", k = K, ek = EK, ey = mY[1], ev = EV)),
-    step(sprintf("Loven om total varians %s, med \\(\\operatorname{Var}(V \\mid N) = (%s)\\operatorname{Var}(Y)\\):", book_ref("total_varians"), K),
+    step(sprintf("Loven om total varians %s, med \\(\\operatorname{Var}(V \\mid N) = (%s)\\operatorname{Var}(Y)\\):",
+                 book_ref("total_varians"), K),
          tpl("\\operatorname{Var}(V) = E[`k`]\\operatorname{Var}(Y) + \\operatorname{Var}(`k`)\\,(E[Y])^2 = `ek` \\cdot `vy` + `vk` \\cdot `ey`^2 = `vv`",
              k = K, ek = EK, vy = mY[2], vk = VK, ey = fmtp(mY[1]), vv = VV)))
   res <- new_result(list(answer("E[V]", EV), answer("\\operatorname{Var}(V)", VV)), steps)

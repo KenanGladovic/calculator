@@ -22,7 +22,8 @@ CAS_EXAMPLE_SETS <- list(
   sum = list(list(expr = "1/2^k", idx = "k", a = "1", b = "Inf"),
              list(expr = "choose(5,k)*0.3^k*0.7^(5-k)", idx = "k", a = "0", b = "5"),
              list(expr = "k*exp(-2)*2^k/factorial(k)", idx = "k", a = "0", b = "Inf")),
-  limit = list(list(expr = "sin(x)/x", a = "0"), list(expr = "(1+1/n)^n", a = "Inf"), list(expr = "(exp(x)-1)/x", a = "0")),
+  limit = list(list(expr = "sin(x)/x", a = "0"), list(expr = "(1+1/n)^n", a = "Inf"),
+               list(expr = "(exp(x)-1)/x", a = "0")),
   plot = list(list(expr = "x^2 - 2", a = "-3", b = "3"), list(expr = "exp(-x^2/2)/sqrt(2*pi)", a = "-4", b = "4"),
               list(expr = "3*x^2", a = "0", b = "1")))
 
@@ -93,7 +94,8 @@ cas_curves <- function(exprs, labels, v, a = -5, b = 5, mark = NULL) {
     ltys <- c(1, 2, 3)
     for (i in seq_along(ys)) lines(xs, ys[[i]], lwd = 2, lty = ltys[i], col = if (i == 1) COL_INK else COL_MARK)
     if (length(mark)) points(mark, rep(0, length(mark)), pch = 19, cex = 1.2, col = COL_MARK)
-    if (length(labels) > 1) legend("topleft", labels, lty = ltys[seq_along(labels)], lwd = 2, col = c(COL_INK, COL_MARK, COL_MARK)[seq_along(labels)], bty = "n", cex = 0.85)
+    if (length(labels) > 1) legend("topleft", labels, lty = ltys[seq_along(labels)], lwd = 2,
+                                   col = c(COL_INK, COL_MARK, COL_MARK)[seq_along(labels)], bty = "n", cex = 0.85)
   }
 }
 
@@ -138,7 +140,8 @@ cas_simplify <- function(text, var, expand) {
   if (is.null(ms)) stop("Udtrykket kan ikke forenkles med reglerne her. Prøv Beregn værdi eller Plot.", call. = FALSE)
   out <- with_var(v, ms_tex(ms))
   ex <- with_var(v, ms_expr(ms))
-  if (!same_values(e, ex, v)) stop("Forenklingen kunne ikke bekræftes numerisk, så den vises ikke. Tjek udtrykket.", call. = FALSE)
+  if (!same_values(e, ex, v)) stop("Forenklingen kunne ikke bekræftes numerisk, så den vises ikke. Tjek udtrykket.",
+                                   call. = FALSE)
   rt <- rules_text(SYMV$rules)
   how <- if (expand) "Gang parenteserne ud, og saml ens led" else "Saml ens led og faktorer"
   steps <- list(
@@ -189,7 +192,8 @@ cas_diff <- function(text, var, n_txt) {
   lbl <- deriv_label(n, v)
   steps <- list(
     step("Funktionen:", sprintf("f(%s) = %s", v, to_tex(e))),
-    step(sprintf("Differentiér%s med regnereglerne (sum, produkt, kvotient og kæderegel), som D() i R gør:", if (n > 1) sprintf(" %d gange", n) else ""),
+    step(sprintf("Differentiér%s med regnereglerne (sum, produkt, kvotient og kæderegel), som D() i R gør:",
+                 if (n > 1) sprintf(" %d gange", n) else ""),
          sprintf("%s = %s", lbl, to_tex(d))))
   if (!is.null(pretty) && pretty != to_tex(d)) steps <- c(steps, list(step("Forenkl:", sprintf("%s = %s", lbl, pretty))))
   dcode <- sprintf("quote(%s)", text)
@@ -259,8 +263,10 @@ cas_solve <- function(text, var, a_txt, b_txt) {
   })
   res <- new_result(answers, steps,
                     code = c(sprintf("h <- function(%s) (%s) - (%s)", v, lhs_t, rhs_t),
-                             sprintf("uniroot(h, c(%s, %s))$root   # én løsning; del intervallet op ved flere", fmt_txt(roots[1] - 0.5), fmt_txt(roots[1] + 0.5))),
-                    plot = cas_curves(list(h_e), "venstre − højre", v, max(a, min(roots) - 2), min(b, max(roots) + 2), mark = roots),
+                             sprintf("uniroot(h, c(%s, %s))$root   # én løsning; del intervallet op ved flere",
+                                     fmt_txt(roots[1] - 0.5), fmt_txt(roots[1] + 0.5))),
+                    plot = cas_curves(list(h_e), "venstre − højre", v, max(a, min(roots) - 2), min(b, max(roots) + 2),
+                                      mark = roots),
                     plot_caption = "<b>Venstre side minus højre side.</b> Løsningerne er, hvor kurven skærer 0 (de sorte prikker).")
   if (length(roots) > 1) res$main <- 0
   res
@@ -305,7 +311,8 @@ cas_sum <- function(text, idx, a_txt, b_txt) {
     S <- part[length(part)]
     conv <- is.finite(S) && abs(part[6] - part[5]) < 1e-9 * max(1, abs(S))
     if (!is.finite(S)) stop("Summen divergerer (et led er ikke endeligt).", call. = FALSE)
-    tab <- data.frame(check.names = FALSE, "antal led N" = format(Ns, scientific = FALSE, big.mark = " "), "delsum" = part)
+    tab <- data.frame(check.names = FALSE, "antal led N" = format(Ns, scientific = FALSE, big.mark = " "),
+                      "delsum" = part)
     steps <- list(step("Summen:", stex),
                   step("Uendelig sum: se på delsummerne med flere og flere led. Hvis de stabiliserer sig, er det summens værdi:", NULL))
     note <- if (!conv) list("Delsummerne stabiliserer sig ikke tydeligt. Summen divergerer måske, eller konvergerer langsomt.") else NULL
@@ -313,16 +320,19 @@ cas_sum <- function(text, idx, a_txt, b_txt) {
   ex <- value_tex(S)
   steps <- c(steps, list(step("Resultat:", paste(stex, "=", ex, if (ex != fmt(S)) paste("\\approx", fmt(S)) else ""))))
   res <- new_result(list(answer(stex, S, exact = FALSE, exact_tex = if (ex != fmt(S)) ex)), steps,
-                    code = sprintf("sum(sapply(%s:%s, function(%s) %s))", fmt_txt(a), if (is.finite(b)) fmt_txt(b) else "1e6", k, text),
+                    code = sprintf("sum(sapply(%s:%s, function(%s) %s))", fmt_txt(a),
+                                   if (is.finite(b)) fmt_txt(b) else "1e6", k, text),
                     table = if (!is.finite(b)) tab, notes = note,
                     plot = function() {
                       kk <- seq(a, if (is.finite(b)) b else a + 29)
                       tt <- f(kk); ps <- cumsum(tt)
                       yl <- range(c(0, tt, ps), finite = TRUE)
-                      plot(kk, tt, type = "h", lwd = 6, col = COL_FILL, xlab = k, ylab = "", bty = "l", las = 1, ylim = yl, lend = 1)
+                      plot(kk, tt, type = "h", lwd = 6, col = COL_FILL, xlab = k, ylab = "", bty = "l", las = 1,
+                           ylim = yl, lend = 1)
                       lines(kk, ps, type = "b", pch = 19, lwd = 2, col = COL_INK)
                       abline(h = 0, col = COL_GRID)
-                      legend("right", c("led", "delsum"), col = c(COL_FILL, COL_INK), lwd = c(6, 2), bty = "n", cex = 0.85)
+                      legend("right", c("led", "delsum"), col = c(COL_FILL, COL_INK), lwd = c(6, 2),
+                             bty = "n", cex = 0.85)
                     },
                     plot_caption = "<b>Leddene og delsummerne.</b> Søjlerne er de enkelte led, kurven er summen af leddene indtil da. Ved en uendelig sum vises de første 30 led.")
   res
@@ -362,20 +372,24 @@ cas_limit <- function(text, var, a_txt) {
   L <- signif(L, 8)
   ex <- value_tex(L)
   steps <- list(step("Grænseværdien:", ltex),
-                step(sprintf("Indsæt \\(%s\\) tættere og tættere på %s (se tabellen). Værdierne nærmer sig:", v, if (is.infinite(a)) "∞" else sprintf("\\(%s\\) fra begge sider", fmt(a))),
+                step(sprintf("Indsæt \\(%s\\) tættere og tættere på %s (se tabellen). Værdierne nærmer sig:", v,
+                             if (is.infinite(a)) "∞" else sprintf("\\(%s\\) fra begge sider", fmt(a))),
                      paste(ltex, "\\approx", fmt(L))))
   new_result(list(answer(ltex, L, exact = FALSE, exact_tex = if (ex != fmt(L)) ex)), steps,
-             code = sprintf("f <- function(%s) %s; f(%s)", v, text, if (is.infinite(a)) "1e7" else sprintf("%s + 1e-7", fmt_txt(a))),
+             code = sprintf("f <- function(%s) %s; f(%s)", v, text,
+                            if (is.infinite(a)) "1e7" else sprintf("%s + 1e-7", fmt_txt(a))),
              table = tab,
              notes = list("Grænseværdien er fundet numerisk. Til eksamen skal den vises i hånden, fx med l'Hôpitals regel eller en kendt grænseværdi som \\((1 + 1/n)^n \\to e\\)."),
              plot = function() {
                xs <- if (is.infinite(a)) sign(a) * seq(1, 50, length.out = 400) else seq(a - 2, a + 2, length.out = 400)
                ys <- f(xs); ys[!is.finite(ys)] <- NA
-               plot(xs, ys, type = "l", lwd = 2, col = COL_INK, xlab = v, ylab = "", bty = "l", las = 1, ylim = range(c(ys, L), na.rm = TRUE))
+               plot(xs, ys, type = "l", lwd = 2, col = COL_INK, xlab = v, ylab = "", bty = "l", las = 1,
+                    ylim = range(c(ys, L), na.rm = TRUE))
                abline(h = L, lty = 2, lwd = 2, col = COL_MARK)
                if (!is.infinite(a)) abline(v = a, col = COL_GRID)
              },
-             plot_caption = sprintf("<b>Funktionen nær %s.</b> Den stiplede linje er grænseværdien %s.", if (is.infinite(a)) "∞" else sprintf("\\(%s = %s\\)", v, fmt(a)), fmt_txt(L)))
+             plot_caption = sprintf("<b>Funktionen nær %s.</b> Den stiplede linje er grænseværdien %s.",
+                                    if (is.infinite(a)) "∞" else sprintf("\\(%s = %s\\)", v, fmt(a)), fmt_txt(L)))
 }
 
 # Plot ----------------------------------------------------------------------------------------

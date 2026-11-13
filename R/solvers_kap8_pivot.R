@@ -52,8 +52,10 @@ solve_pivot <- function(model = "norm_scale", a = 1, b = 1, sigma2 = NA, n = NA,
   }
   has_x <- !is.na(xbar)
   steps <- c(steps, list(step(sprintf("Statistisk model %s: \\(X_1, \\dots, X_{%s}\\) er uafhængige med", book_ref("stikprove"), fmt(n)),
-                              sprintf("%s, \\qquad i = 1, \\dots, %s, \\qquad \\theta \\text{ ukendt}", model_tex, fmt(n)))))
-  if (has_x) steps <- c(steps, list(step(if (!is.null(x)) "Stikprøvegennemsnittet af data:" else "Det givne gennemsnit:",
+                              sprintf("%s, \\qquad i = 1, \\dots, %s, \\qquad \\theta \\text{ ukendt}",
+                                      model_tex, fmt(n)))))
+  if (has_x) steps <- c(steps,
+                        list(step(if (!is.null(x)) "Stikprøvegennemsnittet af data:" else "Det givne gennemsnit:",
                                          tpl("\\bar x = `m`", m = xbar))))
   pivot_txt <- sprintf("\\(Q\\) er en pivot %s: den er en funktion af data \\(X_1, \\dots, X_n\\) og \\(\\theta\\) (og ingen andre ukendte parametre), og dens fordeling afhænger ikke af \\(\\theta\\).", book_ref("ci"))
   answers <- list()
@@ -61,7 +63,8 @@ solve_pivot <- function(model = "norm_scale", a = 1, b = 1, sigma2 = NA, n = NA,
   if (model %in% c("norm_scale", "norm_loc")) {
     z <- qnorm(1 - p)
     zt <- sprintf("z_{%s}", fmt(p))
-    steps <- c(steps, list(step("Gennemsnittet af uafhængige normalfordelte er normalfordelt (en lineær kombination), med",
+    steps <- c(steps,
+               list(step("Gennemsnittet af uafhængige normalfordelte er normalfordelt (en lineær kombination), med",
       sprintf("E[\\bar X] = %s, \\qquad \\operatorname{Var}(\\bar X) = \\frac{1}{n^2} \\cdot n \\cdot %s = \\frac{%s}{%s}, \\qquad \\bar X \\sim N\\left(%s,\\ \\frac{%s}{%s}\\right)",
               pv_coef(a, "\\theta"), if (model == "norm_scale") pv_coef(b, "\\theta^2") else val_tex(sigma2),
               if (model == "norm_scale") pv_coef(b, "\\theta^2") else val_tex(sigma2), fmt(n),
@@ -79,23 +82,27 @@ solve_pivot <- function(model = "norm_scale", a = 1, b = 1, sigma2 = NA, n = NA,
            sprintf("Q = \\frac{\\bar X - %s}{\\sqrt{%s/%s}} = \\frac{\\bar X - %s}{\\theta/%s} = %s \\sim N(0, 1)",
                    pv_coef(a, "\\theta"), pv_coef(b, "\\theta^2"), fmt(n), pv_coef(a, "\\theta"), c_tex, Q_tex)),
       step(pivot_txt),
-      step(sprintf("Interval for \\(Q\\): \\(%s = \\Phi^{-1}(1 - %s)\\) har arealet %s til højre, så", zt, fmt(p), fmt(p)),
+      step(sprintf("Interval for \\(Q\\): \\(%s = \\Phi^{-1}(1 - %s)\\) har arealet %s til højre, så", zt,
+                   fmt(p), fmt(p)),
            tpl("P(-`zt` \\le Q \\le `zt`) = `cf`, \\qquad `zt` = `z`", zt = zt, cf = conf, z = round(z, 4))),
       step("Isolér \\(\\theta\\). Læg \\(%s\\) til i alle tre led:" |> sprintf(k_tex),
            sprintf("%s - %s \\le \\frac{%s\\bar X}{\\theta} \\le %s + %s", k_tex, zt, num_tex, k_tex, zt))))
     lo_f <- cc / (k + z); hi_f <- if (k - z > 0) cc / (k - z) else Inf
     ci_tex <- if (is.finite(hi_f))
-      sprintf("\\left[\\frac{%s}{%s + %s}\\bar X,\\ \\frac{%s}{%s - %s}\\bar X\\right]", if (nzchar(num_tex)) c_tex else "1", k_tex, zt, if (nzchar(num_tex)) c_tex else "1", k_tex, zt)
+      sprintf("\\left[\\frac{%s}{%s + %s}\\bar X,\\ \\frac{%s}{%s - %s}\\bar X\\right]",
+              if (nzchar(num_tex)) c_tex else "1", k_tex, zt, if (nzchar(num_tex)) c_tex else "1", k_tex, zt)
     else sprintf("\\left[\\frac{%s}{%s + %s}\\bar X,\\ \\infty\\right)", if (nzchar(num_tex)) c_tex else "1", k_tex, zt)
     if (is.finite(hi_f)) {
       steps <- c(steps, list(
         step(sprintf("Alle led er positive (\\(\\bar X > 0\\) og \\(%s - %s = %s > 0\\)), så man kan tage det reciprokke. Så vender ulighederne, og til sidst ganges med \\(%s\\bar X\\):",
                      k_tex, zt, fmt(round(k - z, 4)), if (nzchar(num_tex)) c_tex else ""),
              sprintf("\\frac{1}{%s + %s} \\le \\frac{\\theta}{%s\\bar X} \\le \\frac{1}{%s - %s} \\iff \\frac{%s}{%s + %s}\\bar X \\le \\theta \\le \\frac{%s}{%s - %s}\\bar X",
-                     k_tex, zt, num_tex, k_tex, zt, if (nzchar(num_tex)) c_tex else "1", k_tex, zt, if (nzchar(num_tex)) c_tex else "1", k_tex, zt))))
+                     k_tex, zt, num_tex, k_tex, zt, if (nzchar(num_tex)) c_tex else "1", k_tex, zt,
+                     if (nzchar(num_tex)) c_tex else "1", k_tex, zt))))
     } else {
       steps <- c(steps, list(step(sprintf("Her er \\(%s - %s = %s \\le 0\\), så den venstre ulighed gælder altid. Kun den højre giver en grænse, og intervallet er ubegrænset opad:", k_tex, zt, fmt(round(k - z, 4))),
-                                  sprintf("\\theta \\ge \\frac{%s}{%s + %s}\\bar X", if (nzchar(num_tex)) c_tex else "1", k_tex, zt))))
+                                  sprintf("\\theta \\ge \\frac{%s}{%s + %s}\\bar X",
+                                          if (nzchar(num_tex)) c_tex else "1", k_tex, zt))))
     }
     steps <- c(steps, list(step(sprintf("Altså er %s %%-konfidensintervallet for \\(\\theta\\), med \\(%s = %s\\) sat ind:", fmt(100 * conf), zt, fmt(round(z, 4))),
       if (is.finite(hi_f)) tpl("`ci` = \\left[`l` \\bar X,\\ `h` \\bar X\\right]", ci = ci_tex, l = lo_f, h = hi_f)
@@ -111,16 +118,20 @@ solve_pivot <- function(model = "norm_scale", a = 1, b = 1, sigma2 = NA, n = NA,
     se_tex <- pv_nice(se) %||% sprintf("\\frac{%s}{%s}", pv_sqrt_tex(sigma2), pv_sqrt_tex(n))
     Q_tex <- sprintf("\\frac{\\bar X - %s}{%s}", pv_coef(a, "\\theta"), se_tex)
     steps <- c(steps, list(
-      step("Standardisér \\(\\bar X\\) med den kendte standardafvigelse \\(\\sigma/\\sqrt n\\):", sprintf("Q = %s \\sim N(0, 1)", Q_tex)),
+      step("Standardisér \\(\\bar X\\) med den kendte standardafvigelse \\(\\sigma/\\sqrt n\\):",
+           sprintf("Q = %s \\sim N(0, 1)", Q_tex)),
       step(pivot_txt),
       step(sprintf("Interval for \\(Q\\): \\(%s = \\Phi^{-1}(1 - %s)\\), så", zt, fmt(p)),
            tpl("P(-`zt` \\le Q \\le `zt`) = `cf`, \\qquad `zt` = `z`", zt = zt, cf = conf, z = round(z, 4))),
       step(sprintf("Isolér \\(\\theta\\): gang alle led med \\(%s > 0\\), og flyt \\(\\bar X\\) og \\(%s\\) over på hver sin side. Til sidst deles med \\(%s\\)%s:",
-                   se_tex, pv_coef(a, "\\theta"), val_tex(a), if (a < 0) ", som er negativ, så ulighederne vender" else ""),
-           sprintf("\\bar X - %s \\cdot %s \\le %s \\le \\bar X + %s \\cdot %s", zt, se_tex, pv_coef(a, "\\theta"), zt, se_tex))))
+                   se_tex, pv_coef(a, "\\theta"), val_tex(a),
+                   if (a < 0) ", som er negativ, så ulighederne vender" else ""),
+           sprintf("\\bar X - %s \\cdot %s \\le %s \\le \\bar X + %s \\cdot %s", zt, se_tex, pv_coef(a, "\\theta"),
+                   zt, se_tex))))
     ends <- sort(c((xbar - z * se) / a, (xbar + z * se) / a))
     ci_tex <- if (a > 0) sprintf("\\left[\\frac{\\bar X - %s \\cdot %s}{%s},\\ \\frac{\\bar X + %s \\cdot %s}{%s}\\right]", zt, se_tex, val_tex(a), zt, se_tex, val_tex(a))
-              else sprintf("\\left[\\frac{\\bar X + %s \\cdot %s}{%s},\\ \\frac{\\bar X - %s \\cdot %s}{%s}\\right]", zt, se_tex, val_tex(a), zt, se_tex, val_tex(a))
+              else sprintf("\\left[\\frac{\\bar X + %s \\cdot %s}{%s},\\ \\frac{\\bar X - %s \\cdot %s}{%s}\\right]",
+                           zt, se_tex, val_tex(a), zt, se_tex, val_tex(a))
     if (a == 1) ci_tex <- gsub("\\\\frac\\{(\\\\bar X [+-] [^}]*\\})\\}\\{1\\}", "\\1", ci_tex)
     steps <- c(steps, list(step(sprintf("Altså er %s %%-konfidensintervallet for \\(\\theta\\), med \\(%s \\cdot \\sigma/\\sqrt n = %s \\cdot %s = %s\\):",
                                         fmt(100 * conf), zt, fmt(round(z, 4)), fmt(se), fmt(z * se)), ci_tex)))
@@ -136,16 +147,20 @@ solve_pivot <- function(model = "norm_scale", a = 1, b = 1, sigma2 = NA, n = NA,
            sprintf("X_1 + \\dots + X_n \\sim \\text{Gamma}(%s, \\theta), \\qquad Q = \\theta(X_1 + \\dots + X_n) \\sim \\text{Gamma}(%s, 1)", fmt(n), fmt(n))),
       step(pivot_txt),
       step(sprintf("Interval for \\(Q\\): \\(\\gamma_{p,\\, n}\\) har arealet \\(p\\) til højre i Gamma(\\(n\\), 1), i R \\(\\texttt{qgamma(1 - p, n)}\\). Så er"),
-           sprintf("P(%s \\le Q \\le %s) = %s, \\qquad %s = %s, \\quad %s = %s", gt(1 - p), gt(p), fmt(conf), gt(1 - p), fmt(round(g_lo, 4)), gt(p), fmt(round(g_hi, 4)))),
+           sprintf("P(%s \\le Q \\le %s) = %s, \\qquad %s = %s, \\quad %s = %s", gt(1 - p), gt(p), fmt(conf), gt(1 - p),
+                   fmt(round(g_lo, 4)), gt(p), fmt(round(g_hi, 4)))),
       step("Isolér \\(\\theta\\): del med \\(X_1 + \\dots + X_n > 0\\) (ulighederne vender ikke):",
-           sprintf("\\frac{%s}{X_1 + \\dots + X_n} \\le \\theta \\le \\frac{%s}{X_1 + \\dots + X_n}", gt(1 - p), gt(p))),
+           sprintf("\\frac{%s}{X_1 + \\dots + X_n} \\le \\theta \\le \\frac{%s}{X_1 + \\dots + X_n}",
+                   gt(1 - p), gt(p))),
       step("Det samme med \\(\\chi^2\\): \\(2Q = 2\\theta(X_1 + \\dots + X_n) \\sim \\chi^2(2n)\\), så \\(\\gamma_{p,\\, n} = \\chi^2_{p,\\, 2n}/2\\).")))
-    ci_tex <- sprintf("\\left[\\frac{%s}{X_1 + \\dots + X_n},\\ \\frac{%s}{X_1 + \\dots + X_n}\\right]", gt(1 - p), gt(p))
+    ci_tex <- sprintf("\\left[\\frac{%s}{X_1 + \\dots + X_n},\\ \\frac{%s}{X_1 + \\dots + X_n}\\right]",
+                      gt(1 - p), gt(p))
     S <- n * xbar
     if (has_x && S <= 0) stop("Summen af observationerne skal være positiv.", call. = FALSE)
     lo <- g_lo / S; hi <- g_hi / S
     if (has_x) steps <- c(steps, list(step("Summen af observationerne:", tpl("x_1 + \\dots + x_n = n\\bar x = `n` \\cdot `m` = `s`", n = n, m = xbar, s = S))))
-    code <- c(code, sprintf("al <- %s", rnum(al)), if (has_x) "qgamma(c(al/2, 1 - al/2), n) / (n * xbar)   # konfidensinterval for theta")
+    code <- c(code, sprintf("al <- %s", rnum(al)),
+              if (has_x) "qgamma(c(al/2, 1 - al/2), n) / (n * xbar)   # konfidensinterval for theta")
     Q_ans <- sprintf("\\theta(X_1 + \\dots + X_n) \\sim \\text{Gamma}(%s, 1)", fmt(n))
   }
 
@@ -164,8 +179,10 @@ solve_pivot <- function(model = "norm_scale", a = 1, b = 1, sigma2 = NA, n = NA,
     if (!has_x) stop("Testet kræver data eller x̄.", call. = FALSE)
     inside <- theta0 >= lo && theta0 <= hi
     steps <- c(steps, list(step(sprintf("Test af \\(H_0: \\theta = %s\\) mod \\(H_1: \\theta \\ne %s\\) på niveau \\(\\alpha = %s\\) %s: \\(H_0\\) accepteres præcis når \\(%s\\) ligger i %s %%-intervallet. Her ligger \\(%s\\) %s \\([%s,\\ %s]\\), så \\(H_0\\) %s.",
-      fmt(theta0), fmt(theta0), fmt(al), book_ref("hyp"), fmt(theta0), fmt(100 * conf), fmt(theta0), if (inside) "i" else "uden for",
-      fmt(lo), if (is.finite(hi)) fmt(hi) else "\\infty", if (inside) "accepteres (kan ikke forkastes)" else "forkastes"))))
+      fmt(theta0), fmt(theta0), fmt(al), book_ref("hyp"), fmt(theta0), fmt(100 * conf), fmt(theta0),
+      if (inside) "i" else "uden for",
+      fmt(lo), if (is.finite(hi)) fmt(hi) else "\\infty",
+      if (inside) "accepteres (kan ikke forkastes)" else "forkastes"))))
     answers <- c(answers, list(answer("H_0", if (inside) "\\text{accepteres}" else "\\text{forkastes}", rel = ":")))
   }
   res <- new_result(answers, steps, code = code)

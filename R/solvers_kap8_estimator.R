@@ -8,10 +8,13 @@
 ESTIM_DISTS <- list(
   poisson = list(label = "Poisson(λ)", th = "\\lambda", k = 1, var_tex = "\\lambda", var = function(t) t),
   bernoulli = list(label = "Bernoulli(p)", th = "p", k = 1, var_tex = "p(1 - p)", var = function(t) t * (1 - t)),
-  binomial = list(label = "Binomial(m, p), m kendt", th = "p", k = "m", var_tex = "m p(1 - p)", var = function(t, m) m * t * (1 - t)),
+  binomial = list(label = "Binomial(m, p), m kendt", th = "p", k = "m", var_tex = "m p(1 - p)",
+                  var = function(t, m) m * t * (1 - t)),
   normal = list(label = "Normal N(μ, σ²)", th = "\\mu", k = 1, var_tex = "\\sigma^2", var = NULL),
-  exp_mean = list(label = "Exponential(λ), middelværdien θ = 1/λ", th = "\\theta", k = 1, var_tex = "\\theta^2", var = function(t) t^2),
-  uniform = list(label = "Uniform(0, θ)", th = "\\theta", k = 1 / 2, var_tex = "\\frac{\\theta^2}{12}", var = function(t) t^2 / 12)
+  exp_mean = list(label = "Exponential(λ), middelværdien θ = 1/λ", th = "\\theta", k = 1, var_tex = "\\theta^2",
+                  var = function(t) t^2),
+  uniform = list(label = "Uniform(0, θ)", th = "\\theta", k = 1 / 2, var_tex = "\\frac{\\theta^2}{12}",
+                 var = function(t) t^2 / 12)
 )
 
 # Estimatoren som udtryk i x1, …, xn, S = x1 + … + xn og xbar = S/n. Giver koefficienterne aᵢ og konstanten c
@@ -49,7 +52,8 @@ est_tex <- function(e, var) {
   t <- gsub("([A-Za-z0-9}]+) \\\\left\\(([^()]*)\\\\right\\)\\^\\{-1\\}", "\\\\frac{\\1}{\\2}", t, perl = TRUE)
   t <- gsub("\\\\left\\(([^()]*)\\\\right\\)\\^\\{-1\\}", "\\\\frac{1}{\\1}", t, perl = TRUE)
   # \frac{1}{n} \sigma^{2} skrives \frac{\sigma^{2}}{n}, som i hånden
-  gsub("\\\\frac\\{1\\}\\{([^{}]+)\\} (\\\\?[A-Za-z]+(\\^\\{[^{}]+\\})?)(?=$| [+-])", "\\\\frac{\\2}{\\1}", t, perl = TRUE)
+  gsub("\\\\frac\\{1\\}\\{([^{}]+)\\} (\\\\?[A-Za-z]+(\\^\\{[^{}]+\\})?)(?=$| [+-])", "\\\\frac{\\2}{\\1}", t,
+       perl = TRUE)
 }
 
 # Estimatoren som TeX med \bar X og S^2
@@ -91,7 +95,8 @@ solve_estimator_sym <- function(dist, n_txt, est1, est2 = "", m = NA, target = "
     z <- list(xbar = 0, s2 = 0)
     at0 <- function(e) do.call(substitute, list(e, z))
     c3 <- tryCatch(at0(D(g, "s2")), error = function(e) NULL); d1 <- tryCatch(D(g, "xbar"), error = function(e) NULL)
-    if (is.null(c3) || is.null(d1)) stop("Estimatoren skal være et polynomium i xbar (højst grad 2) og s2.", call. = FALSE)
+    if (is.null(c3) || is.null(d1)) stop("Estimatoren skal være et polynomium i xbar (højst grad 2) og s2.",
+                                         call. = FALSE)
     c1 <- at0(d1); c2 <- call("/", at0(D(d1, "xbar")), 2); c0 <- at0(g)
     # Tjek, at g faktisk har den form (fx ingen xbar·s2 eller xbar³)
     chk <- function(xb, s, nn) { env <- list2env(list(xbar = xb, s2 = s, n = nn), parent = baseenv())
@@ -156,7 +161,8 @@ solve_estimator <- function(dist, n, est1, est2 = "", m = NA, target = "") {
     sa <- sum(cf$a); sa2 <- sum(cf$a^2)
     lab <- if (length(ests) > 1) sprintf("\\hat{%s}_%d", th, j) else sprintf("\\hat{%s}", th)
     btheta <- k * sa - 1
-    bias_tex <- paste0(coef_tex(btheta, th), if (abs(cf$c) > 1e-15) paste0(if (cf$c > 0) " + " else " - ", val_tex(abs(cf$c))) else "")
+    bias_tex <- paste0(coef_tex(btheta, th),
+                       if (abs(cf$c) > 1e-15) paste0(if (cf$c > 0) " + " else " - ", val_tex(abs(cf$c))) else "")
     if (abs(btheta) < 1e-12 && abs(cf$c) > 1e-15) bias_tex <- val_tex(cf$c)
     unb <- abs(btheta) < 1e-12 && abs(cf$c) < 1e-15
     # Binomial: m p(1 - p) samles med koefficienten, så svaret er fx \frac{1}{1800} p(1 - p)
@@ -165,14 +171,18 @@ solve_estimator <- function(dist, n, est1, est2 = "", m = NA, target = "") {
     show_a <- if (n <= 8) paste(vapply(seq_len(n), function(i) sprintf("%s X_{%d}", if (abs(cf$a[i] - 1) < 1e-12) "" else val_tex(cf$a[i]), i), ""), collapse = " + ")
               else if (length(unique(round(cf$a, 12))) == 1) sprintf("%s \\sum_{i=1}^{%s} X_i", val_tex(cf$a[1]), fmt(n)) else "\\sum a_i X_i"
     steps <- c(steps, list(
-      step(sprintf("\\(%s = %s\\). Middelværdien er lineær %s:", lab, gsub("+ -", "- ", show_a, fixed = TRUE), book_ref("linearitet")),
-           sprintf("E[%s] = \\Big(\\sum a_i\\Big) E[X_1]%s = %s \\cdot %s%s = %s", lab, if (abs(cf$c) > 1e-15) " + c" else "", val_tex(sa), paren(Ex_tex),
-                   if (abs(cf$c) > 1e-15) paste0(" + ", val_tex(cf$c)) else "", paste0(coef_tex(k * sa, th), if (abs(cf$c) > 1e-15) paste0(" + ", val_tex(cf$c)) else ""))),
+      step(sprintf("\\(%s = %s\\). Middelværdien er lineær %s:", lab, gsub("+ -", "- ", show_a, fixed = TRUE),
+                   book_ref("linearitet")),
+           sprintf("E[%s] = \\Big(\\sum a_i\\Big) E[X_1]%s = %s \\cdot %s%s = %s", lab,
+                   if (abs(cf$c) > 1e-15) " + c" else "", val_tex(sa), paren(Ex_tex),
+                   if (abs(cf$c) > 1e-15) paste0(" + ", val_tex(cf$c)) else "",
+                   paste0(coef_tex(k * sa, th), if (abs(cf$c) > 1e-15) paste0(" + ", val_tex(cf$c)) else ""))),
       step(sprintf("Bias %s: \\(B(%s) = E[%s] - %s\\). %s", book_ref("estimator"), lab, lab, th, if (unb) "Den er 0, så estimatoren er unbiased (central)." else "Den er ikke 0, så estimatoren er biased."),
            sprintf("B(%s) = %s", lab, if (unb) "0" else bias_tex)),
       step("Variansen: observationerne er uafhængige, så \\(\\operatorname{Var}(\\sum a_i X_i) = \\sum a_i^2 \\operatorname{Var}(X_i)\\):",
            sprintf("\\operatorname{Var}(%s) = %s \\cdot %s = %s", lab, val_tex(sa2), paren(vt), var_tex)),
-      step("MSE er varians plus bias i anden:", sprintf("\\operatorname{MSE}(%s) = \\operatorname{Var}(%s) + B(%s)^2 = %s", lab, lab, lab, mse_tex))))
+      step("MSE er varians plus bias i anden:",
+           sprintf("\\operatorname{MSE}(%s) = \\operatorname{Var}(%s) + B(%s)^2 = %s", lab, lab, lab, mse_tex))))
     answers <- c(answers, list(answer(sprintf("B(%s)", lab), if (unb) "0" else bias_tex), answer(sprintf("\\operatorname{MSE}(%s)", lab), mse_tex)))
     out[[j]] <- list(unb = unb, sa2 = sa2, lab = lab)
   }
@@ -180,7 +190,8 @@ solve_estimator <- function(dist, n, est1, est2 = "", m = NA, target = "") {
     if (out[[1]]$unb && out[[2]]$unb) {
       best <- if (out[[1]]$sa2 <= out[[2]]$sa2) 1 else 2
       steps <- c(steps, list(step(sprintf("Sammenligning: begge er unbiased, så den med mindst varians (og dermed mindst MSE) er bedst. \\(%s\\) har \\(\\sum a_i^2 = %s\\) mod \\(%s\\), så \\(%s\\) er bedst for alle værdier af \\(%s\\).",
-                                          out[[best]]$lab, val_tex(out[[best]]$sa2), val_tex(out[[3 - best]]$sa2), out[[best]]$lab, th))))
+                                          out[[best]]$lab, val_tex(out[[best]]$sa2), val_tex(out[[3 - best]]$sa2),
+                                          out[[best]]$lab, th))))
       answers <- c(answers, list(answer("\\text{bedst}", out[[best]]$lab, rel = ":")))
     } else {
       steps <- c(steps, list(step("Sammenligning: mindst MSE er bedst. Mindst én er biased, så MSE afhænger af parameteren; sammenlign udtrykkene ovenfor for de relevante værdier.")))

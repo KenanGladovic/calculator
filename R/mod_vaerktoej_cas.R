@@ -12,7 +12,8 @@ mod_cas_ui <- function(id) {
         textInput(ns("var"), "Variabel", "", placeholder = "tom = x, eller den første")),
       conditionalPanel(when("diff"), num_input(ns("n"), "Antal gange", "1"), uiOutput(ns("n_hint"))),
       conditionalPanel(when("integrate"),
-        layout_columns(col_widths = c(6, 6), num_input(ns("ia"), "x fra a =", "", placeholder = "tom"), num_input(ns("ib"), "til b =", "", placeholder = "tom"))),
+        layout_columns(col_widths = c(6, 6), num_input(ns("ia"), "x fra a =", "", placeholder = "tom"),
+                       num_input(ns("ib"), "til b =", "", placeholder = "tom"))),
       conditionalPanel(when("solve"),
         layout_columns(col_widths = c(6, 6), num_input(ns("qa"), "Søg fra", "-10"), num_input(ns("qb"), "til", "10"))),
       conditionalPanel(when("sum"),
@@ -65,7 +66,8 @@ mod_cas_server <- function(id) {
     output$example <- renderUI({
       m <- input$mode %||% "simplify"
       i <- ex_i()
-      tags$p(class = "input-hint", sprintf("Eksempel %d af %d: %s.", i, length(CAS_EXAMPLE_SETS[[m]]), CAS_EXAMPLE_ABOUT[[m]][i]))
+      tags$p(class = "input-hint",
+             sprintf("Eksempel %d af %d: %s.", i, length(CAS_EXAMPLE_SETS[[m]]), CAS_EXAMPLE_ABOUT[[m]][i]))
     })
     res <- reactive({
       safe_solve({

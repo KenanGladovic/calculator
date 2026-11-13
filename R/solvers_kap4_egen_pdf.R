@@ -85,7 +85,8 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
   EX2 <- integ_or_inf(function(x) x^2 * f(x), lo, hi)
   V <- if (is.finite(EX) && is.finite(EX2)) EX2 - EX^2 else Inf
   steps <- c(steps, list(
-    step(paste("Middelværdi", book_ref("kont_forv")) |> paste0(":"), tpl("E[X] = \\int_{`lo`}^{`hi`} x \\cdot f_X(x)\\,dx = \\int_{`lo`}^{`hi`} x \\cdot `f` \\,dx = `v`",
+    step(paste("Middelværdi", book_ref("kont_forv")) |> paste0(":"),
+         tpl("E[X] = \\int_{`lo`}^{`hi`} x \\cdot f_X(x)\\,dx = \\int_{`lo`}^{`hi`} x \\cdot `f` \\,dx = `v`",
                              lo = B[1], hi = B[2], f = if (is.null(dens$cval)) dens$ftex else sub("\\bc\\b", fmt(dens$cval), dens$ftex), v = EX)),
     step("Andet moment:", tpl("E[X^2] = \\int_{`lo`}^{`hi`} x^2 f_X(x)\\,dx = `v`", lo = B[1], hi = B[2], v = EX2)),
     step("Varians. Definitionen \\(\\operatorname{Var}(X) = E[(X - \\mu_X)^2]\\) omskrives til genvejsformlen:",
@@ -100,7 +101,8 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
   pdef <- if (length(consts)) paste0(", ", paste(sprintf("%s = %s", names(consts), rnum(unlist(consts))), collapse = ", ")) else ""
   code <- c(sprintf("f <- function(x%s%s) %s", cdef, pdef, f_expr),
             sprintf("lo <- %s; hi <- %s", rnum(lo), rnum(hi)))
-  if (!is.null(dens$cval)) code <- c(code, sprintf("# c fundet som 1 / integrate(function(x) f(x, c = 1), lo, hi)$value"))
+  if (!is.null(dens$cval)) code <- c(code,
+                                     sprintf("# c fundet som 1 / integrate(function(x) f(x, c = 1), lo, hi)$value"))
   code <- c(code, "EX  <- integrate(function(x) x * f(x), lo, hi)$value",
             "EX2 <- integrate(function(x) x^2 * f(x), lo, hi)$value", "VarX <- EX2 - EX^2")
 
@@ -108,7 +110,8 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
   rec <- if (!length(consts) && is.finite(V)) recognize_density(f, lo, hi, EX, V) else NULL
   if (!is.null(rec)) {
     steps <- c(steps, list(
-      step(paste("Genkend fordelingen:", rec$why, "(Fundet ved at sammenligne tætheden med standardfordelingerne i 25 punkter.)"),
+      step(paste("Genkend fordelingen:", rec$why,
+                 "(Fundet ved at sammenligne tætheden med standardfordelingerne i 25 punkter.)"),
            paste0(if (!is.null(rec$f_tex)) paste0("f_X(x) = ", rec$f_tex, " \\;\\Rightarrow\\; ") else "X \\sim ", rec$name)),
       step("Fordelingsfunktionen er derfor:", paste0("F_X(x) = ", rec$F_tex))
     ))
@@ -144,14 +147,16 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
     v <- find_quantile(Fn, q, lo, hi)
     steps <- c(steps, list(step(if (q == 0.5) paste("En median \\(m\\) opfylder \\(P(X \\le m) \\ge \\tfrac12\\) og \\(P(X \\ge m) \\ge \\tfrac12\\)", sheet_ref("median"),
                                                      "For en kontinuert variabel betyder det, at \\(m\\) løser \\(F(m) = 1/2\\):") else "Fraktilen løser \\(F(x) = q\\):",
-                                tpl("\\int_{`lo`}^{x} f_X(t)\\,dt = `q` \\;\\Rightarrow\\; x = `v`", lo = B[1], q = q, v = v))))
+                                tpl("\\int_{`lo`}^{x} f_X(t)\\,dt = `q` \\;\\Rightarrow\\; x = `v`", lo = B[1],
+                                    q = q, v = v))))
     answers <- c(answers, list(answer(if (q == 0.5) "\\text{median}" else tpl("x_{`q`}", q = q), v, exact = FALSE)))
     code <- c(code, sprintf("uniroot(function(x) integrate(f, lo, x)$value - %s, c(lo, hi))$root", rnum(q)))
   }
   if (nzchar(trimws(g_expr))) {
     g <- make_fun(g_expr, "x", consts)
     EG <- integ(function(x) g(x) * f(x), lo, hi)
-    steps <- c(steps, list(step("LOTUS: \\(E[g(X)] = \\int g(x) f(x)\\,dx\\) (uden først at finde fordelingen af \\(g(X)\\)):",
+    steps <- c(steps,
+               list(step("LOTUS: \\(E[g(X)] = \\int g(x) f(x)\\,dx\\) (uden først at finde fordelingen af \\(g(X)\\)):",
                                 tpl("E[`g`] = \\int_{`lo`}^{`hi`} `g` \\cdot f_X(x)\\,dx = `v`",
                                     g = to_tex(str2lang(g_expr)), lo = B[1], hi = B[2], v = EG))))
     answers <- c(answers, list(answer("E[g(X)]", EG)))
@@ -179,7 +184,8 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
         pAB <- integ_intervals(f, IAB)
         v <- pAB / pB
         steps <- c(steps, list(
-          step("Snittet \\(A \\cap B\\):", tpl("A \\cap B = `iv`, \\quad P(A \\cap B) = `v`", iv = intervals_tex(IAB), v = pAB)),
+          step("Snittet \\(A \\cap B\\):",
+               tpl("A \\cap B = `iv`, \\quad P(A \\cap B) = `v`", iv = intervals_tex(IAB), v = pAB)),
           step("Definitionen af betinget sandsynlighed:",
                tpl("P(A \\mid B) = \\frac{P(A \\cap B)}{P(B)} = \\frac{`n`}{`d`} = `v`", n = pAB, d = pB, v = v))))
         answers <- c(answers, list(answer("P(A \\mid B)", v)))
@@ -202,8 +208,10 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
       VG <- if (is.finite(EG) && is.finite(EG2)) EG2 - EG^2 else Inf
       gT <- var_tex(qq$a)
       steps <- c(steps, list(
-        step(paste("LOTUS", book_ref("kont_forv"), "Integrér \\(g(x) f(x)\\). Man behøver ikke først finde fordelingen af \\(g(X)\\):"),
-             tpl("E[`g`] = \\int_{`lo`}^{`hi`} `gx` \\cdot f_X(x)\\,dx = `v`", g = gT, gx = to_tex(str2lang(qq$a)), lo = B[1], hi = B[2], v = EG)),
+        step(paste("LOTUS", book_ref("kont_forv"),
+                   "Integrér \\(g(x) f(x)\\). Man behøver ikke først finde fordelingen af \\(g(X)\\):"),
+             tpl("E[`g`] = \\int_{`lo`}^{`hi`} `gx` \\cdot f_X(x)\\,dx = `v`", g = gT, gx = to_tex(str2lang(qq$a)),
+                 lo = B[1], hi = B[2], v = EG)),
         step(NULL, tpl("\\operatorname{Var}(`g`) = E[(`g`)^2] - (E[`g`])^2 = `v`", g = gT, v = VG))))
       answers <- c(answers, list(answer(sprintf("E[%s]", gT), EG), answer(sprintf("\\operatorname{Var}(%s)", gT), VG)))
       code <- c(code, sprintf("integrate(function(x) (%s) * f(x), lo, hi)$value   # E[g(X)]", qq$a))
@@ -221,7 +229,8 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
       pAB <- integ_intervals(f, intersect_intervals(IA, IB))
       At <- var_tex(qq$a); Bt <- var_tex(qq$b)
       steps <- c(steps, list(step(paste("Betinget sandsynlighed", book_ref("betinget"), "Arealet over både \\(A\\) og \\(B\\) delt med arealet over \\(B\\):"),
-        tpl("P(`A` \\mid `B`) = \\frac{P(`A`,\\ `B`)}{P(`B`)} = \\frac{`n`}{`d`} = `v`", A = At, B = Bt, n = pAB, d = pB, v = pAB / pB))))
+        tpl("P(`A` \\mid `B`) = \\frac{P(`A`,\\ `B`)}{P(`B`)} = \\frac{`n`}{`d`} = `v`", A = At, B = Bt, n = pAB,
+            d = pB, v = pAB / pB))))
       answers <- c(answers, list(answer(sprintf("P(%s \\mid %s)", At, Bt), pAB / pB)))
     }
   }
@@ -238,7 +247,8 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
     nums <- Filter(function(a) is.numeric(a$value), answers)
     hit <- Filter(function(a) abs(a$value - cv) <= 1e-6 * max(1, abs(cv)), nums)
     steps <- c(steps, list(step(
-      if (length(hit)) sprintf("Dit udtryk giver samme tal som %s. Det passer.", paste(vapply(hit, function(a) sprintf("\\(%s\\)", a$label), ""), collapse = " og "))
+      if (length(hit)) sprintf("Dit udtryk giver samme tal som %s. Det passer.",
+                               paste(vapply(hit, function(a) sprintf("\\(%s\\)", a$label), ""), collapse = " og "))
       else "Dit udtryk matcher ikke nogen af svarene ovenfor med disse testværdier. Tjek regningen, eller prøv med andre testværdier.",
       tpl("`e` = `v`", e = to_tex(str2lang(check_expr)), v = cv))))
     answers <- c(answers, list(answer("\\text{dit udtryk}", cv, exact = FALSE)))

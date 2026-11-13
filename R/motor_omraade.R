@@ -96,7 +96,8 @@ pretty_bound <- function(e) {
 
 ev_at <- function(e, w, t) {
   if (is.numeric(e)) return(rep(e, length(t)))
-  v <- suppressWarnings(tryCatch(eval(e, list2env(setNames(list(t), w), parent = baseenv())), error = function(err) rep(NA_real_, length(t))))
+  v <- suppressWarnings(tryCatch(eval(e, list2env(setNames(list(t), w), parent = baseenv())),
+                                 error = function(err) rep(NA_real_, length(t))))
   if (length(v) == 1) v <- rep(v, length(t))
   v <- as.numeric(v)
   v[!is.finite(v)] <- NA
@@ -224,7 +225,8 @@ piece_tex <- function(pc, v, w) {
 
 pieces_tex <- function(pcs, v, w, name = "D") {
   if (length(pcs) == 1) return(sprintf("%s = \\{(x, y) : %s\\}", name, piece_tex(pcs[[1]], v, w)))
-  rows <- vapply(seq_along(pcs), function(k) sprintf("%s_%d &= \\{(x, y) : %s\\}", name, k, piece_tex(pcs[[k]], v, w)), "")
+  rows <- vapply(seq_along(pcs),
+                 function(k) sprintf("%s_%d &= \\{(x, y) : %s\\}", name, k, piece_tex(pcs[[k]], v, w)), "")
   sprintf("\\begin{aligned} %s \\end{aligned}", paste(rows, collapse = " \\\\ "))
 }
 
@@ -325,7 +327,8 @@ iter_integral <- function(fl, pcs, v, w, label, fxy = NULL) {
                 steps = list(step("Området er tomt, så integralet er 0.", sprintf("%s = 0", label)))))
   }
   setup <- paste(vapply(pcs, function(pc) sprintf("\\int_{%s}^{%s} \\int_{%s}^{%s} %s \\,d%s\\,d%s",
-                                                  bound_tex(pc$a), bound_tex(pc$b), bound_tex(pc$lo), bound_tex(pc$hi), fint, v, w), ""),
+                                                  bound_tex(pc$a), bound_tex(pc$b), bound_tex(pc$lo), bound_tex(pc$hi),
+                                                  fint, v, w), ""),
                  collapse = " + ")
   steps <- list(step(sprintf("Sæt grænserne ind: \\(%s\\) yderst og \\(%s\\) inderst%s:", w, v,
                              if (length(pcs) > 1) sprintf(", ét integral for hvert af de %d stykker", length(pcs)) else ""),
@@ -340,7 +343,8 @@ iter_integral <- function(fl, pcs, v, w, label, fxy = NULL) {
       sprintf("%sIndre integral: integrér i \\(%s\\), mens \\(%s\\) holdes fast. Brug %s, og sæt grænserne ind:",
               if (length(pcs) > 1) sprintf("Stykke %d. ", k) else "", v, w, int_rules_text(is_$rules, v)),
       sprintf("\\int_{%s}^{%s} %s\\,d%s = \\Big[ %s \\Big]_{%s = %s}^{%s = %s} = %s",
-              bound_tex(pc$lo), bound_tex(pc$hi), fint, v, with_var(v, ms_tex(is_$F)), v, bound_tex(pc$lo), v, bound_tex(pc$hi), Atex))))
+              bound_tex(pc$lo), bound_tex(pc$hi), fint, v, with_var(v, ms_tex(is_$F)), v, bound_tex(pc$lo), v,
+              bound_tex(pc$hi), Atex))))
     if (ms_is_zero(is_$A)) { vals <- c(vals, 0); exacts <- c(exacts, "0"); next }
     outer <- tryCatch(ms_integrate(is_$A, w), error = function(e) NULL)
     if (is.null(outer)) {
@@ -361,7 +365,8 @@ iter_integral <- function(fl, pcs, v, w, label, fxy = NULL) {
       sprintf("Ydre integral: integrér i \\(%s\\) med %s:", w, int_rules_text(outer$rules, w)),
       sprintf("\\int_{%s}^{%s} %s\\,d%s = \\Big[ %s \\Big]_{%s}^{%s} = %s - \\left(%s\\right) = %s",
               bound_tex(pc$a), bound_tex(pc$b), paren_tex(is_$A, w), w, with_var(w, ms_tex(outer$F)),
-              bound_tex(pc$a), bound_tex(pc$b), recognize_constant(Gb) %||% fmt(Gb), recognize_constant(Ga) %||% fmt(Ga), ex))))
+              bound_tex(pc$a), bound_tex(pc$b), recognize_constant(Gb) %||% fmt(Gb),
+              recognize_constant(Ga) %||% fmt(Ga), ex))))
     vals <- c(vals, val); exacts <- c(exacts, ex)
   }
   exact <- NULL

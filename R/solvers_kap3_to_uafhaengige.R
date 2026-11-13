@@ -25,7 +25,8 @@ legacy_two_questions <- function(event_expr, cond_expr, z_expr) {
   qs <- list()
   if (nzchar(trimws(event_expr))) qs <- c(qs, list(list(type = "prob", a = event_expr)))
   if (nzchar(trimws(cond_expr))) qs <- c(qs, list(list(type = "prob", a = cond_expr)))
-  if (nzchar(trimws(event_expr)) && nzchar(trimws(cond_expr))) qs <- c(qs, list(list(type = "cond", a = event_expr, b = cond_expr)))
+  if (nzchar(trimws(event_expr)) && nzchar(trimws(cond_expr))) qs <- c(qs,
+      list(list(type = "cond", a = event_expr, b = cond_expr)))
   if (nzchar(trimws(z_expr))) qs <- c(qs, list(list(type = "dist", a = z_expr)))
   qs
 }
@@ -39,15 +40,18 @@ solve_two_indep <- function(X, Y, event_expr = "", cond_expr = "", z_expr = "", 
   EY <- sum(my$x * my$p); VY <- sum(my$x^2 * my$p) - EY^2
 
   steps <- list(
-    step(paste("X og Y er uafhængige, så den simultane sandsynlighedsfunktion er produktet af marginalerne", book_ref("uafh_sv")) |> paste0(":"),
+    step(paste("X og Y er uafhængige, så den simultane sandsynlighedsfunktion er produktet af marginalerne",
+               book_ref("uafh_sv")) |> paste0(":"),
          sprintf("P(X = x, Y = y) = P(X = x)\\,P(Y = y), \\quad X \\sim %s, \\; Y \\sim %s", mx$name, my$name)),
     step(paste("Middelværdi og varians af hver variabel ud fra dens egen PMF", book_ref("forventning")) |> paste0(":"),
-         tpl("E[X] = `ex`, \\ \\operatorname{Var}(X) = `vx`, \\qquad E[Y] = `ey`, \\ \\operatorname{Var}(Y) = `vy`", ex = EX, vx = VX, ey = EY, vy = VY)))
+         tpl("E[X] = `ex`, \\ \\operatorname{Var}(X) = `vx`, \\qquad E[Y] = `ey`, \\ \\operatorname{Var}(Y) = `vy`",
+             ex = EX, vx = VX, ey = EY, vy = VY)))
   if (mx$cut > 0 || my$cut > 0) {
     steps <- c(steps, list(step(sprintf("\\(X\\) og \\(Y\\) kan tage uendeligt mange værdier. Beregningen bruger værdierne op til \\(x = %s\\) og \\(y = %s\\), hvor resten har sandsynlighed under \\(10^{-12}\\).",
                                         fmt_txt(max(mx$x)), fmt_txt(max(my$x))))))
   }
-  answers <- list(answer("E[X]", EX), answer("\\operatorname{Var}(X)", VX), answer("E[Y]", EY), answer("\\operatorname{Var}(Y)", VY))
+  answers <- list(answer("E[X]", EX), answer("\\operatorname{Var}(X)", VX), answer("E[Y]", EY),
+                  answer("\\operatorname{Var}(Y)", VY))
   marg_code <- function(spec, m, v) {
     if (spec$kind == "liste") {
       sprintf("%s <- c(%s); p%s <- c(%s)", v, paste(rnum(m$x), collapse = ", "), v, paste(rnum(m$p), collapse = ", "))

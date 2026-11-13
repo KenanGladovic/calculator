@@ -11,7 +11,8 @@
 psum_tex <- function(v, max_terms = 6) {
   v <- v[v != 0]
   if (!length(v)) return("0")
-  if (length(v) > max_terms) return(paste(paste(vapply(v[1:3], ptex, ""), collapse = " + "), "+ \\dots +", ptex(v[length(v)])))
+  if (length(v) > max_terms) return(paste(paste(vapply(v[1:3], ptex, ""), collapse = " + "), "+ \\dots +",
+                                          ptex(v[length(v)])))
   paste(vapply(v, ptex, ""), collapse = " + ")
 }
 
@@ -28,7 +29,8 @@ joint_questions <- function(grid, pj, questions, ctx) {
   }
   num_vals <- function(expr, what) {
     v <- make_fun_vars(expr, vars)(list(x = grid$x, y = grid$y))
-    if (!is.numeric(v)) stop(sprintf("%s skal være et taludtryk i x og y, fx x + y eller 2*x - 5*y.", what), call. = FALSE)
+    if (!is.numeric(v)) stop(sprintf("%s skal være et taludtryk i x og y, fx x + y eller 2*x - 5*y.", what),
+                             call. = FALSE)
     v
   }
   list_terms <- function(hit) {
@@ -76,7 +78,8 @@ joint_questions <- function(grid, pj, questions, ctx) {
       same <- abs(pAB - pA * pB) < 1e-10
       At <- var_tex(a); Bt <- var_tex(b)
       steps <- c(steps, list(step(sprintf("To hændelser er uafhængige, hvis \\(P(A \\cap B) = P(A)P(B)\\) %s:", book_ref("uafh")),
-        sprintf("P(%s,\\ %s) = %s %s %s \\cdot %s = P(%s)P(%s)", At, Bt, ptex(pAB), if (same) "=" else "\\ne", ptex(pA), ptex(pB), At, Bt))))
+        sprintf("P(%s,\\ %s) = %s %s %s \\cdot %s = P(%s)P(%s)", At, Bt, ptex(pAB), if (same) "=" else "\\ne", ptex(pA),
+                ptex(pB), At, Bt))))
       answers <- c(answers, list(answer(sprintf("\\{%s\\} \\text{ og } \\{%s\\} \\text{ uafhængige}", At, Bt), if (same) "\\text{ja}" else "\\text{nej}", rel = ":")))
     } else if (qq$type %in% c("expect", "var")) {
       g <- num_vals(a, "g")
@@ -90,7 +93,8 @@ joint_questions <- function(grid, pj, questions, ctx) {
         code <- c(code, sprintf("sum(outer(x, y, function(x, y) %s) * joint)   # E[g(X, Y)]", a))
       } else {
         steps <- c(steps, list(step(sprintf("Variansen %s:", book_ref("varians")),
-          tpl("\\operatorname{Var}(`g`) = E[(`g`)^2] - (E[`g`])^2 = `a` - (`b`)^2 = `v`", g = gt, a = E2, b = Eg, v = E2 - Eg^2))))
+          tpl("\\operatorname{Var}(`g`) = E[(`g`)^2] - (E[`g`])^2 = `a` - (`b`)^2 = `v`", g = gt, a = E2, b = Eg,
+              v = E2 - Eg^2))))
         answers <- c(answers, list(answer(sprintf("\\operatorname{Var}(%s)", gt), E2 - Eg^2)))
         code <- c(code, sprintf("g <- outer(x, y, function(x, y) %s); sum(g^2 * joint) - sum(g * joint)^2   # Var(g(X, Y))", a))
       }
@@ -127,7 +131,8 @@ joint_questions <- function(grid, pj, questions, ctx) {
         if (length(idx) > 1 && is.null(ex)) {
           ex <- sprintf("P(Z = %s, W = %s) = %s = %s + %s = %s", fmt(zs[i]), fmt(ws[j]),
                         paste(sprintf("P(%s, %s)", fmt(grid$x[idx]), fmt(grid$y[idx])), collapse = " + "),
-                        paste(vapply(pj[idx][-length(idx)], ptex, ""), collapse = " + "), ptex(pj[idx][length(idx)]), ptex(M[i, j]))
+                        paste(vapply(pj[idx][-length(idx)], ptex, ""), collapse = " + "), ptex(pj[idx][length(idx)]),
+                        ptex(M[i, j]))
         }
       }
       steps <- c(steps, list(step(sprintf("Den simultane PMF for \\((Z, W) = (%s,\\ %s)\\): hver celle er summen af de \\(p_{X,Y}(x, y)\\), hvor \\((x, y)\\) giver netop de værdier af \\(Z\\) og \\(W\\)%s:",
@@ -159,16 +164,19 @@ joint_questions <- function(grid, pj, questions, ctx) {
       if (qq$type == "cov" && !is.null(ku) && !is.null(kv) && isTRUE(ctx$indep)) {
         steps <- c(steps, list(step("Kovarians-regnereglen. Konstanter forsvinder, og \\(\\operatorname{Cov}(X, Y) = 0\\), fordi \\(X\\) og \\(Y\\) er uafhængige:",
           tpl("\\operatorname{Cov}(`u`,\\ `v`) = `a``c`\\operatorname{Var}(X) + `b``d`\\operatorname{Var}(Y) = `ac` \\cdot `vx` + `bd` \\cdot `vy` = `r`",
-              u = Ut, v = Vt, a = fmtp(ku[2]), c = paste0(" \\cdot ", fmtp(kv[2]), " \\, "), b = fmtp(ku[3]), d = paste0(" \\cdot ", fmtp(kv[3]), " \\, "),
+              u = Ut, v = Vt, a = fmtp(ku[2]), c = paste0(" \\cdot ", fmtp(kv[2]), " \\, "), b = fmtp(ku[3]),
+              d = paste0(" \\cdot ", fmtp(kv[3]), " \\, "),
               ac = fmtp(ku[2] * kv[2]), vx = ctx$VX, bd = fmtp(ku[3] * kv[3]), vy = ctx$VY, r = cv))))
       } else if (qq$type == "cov" && !is.null(ku) && !is.null(kv) && !(abs(ku[2] - 1) < 1e-12 && ku[3] == 0 && kv[2] == 0 && abs(kv[3] - 1) < 1e-12)) {
         mix <- ku[2] * kv[3] + ku[3] * kv[2]
         steps <- c(steps, list(step(sprintf("Kovarians-regnereglen %s. Konstanter forsvinder, og \\(\\operatorname{Cov}(aX + bY,\\ cX + dY) = ac\\operatorname{Var}(X) + bd\\operatorname{Var}(Y) + (ad + bc)\\operatorname{Cov}(X, Y)\\):", book_ref("kovarians")),
           tpl("\\operatorname{Cov}(`u`,\\ `v`) = `ac` \\cdot `vx` + `bd` \\cdot `vy` + `m` \\cdot `cxy` = `r`",
-              u = Ut, v = Vt, ac = fmtp(ku[2] * kv[2]), vx = ctx$VX, bd = fmtp(ku[3] * kv[3]), vy = ctx$VY, m = fmtp(mix), cxy = fmtp(ctx$CXY), r = cv))))
+              u = Ut, v = Vt, ac = fmtp(ku[2] * kv[2]), vx = ctx$VX, bd = fmtp(ku[3] * kv[3]), vy = ctx$VY,
+              m = fmtp(mix), cxy = fmtp(ctx$CXY), r = cv))))
       } else {
         steps <- c(steps, list(step(sprintf("Kovarians via definitionen %s, \\(\\operatorname{Cov}(U, V) = E[UV] - E[U]E[V]\\), med middelværdierne regnet i den simultane tabel:", book_ref("kovarians")),
-          tpl("\\operatorname{Cov}(`u`,\\ `v`) = `euv` - `eu` \\cdot `ev` = `r`", u = Ut, v = Vt, euv = EUV, eu = fmtp(EU), ev = fmtp(EV), r = cv))))
+          tpl("\\operatorname{Cov}(`u`,\\ `v`) = `euv` - `eu` \\cdot `ev` = `r`", u = Ut, v = Vt, euv = EUV,
+              eu = fmtp(EU), ev = fmtp(EV), r = cv))))
       }
       if (qq$type == "cov") {
         answers <- c(answers, list(answer(sprintf("\\operatorname{Cov}(%s,\\ %s)", Ut, Vt), cv)))
@@ -178,7 +186,8 @@ joint_questions <- function(grid, pj, questions, ctx) {
         VU <- sum(U^2 * pj) - EU^2; VV <- sum(V^2 * pj) - EV^2
         if (VU <= 0 || VV <= 0) stop("U eller V har varians 0, så korrelationen er ikke defineret.", call. = FALSE)
         rho <- cv / sqrt(VU * VV)
-        steps <- c(steps, list(step(sprintf("Korrelationen %s deler kovariansen med spredningerne:", book_ref("korrelation")),
+        steps <- c(steps,
+                   list(step(sprintf("Korrelationen %s deler kovariansen med spredningerne:", book_ref("korrelation")),
           tpl("\\rho(`u`, `v`) = \\frac{\\operatorname{Cov}(`u`, `v`)}{\\sqrt{\\operatorname{Var}(`u`)\\operatorname{Var}(`v`)}} = \\frac{`c`}{\\sqrt{`a` \\cdot `b`}} = `r`",
               u = Ut, v = Vt, c = cv, a = VU, b = VV, r = rho))))
         answers <- c(answers, list(answer(sprintf("\\rho(%s,\\ %s)", Ut, Vt), rho, exact = FALSE)))
@@ -201,16 +210,19 @@ joint_questions <- function(grid, pj, questions, ctx) {
       steps <- c(steps, list(
         step(sprintf("Betinget PMF %s: del hver celle i %s med marginalen \\(P_%s(%s) = %s\\):",
                      book_ref("betinget_pmf"), if (given == "y") "søjlen" else "rækken", G, fmt(t0), ptex(pm)),
-             sprintf("P_{%s|%s}(%s \\mid %s) = \\frac{p_{X,Y}(%s)}{P_%s(%s)}", Fr, G, fr, fmt(t0), if (given == "y") sprintf("x, %s", fmt(t0)) else sprintf("%s, y", fmt(t0)), G, fmt(t0))),
+             sprintf("P_{%s|%s}(%s \\mid %s) = \\frac{p_{X,Y}(%s)}{P_%s(%s)}", Fr, G, fr, fmt(t0),
+                     if (given == "y") sprintf("x, %s", fmt(t0)) else sprintf("%s, y", fmt(t0)), G, fmt(t0))),
         step("For hver værdi:", sprintf("\\begin{aligned} %s \\end{aligned}", paste(rows, collapse = " \\\\ "))),
         step(sprintf("Betinget middelværdi %s:", book_ref("betinget_forv")),
-             sprintf("E[%s \\mid %s = %s] = \\sum %s\\, P_{%s|%s}(%s \\mid %s) = %s", Fr, G, fmt(t0), fr, Fr, G, fr, fmt(t0), fmt(EC)))))
+             sprintf("E[%s \\mid %s = %s] = \\sum %s\\, P_{%s|%s}(%s \\mid %s) = %s", Fr, G, fmt(t0), fr, Fr, G, fr,
+                     fmt(t0), fmt(EC)))))
       answers <- c(answers, list(answer(sprintf("E[%s \\mid %s = %s]", Fr, G, fmt(t0)), EC)))
       df <- data.frame(check.names = FALSE, v = fmt_txt(vals), p = ptxt(pc))
       names(df) <- c(fr, sprintf("P(%s = %s | %s = %s)", Fr, fr, G, fmt_txt(t0)))
       extra <- c(extra, list(list(title = sprintf("Betinget PMF af %s givet %s = %s", Fr, G, fmt_txt(t0)), df = df)))
       code <- c(code, if (given == "y") sprintf("joint[, y == %s] / sum(joint[, y == %s])   # P(X = x | Y = %s)", rnum(t0), rnum(t0), rnum(t0))
-                      else sprintf("joint[x == %s, ] / sum(joint[x == %s, ])   # P(Y = y | X = %s)", rnum(t0), rnum(t0), rnum(t0)))
+                      else sprintf("joint[x == %s, ] / sum(joint[x == %s, ])   # P(Y = y | X = %s)", rnum(t0),
+                                   rnum(t0), rnum(t0)))
     }
   }
   list(steps = steps, answers = answers, code = code, extra = extra)
@@ -229,7 +241,8 @@ fill_joint <- function(M, xv, yv, px = NULL, py = NULL) {
         known <- M[i, -u]
         M[i, u] <- px[i] - sum(known)
         steps <- c(steps, list(sprintf("%s &= P_X(%s) - (%s) = %s - (%s) = %s", cell(i, u), fmt(xv[i]),
-                                       paste(vapply(seq_along(yv)[-u], function(j) cell(i, j), ""), collapse = " + "), ptex(px[i]), psum_tex(known), ptex(M[i, u]))))
+                                       paste(vapply(seq_along(yv)[-u], function(j) cell(i, j), ""), collapse = " + "),
+                                       ptex(px[i]), psum_tex(known), ptex(M[i, u]))))
         done <- TRUE
       }
     }
@@ -239,7 +252,8 @@ fill_joint <- function(M, xv, yv, px = NULL, py = NULL) {
         known <- M[-u, j]
         M[u, j] <- py[j] - sum(known)
         steps <- c(steps, list(sprintf("%s &= P_Y(%s) - (%s) = %s - (%s) = %s", cell(u, j), fmt(yv[j]),
-                                       paste(vapply(seq_along(xv)[-u], function(i) cell(i, j), ""), collapse = " + "), ptex(py[j]), psum_tex(known), ptex(M[u, j]))))
+                                       paste(vapply(seq_along(xv)[-u], function(i) cell(i, j), ""), collapse = " + "),
+                                       ptex(py[j]), psum_tex(known), ptex(M[u, j]))))
         done <- TRUE
       }
     }
@@ -277,7 +291,8 @@ find_int_support <- function(f, what) {
   h <- suppressWarnings(f(g$x, g$y))
   if (length(h) == 1) h <- rep(h, nrow(g))
   nz <- !is.na(h) & h != 0
-  if (!any(nz)) stop(sprintf("%s: ingen heltal x og y mellem -%d og %d opfylder betingelsen. Tjek den.", what, R, R), call. = FALSE)
+  if (!any(nz)) stop(sprintf("%s: ingen heltal x og y mellem -%d og %d opfylder betingelsen. Tjek den.", what, R, R),
+                     call. = FALSE)
   if (any(nz & (abs(g$x) == R | abs(g$y) == R))) {
     stop(sprintf("%s: mængden når ud til x eller y = ±%d, så den er for stor eller uendelig. Skriv værdierne af x og y selv.", what, R), call. = FALSE)
   }
@@ -289,11 +304,13 @@ find_int_support <- function(f, what) {
 #   findes de som de heltal, hvor formlen ikke er 0, eller
 # set_cond: et punkt vælges helt tilfældigt fra mængden C = {(x, y) heltal : betingelsen}
 #   (fx [IPSR] 5.1.6 Problem 9: x^2 + abs(y) <= 2). Så er p = 1/|C| i hvert punkt.
-solve_joint_pmf <- function(xv = NULL, yv = NULL, M = NULL, p_expr = NULL, px = NULL, py = NULL, questions = list(), set_cond = NULL) {
+solve_joint_pmf <- function(xv = NULL, yv = NULL, M = NULL, p_expr = NULL, px = NULL, py = NULL, questions = list(),
+                            set_cond = NULL) {
   steps <- list(); answers <- list()
   code_tab <- NULL
   if (!is.null(set_cond)) {
-    cl <- tryCatch(parse_safe(set_cond, c("x", "y")), error = function(e) stop(sprintf("Mængden C: %s", conditionMessage(e)), call. = FALSE))
+    cl <- tryCatch(parse_safe(set_cond, c("x", "y")),
+                   error = function(e) stop(sprintf("Mængden C: %s", conditionMessage(e)), call. = FALSE))
     test <- function(x, y) {
       r <- eval(cl, list2env(list(x = x, y = y), parent = baseenv()))
       if (!is.logical(r)) stop("Mængden C skal være en betingelse i x og y, fx x^2 + abs(y) <= 2.", call. = FALSE)
@@ -308,18 +325,21 @@ solve_joint_pmf <- function(xv = NULL, yv = NULL, M = NULL, p_expr = NULL, px = 
     steps <- c(steps, list(
       step(sprintf("Find punkterne i \\(C\\): \\(x\\) og \\(y\\) er hele tal, der opfylder \\(%s\\). Prøv alle heltal (her fra \\(-%d\\) til \\(%d\\)). Så kan \\(x\\) kun være \\(%s\\), og \\(y\\) kun \\(%s\\):",
                    to_tex(cl), sup$R, sup$R, paste(fmt(xv), collapse = ", "), paste(fmt(yv), collapse = ", ")), ctex),
-      step(sprintf("Punktet vælges helt tilfældigt, så alle %d punkter har samme sandsynlighed %s:", n, book_ref("lige")),
+      step(sprintf("Punktet vælges helt tilfældigt, så alle %d punkter har samme sandsynlighed %s:", n,
+                   book_ref("lige")),
            sprintf("p_{X,Y}(x, y) = \\begin{cases} \\frac{1}{|C|} = \\frac{1}{%d} & (x, y) \\in C \\\\ 0 & \\text{ellers} \\end{cases}", n))))
     code_tab <- sprintf("joint <- outer(x, y, function(x, y) %s) / %d   # 1/|C| i hvert punkt af C", set_cond, n)
   } else if (!is.null(p_expr)) {
-    pl <- tryCatch(parse_safe(p_expr, c("x", "y", "c")), error = function(e) stop(sprintf("p(x, y): %s", conditionMessage(e)), call. = FALSE))
+    pl <- tryCatch(parse_safe(p_expr, c("x", "y", "c")),
+                   error = function(e) stop(sprintf("p(x, y): %s", conditionMessage(e)), call. = FALSE))
     if (is.null(xv) || is.null(yv)) {
       f1 <- function(x, y) { r <- eval(pl, list2env(list(x = x, y = y, c = 1), parent = baseenv())); as.numeric(r) }
       sup <- find_int_support(f1, "p(x, y)")
       if (is.null(xv)) xv <- sup$x
       if (is.null(yv)) yv <- sup$y
       steps <- c(steps, list(step(sprintf("Værdierne af \\(x\\) og \\(y\\) er fundet ved at prøve alle heltal fra \\(-%d\\) til \\(%d\\) og beholde dem, hvor formlen ikke er 0:", sup$R, sup$R),
-                                  sprintf("R_X = \\{%s\\}, \\qquad R_Y = \\{%s\\}", paste(fmt(xv), collapse = ", "), paste(fmt(yv), collapse = ", ")))))
+                                  sprintf("R_X = \\{%s\\}, \\qquad R_Y = \\{%s\\}", paste(fmt(xv), collapse = ", "),
+                                          paste(fmt(yv), collapse = ", ")))))
     }
     ev <- function(cv) outer(xv, yv, function(x, y) {
       r <- eval(pl, list2env(list(x = x, y = y, c = cv), parent = baseenv()))
@@ -328,10 +348,12 @@ solve_joint_pmf <- function(xv = NULL, yv = NULL, M = NULL, p_expr = NULL, px = 
     ptex_f <- to_tex(pl)
     if ("c" %in% all.vars(pl)) {
       s1 <- sum(ev(1))
-      if (!is.finite(s1) || s1 <= 0) stop("Summen af formlen med c = 1 er ikke positiv, så c kan ikke findes.", call. = FALSE)
+      if (!is.finite(s1) || s1 <= 0) stop("Summen af formlen med c = 1 er ikke positiv, så c kan ikke findes.",
+                                          call. = FALSE)
       cval <- 1 / s1
       steps <- c(steps, list(step("Find \\(c\\): alle sandsynligheder skal summere til 1. Sæt alle par \\((x, y)\\) ind og læg sammen:",
-                                  sprintf("\\sum_x \\sum_y %s = c \\cdot %s = 1 \\quad\\Rightarrow\\quad c = %s", ptex_f, ptex(s1), ptex(cval)))))
+                                  sprintf("\\sum_x \\sum_y %s = c \\cdot %s = 1 \\quad\\Rightarrow\\quad c = %s",
+                                          ptex_f, ptex(s1), ptex(cval)))))
       answers <- c(answers, list(answer("c", cval)))
       M <- ev(cval)
     } else {
@@ -340,7 +362,8 @@ solve_joint_pmf <- function(xv = NULL, yv = NULL, M = NULL, p_expr = NULL, px = 
     has_cond <- any(c("<", "<=", ">", ">=", "==", "!=") %in% all.names(pl))
     steps <- c(list(step(sprintf("Den simultane PMF %s er givet ved en formel. Sæt hvert par \\((x, y)\\) ind (se tabellen)%s:", book_ref("simultan_pmf"),
                                  if (has_cond) ". En betingelse i parentes er 1, når den er sand, og 0 ellers" else ""),
-                         sprintf("p_{X,Y}(x, y) = %s, \\quad x \\in \\{%s\\},\\ y \\in \\{%s\\}", ptex_f, paste(fmt(xv), collapse = ", "), paste(fmt(yv), collapse = ", ")))),
+                         sprintf("p_{X,Y}(x, y) = %s, \\quad x \\in \\{%s\\},\\ y \\in \\{%s\\}", ptex_f,
+                                 paste(fmt(xv), collapse = ", "), paste(fmt(yv), collapse = ", ")))),
                steps)
     code_tab <- sprintf("joint <- outer(x, y, function(x, y) %s)", if ("c" %in% all.vars(pl)) sub("\\bc\\b", rnum(1 / sum(ev(1))), p_expr, perl = TRUE) else p_expr)
   } else {
@@ -389,26 +412,30 @@ solve_joint_pmf <- function(xv = NULL, yv = NULL, M = NULL, p_expr = NULL, px = 
     step(sprintf("Middelværdi og varians af hver variabel ud fra dens marginal %s:", book_ref("forventning")),
          tpl("E[X] = \\sum x\\,P_X(x) = `ex`, \\quad \\operatorname{Var}(X) = E[X^2] - (E[X])^2 = `x2` - `ex`^2 = `vx`",
              ex = EX, x2 = sum(xv^2 * PX), vx = VX)),
-    step(NULL, tpl("E[Y] = \\sum y\\,P_Y(y) = `ey`, \\quad \\operatorname{Var}(Y) = E[Y^2] - (E[Y])^2 = `y2` - `ey`^2 = `vy`",
+    step(NULL,
+         tpl("E[Y] = \\sum y\\,P_Y(y) = `ey`, \\quad \\operatorname{Var}(Y) = E[Y^2] - (E[Y])^2 = `y2` - `ey`^2 = `vy`",
                    ey = EY, y2 = sum(yv^2 * PY), vy = VY))))
   G <- expand.grid(i = seq_along(xv), j = seq_along(yv))
   nz <- which(M[cbind(G$i, G$j)] != 0 & xv[G$i] != 0 & yv[G$j] != 0)
   exy_terms <- if (length(nz) && length(nz) <= 9) paste(vapply(nz, function(k) sprintf("%s \\cdot %s \\cdot %s", fmtp(xv[G$i[k]]), fmtp(yv[G$j[k]]), ptex(M[G$i[k], G$j[k]])), ""), collapse = " + ")
   steps <- c(steps, list(step(sprintf("Kovarians %s. Først \\(E[XY] = \\sum_x \\sum_y xy\\,p_{X,Y}(x, y)\\), hvor celler med \\(x = 0\\) eller \\(y = 0\\) giver 0:", book_ref("kovarians")),
     paste0("E[XY] = ", if (!is.null(exy_terms)) paste(exy_terms, "= ") else "", fmt(EXY), ",\\qquad ",
-           tpl("\\operatorname{Cov}(X, Y) = E[XY] - E[X]E[Y] = `exy` - `ex` \\cdot `ey` = `c`", exy = EXY, ex = EX, ey = fmtp(EY), c = CXY)))))
+           tpl("\\operatorname{Cov}(X, Y) = E[XY] - E[X]E[Y] = `exy` - `ex` \\cdot `ey` = `c`", exy = EXY, ex = EX,
+               ey = fmtp(EY), c = CXY)))))
 
   # Uafhængighed: p(x, y) = P_X(x)P_Y(y) i alle celler
   D <- abs(M - outer(PX, PY))
   if (max(D) < 1e-10) {
     steps <- c(steps, list(step(sprintf("Uafhængighed %s: tjek \\(p_{X,Y}(x, y) = P_X(x)P_Y(y)\\) i alle celler. Det gælder overalt, fx:", book_ref("uafh_disk2")),
-      sprintf("p_{X,Y}(%s, %s) = %s = %s \\cdot %s = P_X(%s)P_Y(%s)", fmt(xv[1]), fmt(yv[1]), ptex(M[1, 1]), ptex(PX[1]), ptex(PY[1]), fmt(xv[1]), fmt(yv[1]))),
+      sprintf("p_{X,Y}(%s, %s) = %s = %s \\cdot %s = P_X(%s)P_Y(%s)", fmt(xv[1]), fmt(yv[1]), ptex(M[1, 1]),
+              ptex(PX[1]), ptex(PY[1]), fmt(xv[1]), fmt(yv[1]))),
       step("Altså er \\(X\\) og \\(Y\\) uafhængige.")))
     indep <- TRUE
   } else {
     k <- which(D > 1e-10, arr.ind = TRUE)[1, ]
     steps <- c(steps, list(step(sprintf("Uafhængighed %s: det er nok at finde én celle, hvor \\(p_{X,Y}(x, y) \\ne P_X(x)P_Y(y)\\):", book_ref("uafh_disk2")),
-      sprintf("p_{X,Y}(%s, %s) = %s \\ne %s = %s \\cdot %s = P_X(%s)P_Y(%s)", fmt(xv[k[1]]), fmt(yv[k[2]]), ptex(M[k[1], k[2]]),
+      sprintf("p_{X,Y}(%s, %s) = %s \\ne %s = %s \\cdot %s = P_X(%s)P_Y(%s)", fmt(xv[k[1]]), fmt(yv[k[2]]),
+              ptex(M[k[1], k[2]]),
               ptex(PX[k[1]] * PY[k[2]]), ptex(PX[k[1]]), ptex(PY[k[2]]), fmt(xv[k[1]]), fmt(yv[k[2]]))),
       step(if (CXY != 0) "Altså er \\(X\\) og \\(Y\\) ikke uafhængige (det ses også af, at \\(\\operatorname{Cov}(X, Y) \\ne 0\\))." else
              "Altså er \\(X\\) og \\(Y\\) ikke uafhængige, selvom \\(\\operatorname{Cov}(X, Y) = 0\\). Kovarians 0 er ikke nok til uafhængighed.")))
@@ -416,7 +443,8 @@ solve_joint_pmf <- function(xv = NULL, yv = NULL, M = NULL, p_expr = NULL, px = 
   }
   answers <- c(answers, list(answer("E[X]", EX), answer("\\operatorname{Var}(X)", VX), answer("E[Y]", EY), answer("\\operatorname{Var}(Y)", VY),
                              answer("\\operatorname{Cov}(X, Y)", CXY),
-                             answer("X \\text{ og } Y \\text{ uafhængige}", if (indep) "\\text{ja}" else "\\text{nej}", rel = ":")))
+                             answer("X \\text{ og } Y \\text{ uafhængige}", if (indep) "\\text{ja}" else "\\text{nej}",
+                                    rel = ":")))
   code <- c(sprintf("x <- c(%s); y <- c(%s)", paste(rnum(xv), collapse = ", "), paste(rnum(yv), collapse = ", ")),
             code_tab %||% sprintf("joint <- matrix(c(%s), nrow = %d, byrow = TRUE)   # rækker = x, søjler = y",
                                   paste(rnum(as.vector(t(M))), collapse = ", "), length(xv)),
@@ -447,7 +475,8 @@ parse_joint_table <- function(text, nx, ny) {
     comma_dec <- grepl("[[:space:]]", ln) && !grepl(",[[:space:]]|[[:space:]],", ln) && grepl("[0-9],[0-9]", ln)
     parts <- if (comma_dec) strsplit(gsub(",", ".", ln, fixed = TRUE), "[[:space:]]+")[[1]] else strsplit(ln, "[,[:space:]]+")[[1]]
     parts <- parts[nzchar(parts)]
-    if (length(parts) != ny) stop(sprintf("Række %d har %d tal, men der er %d værdier af y.", i, length(parts), ny), call. = FALSE)
+    if (length(parts) != ny) stop(sprintf("Række %d har %d tal, men der er %d værdier af y.", i, length(parts), ny),
+                                  call. = FALSE)
     vapply(parts, function(p) if (p == "?") NA_real_ else parse_num(p, sprintf("Række %d", i)), numeric(1))
   })
   matrix(unlist(rows), nrow = nx, byrow = TRUE)

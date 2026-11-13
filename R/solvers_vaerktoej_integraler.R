@@ -39,7 +39,8 @@ solve_single_integral <- function(g_expr, a_txt = "", b_txt = "") {
       abline(h = 0, col = COL_GRID)
       lines(xs, fy, col = COL_INK, lwd = 2)
       lines(xs, Fy, col = COL_MARK, lwd = 2, lty = 2)
-      legend("topleft", c("f(x)", "F(x), stamfunktion med k = 0"), col = c(COL_INK, COL_MARK), lty = c(1, 2), lwd = 2, bty = "n", cex = 0.85)
+      legend("topleft", c("f(x)", "F(x), stamfunktion med k = 0"), col = c(COL_INK, COL_MARK), lty = c(1, 2), lwd = 2,
+             bty = "n", cex = 0.85)
     }
     res$plot_caption <- "<b>Funktionen og en stamfunktion.</b> Hældningen af \\(F\\) i et punkt er lig med \\(f\\) i punktet, fordi \\(F'(x) = f(x)\\). Tilføj a og b for at se arealet."
     return(res)
@@ -126,7 +127,8 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
     ms_integrate(msf, iv)
   }, error = function(e) NULL)
   if (!is.null(inner)) {
-    A <- tryCatch(with_var(ov, ms_add(ms_at(inner$F, iv, hil, ov), ms_neg(ms_at(inner$F, iv, lol, ov)))), error = function(e) NULL)
+    A <- tryCatch(with_var(ov, ms_add(ms_at(inner$F, iv, hil, ov), ms_neg(ms_at(inner$F, iv, lol, ov)))),
+                  error = function(e) NULL)
     if (!is.null(A)) {
       Ftex <- with_var(iv, ms_tex(inner$F))
       A_tex <- with_var(ov, ms_tex(A))
@@ -147,7 +149,8 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
           exact <- val_tex(val)
           Gtex <- with_var(ov, ms_tex(G))
           steps <- c(steps, list(step(
-            sprintf("Ydre integral: integrér \\(%s = %s\\) i \\(%s\\) med %s, og sæt grænserne ind:", Atex, A_tex, ov, int_rules_text(outer$rules, ov)),
+            sprintf("Ydre integral: integrér \\(%s = %s\\) i \\(%s\\) med %s, og sæt grænserne ind:", Atex, A_tex, ov,
+                    int_rules_text(outer$rules, ov)),
             sprintf("\\int_{%s}^{%s} %s\\,d%s = \\Big[ %s \\Big]_{%s}^{%s} = %s - \\left(%s\\right) = %s",
                     at, btt, if (length(A) > 1) paste0("\\left(", A_tex, "\\right)") else A_tex, ov, Gtex, at, btt,
                     val_tex(Gb), val_tex(Ga), exact))))
@@ -161,7 +164,8 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
       if (is.null(inner)) "det indre integral" else "det ydre integral"))))
   }
   steps <- c(steps, list(step("Kontrol med numerisk integration (integrate() to gange, indefra og ud):",
-    tpl("\\iint_D f(x, y)\\,dA = `v` \\quad (\\text{numerisk usikkerhed højst } `e`)", v = V, e = signif(num$abs.error, 2)))))
+    tpl("\\iint_D f(x, y)\\,dA = `v` \\quad (\\text{numerisk usikkerhed højst } `e`)", v = V,
+        e = signif(num$abs.error, 2)))))
   if (is.null(exact)) exact <- recognize_constant(V)
 
   code <- c(
@@ -243,7 +247,8 @@ solve_integral <- function(g_expr, a = NA, b = NA) {
 
   steps <- list()
   if (!is.null(sym)) {
-    steps <- c(steps, list(step("Find en stamfunktion med reglerne fra overblikket over integrationsregler:")), sym$steps,
+    steps <- c(steps,
+               list(step("Find en stamfunktion med reglerne fra overblikket over integrationsregler:")), sym$steps,
       list(step("Stamfunktionen (plus en vilkårlig konstant k):", sprintf("F(x) = %s", to_tex(sym$F))),
            step("Gør prøve: differentiér \\(F\\). Appen har tjekket, at \\(F\'(x) = f(x)\\) i flere punkter.",
                 sprintf("F'(x) = %s", to_tex(gl)))))
@@ -256,7 +261,8 @@ solve_integral <- function(g_expr, a = NA, b = NA) {
     if (is.null(sym)) stop("Reglerne fra noterne finder ingen stamfunktion til dette udtryk. Angiv a og b for at få integralets værdi numerisk.", call. = FALSE)
     return(new_result(list(answer(sprintf("\\int %s\\,dx", gtex), paste(to_tex(sym$F), "+ k"))), steps,
                       code = c(sprintf("F <- function(x) %s", paste(deparse(sym$F), collapse = "")),
-                               sprintf("D(quote(%s), \"x\")   # prøve: skal give integranden", paste(deparse(sym$F), collapse = "")))))
+                               sprintf("D(quote(%s), \"x\")   # prøve: skal give integranden",
+                                       paste(deparse(sym$F), collapse = "")))))
   }
 
   if (a >= b) stop("a skal være mindre end b.", call. = FALSE)
@@ -276,18 +282,23 @@ solve_integral <- function(g_expr, a = NA, b = NA) {
       tpl("\\int_{`a`}^{`b`} `g`\\,dx = \\Big[F(x)\\Big]_{`a`}^{`b`} = F(`b`) - F(`a`) = `fb` - `fa` = `v`",
           a = a, b = b, g = gtex, fb = Fb, fa = Fa, v = Fb - Fa))))
   } else if (!is.null(sym)) {
-    steps <- c(steps, list(step("En grænse er uendelig: \\(F(x)\\) skal tages som grænseværdi. Værdien er fundet numerisk.")))
+    steps <- c(steps,
+               list(step("En grænse er uendelig: \\(F(x)\\) skal tages som grænseværdi. Værdien er fundet numerisk.")))
   }
   steps <- c(steps, list(
     step("Kontrol med numerisk integration (integrate()):",
-         tpl("\\int_{`a`}^{`b`} `g` \\,dx = `v` \\quad (\\text{numerisk usikkerhed højst } `err`)", a = a, b = b, g = gtex, v = v, err = signif(r$abs.error, 2)))))
+         tpl("\\int_{`a`}^{`b`} `g` \\,dx = `v` \\quad (\\text{numerisk usikkerhed højst } `err`)", a = a, b = b,
+             g = gtex, v = v, err = signif(r$abs.error, 2)))))
   if (!is.null(closed) && closed != fmt(v)) {   # "1 = 1" giver ingen mening
     steps <- c(steps, list(step("Tallet genkendes som en pæn konstant, det eksakte svar:", sprintf("%s = %s", closed, fmt(v)))))
   } else if (is.null(sym)) {
     steps <- c(steps, list(step("Tallet ligner ikke en simpel brøk eller brøk gange \\(\\pi\\), \\(e\\), \\(\\ln 2\\) eller \\(\\sqrt{2}\\). Sammenlign med din egen eksakte værdi som decimaltal.")))
   }
-  answers <- list(answer(tpl("\\int_{`a`}^{`b`} `g`\\,dx", a = a, b = b, g = gtex), v, exact = FALSE, exact_tex = closed))
+  answers <- list(answer(tpl("\\int_{`a`}^{`b`} `g`\\,dx", a = a, b = b, g = gtex), v, exact = FALSE,
+                         exact_tex = closed))
   if (!is.null(sym)) answers <- c(answers, list(answer("F(x)", to_tex(sym$F))))
-  new_result(answers, steps, code = c(sprintf("integrate(function(x) %s, %s, %s)$value", g_expr, rnum(a_num), rnum(b_num)),
-                                      if (!is.null(sym)) sprintf("D(quote(%s), \"x\")   # prøve af stamfunktionen", paste(deparse(sym$F), collapse = ""))))
+  new_result(answers, steps,
+             code = c(sprintf("integrate(function(x) %s, %s, %s)$value", g_expr, rnum(a_num), rnum(b_num)),
+                                      if (!is.null(sym)) sprintf("D(quote(%s), \"x\")   # prøve af stamfunktionen",
+                                                                 paste(deparse(sym$F), collapse = ""))))
 }

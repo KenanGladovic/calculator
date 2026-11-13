@@ -7,9 +7,11 @@ mod_two_events_ui <- function(id) {
     tagList(
       tags$div(class = "fact-head", "Det ved du"),
       tags$div(id = ns("facts"), class = "facts",
-        lapply(seq_along(TWO_DEFAULT_FACTS), function(i) fact_row(ns, i, TWO_DEFAULT_FACTS[[i]]$type, TWO_DEFAULT_FACTS[[i]]$v))),
+        lapply(seq_along(TWO_DEFAULT_FACTS),
+               function(i) fact_row(ns, i, TWO_DEFAULT_FACTS[[i]]$type, TWO_DEFAULT_FACTS[[i]]$v))),
       actionButton(ns("add"), "+ Tilføj oplysning", class = "btn-sm btn-outline-primary fact-add"),
-      tags$p(class = "input-hint", "Tre oplysninger er nok. Flere må gerne, hvis de passer sammen. Et tomt felt tæller ikke med."),
+      tags$p(class = "input-hint",
+             "Tre oplysninger er nok. Flere må gerne, hvis de passer sammen. Et tomt felt tæller ikke med."),
       input_hint
     ),
     note_ids = c("aksiomer", "inklusion", "betinget", "uafhaengighed"), plot = FALSE,
@@ -17,13 +19,15 @@ mod_two_events_ui <- function(id) {
   )
 }
 
-TWO_DEFAULT_FACTS <- list(list(type = "pA", v = "0.5"), list(type = "pB", v = "0.4"), list(type = "forening", v = "0.7"))
+TWO_DEFAULT_FACTS <- list(list(type = "pA", v = "0.5"), list(type = "pB", v = "0.4"),
+                          list(type = "forening", v = "0.7"))
 
 # Én oplysning: [P(A ∪ B) ▾] = [0.7] [×]. Værdifeltet skjules ved "uafhængige" og "disjunkte"
 fact_row <- function(ns, i, type = "a_givet_b", v = "") {
   tags$div(id = ns(paste0("row", i)), class = "fact-row",
     tags$select(id = ns(paste0("type", i)), class = "form-select fact-type", `aria-label` = sprintf("Oplysning %d", i),
-      lapply(names(TWO_FACTS), function(nm) tags$option(value = TWO_FACTS[[nm]], selected = if (TWO_FACTS[[nm]] == type) NA, nm))),
+      lapply(names(TWO_FACTS),
+             function(nm) tags$option(value = TWO_FACTS[[nm]], selected = if (TWO_FACTS[[nm]] == type) NA, nm))),
     conditionalPanel(cond_js(ns, paste0("type", i), c("uafh", "disjunkt"), negate = TRUE), class = "fact-value",
       tags$span(class = "fact-eq", "="),
       tags$input(id = ns(paste0("v", i)), type = "text", class = "form-control shiny-input-text", value = v,
@@ -62,7 +66,8 @@ mod_three_events_ui <- function(id) {
       layout_columns(col_widths = c(4, 4, 4),
         num_input(ns("pA"), "P(A)", "0.5"), num_input(ns("pB"), "P(B)", "0.4"), num_input(ns("pC"), "P(C)", "0.3")),
       layout_columns(col_widths = c(4, 4, 4),
-        num_input(ns("pAB"), "P(A ∩ B)", "0.2"), num_input(ns("pAC"), "P(A ∩ C)", "0.15"), num_input(ns("pBC"), "P(B ∩ C)", "0.1")),
+        num_input(ns("pAB"), "P(A ∩ B)", "0.2"), num_input(ns("pAC"), "P(A ∩ C)", "0.15"),
+        num_input(ns("pBC"), "P(B ∩ C)", "0.1")),
       num_input(ns("pABC"), "P(A ∩ B ∩ C)", "0.05"),
       input_hint
     ),
@@ -154,13 +159,15 @@ mod_space_ui <- function(id) {
         textInput(ns("outcomes"), "Udfald i ét forsøg", "1:6"),
         num_input(ns("n"), "Antal forsøg (1–6)", "2"),
         textInput(ns("probs"), "Sandsynligheder for udfaldene (valgfrit)", "", placeholder = "tom = lige sandsynlige"),
-        tags$p(class = "input-hint", "Terning: 1:6. Mønt: 0, 1 (0 = plat, 1 = krone). Skævt: skriv sandsynlighederne i samme rækkefølge.")
+        tags$p(class = "input-hint",
+               "Terning: 1:6. Mønt: 0, 1 (0 = plat, 1 = krone). Skævt: skriv sandsynlighederne i samme rækkefølge.")
       ),
       input_section("Hændelser",
         textInput(ns("A"), "A", "x1 %% 2 == 0"),
         textInput(ns("B"), "B (valgfri)", "s >= 10"),
         textInput(ns("C"), "C: betinget uafhængighed givet C (valgfri)", "", placeholder = "fx x1 == x2"),
-        tags$p(class = "input-hint", HTML("Brug <b>x1, x2, …</b> for hvert forsøg og <b>s</b> for summen. Eksempler: x1 %% 2 == 0 (første er lige), s >= 10 (summen), x1 == x2 (ens øjne), pmax(x1, x2) == 6 (største er 6)."))
+        tags$p(class = "input-hint",
+               HTML("Brug <b>x1, x2, …</b> for hvert forsøg og <b>s</b> for summen. Eksempler: x1 %% 2 == 0 (første er lige), s >= 10 (summen), x1 == x2 (ens øjne), pmax(x1, x2) == 6 (største er 6)."))
       )
     ),
     note_ids = c("modeller", "betinget", "uafhaengighed", "betinget-uafh"), plot = FALSE,
@@ -197,7 +204,8 @@ mod_mix_ui <- function(id) {
       layout_columns(col_widths = c(7, 5),
         textInput(ns(paste0("name", i)), "Navn", d$name),
         num_input(ns(paste0("w", i)), sprintf("P(B%s)", c("₁", "₂", "₃", "₄")[i]), d$w)),
-      dist_picker_ui(ns(paste0("d", i)), sprintf("Fordeling af X givet B%s", c("₁", "₂", "₃", "₄")[i]), selected = d$dist))
+      dist_picker_ui(ns(paste0("d", i)), sprintf("Fordeling af X givet B%s", c("₁", "₂", "₃", "₄")[i]),
+                     selected = d$dist))
   }
   calc_page(ns,
     tagList(
@@ -209,7 +217,8 @@ mod_mix_ui <- function(id) {
       ),
       input_section("Observeret hændelse A: X ligger mellem",
         layout_columns(col_widths = c(6, 6), num_input(ns("a"), "fra", "4"), num_input(ns("b"), "til", "7")),
-        tags$p(class = "input-hint", "A = {fra ≤ X ≤ til}, fx at målingen blev mellem 4 og 7. Det er ikke fordelingens parametre. Én bestemt værdi (diskret X): skriv samme tal i begge. Ingen grænse: Inf eller -Inf.")
+        tags$p(class = "input-hint",
+               "A = {fra ≤ X ≤ til}, fx at målingen blev mellem 4 og 7. Det er ikke fordelingens parametre. Én bestemt værdi (diskret X): skriv samme tal i begge. Ingen grænse: Inf eller -Inf.")
       ),
       input_hint
     ),
@@ -229,7 +238,8 @@ mod_mix_server <- function(id) {
       k <- as.integer(input$k)
       comps <- lapply(seq_len(k), function(i) picks[[i]]())
       solve_mixture(vapply(seq_len(k), function(i) { nm <- trimws(input[[paste0("name", i)]]); if (nzchar(nm)) nm else paste0("B", i) }, ""),
-                    vapply(seq_len(k), function(i) parse_prob(input[[paste0("w", i)]], sprintf("Sandsynlighed %d", i)), 0),
+                    vapply(seq_len(k),
+                           function(i) parse_prob(input[[paste0("w", i)]], sprintf("Sandsynlighed %d", i)), 0),
                     vapply(comps, `[[`, "", "dist"), lapply(comps, `[[`, "P"),
                     parse_num(input$a, "a"), parse_num(input$b, "b"))
     })) |> debounce(400)

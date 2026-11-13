@@ -31,7 +31,8 @@ check_expr <- function(e, vars = character()) {
     if (!nm %in% c(vars, SAFE_CONSTS)) {
       # Typiske fejl: exp^(...) i stedet for exp(...), og e i stedet for exp(1)
       if (nm %in% SAFE_FUNS) {
-        stop(sprintf("%s er en funktion og skal have parentes. Fx skrives e^(-4x) som exp(-4*x), og √x som sqrt(x).", nm), call. = FALSE)
+        stop(sprintf("%s er en funktion og skal have parentes. Fx skrives e^(-4x) som exp(-4*x), og √x som sqrt(x).", nm),
+             call. = FALSE)
       }
       if (nm == "e") stop("Skriv e^(…) som exp(…), fx exp(-4*x). Tallet e alene skrives exp(1).", call. = FALSE)
       hint <- if (length(vars)) paste0(" Tilladte variable: ", paste(vars, collapse = ", "), ".") else ""
@@ -43,7 +44,8 @@ check_expr <- function(e, vars = character()) {
     if (!is.symbol(e[[1]])) stop("Ugyldigt udtryk.", call. = FALSE)
     fn <- as.character(e[[1]])
     if (fn %in% c("=", "<-")) stop("Brug == for lig med, fx x == 1 (ét = virker ikke).", call. = FALSE)
-    if (fn %in% c("&&", "||")) stop(sprintf("Brug %s i stedet for %s, fx x >= 0 & y >= 0.", substr(fn, 1, 1), fn), call. = FALSE)
+    if (fn %in% c("&&", "||")) stop(sprintf("Brug %s i stedet for %s, fx x >= 0 & y >= 0.", substr(fn, 1, 1), fn),
+                                    call. = FALSE)
     if (!fn %in% SAFE_FUNS) {
       stop(sprintf("Funktionen '%s' er ikke tilladt her.", fn), call. = FALSE)
     }
@@ -127,7 +129,8 @@ parse_int <- function(text, what = "værdi", min = -Inf) {
 
 parse_prob <- function(text, what = "sandsynlighed") {
   v <- parse_num(text, what)
-  if (v < -1e-12 || v > 1 + 1e-12) stop(sprintf("%s skal ligge mellem 0 og 1 (fik %s).", what, fmt_txt(v)), call. = FALSE)
+  if (v < -1e-12 || v > 1 + 1e-12) stop(sprintf("%s skal ligge mellem 0 og 1 (fik %s).", what, fmt_txt(v)),
+                                        call. = FALSE)
   min(max(v, 0), 1)
 }
 
@@ -190,7 +193,8 @@ parse_consts <- function(text) {
 parse_num_c <- function(text, what, consts = list()) {
   if (!length(consts)) return(parse_num(text, what))
   text <- gsub(",", ".", trimws(text), fixed = TRUE)
-  e <- tryCatch(parse_safe(text, names(consts)), error = function(err) stop(sprintf("%s: %s", what, conditionMessage(err)), call. = FALSE))
+  e <- tryCatch(parse_safe(text, names(consts)),
+                error = function(err) stop(sprintf("%s: %s", what, conditionMessage(err)), call. = FALSE))
   v <- eval(e, list2env(consts, parent = baseenv()))
   if (!is.numeric(v) || length(v) != 1 || is.na(v)) stop(sprintf("%s skal være ét tal.", what), call. = FALSE)
   v

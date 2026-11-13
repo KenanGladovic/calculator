@@ -5,7 +5,8 @@
 
 integ <- function(f, lo, hi) {
   r <- tryCatch(integrate(f, lo, hi, subdivisions = 2000L, rel.tol = 1e-10),
-                error = function(e) stop(sprintf("Integralet kunne ikke beregnes numerisk (%s).", conditionMessage(e)), call. = FALSE))
+                error = function(e) stop(sprintf("Integralet kunne ikke beregnes numerisk (%s).", conditionMessage(e)),
+                                         call. = FALSE))
   r$value
 }
 
@@ -22,7 +23,8 @@ event_intervals <- function(cond_text, lo, hi, consts = list()) {
   ev <- make_fun_vars(cond_text, "x", consts)
   test <- function(x) {
     r <- ev(list(x = x))
-    if (!is.logical(r)) stop(sprintf("'%s' skal være en betingelse, fx x > 1/2 eller x <= 1 | x >= 3.", cond_text), call. = FALSE)
+    if (!is.logical(r)) stop(sprintf("'%s' skal være en betingelse, fx x > 1/2 eller x <= 1 | x >= 3.", cond_text),
+                             call. = FALSE)
     r
   }
   L <- if (is.finite(lo)) lo else -1e4
@@ -52,7 +54,8 @@ intervals_tex <- function(iv) {
 # ∫ f over en samling intervaller
 integ_intervals <- function(f, iv) {
   if (!nrow(iv)) return(0)
-  sum(vapply(seq_len(nrow(iv)), function(i) if (iv$to[i] > iv$from[i]) integ(f, iv$from[i], iv$to[i]) else 0, numeric(1)))
+  sum(vapply(seq_len(nrow(iv)), function(i) if (iv$to[i] > iv$from[i]) integ(f, iv$from[i], iv$to[i]) else 0,
+             numeric(1)))
 }
 
 # Snit af to intervalsamlinger

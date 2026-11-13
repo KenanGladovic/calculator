@@ -16,7 +16,8 @@ DISC_DISTS <- list(
     pmf_tex = "P(X = x) = p^x (1-p)^{1-x}, \\quad x \\in \\{0, 1\\}",
     pmf_sub = function(x, P) tpl("`p`^{`x`}(1-`p`)^{`y`}", p = P$p, x = x, y = 1 - x),
     mean_tex = function(P) tpl("E[X] = p = `m`", m = P$p),
-    var_tex = function(P) tpl("\\operatorname{Var}(X) = p(1-p) = `p` \\cdot `q` = `v`", p = P$p, q = 1 - P$p, v = P$p * (1 - P$p)),
+    var_tex = function(P) tpl("\\operatorname{Var}(X) = p(1-p) = `p` \\cdot `q` = `v`", p = P$p, q = 1 - P$p,
+                              v = P$p * (1 - P$p)),
     r_d = function(x, P) sprintf("dbinom(%s, size = 1, prob = %s)", x, rnum(P$p)),
     r_p = function(x, P) sprintf("pbinom(%s, size = 1, prob = %s)", x, rnum(P$p))
   ),
@@ -30,9 +31,11 @@ DISC_DISTS <- list(
     p = function(x, P) pbinom(x, P$n, P$p),
     mean = function(P) P$n * P$p, var = function(P) P$n * P$p * (1 - P$p),
     pmf_tex = "P(X = x) = \\binom{n}{x} p^x (1-p)^{n-x}, \\quad x = 0, 1, \\ldots, n",
-    pmf_sub = function(x, P) tpl("\\binom{`n`}{`x`} `p`^{`x`} \\cdot `q`^{`y`}", n = P$n, x = x, p = P$p, q = 1 - P$p, y = P$n - x),
+    pmf_sub = function(x, P) tpl("\\binom{`n`}{`x`} `p`^{`x`} \\cdot `q`^{`y`}", n = P$n, x = x, p = P$p, q = 1 - P$p,
+                                 y = P$n - x),
     mean_tex = function(P) tpl("E[X] = np = `n` \\cdot `p` = `m`", n = P$n, p = P$p, m = P$n * P$p),
-    var_tex = function(P) tpl("\\operatorname{Var}(X) = np(1-p) = `n` \\cdot `p` \\cdot `q` = `v`", n = P$n, p = P$p, q = 1 - P$p, v = P$n * P$p * (1 - P$p)),
+    var_tex = function(P) tpl("\\operatorname{Var}(X) = np(1-p) = `n` \\cdot `p` \\cdot `q` = `v`", n = P$n, p = P$p,
+                              q = 1 - P$p, v = P$n * P$p * (1 - P$p)),
     r_d = function(x, P) sprintf("dbinom(%s, size = %s, prob = %s)", x, P$n, rnum(P$p)),
     r_p = function(x, P) sprintf("pbinom(%s, size = %s, prob = %s)", x, P$n, rnum(P$p))
   ),
@@ -48,7 +51,8 @@ DISC_DISTS <- list(
     pmf_sub = function(x, P) tpl("`q`^{`y`} \\cdot `p`", q = 1 - P$p, y = x - 1, p = P$p),
     cdf_closed = function(x, P) tpl("P(X \\le x) = 1 - (1-p)^{x} = 1 - `q`^{`x`}", q = 1 - P$p, x = x),
     mean_tex = function(P) tpl("E[X] = \\frac{1}{p} = \\frac{1}{`p`} = `m`", p = P$p, m = 1 / P$p),
-    var_tex = function(P) tpl("\\operatorname{Var}(X) = \\frac{1-p}{p^2} = \\frac{`q`}{`p`^2} = `v`", q = 1 - P$p, p = P$p, v = (1 - P$p) / P$p^2),
+    var_tex = function(P) tpl("\\operatorname{Var}(X) = \\frac{1-p}{p^2} = \\frac{`q`}{`p`^2} = `v`", q = 1 - P$p,
+                              p = P$p, v = (1 - P$p) / P$p^2),
     r_d = function(x, P) sprintf("dgeom(%s - 1, prob = %s)", x, rnum(P$p)),
     r_p = function(x, P) sprintf("pgeom(%s - 1, prob = %s)", x, rnum(P$p)),
     r_note = "R's dgeom() tæller antal fiaskoer før første succes. X i [IPSR] tæller forsøg, så der trækkes 1 fra: P(X = x) = dgeom(x - 1, p)."
@@ -63,9 +67,11 @@ DISC_DISTS <- list(
     p = function(x, P) pnbinom(x - P$m, P$m, P$p),
     mean = function(P) P$m / P$p, var = function(P) P$m * (1 - P$p) / P$p^2,
     pmf_tex = "P(X = x) = \\binom{x-1}{m-1} p^m (1-p)^{x-m}, \\quad x = m, m+1, \\ldots",
-    pmf_sub = function(x, P) tpl("\\binom{`a`}{`b`} `p`^{`m`} \\cdot `q`^{`y`}", a = x - 1, b = P$m - 1, p = P$p, m = P$m, q = 1 - P$p, y = x - P$m),
+    pmf_sub = function(x, P) tpl("\\binom{`a`}{`b`} `p`^{`m`} \\cdot `q`^{`y`}", a = x - 1, b = P$m - 1, p = P$p,
+                                 m = P$m, q = 1 - P$p, y = x - P$m),
     mean_tex = function(P) tpl("E[X] = \\frac{m}{p} = \\frac{`m`}{`p`} = `r`", m = P$m, p = P$p, r = P$m / P$p),
-    var_tex = function(P) tpl("\\operatorname{Var}(X) = \\frac{m(1-p)}{p^2} = \\frac{`m` \\cdot `q`}{`p`^2} = `v`", m = P$m, q = 1 - P$p, p = P$p, v = P$m * (1 - P$p) / P$p^2),
+    var_tex = function(P) tpl("\\operatorname{Var}(X) = \\frac{m(1-p)}{p^2} = \\frac{`m` \\cdot `q`}{`p`^2} = `v`",
+                              m = P$m, q = 1 - P$p, p = P$p, v = P$m * (1 - P$p) / P$p^2),
     r_d = function(x, P) sprintf("dnbinom(%s - %s, size = %s, prob = %s)", x, P$m, P$m, rnum(P$p)),
     r_p = function(x, P) sprintf("pnbinom(%s - %s, size = %s, prob = %s)", x, P$m, P$m, rnum(P$p)),
     r_note = "R's dnbinom() tæller antal fiaskoer før m'te succes. X i [IPSR] tæller forsøg, så der trækkes m fra: P(X = x) = dnbinom(x - m, m, p)."
@@ -82,10 +88,13 @@ DISC_DISTS <- list(
     mean = function(P) P$k * P$b / (P$b + P$r),
     var = function(P) { N <- P$b + P$r; P$k * P$b * P$r * (N - P$k) / (N^2 * (N - 1)) },
     pmf_tex = "P(X = x) = \\frac{\\binom{b}{x}\\binom{r}{k-x}}{\\binom{b+r}{k}}",
-    pmf_sub = function(x, P) tpl("\\frac{\\binom{`b`}{`x`}\\binom{`r`}{`y`}}{\\binom{`N`}{`k`}}", b = P$b, x = x, r = P$r, y = P$k - x, N = P$b + P$r, k = P$k),
-    mean_tex = function(P) tpl("E[X] = \\frac{kb}{b+r} = \\frac{`k` \\cdot `b`}{`N`} = `m`", k = P$k, b = P$b, N = P$b + P$r, m = P$k * P$b / (P$b + P$r)),
+    pmf_sub = function(x, P) tpl("\\frac{\\binom{`b`}{`x`}\\binom{`r`}{`y`}}{\\binom{`N`}{`k`}}", b = P$b, x = x,
+                                 r = P$r, y = P$k - x, N = P$b + P$r, k = P$k),
+    mean_tex = function(P) tpl("E[X] = \\frac{kb}{b+r} = \\frac{`k` \\cdot `b`}{`N`} = `m`", k = P$k, b = P$b,
+                               N = P$b + P$r, m = P$k * P$b / (P$b + P$r)),
     var_tex = function(P) { N <- P$b + P$r
-      tpl("\\operatorname{Var}(X) = \\frac{kbr(b+r-k)}{(b+r)^2(b+r-1)} = `v`", v = P$k * P$b * P$r * (N - P$k) / (N^2 * (N - 1))) },
+      tpl("\\operatorname{Var}(X) = \\frac{kbr(b+r-k)}{(b+r)^2(b+r-1)} = `v`",
+          v = P$k * P$b * P$r * (N - P$k) / (N^2 * (N - 1))) },
     r_d = function(x, P) sprintf("dhyper(%s, m = %s, n = %s, k = %s)", x, P$b, P$r, P$k),
     r_p = function(x, P) sprintf("phyper(%s, m = %s, n = %s, k = %s)", x, P$b, P$r, P$k),
     r_note = "I R hedder parametrene m = b (succes-elementer), n = r (øvrige) og k = antal udtrukne."
@@ -200,7 +209,8 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
   res <- switch(query,
     eq = {
       v <- if (abs(x - round(x)) > 1e-9) 0 else D$d(round(x), P)
-      steps <- c(steps, list(step("Indsæt x:", tpl("P(X = `x`) = `s` = `v`", x = x, s = D$pmf_sub(round(x), P), v = v))))
+      steps <- c(steps,
+                 list(step("Indsæt x:", tpl("P(X = `x`) = `s` = `v`", x = x, s = D$pmf_sub(round(x), P), v = v))))
       list(lab = tpl("P(X = `x`)", x = x), v = v, code = D$r_d(round(x), P),
            mark = if (v > 0) list(x = round(x), y0 = Fx(round(x) - 1), y1 = Fx(round(x))),
            cap = if (v > 0) sprintf("Tyk sort streg: springet i \\(x = %s\\), fra \\(F(%s)\\) op til \\(F(%s)\\). Springets højde er \\(P(X = %s)\\), præcis som stolpen til venstre.",
@@ -254,7 +264,8 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
       ra <- if (a_strict) "<" else "\\le"; rb <- if (b_strict) "<" else "\\le"
       ev <- tpl("`a` `ra` X `rb` `b`", a = a, b = b, ra = ra, rb = rb)
       if (a_strict || b_strict) {
-        steps <- c(steps, list(step("\\(X\\) tager kun heltal. Skriv intervallet om, så begge grænser er med (\\(\\le\\)):",
+        steps <- c(steps,
+                   list(step("\\(X\\) tager kun heltal. Skriv intervallet om, så begge grænser er med (\\(\\le\\)):",
                                     tpl("P(`ev`) = P(`ac` \\le X \\le `bf`)", ev = ev, ac = ac, bf = bf))))
       }
       steps <- c(steps, list(step("Skriv som forskel af fordelingsfunktioner. Der trækkes F af tallet lige under den nederste værdi fra:",
@@ -273,7 +284,8 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
   m <- D$mean(P); vv <- D$var(P)
   steps <- c(steps, list(
     step(paste("Middelværdi", book_ref("forventning")) |> paste0(":"), D$mean_tex(P)),
-    step(paste("Varians og spredning", book_ref("varians")) |> paste0(":"), paste0(D$var_tex(P), tpl(", \\quad \\sigma = \\sqrt{`v`} = `s`", v = vv, s = sqrt(vv))))
+    step(paste("Varians og spredning", book_ref("varians")) |> paste0(":"),
+         paste0(D$var_tex(P), tpl(", \\quad \\sigma = \\sqrt{`v`} = `s`", v = vv, s = sqrt(vv))))
   ))
 
   # Tabel og plot
@@ -293,7 +305,8 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
                 list(answer(res$lab, res$v), answer("E[X]", m), answer("\\operatorname{Var}(X)", vv),
                      answer("\\sigma_X", sqrt(vv), exact = FALSE))),
     steps = steps,
-    code = c(if (!is.null(q_ans)) q_code, res$code, sprintf("# E[X] = %s, Var(X) = %s", rnum(signif(m, 8)), rnum(signif(vv, 8)))),
+    code = c(if (!is.null(q_ans)) q_code, res$code,
+             sprintf("# E[X] = %s, Var(X) = %s", rnum(signif(m, 8)), rnum(signif(vv, 8)))),
     table = tab,
     notes = notes,
     plot_caption = c(

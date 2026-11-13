@@ -40,12 +40,17 @@ disc_query_help <- function(query, x, a, b, dist = "binomial", q = "", a_strict 
   X <- help_num(x, "x"); Xm <- help_num(x, "x", -1); Xp <- help_num(x, "x", 1)
   A <- help_num(a, "a"); Am <- help_num(a, "a", -1); B <- help_num(b, "b")
   switch(query,
-    eq = sprintf("<b>Præcis %s.</b> Sandsynligheden for, at X bliver præcis %s. Det er sandsynlighedsfunktionen (PMF) i %s, dvs. højden af én stolpe. I R: <code>%s</code>.%s", X, X, X, r_call(dist, "pdf"), fail_note(dist)),
-    le = sprintf("<b>Højst %s</b> (%s eller mindre). Det er fordelingsfunktionen (CDF) i %s: \\(F(%s) = P(X \\le %s)\\), summen af alle stolper til og med %s. I R: <code>%s</code>.%s", X, X, X, X, X, X, r_call(dist, "cdf"), fail_note(dist)),
-    lt = sprintf("<b>Mindre end %s</b> (%s tæller ikke med). X tager kun heltal, så det er det samme som højst %s, altså \\(F(%s)\\). Forskellen til \\(P(X \\le %s)\\) er netop \\(P(X = %s)\\).", X, X, Xm, Xm, X, X),
-    ge = sprintf("<b>Mindst %s</b> (%s eller mere). Beregnes med komplementet: alt minus det, der er højst %s, altså \\(1 - F(%s)\\).", X, X, Xm, Xm),
+    eq = sprintf("<b>Præcis %s.</b> Sandsynligheden for, at X bliver præcis %s. Det er sandsynlighedsfunktionen (PMF) i %s, dvs. højden af én stolpe. I R: <code>%s</code>.%s",
+                 X, X, X, r_call(dist, "pdf"), fail_note(dist)),
+    le = sprintf("<b>Højst %s</b> (%s eller mindre). Det er fordelingsfunktionen (CDF) i %s: \\(F(%s) = P(X \\le %s)\\), summen af alle stolper til og med %s. I R: <code>%s</code>.%s",
+                 X, X, X, X, X, X, r_call(dist, "cdf"), fail_note(dist)),
+    lt = sprintf("<b>Mindre end %s</b> (%s tæller ikke med). X tager kun heltal, så det er det samme som højst %s, altså \\(F(%s)\\). Forskellen til \\(P(X \\le %s)\\) er netop \\(P(X = %s)\\).",
+                 X, X, Xm, Xm, X, X),
+    ge = sprintf("<b>Mindst %s</b> (%s eller mere). Beregnes med komplementet: alt minus det, der er højst %s, altså \\(1 - F(%s)\\).",
+                 X, X, Xm, Xm),
     gt = sprintf("<b>Mere end %s</b> (%s tæller ikke med), dvs. mindst %s. Beregnes som \\(1 - F(%s)\\).", X, X, Xp, X),
-    between = sprintf("<b>Fra %s til og med %s.</b> Summen af stolperne %s, …, %s. Beregnes som \\(F(%s) - F(%s)\\): alt til og med %s minus alt til og med %s.", A, B, A, B, B, Am, B, Am)
+    between = sprintf("<b>Fra %s til og med %s.</b> Summen af stolperne %s, …, %s. Beregnes som \\(F(%s) - F(%s)\\): alt til og med %s minus alt til og med %s.",
+                      A, B, A, B, B, Am, B, Am)
   )
 }
 
@@ -55,11 +60,16 @@ cont_query_help <- function(query, x, a, b, q, s, t, dist = "normal") {
   ST <- tryCatch(fmt_txt(parse_num(s, "s") + parse_num(t, "t")), error = function(e) "s + t")
   sd_note <- if (dist == "normal") " R vil have spredningen σ, ikke variansen σ²." else ""
   switch(query,
-    le = sprintf("<b>Højst %s.</b> Arealet under tætheden til venstre for %s. Det er fordelingsfunktionen (CDF) \\(F(%s)\\). For kontinuerte variable er \\(P(X = %s) = 0\\), så \\(P(X < %s)\\) giver det samme. I R: <code>%s</code>.%s", X, X, X, X, X, r_call(dist, "cdf"), sd_note),
-    gt = sprintf("<b>Mere end %s.</b> Arealet til højre for %s, altså \\(1 - F(%s)\\). I R: <code>1 - %s</code>.%s", X, X, X, r_call(dist, "cdf"), sd_note),
-    between = sprintf("<b>Mellem %s og %s.</b> Arealet under tætheden mellem de to grænser: \\(F(%s) - F(%s)\\). Om grænserne er med eller ej, er ligegyldigt for kontinuerte variable.", A, B, B, A),
-    quantile = sprintf("<b>Fraktil, den omvendte vej.</b> Her kender man sandsynligheden og søger x: den værdi, hvor en andel %s af fordelingen ligger under. Fx er q = 0.5 medianen, og q = 0.975 er den værdi, som kun 2,5 %% ligger over. I R: <code>%s</code>.%s", Q, r_call(dist, "q"), sd_note),
-    cond = sprintf("<b>Betinget: givet at X > %s.</b> Man ved allerede, at X er større end %s, og spørger, hvor sandsynligt det er, at X også er større end %s. Fx: en pære virker stadig til tiden %s. Hvad er chancen for, at den også virker til tiden %s, altså holder %s mere? For eksponentialfordelingen er svaret det samme som \\(P(X > %s)\\) (hukommelsesløshed).", S, S, ST, S, ST, Tt, Tt)
+    le = sprintf("<b>Højst %s.</b> Arealet under tætheden til venstre for %s. Det er fordelingsfunktionen (CDF) \\(F(%s)\\). For kontinuerte variable er \\(P(X = %s) = 0\\), så \\(P(X < %s)\\) giver det samme. I R: <code>%s</code>.%s",
+                 X, X, X, X, X, r_call(dist, "cdf"), sd_note),
+    gt = sprintf("<b>Mere end %s.</b> Arealet til højre for %s, altså \\(1 - F(%s)\\). I R: <code>1 - %s</code>.%s", X,
+                 X, X, r_call(dist, "cdf"), sd_note),
+    between = sprintf("<b>Mellem %s og %s.</b> Arealet under tætheden mellem de to grænser: \\(F(%s) - F(%s)\\). Om grænserne er med eller ej, er ligegyldigt for kontinuerte variable.",
+                      A, B, B, A),
+    quantile = sprintf("<b>Fraktil, den omvendte vej.</b> Her kender man sandsynligheden og søger x: den værdi, hvor en andel %s af fordelingen ligger under. Fx er q = 0.5 medianen, og q = 0.975 er den værdi, som kun 2,5 %% ligger over. I R: <code>%s</code>.%s",
+                       Q, r_call(dist, "q"), sd_note),
+    cond = sprintf("<b>Betinget: givet at X > %s.</b> Man ved allerede, at X er større end %s, og spørger, hvor sandsynligt det er, at X også er større end %s. Fx: en pære virker stadig til tiden %s. Hvad er chancen for, at den også virker til tiden %s, altså holder %s mere? For eksponentialfordelingen er svaret det samme som \\(P(X > %s)\\) (hukommelsesløshed).",
+                   S, S, ST, S, ST, Tt, Tt)
   )
 }
 
@@ -160,8 +170,10 @@ mod_custom_disc_server <- function(id) {
     res <- reactive({
       safe_solve({
         switch(input$mode,
-          liste = solve_custom_disc(parse_vec(input$xs_l, "x"), "liste", probs = parse_vec(input$probs, "P(X = x)"), questions = qs()),
-          cdf = solve_custom_disc(parse_vec(input$xs_c, "x"), "cdf", probs = parse_vec(input$Fv, "F(x)"), questions = qs()),
+          liste = solve_custom_disc(parse_vec(input$xs_l, "x"), "liste", probs = parse_vec(input$probs, "P(X = x)"),
+                                    questions = qs()),
+          cdf = solve_custom_disc(parse_vec(input$xs_c, "x"), "cdf", probs = parse_vec(input$Fv, "F(x)"),
+                                  questions = qs()),
           solve_custom_disc(parse_vec(input$xs_f, "x"), "formel", p_expr = input$p_expr, questions = qs()))
       })
     }) |> debounce(400)
@@ -234,7 +246,8 @@ params_section <- function(ns, check = TRUE) {
   input_section("Symbolske parametre", open = FALSE, hint = "λ, α, θ …",
     textInput(ns("consts"), "Parametre med testværdier", "", placeholder = "fx lambda = 2, alpha = 3"),
     if (check) textInput(ns("check"), "Tjek dit symbolske svar (valgfrit)", "", placeholder = "fx 1/lambda"),
-    tags$p(class = "input-hint", "Skriv parametrene som navne i f(x), fx lambda*exp(-lambda*x). Formlerne vises med symbolet, og tallene regnes med testværdien. Skriv dit eget svar som udtryk i parametrene, så tjekker appen, om det giver samme tal. Prøv gerne to forskellige testværdier."))
+    tags$p(class = "input-hint",
+           "Skriv parametrene som navne i f(x), fx lambda*exp(-lambda*x). Formlerne vises med symbolet, og tallene regnes med testværdien. Skriv dit eget svar som udtryk i parametrene, så tjekker appen, om det giver samme tal. Prøv gerne to forskellige testværdier."))
 }
 
 mod_custom_cont_ui <- function(id) {
@@ -298,12 +311,14 @@ mod_transform_ui <- function(id) {
                     selected = "exponential"),
         uiOutput(ns("xparams")),
         conditionalPanel(cond_js(ns, "xdist", "egen", negate = TRUE),
-          tags$p(class = "input-hint", "Står parameteren som et bogstav i opgaven, fx Exponential(λ), så skriv navnet: lambda.")),
+          tags$p(class = "input-hint",
+                 "Står parameteren som et bogstav i opgaven, fx Exponential(λ), så skriv navnet: lambda.")),
         conditionalPanel(cond_js(ns, "xdist", "egen"), density_inputs(ns, "4*x^3", "0", "1"))),
       input_section("Transformationen",
         textInput(ns("g"), "Y = g(x)", "exp(2*x)"),
         textInput(ns("h"), "Invers x = h(y) (valgfri)", "", placeholder = "fx log(y)/2"),
-        tags$p(class = "input-hint", "Den inverse findes automatisk, når x kun står ét sted i g(x). Ellers kan du skrive den her.")),
+        tags$p(class = "input-hint",
+               "Den inverse findes automatisk, når x kun står ét sted i g(x). Ellers kan du skrive den her.")),
       input_section("Spørgsmål",
         question_rows_ui(ns, TRANS_QUESTIONS,
           hint = "f_Y(y), værdimængden, F_Y(y), kendt fordeling og E[Y], Var(Y) gives altid.")),
@@ -366,7 +381,8 @@ mod_twoindep_ui <- function(id) {
     tagList(
       input_section("X", dist_picker_ui(ns("X"), NULL, selected = "liste", cont = FALSE, allow_list = TRUE,
                                         list_x = "0, 1, 2", list_p = "0.2, 0.3, 0.5", var = "X")),
-      input_section("Y (uafhængig af X)", dist_picker_ui(ns("Y"), NULL, selected = "liste", cont = FALSE, allow_list = TRUE,
+      input_section("Y (uafhængig af X)",
+                    dist_picker_ui(ns("Y"), NULL, selected = "liste", cont = FALSE, allow_list = TRUE,
                                                          list_x = "0, 1, 2", list_p = "0.4, 0.3, 0.3", var = "Y")),
       input_section("Spørgsmål",
         question_rows_ui(ns, TWOINDEP_QUESTIONS,

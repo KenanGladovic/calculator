@@ -15,7 +15,8 @@ normal_param_inputs <- function(ns) {
     layout_columns(col_widths = c(6, 6),
       num_input(ns("mu"), "μ", "0"),
       num_input(ns("sigma2"), "σ² = Var(X)", "1")),
-    tags$p(class = "input-hint", "Lad μ = 0 og σ² = 1 stå for standardnormalfordelingen Z. Andre værdier standardiseres automatisk.")
+    tags$p(class = "input-hint",
+           "Lad μ = 0 og σ² = 1 stå for standardnormalfordelingen Z. Andre værdier standardiseres automatisk.")
   )
 }
 
@@ -35,10 +36,12 @@ r_table_ui <- function() {
     list(tags$tr(class = "r-group", tags$th(colspan = 5, title)), lapply(keys, row))
   }
   tags$div(class = "start-help r-table-page",
-    tags$p(class = "page-intro", "R-funktionerne for kursets fordelinger, skrevet med parametrene fra [IPSR]. Første bogstav fortæller, hvad funktionen giver: p = CDF, d = PMF/PDF, q = fraktil, r = simulering."),
+    tags$p(class = "page-intro",
+           "R-funktionerne for kursets fordelinger, skrevet med parametrene fra [IPSR]. Første bogstav fortæller, hvad funktionen giver: p = CDF, d = PMF/PDF, q = fraktil, r = simulering."),
     tags$div(class = "table-wrap",
       tags$table(class = "rules r-table",
-        tags$thead(tags$tr(tags$th("Fordeling"), tags$th("CDF  P(X ≤ x)"), tags$th("PMF/PDF"), tags$th("Fraktil"), tags$th("Simulering"))),
+        tags$thead(tags$tr(tags$th("Fordeling"), tags$th("CDF  P(X ≤ x)"), tags$th("PMF/PDF"), tags$th("Fraktil"),
+                           tags$th("Simulering"))),
         tags$tbody(
           group("Diskrete", c("bernoulli", "binomial", "geometric", "pascal", "hypergeometric", "poisson")),
           group("Kontinuerte", c("uniform", "exponential", "normal", "gamma", "chisq", "t"))))),
@@ -46,12 +49,16 @@ r_table_ui <- function() {
     tags$ul(class = "r-notes",
       tags$li(tags$b("* Geometric og Pascal: R tæller antal fiaskoer, [IPSR] tæller antal forsøg."),
               " Derfor trækkes 1 (eller m) fra x i p- og d-funktionen, og der lægges 1 (eller m) til i q- og r-funktionen. Alle beregnere i appen gør det automatisk."),
-      tags$li(tags$code("x"), ": værdien du sætter ind. ", tags$code("q"), ": sandsynligheden i fraktilen. ", tags$code("N"), ": antal gentagelser ved simulering."),
+      tags$li(tags$code("x"), ": værdien du sætter ind. ", tags$code("q"), ": sandsynligheden i fraktilen. ",
+              tags$code("N"), ": antal gentagelser ved simulering."),
       tags$li(tags$code("fg"), ": frihedsgrader. Det er bare parameteren, se fordelingens definition."),
-      tags$li("Normal: R vil have spredningen σ, ikke variansen σ². Kender du σ², så skriv ", tags$code("sqrt(σ²)"), "."),
-      tags$li("Gamma og Exponential bruger raten λ, som i [IPSR]. Skriv gerne ", tags$code("rate = λ"), " for at være sikker."),
+      tags$li("Normal: R vil have spredningen σ, ikke variansen σ². Kender du σ², så skriv ",
+              tags$code("sqrt(σ²)"), "."),
+      tags$li("Gamma og Exponential bruger raten λ, som i [IPSR]. Skriv gerne ", tags$code("rate = λ"),
+              " for at være sikker."),
       tags$li("Hypergeometric: b, r, k i [IPSR] svarer til R's m, n, k."),
-      tags$li("Halesandsynlighed P(X > x): ", tags$code("1 - pnorm(x, μ, σ)"), " eller ", tags$code("pnorm(x, μ, σ, lower.tail = FALSE)"), "."))
+      tags$li("Halesandsynlighed P(X > x): ", tags$code("1 - pnorm(x, μ, σ)"), " eller ",
+              tags$code("pnorm(x, μ, σ, lower.tail = FALSE)"), "."))
   )
 }
 
@@ -86,7 +93,8 @@ mod_quick_ui <- function(id) {
                   layout_columns(col_widths = c(5, 7),
                     selectInput(n_mn("rel"), "Skal være", MIN_N_RELS),
                     num_input(n_mn("target"), "Grænse", "1/2")),
-                  tags$p(class = "input-hint", "Fx P(mindst én sekser i n kast) = 1 - (5/6)^n ≥ 1/2, eller exp(n*(exp(1) - 1)) > 100."),
+                  tags$p(class = "input-hint",
+                         "Fx P(mindst én sekser i n kast) = 1 - (5/6)^n ≥ 1/2, eller exp(n*(exp(1) - 1)) > 100."),
                   input_hint),
           note_ids = character(), plot = FALSE,
           intro = "Find det mindste heltal \\(n\\), så et udtryk i \\(n\\) opfylder en ulighed. Typisk: hvor mange forsøg skal der til, før sandsynligheden er stor nok?")

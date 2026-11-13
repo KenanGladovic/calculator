@@ -129,7 +129,8 @@ q_row <- function(ns, i, types, type = names(types)[1], a = "", b = "") {
 question_rows_ui <- function(ns, types, defaults = list(), hint = NULL) {
   tagList(
     tags$div(id = ns("questions"), class = "q-rows",
-      lapply(seq_along(defaults), function(i) q_row(ns, i, types, defaults[[i]]$type, defaults[[i]]$a %||% "", defaults[[i]]$b %||% ""))),
+      lapply(seq_along(defaults),
+             function(i) q_row(ns, i, types, defaults[[i]]$type, defaults[[i]]$a %||% "", defaults[[i]]$b %||% ""))),
     actionButton(ns("qadd"), "+ Tilføj spørgsmål", class = "btn-sm btn-outline-primary fact-add"),
     if (!is.null(hint)) tags$p(class = "input-hint", hint))
 }
@@ -140,7 +141,8 @@ question_rows_server <- function(input, session, types, n_default = 0) {
                        function(i) q_row(session$ns, i, types), n_default)
   reactive(lapply(rows(), function(i) {
     type <- input[[paste0("qtype", i)]] %||% names(types)[1]
-    list(type = type, a = input[[paste0("qa", i)]] %||% "", b = if (is.null(types[[type]]$b)) "" else input[[paste0("qb", i)]] %||% "")
+    list(type = type, a = input[[paste0("qa", i)]] %||% "",
+         b = if (is.null(types[[type]]$b)) "" else input[[paste0("qb", i)]] %||% "")
   }))
 }
 
