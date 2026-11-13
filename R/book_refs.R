@@ -64,7 +64,21 @@ BOOK_REFS <- list(
   ci_normal     = list(name = "Confidence intervals for normal samples", nr = "8.3.3"),
   hyp           = list(name = "General setting and definitions", nr = "8.4.2"),
   test_mean     = list(name = "Hypothesis testing for the mean", nr = "8.4.3"),
-  pvalue        = list(name = "P-values", nr = "8.4.4")
+  pvalue        = list(name = "P-values", nr = "8.4.4"),
+  lrt           = list(name = "Likelihood ratio tests", nr = "8.4.5"),
+  regression    = list(name = "Simple linear regression model", nr = "8.5.1"),
+  r2            = list(name = "Coefficient of determination", nr = "8.5.2"),
+  mindste_kvadr = list(name = "The method of least squares", nr = "8.5.3"),
+  mk_kaede      = list(name = "Markov chains: introduction", nr = "11.2.1"),
+  mk_matrix     = list(name = "State transition matrix and diagram", nr = "11.2.2"),
+  mk_fordeling  = list(name = "Probability distributions", nr = "11.2.3"),
+  mk_nstep      = list(name = "n-step transition probabilities", nr = "11.2.3"),
+  mk_klasser    = list(name = "Classification of states", nr = "11.2.4"),
+  mk_absorb     = list(name = "Absorption probabilities", nr = "11.2.5"),
+  mk_hit        = list(name = "Mean hitting times", nr = "11.2.5"),
+  mk_return     = list(name = "Mean return times", nr = "11.2.5"),
+  mk_stationaer = list(name = "Stationary and limiting distributions", nr = "11.2.6"),
+  mk_graense    = list(name = "Stationary and limiting distributions", nr = "11.2.6")
 )
 
 # Ugesedlernes ekstra sætninger (ikke i [IPSR]), se "Ugesedlernes ekstra sætninger" i CLAUDE.md.
