@@ -1105,9 +1105,3 @@ solve_mc <- function(scenario, claims_txt, N = 1e6, seed = 1) {
   res$table_caption <- "Hvert udsagn med venstre og højre side, usikkerheden (± 4·SE, kun ved simulering), dommen og grundlaget. Eksakte motorer giver aldrig \"i tvivl\" på grund af usikkerhed."
   res
 }
-
-# Svaret i eksamensformat (til tests)
-ans_mc <- function(res) {
-  nrs <- vapply(res$mc, `[[`, "", "nr")[vapply(res$mc, `[[`, "", "verdict") == "sand"]
-  paste(sprintf("(%s)", nrs), collapse = ", ")
-}

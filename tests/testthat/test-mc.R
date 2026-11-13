@@ -1,18 +1,15 @@
-# Multiple choice-tjek: testcases fra PLAN_multiple_choice.md, afsnit 8
-# Kør med: testthat::test_dir("tests/testthat") fra projektmappen
-
-if (!exists("solve_mc")) {
-  library(shiny)
-  library(bslib)
-  old <- setwd(file.path("..", ".."))
-  for (f in list.files("R", full.names = TRUE)) source(f, encoding = "UTF-8")
-  setwd(old)
-}
+# Værktøjer: multiple choice-tjek. Testcases fra PLAN_multiple_choice.md, afsnit 8
 
 # Dommene som en navngiven vektor: nr -> "sand", "falsk", "tvivl", "sand_alle" eller "ikke"
 verdicts <- function(scen, claims, ...) {
   r <- solve_mc(scen, claims, ...)
   setNames(vapply(r$mc, `[[`, "", "verdict"), vapply(r$mc, `[[`, "", "nr"))
+}
+
+# Svaret i eksamensformat: numrene på de sikkert sande udsagn, fx "(3), (7), (9)"
+ans_mc <- function(res) {
+  nrs <- vapply(res$mc, `[[`, "", "nr")[vapply(res$mc, `[[`, "", "verdict") == "sand"]
+  paste(sprintf("(%s)", nrs), collapse = ", ")
 }
 
 test_that("mc: dommen på tre niveauer", {

@@ -26,8 +26,6 @@ new_result <- function(answers, steps, code = NULL, table = NULL,
             class = "calc_result")
 }
 
-value_of <- function(res, i = 1) res$answers[[i]]$value
-
 # Visning ------------------------------------------------------------------------
 
 answer_tag <- function(a, main = FALSE) {
