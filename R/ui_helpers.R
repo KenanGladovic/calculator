@@ -32,8 +32,29 @@ read_dist_params <- function(input, spec) {
   raw
 }
 
+# Valgfrie felter: et tomt felt giver NA (tal) eller NULL (liste)
 opt_num <- function(txt, what) {
   if (is.null(txt) || !nzchar(trimws(txt))) NA else parse_num(txt, what)
+}
+opt_vec <- function(txt, what) {
+  if (is.null(txt) || !nzchar(trimws(txt))) NULL else parse_vec(txt, what)
+}
+
+# Betingelse til conditionalPanel: er input `id` en af værdierne? negate = TRUE: ingen af dem
+cond_js <- function(ns, id, values, negate = FALSE) {
+  sprintf("%s[%s].includes(input['%s'])", if (negate) "!" else "", paste0("'", values, "'", collapse = ","), ns(id))
+}
+
+# Felterne til Y's parametre givet X = x (simulering i to trin og total varians),
+# og de udtryk i x, brugeren har skrevet i dem
+y_given_x_inputs <- function(ns, ydist) {
+  pars <- Y_GIVEN_X[[ydist]]$params
+  do.call(layout_columns, c(list(col_widths = if (length(pars) == 1) 12 else c(6, 6)),
+    lapply(names(pars), function(nm) textInput(ns(paste0("y_", nm)), pars[[nm]], Y_GIVEN_X_DEFAULTS[[ydist]][[nm]]))))
+}
+read_y_given_x <- function(input, ydist) {
+  pars <- names(Y_GIVEN_X[[ydist]]$params)
+  lapply(setNames(pars, pars), function(nm) input[[paste0("y_", nm)]] %||% Y_GIVEN_X_DEFAULTS[[ydist]][[nm]])
 }
 
 # Interval skrevet som en ulighed: [ a ] [≤] X [<] [ b ]. Tegnene skifter ved klik (www/app.js).
@@ -48,6 +69,33 @@ interval_row_ui <- function(ns, a = "", b = "", a_op = "le", b_op = "le", var = 
       tags$span(class = "interval-x", var),
       tags$div(class = "iv-op", selectInput(ns("b_op"), NULL, ops, selected = b_op, selectize = FALSE, width = "40px")),
       tags$div(class = "iv-num", num_input(ns("b"), NULL, b, placeholder = "b"))))
+}
+
+# Rækker, der kan tilføjes og fjernes ---------------------------------------------------
+# Bruges til oplysningerne under To hændelser og til spørgsmålene på de andre sider.
+# container: id på det element, rækkerne står i. add: id på knappen, der tilføjer en række.
+# row_prefix og rm_prefix: række nr. i har id row_prefix + i, og dens ×-knap rm_prefix + i.
+# make_row(i) bygger række nr. i. Returnerer en reaktiv vektor med numrene på de rækker,
+# der står på siden lige nu.
+dynamic_rows <- function(input, session, container, add, row_prefix, rm_prefix, make_row, n_default = 0) {
+  ns <- session$ns
+  rows <- reactiveVal(seq_len(n_default))
+  watch_rm <- function(i) {
+    force(i)
+    observeEvent(input[[paste0(rm_prefix, i)]], {
+      removeUI(paste0("#", ns(paste0(row_prefix, i))))
+      rows(setdiff(rows(), i))
+    }, ignoreInit = TRUE, once = TRUE)
+  }
+  for (i in seq_len(n_default)) watch_rm(i)
+  n_made <- n_default
+  observeEvent(input[[add]], {
+    n_made <<- n_made + 1
+    insertUI(paste0("#", ns(container)), "beforeEnd", make_row(n_made))
+    rows(c(rows(), n_made))
+    watch_rm(n_made)
+  })
+  rows
 }
 
 # Spørgsmål som rækker ----------------------------------------------------------------
@@ -88,23 +136,8 @@ question_rows_ui <- function(ns, types, defaults = list(), hint = NULL) {
 
 # Returnerer en reaktiv liste af list(type, a, b) for de rækker, der står på siden
 question_rows_server <- function(input, session, types, n_default = 0) {
-  ns <- session$ns
-  rows <- reactiveVal(seq_len(n_default))
-  watch_rm <- function(i) {
-    force(i)
-    observeEvent(input[[paste0("qrm", i)]], {
-      removeUI(paste0("#", ns(paste0("qrow", i))))
-      rows(setdiff(rows(), i))
-    }, ignoreInit = TRUE, once = TRUE)
-  }
-  for (i in seq_len(n_default)) watch_rm(i)
-  n_made <- n_default
-  observeEvent(input$qadd, {
-    n_made <<- n_made + 1
-    insertUI(paste0("#", ns("questions")), "beforeEnd", q_row(ns, n_made, types))
-    rows(c(rows(), n_made))
-    watch_rm(n_made)
-  })
+  rows <- dynamic_rows(input, session, "questions", "qadd", "qrow", "qrm",
+                       function(i) q_row(session$ns, i, types), n_default)
   reactive(lapply(rows(), function(i) {
     type <- input[[paste0("qtype", i)]] %||% names(types)[1]
     list(type = type, a = input[[paste0("qa", i)]] %||% "", b = if (is.null(types[[type]]$b)) "" else input[[paste0("qb", i)]] %||% "")
@@ -123,9 +156,3 @@ input_section <- function(title, ..., open = TRUE, hint = NULL) {
     tags$div(class = "input-section-body", ...)
   )
 }
-
-cond_js <- function(ns, id, values) {
-  sprintf("[%s].includes(input['%s'])", paste0("'", values, "'", collapse = ","), ns(id))
-}
-
-opt_vec <- function(t, w) if (is.null(t) || !nzchar(trimws(t))) NULL else parse_vec(t, w)

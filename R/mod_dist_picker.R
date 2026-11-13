@@ -13,7 +13,7 @@ dist_picker_ui <- function(id, label = "Fordeling", selected = "binomial", disc 
   if (allow_list) choices <- c(list("Egen" = c("Tabel: værdier og sandsynligheder" = "liste")), choices)
   tagList(
     selectInput(ns("dist"), label, choices, selected = selected),
-    conditionalPanel(sprintf("input['%s'] == 'liste'", ns("dist")),
+    conditionalPanel(cond_js(ns, "dist", "liste"),
       layout_columns(col_widths = c(6, 6),
         textInput(ns("lx"), tolower(var), list_x),
         textInput(ns("lp"), sprintf("P(%s = %s)", var, tolower(var)), list_p))),

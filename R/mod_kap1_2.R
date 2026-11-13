@@ -21,11 +21,10 @@ TWO_DEFAULT_FACTS <- list(list(type = "pA", v = "0.5"), list(type = "pB", v = "0
 
 # Én oplysning: [P(A ∪ B) ▾] = [0.7] [×]. Værdifeltet skjules ved "uafhængige" og "disjunkte"
 fact_row <- function(ns, i, type = "a_givet_b", v = "") {
-  sel <- ns(paste0("type", i))
   tags$div(id = ns(paste0("row", i)), class = "fact-row",
-    tags$select(id = sel, class = "form-select fact-type", `aria-label` = sprintf("Oplysning %d", i),
+    tags$select(id = ns(paste0("type", i)), class = "form-select fact-type", `aria-label` = sprintf("Oplysning %d", i),
       lapply(names(TWO_FACTS), function(nm) tags$option(value = TWO_FACTS[[nm]], selected = if (TWO_FACTS[[nm]] == type) NA, nm))),
-    conditionalPanel(sprintf("!['uafh','disjunkt'].includes(input['%s'])", sel), class = "fact-value",
+    conditionalPanel(cond_js(ns, paste0("type", i), c("uafh", "disjunkt"), negate = TRUE), class = "fact-value",
       tags$span(class = "fact-eq", "="),
       tags$input(id = ns(paste0("v", i)), type = "text", class = "form-control shiny-input-text", value = v,
                  `aria-label` = sprintf("Værdi for oplysning %d", i))),
@@ -36,24 +35,8 @@ fact_row <- function(ns, i, type = "a_givet_b", v = "") {
 
 mod_two_events_server <- function(id) {
   moduleServer(id, function(input, output, session) {
-    ns <- session$ns
-    rows <- reactiveVal(seq_along(TWO_DEFAULT_FACTS))
-    watch_rm <- function(i) {
-      force(i)
-      observeEvent(input[[paste0("rm", i)]], {
-        removeUI(paste0("#", ns(paste0("row", i))))
-        rows(setdiff(rows(), i))
-      }, ignoreInit = TRUE, once = TRUE)
-    }
-    for (i in seq_along(TWO_DEFAULT_FACTS)) watch_rm(i)
-    n_made <- length(TWO_DEFAULT_FACTS)
-    observeEvent(input$add, {
-      n_made <<- n_made + 1
-      insertUI(paste0("#", ns("facts")), "beforeEnd", fact_row(ns, n_made))
-      rows(c(rows(), n_made))
-      watch_rm(n_made)
-    })
-
+    rows <- dynamic_rows(input, session, "facts", "add", "row", "rm",
+                         function(i) fact_row(session$ns, i), length(TWO_DEFAULT_FACTS))
     res <- reactive({
       safe_solve({
         facts <- lapply(rows(), function(i) {
@@ -136,10 +119,10 @@ mod_komb_ui <- function(id) {
   calc_page(ns,
     tagList(
       radioButtons(ns("type"), "Type", KOMB_TYPES),
-      conditionalPanel(sprintf("input['%s'] != 'multinomial'", ns("type")),
+      conditionalPanel(cond_js(ns, "type", "multinomial", negate = TRUE),
         num_input(ns("n"), "n (antal at vælge imellem)", "10"),
         num_input(ns("k"), "k (antal der vælges)", "3")),
-      conditionalPanel(sprintf("input['%s'] == 'multinomial'", ns("type")),
+      conditionalPanel(cond_js(ns, "type", "multinomial"),
         textInput(ns("counts"), "Antal af hver type, n₁, n₂, …", "1, 4, 4, 2"))
     ),
     note_ids = c("komb-oversigt", "binomial-koef", "multinomial", "komb-sandsynlighed"), plot = FALSE,

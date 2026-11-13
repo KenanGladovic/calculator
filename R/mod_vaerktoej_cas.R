@@ -1,7 +1,7 @@
 # Værktøjer → Lommeregner ------------------------------------------------------------------
 mod_cas_ui <- function(id) {
   ns <- NS(id)
-  when <- function(...) sprintf("[%s].indexOf(input['%s']) >= 0", paste0("'", c(...), "'", collapse = ","), ns("mode"))
+  when <- function(...) cond_js(ns, "mode", c(...))
   calc_page(ns,
     tagList(
       textInput(ns("expr"), "Udtryk eller ligning", "exp(2*log(x))*x^3"),

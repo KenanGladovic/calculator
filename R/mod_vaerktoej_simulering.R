@@ -8,16 +8,16 @@ mod_sim_ui <- function(id) {
       input_section("Hvad skal simuleres?",
         radioButtons(ns("mode"), NULL, c("E[g(X)] for en fordeling" = "expect", "I to trin: Y givet X" = "two",
                                          "Et integral ∫ g(x) dx" = "integral")),
-        conditionalPanel(sprintf("input['%s'] == 'expect'", ns("mode")),
+        conditionalPanel(cond_js(ns, "mode", "expect"),
           dist_picker_ui(ns("X"), "X følger", selected = "exponential"),
           textInput(ns("g"), "g(x)", "sin(x)")),
-        conditionalPanel(sprintf("input['%s'] == 'two'", ns("mode")),
+        conditionalPanel(cond_js(ns, "mode", "two"),
           dist_picker_ui(ns("X2"), "X følger", selected = "exponential"),
           selectInput(ns("ydist"), "Givet X = x følger Y", setNames(names(Y_GIVEN_X), vapply(Y_GIVEN_X, `[[`, "", "label")),
                       selected = "normal"),
           uiOutput(ns("yparams")),
           tags$p(class = "input-hint", "Skriv Y's parametre som udtryk i x, fx middelværdi x og varians 1.")),
-        conditionalPanel(sprintf("input['%s'] == 'integral'", ns("mode")),
+        conditionalPanel(cond_js(ns, "mode", "integral"),
           textInput(ns("gi"), "g(x)", "x*sqrt(x + 2)"),
           layout_columns(col_widths = c(6, 6), num_input(ns("a"), "Fra a", "-2"), num_input(ns("b"), "Til b", "3")))
       ),
@@ -39,9 +39,7 @@ mod_sim_server <- function(id) {
     X2 <- dist_picker_server("X2", defaults = list(lambda = "3"), selected = "exponential")
     output$yparams <- renderUI({
       req(input$ydist)
-      pars <- Y_GIVEN_X[[input$ydist]]$params
-      do.call(layout_columns, c(list(col_widths = if (length(pars) == 1) 12 else c(6, 6)),
-        lapply(names(pars), function(nm) textInput(session$ns(paste0("y_", nm)), pars[[nm]], SIM_Y_DEFAULTS[[input$ydist]][[nm]]))))
+      y_given_x_inputs(session$ns, input$ydist)
     })
     res <- reactive(safe_solve({
       N <- parse_int(input$N, "N", 10); seed <- parse_int(input$seed, "Seed")
@@ -51,9 +49,7 @@ mod_sim_server <- function(id) {
       } else if (input$mode == "two") {
         req(input$ydist)
         x <- X2()
-        pars <- names(Y_GIVEN_X[[input$ydist]]$params)
-        ye <- lapply(setNames(pars, pars), function(nm) input[[paste0("y_", nm)]] %||% SIM_Y_DEFAULTS[[input$ydist]][[nm]])
-        solve_mc_two_stage(x$dist, x$P, input$ydist, ye, N, seed)
+        solve_mc_two_stage(x$dist, x$P, input$ydist, read_y_given_x(input, input$ydist), N, seed)
       } else {
         solve_mc_integral(input$gi, parse_num(input$a, "a"), parse_num(input$b, "b"), N, seed)
       }

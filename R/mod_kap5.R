@@ -22,19 +22,19 @@ mod_jpmf_ui <- function(id) {
       input_section("Den simultane PMF",
         radioButtons(ns("mode"), NULL, c("Tabel" = "tabel", "Formel i x og y" = "formel",
                                          "Punkt valgt tilfældigt fra en mængde C" = "maengde")),
-        conditionalPanel(sprintf("input['%s'] == 'tabel'", ns("mode")),
+        conditionalPanel(cond_js(ns, "mode", "tabel"),
           layout_columns(col_widths = c(6, 6),
             textInput(ns("xv"), "Værdier af x (rækker)", "0, 1, 2"),
             textInput(ns("yv"), "Værdier af y (søjler)", "0, 1, 2")),
           textAreaInput(ns("tab"), "Tabel: én række pr. x", "0.05 0.10 0.15\n0.20 0.05 0.15\n0.05 0.15 0.10", rows = 4, resize = "vertical"),
           tags$p(class = "input-hint", "Tal adskilt med mellemrum. Skriv ? for en celle, der mangler, og giv marginalerne nedenfor.")),
-        conditionalPanel(sprintf("input['%s'] == 'formel'", ns("mode")),
+        conditionalPanel(cond_js(ns, "mode", "formel"),
           textInput(ns("pexpr"), "p(x, y) =", "(2*x^2 + y^2 + 2*x^2*y + 1)/21"),
           layout_columns(col_widths = c(6, 6),
             textInput(ns("fxv"), "Værdier af x", "-1, 0, 1", placeholder = "tom: findes selv"),
             textInput(ns("fyv"), "Værdier af y", "0, 1", placeholder = "tom: findes selv")),
           tags$p(class = "input-hint", "Ukendt konstant: skriv c, fx c*(x + y). Den findes ud fra, at summen er 1. Lad værdierne stå tomme, så findes de heltal, hvor p ikke er 0.")),
-        conditionalPanel(sprintf("input['%s'] == 'maengde'", ns("mode")),
+        conditionalPanel(cond_js(ns, "mode", "maengde"),
           textInput(ns("setc"), "C = {(x, y) heltal :", "x^2 + abs(y) <= 2"),
           tags$p(class = "input-hint", "Skriv betingelsen for C. Siden finder selv punkterne, og hvert punkt har sandsynlighed 1/(antal punkter).")),
         tags$div(class = "input-hint cond-help",
@@ -127,12 +127,12 @@ mod_cov_ui <- function(id) {
         tags$p(class = "input-hint", "Skriv i x og y (og z), fx 2*x - 5*y + 1 eller x - y^2.")),
       input_section("Hvad kendes?",
         radioButtons(ns("mode"), NULL, c("X og Y er uafhængige med kendte fordelinger" = "fordelinger", "Var(X), Var(Y) og Cov(X, Y) er givet" = "tal")),
-        conditionalPanel(sprintf("input['%s'] == 'tal'", ns("mode")),
+        conditionalPanel(cond_js(ns, "mode", "tal"),
           layout_columns(col_widths = c(6, 6), num_input(ns("vx"), "Var(X)", "0.61"), num_input(ns("vy"), "Var(Y)", "0.69")),
           num_input(ns("cxy"), "Cov(X, Y)", "0"),
           tags$p(class = "input-hint", "Cov(X, Y) = 0, når X og Y er uafhængige."),
           layout_columns(col_widths = c(6, 6), num_input(ns("ex"), "E[X] (valgfri)", "", placeholder = "fx 1.3"), num_input(ns("ey"), "E[Y] (valgfri)", "", placeholder = "fx 1"))),
-        conditionalPanel(sprintf("input['%s'] == 'fordelinger'", ns("mode")),
+        conditionalPanel(cond_js(ns, "mode", "fordelinger"),
           dist_picker_ui(ns("X"), "X følger", selected = "exponential", allow_list = TRUE, var = "X"),
           dist_picker_ui(ns("Y"), "Y følger (uafhængig af X)", selected = "exponential", allow_list = TRUE, var = "Y"),
           checkboxInput(ns("use_z"), "Også en tredje variabel Z", FALSE),
@@ -186,17 +186,13 @@ mod_totvar_server <- function(id) {
     X <- dist_picker_server("X", defaults = list(lambda = "3"), selected = "exponential")
     output$yparams <- renderUI({
       req(input$ydist)
-      pars <- Y_GIVEN_X[[input$ydist]]$params
-      do.call(layout_columns, c(list(col_widths = if (length(pars) == 1) 12 else c(6, 6)),
-        lapply(names(pars), function(nm) textInput(session$ns(paste0("y_", nm)), pars[[nm]], SIM_Y_DEFAULTS[[input$ydist]][[nm]]))))
+      y_given_x_inputs(session$ns, input$ydist)
     })
     res <- reactive(safe_solve({
       req(input$ydist)
       x <- X()
       if (x$kind != "dist") stop("Vælg en standardfordeling for X.", call. = FALSE)
-      pars <- names(Y_GIVEN_X[[input$ydist]]$params)
-      ye <- lapply(setNames(pars, pars), function(nm) input[[paste0("y_", nm)]] %||% SIM_Y_DEFAULTS[[input$ydist]][[nm]])
-      solve_total_var(x$dist, x$P, input$ydist, ye)
+      solve_total_var(x$dist, x$P, input$ydist, read_y_given_x(input, input$ydist))
     })) |> debounce(400)
     bind_result(output, res)
   })

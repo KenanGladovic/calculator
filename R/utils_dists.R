@@ -111,6 +111,6 @@ Y_GIVEN_X <- list(
                   code = function(e) sprintf("rbinom(N, size = %s, prob = %s)", e[["n"]], e[["p"]]))
 )
 
-# Startværdier: E[sin X] med X ~ Exponential(2) (18/19) og Y | X ~ N(x, 1) med X ~ Exponential(3) (24/25)
-SIM_Y_DEFAULTS <- list(normal = c(mu = "x", sigma2 = "1"), poisson = c(lambda = "x"), exponential = c(lambda = "1/x"),
-                       uniform = c(a = "0", b = "x"), binomial = c(n = "10", p = "x"))
+# Startværdier for Y's parametre, fx Y | X ~ N(x, 1) (Vinter 2024/25)
+Y_GIVEN_X_DEFAULTS <- list(normal = c(mu = "x", sigma2 = "1"), poisson = c(lambda = "x"), exponential = c(lambda = "1/x"),
+                           uniform = c(a = "0", b = "x"), binomial = c(n = "10", p = "x"))

@@ -116,8 +116,10 @@ safe_solve <- function(expr) {
   })
 }
 
-# Kobler et reaktivt resultat til output "res" og "plot" i et modul
-bind_result <- function(output, res) {
+# Kobler et reaktivt resultat til output "res" og "plot" i et modul.
+# view: valgfri reaktiv værdi, som gives videre til plots med argumentet view (fx drejning af
+# 3D-grafen under Integraler), så plottet kan tegnes om, uden at resultatet regnes om
+bind_result <- function(output, res, view = NULL) {
   output$res <- renderUI(render_calc(res()))
   output$extra <- renderUI(render_extra(res()))
   # Knappen "Tegn plot" vises kun, når resultatet har et plot (fx ikke for MLE uden data)
@@ -128,7 +130,7 @@ bind_result <- function(output, res) {
     req(!inherits(r, "calc_error"), is.function(r$plot))
     op <- par(mar = c(4, 4, 1, 1), family = "sans", col.axis = COL_MUTED, col.lab = COL_MARK, fg = COL_MUTED)
     on.exit(par(op))
-    r$plot()
+    if (!is.null(view) && identical(names(formals(r$plot)), "view")) r$plot(view = view()) else r$plot()
   }, height = function() {
     # Et resultat kan selv vælge højden (res$plot_height), fx to plots side om side under Integraler
     r <- tryCatch(res(), error = function(e) NULL)
