@@ -36,8 +36,7 @@ pdiv_lin <- function(a, m, k) {
 }
 
 has_x <- function(e) "x" %in% all.names(e)
-is_call <- function(e, f) is.call(e) && identical(as.character(e[[1]]), f)
-is_neg <- function(e) is_call(e, "-") && length(e) == 2
+is_neg <- function(e) is_fn(e, "-") && length(e) == 2
 
 # e som polynomium i x, eller NULL
 poly_of <- function(e) {
@@ -88,7 +87,7 @@ num_expr <- function(v) {
 }
 numval <- function(e) {
   if (is.numeric(e)) return(e)
-  if (is_call(e, "/") && is.numeric(e[[2]]) && is.numeric(e[[3]])) return(e[[2]] / e[[3]])
+  if (is_fn(e, "/") && is.numeric(e[[2]]) && is.numeric(e[[3]])) return(e[[2]] / e[[3]])
   if (is_neg(e)) { v <- numval(e[[2]]); return(if (is.na(v)) NA else -v) }
   NA
 }
@@ -126,19 +125,19 @@ s_mul <- function(a, b) {
     if (va == 1) return(b)
     if (va < 0) return(s_neg(s_mul(num_expr(-va), b)))
     if (is_neg(b)) return(s_neg(s_mul(a, b[[2]])))
-    if (is_call(b, "*") && !is.na(numval(b[[2]]))) return(s_mul(num_expr(va * numval(b[[2]])), b[[3]]))
+    if (is_fn(b, "*") && !is.na(numval(b[[2]]))) return(s_mul(num_expr(va * numval(b[[2]])), b[[3]]))
     return(call("*", num_expr(va), b))
   }
   if (is_neg(a)) return(s_neg(s_mul(a[[2]], b)))
   if (is_neg(b)) return(s_neg(s_mul(a, b[[2]])))
   # Tallet forrest: x · (½ · e) -> ½ · (x · e)
-  if (is_call(b, "*") && !is.na(numval(b[[2]]))) return(s_mul(b[[2]], s_mul(a, b[[3]])))
-  if (is_call(a, "*") && !is.na(numval(a[[2]]))) return(s_mul(a[[2]], s_mul(a[[3]], b)))
+  if (is_fn(b, "*") && !is.na(numval(b[[2]]))) return(s_mul(b[[2]], s_mul(a, b[[3]])))
+  if (is_fn(a, "*") && !is.na(numval(a[[2]]))) return(s_mul(a[[2]], s_mul(a[[3]], b)))
   call("*", a, b)
 }
 
 # Udtryk til forklaringsteksten, i parentes hvis det er en sum eller differens
-par_tex <-function(e) if (is_call(e, "+") || (is_call(e, "-") && length(e) == 3)) sprintf("\\left(%s\\right)", to_tex(e)) else to_tex(e)
+par_tex <-function(e) if (is_fn(e, "+") || (is_fn(e, "-") && length(e) == 3)) sprintf("\\left(%s\\right)", to_tex(e)) else to_tex(e)
 s_div <- function(a, k) {
   vk <- numval(k)
   if (!is.na(vk)) s_mul(num_expr(1 / vk), a) else call("/", a, k)
@@ -158,9 +157,9 @@ poly_expr <- function(p) {
 
 # Faktorer i et produkt/kvotient: list(e, inv), hvor inv = står i nævneren
 flatten_factors <- function(e, inv = FALSE) {
-  if (is_call(e, "(")) return(flatten_factors(e[[2]], inv))
-  if (is_call(e, "*")) return(c(flatten_factors(e[[2]], inv), flatten_factors(e[[3]], inv)))
-  if (is_call(e, "/")) return(c(flatten_factors(e[[2]], inv), flatten_factors(e[[3]], !inv)))
+  if (is_fn(e, "(")) return(flatten_factors(e[[2]], inv))
+  if (is_fn(e, "*")) return(c(flatten_factors(e[[2]], inv), flatten_factors(e[[3]], inv)))
+  if (is_fn(e, "/")) return(c(flatten_factors(e[[2]], inv), flatten_factors(e[[3]], !inv)))
   if (is_neg(e)) return(c(list(list(e = -1, inv = FALSE)), flatten_factors(e[[2]], inv)))
   list(list(e = e, inv = inv))
 }
@@ -182,28 +181,28 @@ integ_rec <- function(e, st, d = 0) {
     if (d <= 3) st$steps <- c(st$steps, list(step(text, if (is.null(tex)) int_tex(e, F) else tex)))
     F
   }
-  if (is_call(e, "(")) return(integ_rec(e[[2]], st, d))
+  if (is_fn(e, "(")) return(integ_rec(e[[2]], st, d))
   if (!has_x(e)) return(note("Konstant: regel 1 med \\(\\alpha = 0\\).", s_mul(e, quote(x))))
 
   p <- poly_of(e)
   if (!is.null(p)) return(note("Polynomium: regel 1 på hvert led, \\(\\int x^n\\,dx = \\frac{x^{n+1}}{n+1}\\).", poly_expr(pint(p))))
 
-  if (is_call(e, "+") || is_call(e, "-")) {
+  if (is_fn(e, "+") || is_fn(e, "-")) {
     if (length(e) == 2) { A <- integ_rec(e[[2]], st, d + 1); return(if (is.null(A)) NULL else s_neg(A)) }
     A <- integ_rec(e[[2]], st, d + 1); if (is.null(A)) return(NULL)
     B <- integ_rec(e[[3]], st, d + 1); if (is.null(B)) return(NULL)
-    return(note("Integrér led for led.", if (is_call(e, "+")) s_add(A, B) else s_sub(A, B)))
+    return(note("Integrér led for led.", if (is_fn(e, "+")) s_add(A, B) else s_sub(A, B)))
   }
-  if (is_call(e, "*") || is_call(e, "/")) return(integ_product(e, st, d))
+  if (is_fn(e, "*") || is_fn(e, "/")) return(integ_product(e, st, d))
 
-  if (is_call(e, "^")) {
+  if (is_fn(e, "^")) {
     base <- e[[2]]; ex <- e[[3]]
     if (!has_x(ex)) {
       n <- eval(ex, baseenv()); L <- lin_of(base)
       if (is.null(L)) return(NULL)
       sub <- if (L[2] != 1 || L[1] != 0) " med substitution \\(u = kx + m\\)" else ""
       if (abs(n + 1) < 1e-12) return(note(paste0("Regel 2: \\(\\int \\frac{1}{x}\\,dx = \\ln(x)\\)", sub, "."), s_mul(num_expr(1 / L[2]), call("log", base))))
-      return(note(paste0("Regel 1 med \\(\\alpha = ", ntex(n), "\\)", sub, "."),s_mul(num_expr(1 / (L[2] * (n + 1))), call("^", base, num_expr(n + 1)))))
+      return(note(paste0("Regel 1 med \\(\\alpha = ", val_tex(n), "\\)", sub, "."),s_mul(num_expr(1 / (L[2] * (n + 1))), call("^", base, num_expr(n + 1)))))
     }
     if (!has_x(base)) {
       L <- lin_of(ex); if (is.null(L)) return(NULL)
@@ -212,7 +211,7 @@ integ_rec <- function(e, st, d = 0) {
     }
     return(NULL)
   }
-  if (is_call(e, "sqrt")) return(integ_rec(call("^", e[[2]], call("/", 1, 2)), st, d))
+  if (is_fn(e, "sqrt")) return(integ_rec(call("^", e[[2]], call("/", 1, 2)), st, d))
 
   fn <- if (is.call(e)) as.character(e[[1]]) else ""
   if (fn %in% c("exp", "sin", "cos", "log") && length(e) == 2) {
@@ -293,7 +292,7 @@ integ_product <- function(e, st, d) {
         tex <- sprintf("\\int %s\\,dx = %s\\int %s\\,du = %s%s = %s  \\quad \\text{med } u = %s,\\ du = %s\\,dx",
                        to_tex(e), rt, fu, rt, Fu, to_tex(times_c(F)), to_tex(ge[[2]]), par_tex(poly_expr(pderiv(hp))))
         return(note(sprintf("Substitution: faktoren foran er \\(%s\\) gange \\(u'(x)\\), så integralet bliver et simpelt integral i \\(u\\).",
-                            ntex(r)), times_c(F), tex))
+                            val_tex(r)), times_c(F), tex))
       }
     }
   }
@@ -303,7 +302,7 @@ integ_product <- function(e, st, d) {
   }
 
   # Partiel integration: polynomiet differentieres, den anden faktor integreres
-  is_pow_a <- is_call(ge, "^") && !has_x(ge[[2]])
+  is_pow_a <- is_fn(ge, "^") && !has_x(ge[[2]])
   if (fn %in% c("exp", "sin", "cos") || is_pow_a) {
     if (is.null(lin_of(if (is_pow_a) ge[[3]] else ge[[2]]))) return(NULL)
     G <- integ_rec(ge, st, d + 1); if (is.null(G)) return(NULL)

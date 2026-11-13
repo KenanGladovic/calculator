@@ -64,7 +64,6 @@ mod_jpmf_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     qs <- question_rows_server(input, session, JPMF_QUESTIONS)
     res <- reactive(safe_solve({
-      opt_vec <- function(t, w) if (is.null(t) || !nzchar(trimws(t))) NULL else parse_vec(t, w)
       if (identical(input$mode, "maengde")) {
         solve_joint_pmf(set_cond = input$setc, questions = qs())
       } else if (identical(input$mode, "formel")) {

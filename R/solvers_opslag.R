@@ -89,14 +89,14 @@ small_frac <- function(x, maxden = 60) {
 recognize_constant <- function(v) {
   if (!is.finite(v)) return(NULL)
   if (abs(v - round(v)) < 1e-10) return(fmt(round(v)))
-  if (!is.null(small_frac(v, 1000))) return(ntex(small_frac(v, 1000)))
+  if (!is.null(small_frac(v, 1000))) return(val_tex(small_frac(v, 1000)))
   known <- list(list(k = pi, tex = "\\pi"), list(k = exp(1), tex = "e"), list(k = sqrt(2), tex = "\\sqrt{2}"),
                 list(k = sqrt(3), tex = "\\sqrt{3}"), list(k = log(2), tex = "\\ln 2"), list(k = log(3), tex = "\\ln 3"),
                 list(k = pi^2, tex = "\\pi^2"), list(k = sqrt(pi), tex = "\\sqrt{\\pi}"))
   for (c in known) {
     s <- small_frac(v / c$k)
     if (!is.null(s) && s != 0) {
-      coef <- if (s == 1) "" else if (s == -1) "-" else ntex(s)
+      coef <- if (s == 1) "" else if (s == -1) "-" else val_tex(s)
       return(paste0(coef, c$tex))
     }
   }
@@ -105,8 +105,8 @@ recognize_constant <- function(v) {
     a <- small_frac(v - b * c$k, 12)
     if (!is.null(a)) {
       bt <- if (b == 1) c$tex else if (b == -1) paste0("-", c$tex) else paste0(b, c$tex)
-      at <- ntex(a)
-      return(if (abs(a) < 1e-12) bt else if (a > 0) paste(bt, "+", at) else paste(bt, "-", ntex(-a)))
+      at <- val_tex(a)
+      return(if (abs(a) < 1e-12) bt else if (a > 0) paste(bt, "+", at) else paste(bt, "-", val_tex(-a)))
     }
   }
   # Polynomium i e af grad 2, fx e² − 2e + 1 = E[e^{X+Y}] for to uafhængige Uniform(0, 1)
@@ -116,7 +116,7 @@ recognize_constant <- function(v) {
     if (!is.null(a)) {
       term <- function(k, tex, first) {
         if (k == 0) return("")
-        mag <- if (abs(k) == 1 && nzchar(tex)) "" else ntex(abs(k))
+        mag <- if (abs(k) == 1 && nzchar(tex)) "" else val_tex(abs(k))
         paste0(if (k < 0) (if (first) "-" else " - ") else if (first) "" else " + ", mag, tex)
       }
       return(paste0(term(b2, "e^{2}", TRUE), term(b1, "e", FALSE), term(a, "", FALSE)))

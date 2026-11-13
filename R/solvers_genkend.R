@@ -15,22 +15,17 @@
 #
 # Alle funktioner tager variabelnavnet v ("x" eller "y").
 
-# Tal som brøk hvis muligt, ellers decimaltal
-ntex <- function(v) {
-  fr <- frac_tex(v)
-  if (is.null(fr)) fmt(v) else fr
-}
 
 # k·v som TeX: "x", "4x", "\frac{1}{3}x"
-lin_x <- function(k, v = "x") if (isTRUE(all.equal(k, 1))) v else paste0(ntex(k), v)
+lin_x <- function(k, v = "x") if (isTRUE(all.equal(k, 1))) v else paste0(val_tex(k), v)
 
 # Konstant som TeX: brøk, eller brøk delt med √(2π) eller √π, ellers decimaltal
 ctex <- function(C) {
-  if (!is.null(frac_tex(C)) || abs(C - round(C)) < 1e-12) return(ntex(C))
+  if (!is.null(frac_tex(C)) || abs(C - round(C)) < 1e-12) return(val_tex(C))
   for (r in list(list(v = sqrt(2 * pi), tex = "\\sqrt{2\\pi}"), list(v = sqrt(pi), tex = "\\sqrt{\\pi}"))) {
     k <- snap(C * r$v, 1e-9)
     if (abs(k - C * r$v) < 1e-9 && (abs(k - round(k)) < 1e-12 || !is.null(frac_tex(k)))) {
-      return(sprintf("\\frac{%s}{%s}", ntex(k), r$tex))
+      return(sprintf("\\frac{%s}{%s}", val_tex(k), r$tex))
     }
   }
   fmt(C)
@@ -71,7 +66,7 @@ poly_tex <- function(p, v = "x") {
   for (k in rev(seq_along(p) - 1)) {
     cf <- p[k + 1]
     if (abs(cf) < 1e-12) next
-    mag <- if (k > 0 && isTRUE(all.equal(abs(cf), 1))) "" else ntex(abs(cf))
+    mag <- if (k > 0 && isTRUE(all.equal(abs(cf), 1))) "" else val_tex(abs(cf))
     xp <- if (k == 0) "" else if (k == 1) v else sprintf("%s^{%d}", v, k)
     term <- paste0(mag, xp)
     out <- if (!nzchar(out)) paste0(if (cf < 0) "-" else "", term) else paste(out, if (cf < 0) "-" else "+", term)
@@ -81,17 +76,17 @@ poly_tex <- function(p, v = "x") {
 
 # a + b·term som TeX, fx "1 - y^{-3/2}" eller "3y^{2}"
 affine_tex <- function(a, b, term) {
-  bt <- if (isTRUE(all.equal(abs(b), 1))) term else paste0(ntex(abs(b)), term)
+  bt <- if (isTRUE(all.equal(abs(b), 1))) term else paste0(val_tex(abs(b)), term)
   if (abs(a) < 1e-12) return(paste0(if (b < 0) "-" else "", bt))
-  if (a < 0 && b > 0) return(paste(bt, "-", ntex(-a)))      # 2Φ(y) - 1 i stedet for -1 + 2Φ(y)
-  paste(ntex(a), if (b < 0) "-" else "+", bt)
+  if (a < 0 && b > 0) return(paste(bt, "-", val_tex(-a)))      # 2Φ(y) - 1 i stedet for -1 + 2Φ(y)
+  paste(val_tex(a), if (b < 0) "-" else "+", bt)
 }
 
 # v^k som TeX med brøk i eksponenten
 pow_tex <- function(base, k) {
   if (isTRUE(all.equal(k, 1))) return(base)
   b <- if (grepl("[ +-]", base)) sprintf("(%s)", base) else base
-  sprintf("%s^{%s}", b, ntex(k))
+  sprintf("%s^{%s}", b, val_tex(k))
 }
 
 # Snap et tal til en pæn brøk, hvis det næsten er én
@@ -171,7 +166,7 @@ fit_closed_form <- function(f, lo, hi, v = "y") {
   # Konstant (kun endelig støtte)
   if (is.finite(lo) && is.finite(hi) && diff(range(fv)) < 1e-9 * max(fv)) {
     C <- snap(fv[1])
-    return(list(tex = ntex(C), F_tex = cdf_cases(affine_tex(-C * lo, C, v), lo, hi, v)))
+    return(list(tex = val_tex(C), F_tex = cdf_cases(affine_tex(-C * lo, C, v), lo, hi, v)))
   }
   # Polynomium (endelig støtte)
   if (is.finite(lo) && is.finite(hi)) {
@@ -189,7 +184,7 @@ fit_closed_form <- function(f, lo, hi, v = "y") {
         A <- snap(C / lam * exp(-lam * lo))
         cdf_cases(affine_tex(A, -C / lam, ex), lo, hi, v)
       }
-      return(list(tex = if (isTRUE(all.equal(C, 1))) ex else paste0(ntex(C), ex), F_tex = Ftex))
+      return(list(tex = if (isTRUE(all.equal(C, 1))) ex else paste0(val_tex(C), ex), F_tex = Ftex))
     }
   }
   # Potens C·(v - s)^k, med s = 0 først, derefter et ukendt skift under/over støtten
@@ -207,7 +202,7 @@ fit_closed_form <- function(f, lo, hi, v = "y") {
     C <- snap(pf$C); k <- snap(pf$k); s2 <- snap(s, 1e-6)
     if (!check(function(t) C * (sign * (t - s2))^k)) return(NULL)
     base <- if (sign > 0) x_minus(s2, v) else sprintf("%s - %s", fmt(s2), v)
-    tex <- if (isTRUE(all.equal(C, 1))) pow_tex(base, k) else paste(ntex(C), pow_tex(base, k))
+    tex <- if (isTRUE(all.equal(C, 1))) pow_tex(base, k) else paste(val_tex(C), pow_tex(base, k))
     # Stamfunktion: C/(k+1) · u^{k+1}, u = sign·(t - s); F(lo) = 0
     Ftex <- NULL
     if (abs(k + 1) > 1e-9 && is.finite(lo)) {
@@ -239,7 +234,7 @@ fit_closed_form <- function(f, lo, hi, v = "y") {
     C <- exp(cf[1] + m^2 / (2 * s2)); sd <- sqrt(s2)
     if (check(function(t) C * exp(-(t - m)^2 / (2 * s2)))) {
       num <- if (m == 0) sprintf("%s^2", v) else sprintf("(%s)^2", x_minus(m, v))
-      ex <- if (s2 == 0.5) sprintf("e^{-%s}", num) else sprintf("e^{-\\frac{%s}{%s}}", num, ntex(2 * s2))
+      ex <- if (s2 == 0.5) sprintf("e^{-%s}", num) else sprintf("e^{-\\frac{%s}{%s}}", num, val_tex(2 * s2))
       K <- snap(C * sd * sqrt(2 * pi), 1e-9)
       Phi <- sprintf("\\Phi\\left(%s\\right)", if (s2 == 1) x_minus(m, v) else sprintf("\\frac{%s}{%s}", x_minus(m, v), fmt(sd)))
       const <- if (is.finite(lo)) snap(-K * pnorm((lo - m) / sd), 1e-9) else 0
@@ -253,7 +248,7 @@ fit_closed_form <- function(f, lo, hi, v = "y") {
     if (!is.null(cf)) {
       C <- snap(exp(cf[1])); k <- snap(cf[2]); lam <- snap(-cf[3])
       if (lam > 0 && check(function(t) C * t^k * exp(-lam * t))) {
-        return(list(tex = paste0(if (isTRUE(all.equal(C, 1))) "" else ntex(C), pow_tex(v, k), sprintf("e^{-%s}", lin_x(lam, v))),
+        return(list(tex = paste0(if (isTRUE(all.equal(C, 1))) "" else val_tex(C), pow_tex(v, k), sprintf("e^{-%s}", lin_x(lam, v))),
                     F_tex = NULL))
       }
     }
@@ -294,7 +289,7 @@ recognize_density <- function(f, lo, hi, EX, V, v = "x") {
         interval = function(a, b) {
           a2 <- max(a, lo); b2 <- min(b, hi)
           list(tex = NULL, step = tpl("P(`a` < X < `b`) = F(`b2`) - F(`a2`) = `fb` - `fa` = `v`",
-                                      a = a, b = b, a2 = a2, b2 = b2, fb = ntex(Fp(b2)), fa = ntex(Fp(a2)), v = ntex(Fp(b2) - Fp(a2))))
+                                      a = a, b = b, a2 = a2, b2 = b2, fb = val_tex(Fp(b2)), fa = val_tex(Fp(a2)), v = val_tex(Fp(b2) - Fp(a2))))
         }
       ))
     }
@@ -306,8 +301,8 @@ recognize_density <- function(f, lo, hi, EX, V, v = "x") {
     lam <- snap(1 / EX, 1e-6)
     if (dens_match(f, function(x) dexp(x, lam), pts)) {
       return(list(
-        key = "exponential", name = tpl("\\text{Exponential}(\\lambda = `l`)", l = ntex(lam)),
-        why = sprintf("Tætheden har formen \\(f(%s) = \\lambda e^{-\\lambda %s}\\) for \\(%s > 0\\), med \\(\\lambda = 1/E = %s\\).", v, v, v, ntex(lam)),
+        key = "exponential", name = tpl("\\text{Exponential}(\\lambda = `l`)", l = val_tex(lam)),
+        why = sprintf("Tætheden har formen \\(f(%s) = \\lambda e^{-\\lambda %s}\\) for \\(%s > 0\\), med \\(\\lambda = 1/E = %s\\).", v, v, v, val_tex(lam)),
         F_tex = cdf_cases(sprintf("1 - e^{-%s}", lin_x(lam, v)), 0, Inf, v),
         r_code = sprintf("pexp(%s, rate = %s)", v, rnum(lam)),
         interval = function(a, b) {
@@ -332,9 +327,9 @@ recognize_density <- function(f, lo, hi, EX, V, v = "x") {
         sprintf("\\frac{\\gamma(%s,\\, %s)}{\\Gamma(%s)} \\text{ (ingen elementær formel)}", fmt(alpha), lin_x(lam, v), fmt(alpha))
       }
       return(list(
-        key = "gamma", name = tpl("\\text{Gamma}(\\alpha = `a`,\\ \\lambda = `l`)", a = ntex(alpha), l = ntex(lam)),
+        key = "gamma", name = tpl("\\text{Gamma}(\\alpha = `a`,\\ \\lambda = `l`)", a = val_tex(alpha), l = val_tex(lam)),
         why = sprintf("Tætheden har formen \\(f(%s) \\propto %s^{\\alpha-1} e^{-\\lambda %s}\\) for \\(%s > 0\\), med \\(\\alpha = E^2/\\operatorname{Var} = %s\\) og \\(\\lambda = E/\\operatorname{Var} = %s\\).",
-                      v, v, v, v, ntex(alpha), ntex(lam)),
+                      v, v, v, v, val_tex(alpha), val_tex(lam)),
         F_tex = Ftex,
         r_code = sprintf("pgamma(%s, shape = %s, rate = %s)", v, rnum(alpha), rnum(lam)),
         interval = NULL

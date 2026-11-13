@@ -1,6 +1,6 @@
 # Kapitel 6–8: min og maks og summer, normalapproksimation, konfidensinterval og test, estimatorer og MLE
 
-opt_vec_in <- function(t, w) if (is.null(t) || !nzchar(trimws(t))) NULL else parse_vec(t, w)
+opt_vec <- function(t, w) if (is.null(t) || !nzchar(trimws(t))) NULL else parse_vec(t, w)
 
 # Min, maks og summer (kap. 6) ----------------------------------------------------------------
 mod_minmax_ui <- function(id) {
@@ -190,7 +190,7 @@ mod_estim_server <- function(id) {
         nn <- trimws(input$n %||% ""); nn <- if (grepl("^[A-Za-z]", nn)) nn else parse_int(nn, "n", 1)
         solve_estimator(input$dist, nn, input$e1, input$e2 %||% "", m = if (input$dist == "binomial") parse_num(input$m, "m") else NA, target = input$target %||% "")
       } else {
-        x <- opt_vec_in(input$x, "Observationerne")
+        x <- opt_vec(input$x, "Observationerne")
         solve_mle(input$model, x = x, n = opt_num(input$mn, "n"), xbar = opt_num(input$mx, "x̄"),
                   m = if (input$model == "binomial") parse_num(input$mm, "m") else NA,
                   f_expr = input$f %||% "", th_lo = opt_num(input$tlo, "θ fra"), th_hi = opt_num(input$thi, "θ til"))

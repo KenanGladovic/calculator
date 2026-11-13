@@ -30,7 +30,7 @@ solve_sample_space <- function(outcomes, n, probs = NULL, A = "", B = "", C = ""
   }
   P <- function(h) sum(w[h])
   cnt <- function(h) sum(h)
-  pr_tex <- function(h) if (uniform) sprintf("\\frac{%d}{%d} = %s", cnt(h), nrow(om), ntex(P(h))) else fmt(P(h))
+  pr_tex <- function(h) if (uniform) sprintf("\\frac{%d}{%d} = %s", cnt(h), nrow(om), val_tex(P(h))) else fmt(P(h))
   show_set <- function(h) {
     idx <- which(h)
     if (!length(idx)) return("\\emptyset")
@@ -62,12 +62,12 @@ solve_sample_space <- function(outcomes, n, probs = NULL, A = "", B = "", C = ""
       step("Snittet \\(A \\cap B\\) (begge sker):", sprintf("A \\cap B = %s, \\quad P(A \\cap B) = %s", show_set(hAB), pr_tex(hAB)))))
     answers <- c(answers, list(answer("P(A \\cap B)", pAB)))
     if (pB > 0) {
-      steps <- c(steps, list(step(paste("Betinget sandsynlighed", book_ref("betinget")) |> paste0(":"), tpl("P(A \\mid B) = \\frac{P(A \\cap B)}{P(B)} = \\frac{`n`}{`d`} = `v`", n = ntex(pAB), d = ntex(pB), v = ntex(pAB / pB)))))
+      steps <- c(steps, list(step(paste("Betinget sandsynlighed", book_ref("betinget")) |> paste0(":"), tpl("P(A \\mid B) = \\frac{P(A \\cap B)}{P(B)} = \\frac{`n`}{`d`} = `v`", n = val_tex(pAB), d = val_tex(pB), v = val_tex(pAB / pB)))))
       answers <- c(answers, list(answer("P(A \\mid B)", pAB / pB)))
     }
     indep <- abs(pAB - pA * pB) < 1e-12
     steps <- c(steps, list(step(paste(if (indep) "A og B er uafhængige, fordi produktreglen holder" else "A og B er ikke uafhængige, fordi produktreglen ikke holder", book_ref("uafh")) |> paste0(":"),
-      sprintf("P(A)P(B) = %s \\cdot %s = %s \\;%s\\; P(A \\cap B) = %s", ntex(pA), ntex(pB), ntex(pA * pB), if (indep) "=" else "\\neq", ntex(pAB)))))
+      sprintf("P(A)P(B) = %s \\cdot %s = %s \\;%s\\; P(A \\cap B) = %s", val_tex(pA), val_tex(pB), val_tex(pA * pB), if (indep) "=" else "\\neq", val_tex(pAB)))))
     answers <- c(answers, list(answer("\\text{A og B uafhængige}", if (indep) "\\text{ja}" else "\\text{nej}", rel = ":")))
 
     if (!is.null(hs$C)) {
@@ -77,7 +77,7 @@ solve_sample_space <- function(outcomes, n, probs = NULL, A = "", B = "", C = ""
       cind <- abs(pABC - pAC * pBC) < 1e-12
       steps <- c(steps, list(step(sprintf("Betinget uafhængighed givet C %s: tjek produktreglen inde i C. A og B er %sbetinget uafhængige givet C:", book_ref("betinget_uafh"), if (cind) "" else "ikke "),
         sprintf("P(A \\mid C)P(B \\mid C) = %s \\cdot %s = %s \\;%s\\; P(A \\cap B \\mid C) = %s",
-                ntex(pAC), ntex(pBC), ntex(pAC * pBC), if (cind) "=" else "\\neq", ntex(pABC)))))
+                val_tex(pAC), val_tex(pBC), val_tex(pAC * pBC), if (cind) "=" else "\\neq", val_tex(pABC)))))
       answers <- c(answers, list(answer("P(A \\cap B \\mid C)", pABC),
                                  answer("\\text{A og B betinget uafhængige givet C}", if (cind) "\\text{ja}" else "\\text{nej}", rel = ":")))
     }
