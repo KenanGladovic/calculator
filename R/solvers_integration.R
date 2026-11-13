@@ -137,9 +137,8 @@ s_mul <- function(a, b) {
   call("*", a, b)
 }
 
-# Tal og udtryk til forklaringsteksten: 1/2 i stedet for 0.5
-frac_txt <- function(v) { f <- as_fraction(v, 1000, 1e-12); if (is.null(f)) fmt_txt(v) else sprintf("%d/%d", f[1], f[2]) }
-par_tex <- function(e) if (is_call(e, "+") || (is_call(e, "-") && length(e) == 3)) sprintf("\\left(%s\\right)", to_tex(e)) else to_tex(e)
+# Udtryk til forklaringsteksten, i parentes hvis det er en sum eller differens
+par_tex <-function(e) if (is_call(e, "+") || (is_call(e, "-") && length(e) == 3)) sprintf("\\left(%s\\right)", to_tex(e)) else to_tex(e)
 s_div <- function(a, k) {
   vk <- numval(k)
   if (!is.na(vk)) s_mul(num_expr(1 / vk), a) else call("/", a, k)

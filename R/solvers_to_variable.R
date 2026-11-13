@@ -35,7 +35,6 @@ solve_two_indep <- function(X, Y, event_expr = "", cond_expr = "", z_expr = "", 
   mx <- marginal_values(X, "X"); my <- marginal_values(Y, "Y")
   grid <- expand.grid(x = mx$x, y = my$x)
   pj <- as.vector(outer(mx$p, my$p))
-  vars <- c("x", "y")
   EX <- sum(mx$x * mx$p); VX <- sum(mx$x^2 * mx$p) - EX^2
   EY <- sum(my$x * my$p); VY <- sum(my$x^2 * my$p) - EY^2
 

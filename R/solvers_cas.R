@@ -8,17 +8,6 @@ CAS_MODES <- c(
   "Differentiér" = "diff", "Integrér" = "integrate", "Løs ligning" = "solve",
   "Sum Σ" = "sum", "Grænseværdi" = "limit", "Plot" = "plot")
 
-CAS_EXAMPLES <- c(
-  simplify = "Fx exp(2*log(x))*x^3 eller (x^2)^3/x",
-  expand = "Fx (x+1)^2 eller (x-2)*(x+3)",
-  value = "Fx choose(52,5), 1/3 + 1/6 eller exp(-2)*2^3/factorial(3)",
-  diff = "Fx x^2*exp(-x) eller log(1 + x^2)",
-  integrate = "Fx x*sin(x) fra 0 til pi/2. Tomme grænser giver stamfunktionen",
-  solve = "Fx exp(2*x) - 1 = 3 eller x^2 = 4. Uden = løses udtryk = 0",
-  sum = "Fx 1/2^k fra k = 1 til Inf, eller choose(5,k)*0.3^k*0.7^(5-k) fra 0 til 5",
-  limit = "Fx sin(x)/x for x → 0, eller (1+1/n)^n for n → Inf",
-  plot = "Fx x^2 - 2 fra -3 til 3")
-
 # Tre eksempler pr. kategori. Det første vises, når kategorien vælges; knappen skifter til de næste.
 # Felterne svarer til inputs på siden: expr, var, a, b, n (antal gange), idx (indeks i summen).
 CAS_EXAMPLE_SETS <- list(

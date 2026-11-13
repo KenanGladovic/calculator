@@ -209,7 +209,6 @@ joint_questions <- function(grid, pj, questions, ctx) {
       if (pm <= 0) stop(sprintf("P(%s = %s) = 0, så der kan ikke betinges på %s = %s. Vælg en værdi i R_%s.", G, fmt_txt(t0), G, fmt_txt(t0), G), call. = FALSE)
       vals <- grid[[fr]][sel]; pc <- pj[sel] / pm
       o <- order(vals); vals <- vals[o]; pc <- pc[o]; pr <- pj[sel][o]
-      lab <- sprintf("P_{%s|%s}(%s \\mid %s)", Fr, G, fr, fmt(t0))
       rows <- vapply(seq_along(vals), function(i) sprintf("P_{%s|%s}(%s \\mid %s) &= \\frac{%s}{%s} = %s", Fr, G, fmt(vals[i]), fmt(t0), ptex(pr[i]), ptex(pm), ptex(pc[i])), "")
       EC <- sum(vals * pc)
       steps <- c(steps, list(

@@ -151,7 +151,3 @@ parse_num_c <- function(text, what, consts = list()) {
   if (!is.numeric(v) || length(v) != 1 || is.na(v)) stop(sprintf("%s skal være ét tal.", what), call. = FALSE)
   v
 }
-
-opt_num_c <- function(txt, what, consts = list()) {
-  if (is.null(txt) || !nzchar(trimws(txt))) NA else parse_num_c(txt, what, consts)
-}

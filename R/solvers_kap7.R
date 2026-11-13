@@ -55,7 +55,6 @@ solve_clt <- function(dist, P, n = 1, what = c("sum", "mean"), a = -Inf, b = Inf
       sprintf("Den eksakte fordeling af summen er kendt %s", if (dist %in% c("exponential", "gamma")) sheet_ref("saetning_b") else book_ref("summer"))
     steps <- c(steps, list(step(paste0(why, ":"), sprintf("S \\sim %s, \\qquad P(%s \\le S \\le %s) = %s", dist_name_tex(sd$dist, sd$P), fmt(lo), fmt(hi), fmt(ex)))))
     answers <- c(answers, list(answer("P_{\\text{eksakt}}", ex, exact = FALSE)))
-    pf <- function(x) r_call(sd$dist, "cdf", x)
     sdP <- sd$P
     code <- c(code, sprintf("# eksakt: S ~ %s", sub("\\\\text\\{([A-Za-z]+)\\}", "\\1", dist_name_tex(sd$dist, sd$P))))
     rp <- function(x) { f <- DISC_DISTS[[sd$dist]]$r_p %||% CONT_DISTS[[sd$dist]]$r_p; if (is.null(f)) NULL else f(x, sdP) }

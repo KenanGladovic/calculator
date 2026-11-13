@@ -226,11 +226,6 @@ slin_mul <- function(a, b) {
   out
 }
 
-flatten_prod <- function(e) {
-  e <- strip_paren(e)
-  if (is_fn(e, "*")) c(flatten_prod(e[[2]]), flatten_prod(e[[3]])) else list(e)
-}
-
 slin_of <- function(e) {
   e <- strip_paren(e)
   if (is_num(e)) return(c(. = e))

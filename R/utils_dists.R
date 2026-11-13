@@ -60,22 +60,6 @@ dist_choices <- function(disc = TRUE, cont = TRUE) {
   out
 }
 
-# Parameternavne til en hjælpetekst, fx "n, p"
-dist_param_names <- function(dist) paste(names(dist_spec(dist)$params), collapse = ", ")
-
-# Parametre skrevet som en liste i fast rækkefølge, fx "10, 0.3" for Binomial(n, p)
-parse_dist_params <- function(dist, text, what = "parametre") {
-  spec <- dist_spec(dist)
-  nm <- names(spec$params)
-  parts <- trimws(if (grepl(";", text, fixed = TRUE)) strsplit(text, ";", fixed = TRUE)[[1]] else strsplit(text, ",", fixed = TRUE)[[1]])
-  parts <- parts[nzchar(parts)]
-  if (length(parts) != length(nm)) {
-    stop(sprintf("%s: %s kræver %d tal (%s), fik %d.", what, sub(" –.*", "", spec$label), length(nm),
-                 paste(nm, collapse = ", "), length(parts)), call. = FALSE)
-  }
-  parse_params(spec, setNames(as.list(parts), nm))
-}
-
 dist_name_tex <- function(dist, P) {
   spec <- dist_spec(dist)
   base <- sub("\\(.*", "", sub(" –.*", "", spec$label))

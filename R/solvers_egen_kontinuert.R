@@ -239,7 +239,6 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
     }
   }
 
-  xs_all <- NULL
   plo <- if (is.finite(lo)) lo else find_quantile(Fn, 0.001, lo, hi)
   phi <- if (is.finite(hi)) hi else find_quantile(Fn, 0.999, lo, hi)
   xs <- seq(plo, phi, length.out = 400)
@@ -332,9 +331,6 @@ solve_custom_cont_cdf <- function(F_expr, lo, hi, ..., consts = list()) {
 # g deles op i monotone stykker. På hvert stykke findes den inverse h (numerisk, eller
 # symbolsk hvis den er givet), og f_Y(y) = Σ f_X(h(y)) / |g'(h(y))|. Resultatet tilpasses
 # derefter en pæn lukket form og sammenlignes med standardfordelingerne.
-
-# Tal som tekst med ∞ i stedet for Inf
-txt_inf <- function(v) if (is.infinite(v)) (if (v > 0) "∞" else "−∞") else fmt_txt(v)
 
 # Tal som TeX, som eksakt brøk når det er muligt (1/6 i stedet for 0.166667)
 val_tex <- function(v) {
@@ -452,9 +448,7 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   one <- length(pieces) == 1
   ref <- book_ref("transformation")
   supp_tex <- sprintf("(%s,\\ %s)", fmt(lo), fmt(hi))
-  supp_txt <- sprintf("(%s, %s)", txt_inf(lo), txt_inf(hi))
   ry_tex <- sprintf("(%s,\\ %s)", fmt(ylo), fmt(yhi))
-  ry_txt <- sprintf("(%s, %s)", txt_inf(ylo), txt_inf(yhi))
   fl <- str2lang(f_expr)
   cval <- if (!is.null(dens$cval)) snap(dens$cval)
   x1 <- as.symbol("x_1")

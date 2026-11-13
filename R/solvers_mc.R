@@ -212,7 +212,6 @@ mc_mean_rv <- function(rv, n) {
 # Scenariet -------------------------------------------------------------------------------------
 PARAM_VALUES <- list(pos = c(0.01, 0.1, 0.5, 1, 2, 5, 10, 100), unit = c(0.01, 0.1, 0.25, 0.5, 0.75, 0.9, 0.99),
                      int = c(1, 2, 5, 10, 100, 1000), big = c(10, 100, 1000, 10000))
-PARAM_TEXT <- c(pos = "> 0", unit = "i (0, 1)", int = "heltal ≥ 1", big = "stor (n → ∞)")
 
 mc_lines <- function(text) {
   L <- trimws(strsplit(gsub("\r", "", text %||% ""), "\n", fixed = TRUE)[[1]])
@@ -268,7 +267,6 @@ mc_parse_scenario <- function(text) {
 # Fordelingerne for én tildeling af parametrene
 mc_build <- function(sp, pv = list()) {
   rvs <- lapply(sp$dists, mc_build_rv, env = pv)
-  blocks <- c(as.list(setNames(names(rvs), names(rvs))))
   block_of <- setNames(names(rvs), names(rvs))
   for (i in seq_along(sp$tables)) {
     tb <- sp$tables[[i]]
@@ -523,8 +521,6 @@ mc_iv_prob <- function(rv, test, m = 2001) {
   im <- test(mids); im[is.na(im)] <- FALSE
   # Skift mellem gitterpunkter: find grænsen præcist
   edge <- function(a, b, va) { for (k in 1:55) { mm <- (a + b) / 2; if (isTRUE(test(mm)) == va) a <- mm else b <- mm }; (a + b) / 2 }
-  pts <- x; st <- im
-  bounds <- c(); states <- c()
   s <- 0
   cur_start <- if (is.finite(rv$lo)) rv$lo else -Inf
   cur <- im[1]
@@ -584,14 +580,6 @@ mc_P_exact <- function(A, sc) {
 
 # Størrelser ------------------------------------------------------------------------------------
 MC_QFUNS <- c("E", "Var", "sd", "Cov", "cor", "P", "fraktil", "median")
-
-mc_ctx_world <- function(vars, ctx) {
-  sc <- ctx$sc
-  mc_need_joint(vars, sc)
-  w <- mc_enum_world(vars, sc)
-  if (!is.null(w)) return(c(w, list(kind = "enum")))
-  c(mc_sim_world(vars, sc, ctx$N, ctx$seed), list(kind = "sim"))
-}
 
 # Middelværdi i en verden (vægtet eller simuleret med batches)
 mc_wmean <- function(x, W) {
@@ -999,7 +987,6 @@ mc_parse_claims <- function(text) {
 mc_tex <- function(e) {
   if (!is.call(e)) return(to_tex(e))
   f <- as.character(e[[1]]); a <- as.list(e)[-1]
-  up <- function(t) t
   bin <- c("==" = "=", "!=" = "\\ne", "<" = "<", "<=" = "\\le", ">" = ">", ">=" = "\\ge", "~" = "\\sim")
   if (f %in% names(bin) && length(a) == 2) return(paste(mc_tex(a[[1]]), bin[[f]], mc_tex(a[[2]])))
   if (f == "||") return(paste(mc_tex(a[[1]]), "\\text{ eller }", mc_tex(a[[2]])))

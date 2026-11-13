@@ -333,7 +333,6 @@ iter_integral <- function(fl, pcs, v, w, label, fxy = NULL) {
   sym <- TRUE; vals <- numeric(); exacts <- character()
   for (k in seq_along(pcs)) {
     pc <- pcs[[k]]
-    nm <- if (length(pcs) > 1) sprintf("_%d", k) else ""
     is_ <- inner_sym(fl, v, w, pc)
     if (is.null(is_)) { sym <- FALSE; break }
     Atex <- ms_tex0(is_$A, w)

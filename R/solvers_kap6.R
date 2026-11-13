@@ -161,7 +161,6 @@ solve_minmax <- function(family, par_txt, op = c("min", "max"), n_txt = "") {
     }
   }
   if (num) {
-    r <- switch(family, exponential = sprintf("rexp(N, %s)", "rate"), geometric = "rgeom(N, p) + 1", uniform = "runif(N, 0, theta)")
     rr <- vapply(seq_along(vals), function(i) switch(family, exponential = sprintf("rexp(N, %s)", rnum(vals[i])),
                                                      geometric = sprintf("rgeom(N, %s) + 1", rnum(vals[i])), uniform = sprintf("runif(N, 0, %s)", rnum(vals[i]))), "")
     code <- c("set.seed(1); N <- 1e5   # kontrol ved simulering", sprintf("y <- p%s(%s)", op, paste(rr, collapse = ", ")), "mean(y)   # tæt på E[Y]")
@@ -194,7 +193,6 @@ solve_sum <- function(family, par_txt, extra_txt = "", extra2_txt = "") {
     nn <- ps[[1]]; ntex <- nn$tex
   }
   Xs <- if (count_n) sprintf("X_1 + \\dots + X_{%s}", ntex) else paste(sprintf("X_{%d}", seq_len(k)), collapse = " + ")
-  name <- sub("\\(.*", "", fam$label)
   dist1 <- switch(family,
     poisson = paste(sprintf("X_{%d} \\sim \\text{Poisson}(%s)", seq_len(k), vapply(ps, `[[`, "", "tex")), collapse = ",\\; "),
     binomial = paste(sprintf("X_{%d} \\sim \\text{Binomial}(%s, %s)", seq_len(k), vapply(ps, `[[`, "", "tex"), ex$tex), collapse = ",\\; "),
