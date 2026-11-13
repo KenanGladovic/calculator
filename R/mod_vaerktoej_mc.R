@@ -1,4 +1,4 @@
-# Værktøjer → Multiple choice-tjek (se PLAN_multiple_choice.md og R/solvers_vaerktoej_mc.R) ----------------
+# Værktøjer → Multiple choice-tjek (se docs/PLAN_multiple_choice.md og R/solvers_vaerktoej_mc.R) ----------------
 
 MC_EXAMPLE_SCEN <- "X ~ N(2, 9)\nY ~ N(0, 1)\nZ ~ N(0, 1)\nuafhængige: X, Y, Z"
 MC_EXAMPLE_CLAIMS <- paste(

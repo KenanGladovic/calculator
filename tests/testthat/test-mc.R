@@ -1,4 +1,4 @@
-# Værktøjer: multiple choice-tjek. Testcases fra PLAN_multiple_choice.md, afsnit 8
+# Værktøjer: multiple choice-tjek. Testcases fra docs/PLAN_multiple_choice.md, afsnit 8
 
 # Dommene som en navngiven vektor: nr -> "sand", "falsk", "tvivl", "sand_alle" eller "ikke"
 verdicts <- function(scen, claims, ...) {

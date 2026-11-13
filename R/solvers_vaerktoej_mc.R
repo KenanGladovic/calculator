@@ -1,6 +1,6 @@
 # Værktøjer → Multiple choice-tjek: påstandene og dommen ------------------------------------------
 #
-# Se PLAN_multiple_choice.md. Kenan skriver et scenarie (variable, fordelinger, uafhængighed,
+# Se docs/PLAN_multiple_choice.md. Kenan skriver et scenarie (variable, fordelinger, uafhængighed,
 # afledte variable, parametre) og hvert udsagn som en kort påstand. Hver påstand får en dom på
 # tre niveauer: "sand" (sikkert sand), "falsk" (sikkert falsk) eller "tvivl", plus "ikke"
 # (kan ikke tjekkes, fx fordi den fælles fordeling mangler), "sand_alle" (sand for alle afprøvede

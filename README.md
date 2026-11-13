@@ -1,6 +1,6 @@
 # Eksamensberegner – sandsynlighedsteori og statistik
 
-Et lokalt Shiny-værktøj til kurset *Introduktion til sandsynlighedsteori og statistik* (Pishro-Nik).
+Et lokalt Shiny-værktøj til kurset *Introduktion til sandsynlighedsteori og statistik* (Aarhus Universitet, lærebog: Pishro-Nik).
 Det viser svar, mellemregninger til afskrift i hånden, R-kode og noter. Det kører uden internet og uden AI.
 
 ## Første gang (med internet)
@@ -11,33 +11,38 @@ Det viser svar, mellemregninger til afskrift i hånden, R-kode og noter. Det kø
 ## Start
 
 - **Windows**: dobbeltklik `start_windows.bat`
-- **Mac**: dobbeltklik `start_mac.command` (første gang: højreklik → Åbn)
-- **RStudio**: åbn `app.R` og tryk *Run App*
+- **R eller RStudio**: kør `shiny::runApp(launch.browser = TRUE)` fra projektmappen, eller åbn `app.R` og tryk *Run App*
 
 Test før eksamen: slå wifi fra, start appen og regn et par gamle opgaver.
 
 ## Tests
 
 ```r
-testthat::test_dir("tests/testthat")
+testthat::test_dir("tests/testthat")   # ca. 650 forventninger mod facit fra bogen og gamle eksamenssæt
+lintr::lint_dir("R")                   # skal give 0 fund
 ```
 
 ## Struktur
 
 | Mappe/fil | Indhold |
 |---|---|
-| `app.R` | Menuen og hvilke moduler der vises |
-| `R/solvers_*.R` | Selve beregningerne. Rene funktioner, der returnerer svar, trin og R-kode |
-| `R/mod_*.R` | Shiny-sider (input og visning) |
-| `R/utils_*.R` | Indlæsning af input, formatering af tal og TeX, visning af resultater |
+| `app.R` | Starter appen. Menuen bygges ud fra `R/registry.R` |
+| `R/registry.R` | Alle sider og deres opgavetyper, samlet ét sted |
+| `R/solvers_kapN_*.R` | Beregningerne til siderne i kapitel N. Rene funktioner, der returnerer svar, trin og R-kode |
+| `R/solvers_vaerktoej_*.R` | Beregningerne til siderne under Værktøjer |
+| `R/motor_*.R` | Fælles regnemaskineri: symbolsk regning, stamfunktioner, genkendelse af fordelinger, områder og multiple choice |
+| `R/mod_*.R` | Shiny-siderne (input og visning) |
+| `R/utils_*.R`, `R/ui_helpers.R` | Indlæsning af input, formatering af tal og TeX, visning af resultater |
 | `notes/*.md` | Noterne. `## Overskrift {#id}` giver et afsnit, der kan søges i |
 | `www/` | KaTeX (lokalt), CSS og JavaScript |
-| `tests/testthat/` | Tests mod kendte værdier |
+| `tests/testthat/` | Én testfil pr. kapitel og en fælles `helper.R` |
+| `docs/` | Detaljer om siderne, gamle eksamensopgaver fordelt på emner og historik |
+| `CLAUDE.md` | Projektets regler: eksamensregler, pensum, arkitektur, design og arbejdsgang |
 
-## Tilføj et nyt kapitel
+## Tilføj en ny side
 
-1. Skriv en solver i `R/solvers_kap5.R`, der returnerer `new_result(answers, steps, code, ...)`.
-2. Skriv tests for den i `tests/testthat/`.
-3. Lav et modul med `calc_page()` og `bind_result()` (se `R/mod_kap1_2.R` for et kort eksempel).
-4. Tilføj siden i `app.R` med `nav_panel(..., value = "unikt-navn")`.
-5. Skriv noter i `notes/05-....md`.
+1. Skriv tests med facit i `tests/testthat/test-kapN.R`.
+2. Skriv en solver i `R/solvers_kapN_emne.R`, der returnerer `new_result(answers, steps, code, ...)`.
+3. Lav et modul med `calc_page()` og `bind_result()` i `R/mod_kap….R` (se `mod_komb_ui` i `R/mod_kap1_2.R` for et kort eksempel).
+4. Tilføj siden med `reg_page(...)` i `R/registry.R`. Så kommer den selv med i menuen, på forsiden og i søgningen.
+5. Skriv noter i `notes/`, og beskriv siden i `docs/sider.md`.
