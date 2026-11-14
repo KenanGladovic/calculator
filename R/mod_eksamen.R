@@ -107,6 +107,7 @@ ex_page_name <- function(page) {
     if (p$id == page) return(if (length(ch$pages) == 1) ch$menu else paste(ch$menu, "→", p$title))
   }
   for (p in TOOLS) if (p$id == page) return(paste("Værktøjer →", p$title))
+  if (page == "notes") return("Noter")
   page
 }
 

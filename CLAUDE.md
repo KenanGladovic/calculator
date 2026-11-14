@@ -96,9 +96,10 @@ Shiny indlæser alle filer i `R/` (kun øverste niveau, i alfabetisk rækkefølg
 
 | Fil/mappe | Rolle |
 |---|---|
-| `app.R` | `page_navbar` med Start, menuen fra registret, Noter og øvetilstand. Skal sjældent ændres |
+| `app.R` | `page_navbar` med Start, Eksamen, menuen fra registret, Noter og øvetilstand. Gør `EksamensætOpdelt/` tilgængelig som `eksamenssaet/` (PDF-linket). Skal sjældent ændres |
 | `R/registry.R` | **Register over hele pensum.** Dele → kapitler → sider med opgavetyper (`qt()`). Menu, modul-servere og forsidens kort og søgning bygges herfra. Nyt kapitel eller ny side: tilføj en `reg_page(...)` her. Et kapitel uden sider vises på forsiden som "kommer" med `planned`-listen og skjules i menuen. Filen bruger modulernes funktioner, når den indlæses, så den skal ligge alfabetisk efter `mod_*.R` |
 | `R/mod_start.R`, `R/mod_noter.R` | Startsiden (søgning, kapitelkort, inputregler) og siden Noter |
+| `R/mod_eksamen.R`, `R/eksamen_vejledning.R` | Siden Eksamenssæt (menupunktet "Eksamen"): vælg vinter/sommer, år og opgave, se opgaven som billede fra PDF'en og vejledningen (side, felter, spørgsmål, tip, facit) med knapperne "Gå til siden" og "Udfyld siden for mig" (`exGoto`, `exFill` i `www/app.js`). Vejledningen står som data i `EKSAMEN_VEJLEDNING` (`ex_opg`, `ex_del`, `ex_q`); feltnavnene hentes fra sidernes egen UI. Billederne ligger i `www/opgaver/` (ikke på GitHub) og laves med `python -X utf8 tools/klip_opgaver.py` ud fra `EksamensætOpdelt/` |
 | `R/mod_kap1_2.R`, `mod_kap3_4.R`, `mod_kap5.R`, `mod_kap6_8.R`, `mod_kap11.R` | Siderne i kapitlerne |
 | `R/mod_vaerktoej_*.R` | Siderne under Værktøjer: `cas` (Lommeregner), `integraler` (Integraler og Tegn mængde), `mc` (Multiple choice-tjek), `opslag` (Hurtige opslag) og `simulering` |
 | `R/mod_dist_picker.R` | Undermodul: vælg en fordeling med parametre (`dist_picker_ui/_server`) |
@@ -120,7 +121,7 @@ Shiny indlæser alle filer i `R/` (kun øverste niveau, i alfabetisk rækkefølg
 | `www/` | KaTeX lokalt (`www/katex/`), `app.css` og `app.js` (KaTeX-rendering, øvetilstand, kopiér-knap, notefilter) |
 | `tests/testthat/` | `helper.R` indlæser `R/` og giver hjælperne `v()`, `ans()` og `q5()`. Én testfil pr. kapitel: `test-kap1-2.R`, `test-kap3.R`, `test-kap4.R`, `test-kap5.R`, `test-kap6-7.R`, `test-kap8.R`, `test-kap11.R`, `test-vaerktoejer.R`, `test-mc.R` og `test-grundlag.R` (input, formatering, noter). Sider bygget 14.11.2026 har hver sin fil: `test-kap4-afrunding.R`, `test-kap8-regression.R`, `test-kap8-kritisk.R`, `test-kap8-mle-tabel.R` og `test-kap8-estimator-taethed.R`. Ca. 860 forventninger mod kendte værdier fra [IPSR], ugesedlerne og de gamle eksamenssæt |
 | `docs/` | Detaljer, der ikke skal læses i hver session: `sider.md` (hvad hver side dækker, med funktionsnavne og beslutninger), `eksamensopgaver.md` (gamle opgaver fordelt på emner), `historik.md` (løste design- og forbedringspunkter) og `PLAN_multiple_choice.md` |
-| `tools/` | Udviklingsværktøjer, som ikke er en del af appen. Med appen kørende på port 8765: `node tools/tjek_sider.mjs ud.json` besøger alle sider i Chrome og melder fejl, `node tools/sammenlign_sider.mjs før.json efter.json` sammenligner to kørsler (tekst og synlige felter), `node tools/tjek_klik.mjs` prøver "+ Tilføj" og ×, og `node tools/skaermbillede.mjs <side-id> ud.png` tager et screenshot. `Rscript tools/ombryd_linjer.R 120 <fil>` ombryder lange linjer og tjekker, at udtrykstræet er uændret |
+| `tools/` | Udviklingsværktøjer, som ikke er en del af appen. Med appen kørende på port 8765: `node tools/tjek_sider.mjs ud.json` besøger alle sider i Chrome og melder fejl, `node tools/sammenlign_sider.mjs før.json efter.json` sammenligner to kørsler (tekst og synlige felter), `node tools/tjek_klik.mjs` prøver "+ Tilføj" og ×, og `node tools/skaermbillede.mjs <side-id> ud.png` tager et screenshot, og `node tools/tjek_eksamen.mjs [sæt] [opgave]` trykker "Udfyld siden for mig" for hver opgave på siden Eksamenssæt og melder, hvis målsiden viser en fejl (kør den, når `R/eksamen_vejledning.R` eller en side ændres). `python -X utf8 tools/klip_opgaver.py` klipper opgaverne ud af PDF'erne (`tools/pdf_sider.mjs` tegner siderne med Chrome, `tools/pdf_tekst.py` finder overskrifterne i PDF'ens tekst). `Rscript tools/ombryd_linjer.R 120 <fil>` ombryder lange linjer og tjekker, at udtrykstræet er uændret |
 | `.lintr` | Indstillinger til lintr, så VS Code kun viser reelle advarsler. `lintr::lint_dir("R")` skal give 0 fund |
 
 **Før en ændring i `mod_*.R` committes:** kør `tools/tjek_sider.mjs` før og efter, og sammenlign med `tools/sammenlign_sider.mjs`. Modulerne har ingen andre automatiske tests.
@@ -289,6 +290,7 @@ Fra oktober 2026 gennemgås værktøjet én side ad gangen, så det passer til K
 
 ### Bogen og henvisninger
 
+- **De gamle eksamenssæt ligger også opdelt i `EksamensætOpdelt/`** (én PDF pr. sæt, fx `Vinter_2023_2024.pdf`, `Sommer_2026_reeksamen.pdf`), som siden Eksamenssæt bygger på.
 - **Bogen ligger i mappen `Dokumenter/`** som `[IPSR] Probability, Statistics and Random Processes.pdf`, sammen med `Gamle-eksamens-opgaver_2017_til_nu.pdf` og `Ugesedler 1-10.pdf`, kun lokalt (`*.pdf` står i `.gitignore`, så de kommer ikke på GitHub). PDF-teksten kan være forvansket i formler (fx blev 2θ⁻²x til "2θ−2x"), så tjek en opgaves formel på selve siden, før den bliver til en test. Lokalt kan teksten trækkes ud med `pdftotext -layout` (følger med Git for Windows) og søges i, fx efter "Theorem 4.1" eller "Example 4.9". I cloud-miljøet er probabilitycourse.com blokeret.
 - **Bogens ord bruges i teksten**: "range" \(R_X = \{x \mid f_X(x) > 0\}\) ([IPSR] 4.1.1), ikke "støtte". "Continuous random variable with PDF …", "random variable with the following PMF".
 - Bogen kaldes **[IPSR]** i al tekst, Kenan ser.
@@ -330,6 +332,7 @@ Kapitel 1–5, dele af 6–8 og værktøjerne er bygget. `docs/sider.md` beskriv
 | Menu | Side (id i registret) | Solver | Modul |
 |---|---|---|---|
 | Start | Start (`guide`) | | `mod_start.R` |
+| Eksamen | Eksamenssæt (`eksamen`, ikke i registret) | `eksamen_vejledning.R` (data) | `mod_eksamen.R` |
 | 1 Sandsynlighed | To hændelser (`two`), Tre hændelser (`three`), Total sandsynlighed og Bayes (`bayes`) | `solvers_kap1_haendelser.R` | `mod_kap1_2.R` |
 | | Endeligt udfaldsrum (`space`) | `solvers_kap1_udfaldsrum.R` | `mod_kap1_2.R` |
 | | Total sandsynlighed og Bayes med fordelinger (`mix`) | `solvers_kap1_blanding.R` | `mod_kap1_2.R` |
@@ -400,8 +403,7 @@ Tabellen står i `docs/eksamensopgaver.md`. Når en ny beregner bygges, lægges 
 - Transformation uden invers bruger et gitter på [-50, 50] ved uendelig støtte, og f_Y findes ved numerisk differentiation. Det er langsomt og kun omtrentligt. Ikke-monotone g (Y = X², Y = \|X\|) bør deles op i monotone stykker symbolsk.
 - `renv` bør låse pakkeversionerne inden eksamen.
 - Mørk tilstand mangler (kan spare batteri på OLED-skærme).
-- Øvetilstanden kunne udvides til en quiz: én opgave ad gangen fra de gamle eksamenssæt, med facit.
-- En "Eksamen"-side, der linker hver gammel opgavetype til den beregner, der løser den (opslag: "simultan tabel → side X").
+- Øvetilstanden kunne udvides til en quiz: én opgave ad gangen fra de gamle eksamenssæt, med facit. (Siden Eksamenssæt, bygget 14.11.2026, viser allerede opgaverne én ad gangen med vejledning.)
 - `start_windows.bat` finder Rscript under `C:\Program Files\R\`. Den nye version skal ligge i repoet.
 
 Kodekvalitet, der står tilbage efter oprydningen 13.11.2026 (se `docs/historik.md`):

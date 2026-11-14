@@ -11,7 +11,7 @@ med facit (regnet uafhængigt, typisk med R's egne funktioner eller `lm()`).
 | Hændelser, Bayes, terninger | 1 Sandsynlighed | Virker | `test-kap1-2.R` |
 | Diskrete standardfordelinger, egen PMF | 3 Diskrete | Virker | `test-kap3.R` |
 | Kontinuerte, egen tæthed, transformation | 4 Kontinuerte | Virker | `test-kap4.R` |
-| ⌈X⌉ for X ~ Exponential(λ) er Geometric, P(K > 7 \| X > 6) | 4 → Transformation (`ceiling(x)`) | Bygget 14.11 | V23/24 Opg 8, S26 Opg 10 |
+| ⌈X⌉ for X ~ Exponential(λ) er Geometric, P(K > 7 \| X > 6) | 4 → Transformation (`ceiling(x)`) | Bygget 14.11 | S23 Opg 8, S26 Opg 10 |
 | Simultan PMF og tæthed, kovarians, total varians | 5 To variable | Virker | `test-kap5.R` |
 | Min, maks, summer, CLT | 6 og 7 | Virker | `test-kap6-7.R` |
 | t-test, z-test, KI, pivot | 8 Inferens | Virker | `test-kap8.R` |

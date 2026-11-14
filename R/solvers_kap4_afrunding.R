@@ -4,7 +4,7 @@
 # med tæthed f på (lo, hi). Y er diskret, og
 #   P(Y = k) = P(k − 1 < X ≤ k) = F_X(k) − F_X(k − 1)      (ceiling)
 #   P(Y = k) = P(k ≤ X < k + 1) = F_X(k + 1) − F_X(k)      (floor)
-# For X ~ Exponential(λ) er ⌈X⌉ ~ Geometric(1 − e^{−λ}) (Vinter 2023/24 Opg 8, Sommer 2026 Opg 10).
+# For X ~ Exponential(λ) er ⌈X⌉ ~ Geometric(1 − e^{−λ}) (Sommer 2023 Opg 8, Sommer 2026 Opg 10).
 # add_transform_probs(): P(A) og P(A | B) for hændelser skrevet i x og y, fx "y > 7" givet "x > 6".
 # Hændelsen skrives om til X ved at indsætte y = g(x), og sandsynligheden er et integral af f.
 

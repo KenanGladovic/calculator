@@ -2,7 +2,7 @@
 
 pq <- function(a, b = "") list(type = "prob", a = a, b = b)
 
-test_that("kap. 4: ⌈X⌉ for X ~ Exponential(λ) er Geometric(1 − e^{−λ}) (V23/24 Opg 8, S26 Opg 10)", {
+test_that("kap. 4: ⌈X⌉ for X ~ Exponential(λ) er Geometric(1 − e^{−λ}) (S23 Opg 8, S26 Opg 10)", {
   # λ som bogstav: P(Y = k) = e^{−λ(k−1)}(1 − e^{−λ}), så Y ~ Geometric(p) med p = 1 − e^{−λ}
   f <- "lambda*exp(-lambda*x)"
   r <- solve_round_transform(f, 0, Inf, "ceiling(x)")
@@ -12,7 +12,7 @@ test_that("kap. 4: ⌈X⌉ for X ~ Exponential(λ) er Geometric(1 − e^{−λ})
   tex <- paste(vapply(r$steps, function(s) s$tex %||% "", ""), collapse = " ")
   expect_match(tex, "F_X(k) - F_X(k - 1)", fixed = TRUE)
   expect_match(tex, "R_Y = \\{1, 2, 3, \\dots\\}", fixed = TRUE)
-  # Vinter 2023/24 Opg 8: P(K > 7 | X > 6) = P(X > 7)/P(X > 6) = e^{−λ}
+  # Sommer 2023 Opg 8: P(K > 7 | X > 6) = P(X > 7)/P(X > 6) = e^{−λ}
   r2 <- add_transform_probs(r, f, 0, Inf, "ceiling(x)", list(pq("Y > 7", "X > 6")))
   expect_match(ans(r2, "P(Y > 7 \\mid X > 6)"), "e^{-\\lambda}", fixed = TRUE)
   # Med et tal for λ: p = 1 − e^{−2}, og tabellen er PMF'en for Geometric(p)

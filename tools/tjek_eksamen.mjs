@@ -28,6 +28,16 @@ await send("Page.navigate", { url: "http://127.0.0.1:8765" });
 await sleep(5000);
 
 const goEksamen = () => ev(`document.querySelector('a[data-value="eksamen"]').click()`);
+// Vent, til Shiny er færdig med at regne (fx multiple choice-simuleringer), før næste skridt
+const idle = async (max = 120000) => {
+  let calm = 0;
+  for (let t = 0; t < max; t += 250) {
+    const busy = await ev(`document.documentElement.classList.contains("shiny-busy") || document.querySelectorAll(".recalculating").length > 0`);
+    calm = busy ? 0 : calm + 1;
+    if (calm >= 4) return;
+    await sleep(250);
+  }
+};
 await goEksamen();
 await sleep(1000);
 // Alle sæt: læs dem fra valglisten for hver termin
@@ -51,7 +61,8 @@ for (const [termin, saet] of sets) {
     if (onlyProb && p !== onlyProb) continue;
     await goEksamen(); await sleep(300);
     await ev(`document.getElementById("eksamen-opg").selectize.setValue("${p}")`);
-    await sleep(1200);
+    await sleep(500); await idle();
+    for (let w = 0; w < 40 && !(await ev(`(document.querySelector("#eksamen-main .ex-title") || {}).textContent?.includes("Opgave ${p}")`)); w++) await sleep(250);
     const n = await ev(`document.querySelectorAll('#eksamen-main [data-spec]').length`);
     if (!n) { console.log(`${saet} ${p}: (ingen udfyldning)`); continue; }
     for (let k = 0; k < n; k++) {
@@ -60,7 +71,7 @@ for (const [termin, saet] of sets) {
       const page = await ev(`JSON.parse(document.querySelectorAll('#eksamen-main [data-spec]')[${k}].dataset.spec).page`);
       jsErrors.length = 0;
       await ev(`exFill(document.querySelectorAll('#eksamen-main [data-spec]')[${k}])`);
-      await sleep(3500);
+      await sleep(1500); await idle();
       const r = await ev(`(() => {
         const pane = document.querySelector('.tab-pane.active[data-value="${page}"]');
         if (!pane) return { err: "siden blev ikke åbnet" };
