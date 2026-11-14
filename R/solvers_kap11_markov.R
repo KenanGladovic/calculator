@@ -285,8 +285,15 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
     sprintf("d(%s) = %s", states[i], if (is.na(per[i])) "\\text{–}" else fmt(per[i]))
   }, ""), collapse = ", \\quad "))))
   ja <- function(b) if (b) "\\text{ja}" else "\\text{nej}"
-  answers <- c(answers, list(
-    answer("\\text{Klasser}", paste(cls_txt, collapse = ",\\ "), rel = ":"),
+  # Flere klasser: ét svar for de rekurrente og ét for de transiente, så svarene er korte nok til gitteret
+  cls_sets <- function(keep) paste(vapply(which(keep), function(k) set_tex(cls_members[[k]]), ""), collapse = ",\\ ")
+  cls_answers <- if (irreducible) {
+    list(answer("\\text{Klasser}", cls_txt, rel = ":"))
+  } else {
+    c(list(answer("\\text{Rekurrente klasser}", cls_sets(st$closed), rel = ":")),
+      if (any(!st$closed)) list(answer("\\text{Transiente klasser}", cls_sets(!st$closed), rel = ":")))
+  }
+  answers <- c(answers, cls_answers, list(
     answer("\\text{Irreducibel}", ja(irreducible), rel = ":"),
     answer("\\text{Aperiodisk}", if (aperiodic) "\\text{ja}" else sprintf("\\text{nej, } %s", paste(vapply(which(is.na(per) | per != 1), function(i) {
       sprintf("d(%s) = %s", states[i], if (is.na(per[i])) "\\text{–}" else fmt(per[i]))
@@ -633,7 +640,8 @@ markov_diagram <- function(P, states, st) {
     ox <- uy * off; oy <- -ux * off
     arrows(x[i] + ux * rad + ox, y[i] + uy * rad + oy, x[j] - ux * rad + ox, y[j] - uy * rad + oy,
            length = 0.09, col = COL_INK, lwd = 1.5)
-    text(x[i] + dx * 0.36 + ox * 2.6, y[i] + dy * 0.36 + oy * 2.6, lab, cex = 0.85, col = COL_MARK)
+    # Tallet står ved siden af pilen (til højre for retningen), ikke oven på den
+    text(x[i] + dx * 0.4 + uy * (off + 0.11), y[i] + dy * 0.4 - ux * (off + 0.11), lab, cex = 0.85, col = COL_MARK)
   }
   symbols(x, y, circles = rep(rad, r), inches = FALSE, add = TRUE, bg = ifelse(st$recurrent, COL_FILL, "white"), fg = COL_INK, lwd = 2)
   text(x, y, states, font = 2, col = COL_MARK)

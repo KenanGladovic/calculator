@@ -13,8 +13,8 @@ test_that("kap. 11: n-trins-sandsynligheder (V17/18 Opg 5, S18 Opg 7, V18/19 Opg
   r <- solve_markov(P, questions = list(mq("prob", "X2 = 3 | X0 = 1")))
   expect_equal(ans(r, "P(X_{2} = 3 \\mid X_{0} = 1)"), 0.62)
   # Klasser: {1} transient, {2, 3} rekurrent
-  expect_match(ans(r, "Klasser"), "\\{1\\} \\text{ (transient)}", fixed = TRUE)
-  expect_match(ans(r, "Klasser"), "\\{2, 3\\} \\text{ (rekurrent)}", fixed = TRUE)
+  expect_identical(ans(r, "Transiente klasser"), "\\{1\\}")
+  expect_identical(ans(r, "Rekurrente klasser"), "\\{2, 3\\}")
   expect_identical(ans(r, "Irreducibel"), "\\text{nej}")
   # Sommer 2018 Opg 7: cyklen starter på Dokk1, P(X2 = 3) = 0.32
   P <- M(0.5, 0.2, 0.3,  0.4, 0.5, 0.1,  0.25, 0.25, 0.5)
@@ -132,7 +132,7 @@ test_that("kap. 11: periode, Y_n = X_2n og seks tilstande (S21 Opg 8, S23 Opg 7,
   r <- solve_markov(P, questions = list(mq("prob", "X4 = 3 | X0 = 2"), mq("prob", "X5 < 3 | X2 = 1"), mq("power", "2")))
   expect_equal(ans(r, "P(X_{4} = 3"), mp(P, 4)[2, 3])
   expect_equal(ans(r, "P(X_{5} < 3"), sum(mp(P, 3)[1, 1:2]))
-  expect_match(ans(r, "Klasser"), "\\{3, 4\\} \\text{ (rekurrent)}", fixed = TRUE)
+  expect_identical(ans(r, "Rekurrente klasser"), "\\{3, 4\\}")
   expect_match(ans(r, "Aperiodisk"), "d(3) = 2", fixed = TRUE)
   expect_match(ans(r, "\\pi = "), "0,\\ 0,\\ 0.5,\\ 0.5", fixed = TRUE)   # stationær fordeling (0, 0, 1/2, 1/2)
   expect_identical(ans(r, "Grænsefordeling"), "\\text{nej}")               # periode 2
@@ -143,10 +143,9 @@ test_that("kap. 11: periode, Y_n = X_2n og seks tilstande (S21 Opg 8, S23 Opg 7,
   r <- solve_markov(P, pi0 = c(0, 0, 1, 0, 0, 0), questions = list(mq("prob", "X1 = 5 | X0 = 4"), mq("prob", "X10 <= 4 | X9 = 3"),
                                                                    mq("prob", "X0 = 3, X1 = 4, X2 = 4")))
   expect_identical(ans(r, "Irreducibel"), "\\text{nej}")                   # (1) falsk
-  expect_match(ans(r, "Klasser"), "\\{1, 2, 3\\} \\text{ (transient)}", fixed = TRUE)
-  expect_match(ans(r, "Klasser"), "\\{6\\} \\text{ (transient)}", fixed = TRUE)   # (2) falsk: tre klasser
+  expect_identical(ans(r, "Transiente klasser"), "\\{1, 2, 3\\},\\ \\{6\\}")     # (2) falsk: tre klasser
   expect_match(ans(r, "Aperiodisk"), "d(3) = 3", fixed = TRUE)             # (3) falsk
-  expect_match(ans(r, "Klasser"), "\\{4, 5\\} \\text{ (rekurrent)}", fixed = TRUE)  # (4) sand
+  expect_identical(ans(r, "Rekurrente klasser"), "\\{4, 5\\}")              # (4) sand
   expect_error(ans(r, "Absorberende"))                                     # (5) falsk: ingen absorberende tilstande
   expect_equal(ans(r, "P(X_{1} = 5"), 0.9)                                 # (6) sand
   expect_equal(ans(r, "P(X_{10} \\le 4"), 1)                               # (7) falsk (ikke 0.5)

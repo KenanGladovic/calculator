@@ -153,12 +153,24 @@ PARTS <- list(
       "χ², t og F: fraktiler og halesandsynligheder"))
   )),
   list(title = "Markovkæder", chapters = list(
-    reg_chapter("11.2", "Markovkæder", "Overgangsmatricer, klassifikation og langtidsopførsel.", planned = c(
-      "n-trins-sandsynligheder Pⁿ, med og uden startfordeling",
-      "Klasser, rekurrent/transient, periode, irreducibel",
-      "Stationær fordeling og grænsefordeling",
-      "Absorptionssandsynligheder og forventet tid til absorption",
-      "Middelventetid 1/πᵢ og P(X₀ | X₂) via Bayes"))
+    reg_chapter("11.2", "Markovkæder", "Overgangsmatricer, klassifikation og langtidsopførsel.",
+                menu = "11 Markov", list(
+      reg_page("markov", "Markovkæder", mod_markov_ui, mod_markov_server, list(
+        qt("Bestem P(X₂ = 3 | X₀ = 1) for en Markovkæde med overgangsmatrix P", "Sandsynlighed"),
+        qt("Bestem P(X₁ = 4, X₂ = 4 | X₀ = 3): sandsynligheden for en bestemt vej", "Sandsynlighed"),
+        qt("Find fordelingen af X₂, når X₀ har en given startfordeling", "Fordelingen af Xₙ"),
+        qt("Bestem E[X₁] eller E[X₂ | X₀ = 1]", "Middelværdi"),
+        qt("Bestem P(X₀ = 1 | X₂ = 2) (Bayes baglæns i tid)", "Fordelingen af X₀ givet"),
+        qt("Angiv klasserne, og afgør om de er rekurrente eller transiente", "gives altid"),
+        qt("Er kæden irreducibel og aperiodisk? Bestem perioden", "gives altid"),
+        qt("Bestem den stationære fordeling. Er den entydig?", "gives altid"),
+        qt("Har kæden en grænsefordeling? Bestem lim P(Xₙ = j)", "gives altid"),
+        qt("Middelventetid tilbage til en tilstand (mean return time), 1/πⱼ", "Middelventetid tilbage"),
+        qt("Forventet antal skridt fra tilstand 3 til tilstand 2 (mean hitting time)", "Middelventetid fra i til j"),
+        qt("Sandsynligheden for at blive absorberet i tilstand 1", "absorption"),
+        qt("Forventet tid til absorption", "Forventet tid til absorption"),
+        qt("Overgangsmatricen for Yₙ = X₂ₙ", "Kæden Yₙ"),
+        qt("Overgangsdiagram: skriv pilene, og få matricen og diagrammet", "pile")))))
   ))
 )
 
