@@ -1,4 +1,4 @@
-# Kapitel 6–8: min og maks og summer, normalapproksimation, konfidensinterval og test, estimatorer og MLE, regression
+# Kapitel 6–8: min og maks og summer, normalapproksimation, konfidensinterval og test, estimatorer og MLE, regression, test med kritisk værdi
 
 # Min, maks og summer (kap. 6) ----------------------------------------------------------------
 mod_minmax_ui <- function(id) {
@@ -310,6 +310,70 @@ mod_regr_server <- function(id) {
         list(x = parse_vec(input$xs, "x-værdierne"), y = parse_vec(input$ys, "y-værdierne"))
       } else parse_pairs(input$pairs)
       solve_regression(d$x, d$y, qs())
+    })) |> debounce(400)
+    bind_result(output, res)
+  })
+}
+
+# Test med kritisk værdi og styrke (kap. 8.4) ------------------------------------------------------
+mod_crit_ui <- function(id) {
+  ns <- NS(id)
+  calc_page(ns,
+    tagList(
+      input_section("Teststørrelsen",
+        selectInput(ns("family"), "Fordeling", setNames(names(CRIT_FAMILIES), vapply(CRIT_FAMILIES, `[[`, "", "label")),
+                    selected = "chisq"),
+        conditionalPanel(cond_js(ns, "family", "custom", negate = TRUE),
+          layout_columns(col_widths = c(6, 6),
+            num_input(ns("p0"), "Under H₀", "1"),
+            num_input(ns("p1"), "Under H₁", "7", placeholder = "tom: ingen styrke")),
+          tags$p(class = "input-hint",
+                 "Parameterens værdi under hver hypotese: μ for Normal, λ for Exponential og antal frihedsgrader for χ². Lad H₁ stå tom, når H₁ ikke er én værdi (fx λ < 2). Så regnes styrken ikke.")),
+        conditionalPanel(cond_js(ns, "family", "normal"),
+          layout_columns(col_widths = c(6, 6),
+            num_input(ns("sigma2"), "Kendt varians σ²", "1"),
+            num_input(ns("n"), "Antal n", "", placeholder = "tom: n som bogstav")),
+          tags$p(class = "input-hint", "Én observation: n = 1. Med flere observationer er teststørrelsen gennemsnittet X̄.")),
+        conditionalPanel(cond_js(ns, "family", "custom"),
+          textInput(ns("f0"), "Tæthed under H₀: f(x) =", "2*x"),
+          textInput(ns("f1"), "Tæthed under H₁: f(x) =", "3*x^2", placeholder = "tom: ingen styrke"),
+          layout_columns(col_widths = c(6, 6), num_input(ns("lo"), "for x fra", "0"), num_input(ns("hi"), "til", "1")))),
+      input_section("Testet",
+        radioButtons(ns("accept"), NULL, c("Accepter H₀, hvis X ≤ c" = "le", "Accepter H₀, hvis X ≥ c" = "ge")),
+        radioButtons(ns("given"), NULL, c("α er givet" = "alpha", "c er givet" = "crit"), inline = TRUE),
+        conditionalPanel(cond_js(ns, "given", "alpha"), num_input(ns("alpha"), "Signifikansniveau α", "0.06")),
+        conditionalPanel(cond_js(ns, "given", "crit"), num_input(ns("crit"), "Kritisk værdi c", "3.5")),
+        textInput(ns("obs"), "Observeret værdi (valgfri)", "3.74", placeholder = "fx 2.3"),
+        tags$p(class = "input-hint", "Normal: skriv gennemsnittet x̄, eller alle observationerne adskilt med mellemrum.")),
+      input_hint),
+    note_ids = c("kritisk-vaerdi", "hypotesetest"),
+    intro = "Til opgaver som \"accepter \\(H_0\\), hvis \\(X \\le c\\): bestem \\(c\\), så testet har signifikansniveau \\(\\alpha\\), og udregn styrken\". Teststørrelsen er én observation eller et gennemsnit, og dens fordeling er kendt under \\(H_0\\) og \\(H_1\\)."
+  )
+}
+
+mod_crit_server <- function(id) {
+  moduleServer(id, function(input, output, session) {
+    # Ét tal må have decimalkomma (3,74). Flere observationer adskilles med mellemrum eller ;
+    read_obs <- function(txt) {
+      txt <- trimws(txt %||% "")
+      if (!nzchar(txt)) return(NULL)
+      if (grepl("[[:space:];]", txt)) parse_vec(txt, "Observationerne") else parse_num(txt, "Den observerede værdi")
+    }
+    res <- reactive(safe_solve({
+      fam <- input$family
+      by_alpha <- identical(input$given, "alpha")
+      args <- list(family = fam, accept = input$accept,
+                   alpha = if (by_alpha) parse_prob(input$alpha, "Signifikansniveauet α") else NA,
+                   crit = if (by_alpha) NA else parse_num(input$crit, "c"),
+                   obs = read_obs(input$obs))
+      if (fam == "custom") {
+        args <- c(args, list(f0 = input$f0, f1 = input$f1, lo = parse_num(input$lo, "Nedre grænse"),
+                             hi = parse_num(input$hi, "Øvre grænse")))
+      } else {
+        args <- c(args, list(p0 = parse_num(input$p0, "Parameteren under H₀"), p1 = opt_num(input$p1, "Parameteren under H₁")))
+      }
+      if (fam == "normal") args <- c(args, list(sigma2 = opt_num(input$sigma2, "σ²"), n = opt_num(input$n, "n")))
+      do.call(solve_crit_test, args)
     })) |> debounce(400)
     bind_result(output, res)
   })

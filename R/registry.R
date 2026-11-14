@@ -154,9 +154,15 @@ PARTS <- list(
         qt("Angiv et estimat for hældningen β₁, og angiv bias og MSE for estimatet", "Bias og MSE"),
         qt("Er β̂₁ unbiased? Find MSE(β̂₁)", "Bias og MSE"),
         qt("Beregn og fortolk coefficient of determination r²", "Coefficient of determination"),
-        qt("Fittede værdier og residualer", "residualer")))),
+        qt("Fittede værdier og residualer", "residualer"))),
+      reg_page("crit", "Test med kritisk værdi og styrke", mod_crit_ui, mod_crit_server, list(
+        qt("Accepter H₀, hvis X ≤ c: bestem c, så testet har signifikansniveau α = 0.05"),
+        qt("Vis at c = 0.4247 giver et test med signifikansniveau α = 0.05", "c er givet"),
+        qt("Kan du acceptere H₀, hvis du har observeret værdien 2.3?", "Observeret værdi"),
+        qt("Udregn styrken for testet (sandsynligheden for type II-fejl β)", "Parameter under H₁"),
+        qt("Test baseret på kun én observation X, der er χ²-fordelt eller eksponentialfordelt", "Fordeling"),
+        qt("Én observation med tæthed 2x under H₀ og 3x² under H₁", "Egen tæthed")))),
       planned = c(
-      "Test med én observation: kritisk værdi c og styrke",
       "χ², t og F: fraktiler og halesandsynligheder"))
   )),
   list(title = "Markovkæder", chapters = list(

@@ -115,6 +115,37 @@ Forkast $H_0$ på niveau $\alpha$ præcis når $p < \alpha$.
 
 Faldgrube (multiple choice): p-værdien er **ikke** sandsynligheden for, at $H_0$ er sand.
 
+## Test med kritisk værdi: type I- og II-fejl og styrke {#kritisk-vaerdi}
+
+*[IPSR] 8.4.2 General setting and definitions (Example 8.23).*
+
+Et test er en regel: accepter $H_0$, hvis teststørrelsen $T$ ligger i acceptområdet, fx $T \le c$. Tallet $c$ er den kritiske værdi.
+
+| | $H_0$ er sand | $H_1$ er sand |
+|---|---|---|
+| Testet accepterer $H_0$ | Rigtigt | **Type II-fejl**, sandsynlighed $\beta$ |
+| Testet forkaster $H_0$ | **Type I-fejl**, sandsynlighed $\alpha$ | Rigtigt, sandsynlighed $1 - \beta$ (styrken) |
+
+For testet "accepter $H_0$, hvis $T \le c$":
+
+$$\alpha = P(\text{type I-fejl}) = P(T > c \mid H_0), \qquad \beta = P(\text{type II-fejl}) = P(T \le c \mid H_1), \qquad \text{styrke} = 1 - \beta = P(T > c \mid H_1).$$
+
+Fremgangsmåde:
+
+1. Find fordelingen af $T$ under $H_0$ og under $H_1$.
+2. Skriv $\alpha = P(T > c \mid H_0)$ som en formel i $c$, sæt den lig med det ønskede niveau, og løs for $c$.
+3. Sammenlign den observerede værdi med $c$: ligger den i forkastelsesområdet, forkastes $H_0$.
+4. Styrken regnes med fordelingen under $H_1$ og det fundne $c$.
+
+| Teststørrelse | $P(T > c)$ | $c$ ved niveau $\alpha$ | R |
+|---|---|---|---|
+| $X \sim \text{Exponential}(\lambda)$ | $e^{-\lambda c}$ | $-\dfrac{\ln \alpha}{\lambda}$ | `qexp(1 - alpha, lambda)` |
+| $\bar X \sim N(\mu, \sigma^2/n)$ | $1 - \Phi\!\left(\dfrac{c - \mu}{\sigma/\sqrt n}\right)$ | $\mu_0 + z_\alpha \dfrac{\sigma}{\sqrt n}$ | `qnorm(1 - alpha, mu0, sigma/sqrt(n))` |
+| $X \sim \chi^2(k)$ | $1 - F_{\chi^2(k)}(c)$ | $\chi^2_{\alpha,\,k}$ | `qchisq(1 - alpha, k)` |
+| $X$ med tæthed $f$ på $(a, b)$ | $\int_c^b f(x)\,dx$ | Løs ligningen | `uniroot` |
+
+Der er en afvejning mellem $\alpha$ og $\beta$: gøres $c$ større, bliver $\alpha$ mindre, men $\beta$ større. Er $H_1$ sammensat (fx $\lambda < 2$), afhænger $\beta$ af den sande værdi af parameteren, og styrken kan kun regnes for én værdi ad gangen.
+
 ## Simpel lineær regression {#regression}
 
 *[IPSR] 8.5.1 Simple linear regression model, 8.5.2 The first method for finding β₀ and β₁, 8.5.3 The method of least squares.*
