@@ -176,8 +176,14 @@ mod_estim_ui <- function(id) {
       conditionalPanel(cond_js(ns, "mode", "bias"),
         input_section("Stikprøven",
           selectInput(ns("dist"), "Hver Xᵢ følger",
-                      setNames(names(ESTIM_DISTS), vapply(ESTIM_DISTS, `[[`, "", "label"))),
+                      c(setNames(names(ESTIM_DISTS), vapply(ESTIM_DISTS, `[[`, "", "label")), "Egen tæthed f(x; θ)" = "custom")),
           conditionalPanel(cond_js(ns, "dist", "binomial"), num_input(ns("m"), "m (kendt)", "3")),
+          conditionalPanel(cond_js(ns, "dist", "custom"),
+            textInput(ns("ef"), "f(x; theta) =", "2*x/theta^2"),
+            layout_columns(col_widths = c(6, 6), textInput(ns("elo"), "for x fra", "0"), textInput(ns("ehi"), "til", "theta")),
+            num_input(ns("eth"), "Værdi af θ (valgfri)", "", placeholder = "fx 1/2"),
+            tags$p(class = "input-hint",
+                   "Grænserne må indeholde theta. Siden finder E[X₁] og Var(X₁) som formler i θ. Skriv estimatoren med xbar eller S, og n som bogstav eller tal.")),
           num_input(ns("n"), "Antal observationer n (tal eller n)", "4"),
           textInput(ns("e1"), "Estimator 1", "xbar"),
           textInput(ns("e2"), "Estimator 2 (valgfri, til sammenligning)", "(x1 + 2*x2 + 3*x3 + 4*x4)/10"),
@@ -216,8 +222,19 @@ mod_estim_ui <- function(id) {
 
 mod_estim_server <- function(id) {
   moduleServer(id, function(input, output, session) {
+    # Egen tæthed: eksemplet er Vinter 2018/19 Opg 6, hvor estimatoren står med xbar og n er et bogstav
+    observeEvent(input$dist, {
+      if (identical(input$dist, "custom")) {
+        updateTextInput(session, "n", value = "n")
+        updateTextInput(session, "e1", value = "3/2*xbar")
+        updateTextInput(session, "e2", value = "")
+      }
+    }, ignoreInit = TRUE)
     res <- reactive(safe_solve({
-      if (identical(input$mode, "bias")) {
+      if (identical(input$mode, "bias") && identical(input$dist, "custom")) {
+        solve_estimator_density(input$ef, input$elo, input$ehi, trimws(input$n %||% "n"), input$e1, input$e2 %||% "",
+                                theta0 = opt_num(input$eth, "θ"))
+      } else if (identical(input$mode, "bias")) {
         nn <- trimws(input$n %||% ""); nn <- if (grepl("^[A-Za-z]", nn)) nn else parse_int(nn, "n", 1)
         solve_estimator(input$dist, nn, input$e1, input$e2 %||% "",
                         m = if (input$dist == "binomial") parse_num(input$m, "m") else NA,

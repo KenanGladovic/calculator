@@ -68,24 +68,26 @@ est_show <- function(txt) {
 
 # Estimator i xbar, S (= n·xbar) og s2 (stikprøvevariansen), med n som tal eller bogstav.
 # Koefficienterne til 1, xbar, xbar² og s2 findes med D(), så de må indeholde n (fx s2/n)
-solve_estimator_sym <- function(dist, n_txt, est1, est2 = "", m = NA, target = "") {
-  D0 <- ESTIM_DISTS[[dist]]; Sy <- ESTIM_SYM[[dist]]
+# dist er et navn i ESTIM_DISTS, eller list(label, M, V, par) med middelværdi og varians af én observation
+# som R-udtryk (bruges af solve_estimator_density). pre_steps: trin, der skal stå først
+solve_estimator_sym <- function(dist, n_txt, est1, est2 = "", m = NA, target = "", pre_steps = list()) {
+  if (is.list(dist)) { D0 <- list(label = dist$label); Sy <- dist } else { D0 <- ESTIM_DISTS[[dist]]; Sy <- ESTIM_SYM[[dist]] }
   if (is.null(Sy)) stop("Ukendt fordeling.", call. = FALSE)
   pv <- Sy$par[1]
   n_sym <- grepl("^[A-Za-z]", trimws(n_txt))
   nv <- if (n_sym) as.symbol("n") else parse_int(n_txt, "n", 1)
   M <- Sy$M; V <- Sy$V
-  if (dist == "binomial") { if (is.na(m)) stop("Skriv m.", call. = FALSE); M <- do.call(substitute, list(M, list(m = m))); V <- do.call(substitute, list(V, list(m = m))) }
+  if (identical(dist, "binomial")) { if (is.na(m)) stop("Skriv m.", call. = FALSE); M <- do.call(substitute, list(M, list(m = m))); V <- do.call(substitute, list(V, list(m = m))) }
   tgt <- if (nzchar(trimws(target %||% ""))) tryCatch(parse_safe(target, c(Sy$par, "n")), error = function(e) stop(sprintf("Parameteren: %s", conditionMessage(e)), call. = FALSE)) else as.symbol(pv)
   th_tex <- to_tex(tgt)
   sub_n <- function(e) if (n_sym) e else do.call(substitute, list(e, list(n = nv)))
   ex_tex <- est_tex(M, pv); vx_tex <- est_tex(V, pv)
-  steps <- list(
+  steps <- c(pre_steps, list(
     step(sprintf("Stikprøven %s: \\(X_1, \\dots, X_n\\) uafhængige og %s med \\(E[X_i] = %s\\) og \\(\\operatorname{Var}(X_i) = %s\\). For \\(\\bar X\\) og \\(S^2\\) gælder %s:",
                  book_ref("stikprove"), D0$label, ex_tex, vx_tex, book_ref("estimator_mv")),
          sprintf("E[\\bar X] = %s, \\quad \\operatorname{Var}(\\bar X) = %s, \\quad E[\\bar X^2] = \\operatorname{Var}(\\bar X) + (E[\\bar X])^2, \\quad E[S^2] = %s",
-                 ex_tex, est_tex(call("/", V, if (n_sym) quote(n) else nv), pv), vx_tex)))
-  answers <- list(); out <- list()
+                 ex_tex, est_tex(call("/", V, if (n_sym) quote(n) else nv), pv), vx_tex))))
+  answers <- list(); out <- list(); mse_fun <- NULL
   ests <- Filter(function(t) nzchar(trimws(t)), list(est1, est2))
   for (j in seq_along(ests)) {
     g <- tryCatch(parse_safe(ests[[j]], c("xbar", "S", "s2", "n")), error = function(e) stop(sprintf("Estimatoren: %s Brug xbar, S og s2 (og n).", conditionMessage(e)), call. = FALSE))
@@ -126,6 +128,8 @@ solve_estimator_sym <- function(dist, n_txt, est1, est2 = "", m = NA, target = "
       steps <- c(steps, list(step("Variansen og MSE, \\(\\operatorname{Var}(a\\bar X + c) = a^2\\operatorname{Var}(\\bar X)\\) og \\(\\operatorname{MSE} = \\operatorname{Var} + B^2\\):",
                                   sprintf("\\operatorname{MSE}(%s) = %s", lab, mt))))
       answers <- c(answers, list(answer(sprintf("\\operatorname{MSE}(%s)", lab), mt)))
+      # MSE for den første estimator som funktion af parametrene og n (til kontrol i tests)
+      if (j == 1) mse_fun <- local({ e <- MSE; function(...) eval(e, list2env(list(...), parent = baseenv())) })
       if (n_sym) {
         big <- tryCatch(eval(MSE, list2env(c(setNames(as.list(rep(0.7, length(setdiff(all.vars(MSE), "n")))), setdiff(all.vars(MSE), "n")), list(n = 1e8)), parent = baseenv())), error = function(e) NA)
         if (is.finite(big)) steps <- c(steps, list(step(if (abs(big) < 1e-6) sprintf("MSE går mod 0, når \\(n \\to \\infty\\), så \\(%s\\) er konsistent (Ugeseddel 10).", lab)
@@ -138,6 +142,7 @@ solve_estimator_sym <- function(dist, n_txt, est1, est2 = "", m = NA, target = "
   }
   res <- new_result(answers, steps)
   res$main <- 0
+  res$check <- list(mse = mse_fun)
   res
 }
 

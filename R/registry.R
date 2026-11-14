@@ -146,6 +146,7 @@ PARTS <- list(
         qt("Konfidensinterval for θ, når Xᵢ ~ Exponential(θ): θ(X₁ + … + Xₙ) ~ Gamma(n, 1)", "Exponential"))),
       reg_page("estim", "Estimatorer og MLE", mod_estim_ui, mod_estim_server, list(
         qt("Bestem bias og mean squared error (MSE) for estimatoren"),
+        qt("Xᵢ har PDF 2θ⁻²x for 0 < x < θ: udregn E[X₁] og Var(X₁), og afgør om estimatoren er unbiased", "Egen tæthed"),
         qt("Afgør hvilket af de to estimater der er bedst", "Estimator 2"),
         qt("Bestem maksimum likelihood-estimatet (MLE) for θ", "Maksimum likelihood"),
         qt("Udregn MLE for μ og σ² i en normalfordeling. Er de unbiased?", "Normal"),
