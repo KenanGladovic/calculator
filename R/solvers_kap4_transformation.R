@@ -232,12 +232,15 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
       my <- tryCatch(with_var("y", ms_of(ey, sgn_at("y", y_pts(ylo, yhi)))), error = function(e) NULL)
       rules <- SYMV$rules
       if (!is.null(my) && y_ok(ms_expr(my))) {
+        y_tex0 <- ms_tex(my)
+        my <- with_var("y", ms_collect_poly(my, sgn_at("y", y_pts(ylo, yhi))))
         y_tex <- ms_tex(my)
+        chain_y <- if (y_tex0 != y_tex) paste(y_tex0, "=", y_tex) else y_tex
         sub_tex <- gsub("x_1", paste0("\\left(", h1_tex, "\\right)"), q_tex, fixed = TRUE)
         rt <- rules_text(rules)
         steps <- c(steps, list(step(
           paste0("Udtryk i y: sæt \\(x_1 = ", h1_tex, "\\) ind", if (nzchar(rt)) paste0(", og brug ", rt) else "", ":"),
-          paste0("f_Y(y) = ", if (sub_tex != y_tex) paste0(sub_tex, " = ") else "", y_tex))))
+          paste0("f_Y(y) = ", if (sub_tex != y_tex0) paste0(sub_tex, " = ") else "", chain_y))))
         sym <- list(tex = y_tex, expr = ms_expr(my))
       }
     }

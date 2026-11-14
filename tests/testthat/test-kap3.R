@@ -108,3 +108,12 @@ test_that("kapitel 3: spørgsmål som rækker, intet hovedsvar og [IPSR]-henvisn
   expect_identical(r$main, 0)
   expect_false(is.null(r$table_caption))
 })
+
+test_that("kap. 3: Cov(Y, Y/X) for to uafhængige (Sommer 2023 Opg 2)", {
+  # Y/X er ikke lineær (og ikke defineret i x = 0), så regnereglen må ikke bruges, men kovariansen skal regnes
+  X <- list(kind = "liste", x = c(-1, 1, 4), p = c(0.26, 0.1, 0.64))
+  Y <- list(kind = "liste", x = c(-4, 4), p = c(0.5, 0.5))
+  r <- solve_two_indep(X, Y, questions = list(q5("cov", "y", "y/x")))
+  # E[Y] = 0, så Cov(Y, Y/X) = E[Y²/X] = 16 · E[1/X] = 16 · (−0.26 + 0.1 + 0.64/4)
+  expect_equal(ans(r, "Cov"), 16 * (-0.26 + 0.1 + 0.64 / 4), tolerance = 1e-10)
+})

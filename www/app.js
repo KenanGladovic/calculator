@@ -256,6 +256,11 @@
     exGoto(spec.page);
     await sleep(500);
     if (spec.tab) { var tab = document.querySelector('a[data-value="' + spec.tab + '"]'); if (tab) tab.click(); await sleep(300); }
+    // Nulstil sidens tekstfelter til eksemplerne, så intet fra en tidligere udfyldning bliver stående
+    var pane = document.querySelector('.tab-pane[data-value="' + spec.page + '"]');
+    if (pane) pane.querySelectorAll('input[type="text"], textarea').forEach(function (el) {
+      if (el.id && !el.closest(".q-row, .fact-row") && el.value !== el.defaultValue) setField(el.id, el.defaultValue);
+    });
     // Felterne i rækkefølge. Et felt, der først findes, når en valgliste er sat, ventes der på
     for (var i = 0; i < spec.fields.length; i++) {
       var f = spec.fields[i];

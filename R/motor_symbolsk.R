@@ -416,7 +416,9 @@ mono_tex <- function(m) {
       p <- -slin_c(e)
       cden <- c(cden, if (p == 1) to_tex(fc$base) else sym_pow_tex(fc$base, p))
     } else if (slin_is_num(e, 1)) {
-      rest <- c(rest, base_tex(fc$base, is.call(fc$base) && length(m$f) > 1))
+      # En sum skal i parentes, også når den kun står med en koefficient eller et minus foran: -\frac{1}{2}(4 - 4y)
+      sum_base <- is_fn(strip_paren(fc$base), "+") || is_fn(strip_paren(fc$base), "-")
+      rest <- c(rest, base_tex(fc$base, is.call(fc$base) && (length(m$f) > 1 || (m$k != 1 && sum_base))))
     } else {
       rest <- c(rest, sym_pow_tex(fc$base, slin_tex(e)))
     }
@@ -427,6 +429,14 @@ mono_tex <- function(m) {
   if (coef == "1" && length(rest)) coef <- ""
   out <- join_prod(c(if (nzchar(coef)) coef, rest))
   paste0(if (m$k < 0) "-" else "", out)
+}
+
+# Er en sum af monomier et polynomium i y, samles leddene: -\frac12(4 - 4y) + 2 = 2y. Ellers uændret
+ms_collect_poly <- function(ms, sgn) {
+  p <- tryCatch(poly_of(do.call(substitute, list(ms_expr(ms), list(y = quote(x))))), error = function(e) NULL)
+  if (is.null(p)) return(ms)
+  ms2 <- tryCatch(ms_of(do.call(substitute, list(poly_expr(p), list(x = quote(y)))), sgn), error = function(e) NULL)
+  ms2 %||% ms
 }
 
 ms_tex <- function(ms) {
@@ -557,6 +567,7 @@ sym_fY <- function(f_lang, hs, consts, ylo, yhi, fY, cval = NULL) {
   total <- Reduce(function(a, b) call("+", a, b), terms)
   ms <- tryCatch(ms_of(total, sgn), error = function(e) NULL)
   if (is.null(ms)) return(NULL)
+  ms <- ms_collect_poly(ms, sgn)
   ex <- ms_expr(ms)
   ok <- tryCatch({
     a <- ev(ex)

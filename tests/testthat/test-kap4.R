@@ -222,3 +222,10 @@ test_that("kapitel 4: spørgsmål som rækker, model, [IPSR] og X som standardfo
   d <- cont_density_expr("gamma", list(alpha = 3, lambda = 0.5))
   expect_equal(make_fun(d$f, "x")(2), dgamma(2, 3, 0.5), tolerance = 1e-12)
 })
+
+test_that("kap. 4: f_Y som polynomium samles, og en sum står i parentes (Vinter 2023/24 Opg 5.2)", {
+  # X har tæthed x − x³/4 på (0, 2), Z = 1 − X²/4 har tæthed 2z på (0, 1)
+  r <- solve_transform("x - x^3/4", 0, 2, "1 - x^2/4")
+  expect_match(r$answers[[1]]$value, "2y & 0 < y < 1", fixed = TRUE)
+  expect_false(grepl("-\frac{1}{2} -4y", paste(vapply(r$steps, function(s) s$tex %||% "", ""), collapse = " "), fixed = TRUE))
+})

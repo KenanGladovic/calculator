@@ -42,6 +42,8 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 
 .navbar { border-bottom: 1px solid var(--grid); }
 .navbar-brand { font-size: var(--fs-md); font-weight: 600; margin-right: var(--s2); }
+/* På en 13" laptop (1366 px) er der ikke plads til navnet, når alle menupunkter og Øvetilstand skal stå på én linje */
+@media (max-width: 1400px) { .navbar-brand { display: none; } }
 /* Menulinjen skal fylde én række med kapitel 1–8: små menupunkter og 8 px mellemrum. Undermenuerne har normal størrelse */
 .navbar .nav-link { font-size: var(--fs-sm); }
 .dropdown-item { font-size: var(--fs-md); }

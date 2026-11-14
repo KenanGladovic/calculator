@@ -158,7 +158,9 @@ joint_questions <- function(grid, pj, questions, ctx) {
         e <- function(x, y) f(list(x = x, y = y))
         k <- c(e(0, 0), e(1, 0) - e(0, 0), e(0, 1) - e(0, 0))
         tx <- c(0.37, -1.3, 2.9); ty <- c(1.7, 0.4, -2.2)
-        if (max(abs(e(tx, ty) - (k[1] + k[2] * tx + k[3] * ty))) < 1e-9) k else NULL
+        # Et udtryk som y/x er ikke defineret i x = 0: så er det heller ikke lineært
+        d <- suppressWarnings(e(tx, ty) - (k[1] + k[2] * tx + k[3] * ty))
+        if (all(is.finite(k)) && all(is.finite(d)) && max(abs(d)) < 1e-9) k else NULL
       }
       ku <- lin(a); kv <- lin(b)
       if (qq$type == "cov" && !is.null(ku) && !is.null(kv) && isTRUE(ctx$indep)) {

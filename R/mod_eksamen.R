@@ -114,7 +114,8 @@ ex_page_name <- function(page) {
 ex_fill_spec <- function(d) {
   page <- d$side
   rows <- NULL
-  if (length(d$spm)) {
+  # En side med spørgsmålsrækker får altid rækkerne med (evt. ingen), så gamle spørgsmål fjernes
+  if (length(d$spm) || !is.null(EX_QUESTIONS(page))) {
     rows <- list(container = paste0(page, "-questions"), add = paste0(page, "-qadd"), row = ".q-row",
                  items = lapply(d$spm, function(q) list(type = q$type, a = q$a %||% "", b = q$b %||% "")))
   } else if (length(d$fakta)) {
