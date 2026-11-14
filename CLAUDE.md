@@ -99,7 +99,7 @@ Shiny indlæser alle filer i `R/` (kun øverste niveau, i alfabetisk rækkefølg
 | `app.R` | `page_navbar` med Start, menuen fra registret, Noter og øvetilstand. Skal sjældent ændres |
 | `R/registry.R` | **Register over hele pensum.** Dele → kapitler → sider med opgavetyper (`qt()`). Menu, modul-servere og forsidens kort og søgning bygges herfra. Nyt kapitel eller ny side: tilføj en `reg_page(...)` her. Et kapitel uden sider vises på forsiden som "kommer" med `planned`-listen og skjules i menuen. Filen bruger modulernes funktioner, når den indlæses, så den skal ligge alfabetisk efter `mod_*.R` |
 | `R/mod_start.R`, `R/mod_noter.R` | Startsiden (søgning, kapitelkort, inputregler) og siden Noter |
-| `R/mod_kap1_2.R`, `mod_kap3_4.R`, `mod_kap5.R`, `mod_kap6_8.R` | Siderne i kapitlerne |
+| `R/mod_kap1_2.R`, `mod_kap3_4.R`, `mod_kap5.R`, `mod_kap6_8.R`, `mod_kap11.R` | Siderne i kapitlerne |
 | `R/mod_vaerktoej_*.R` | Siderne under Værktøjer: `cas` (Lommeregner), `integraler` (Integraler og Tegn mængde), `mc` (Multiple choice-tjek), `opslag` (Hurtige opslag) og `simulering` |
 | `R/mod_dist_picker.R` | Undermodul: vælg en fordeling med parametre (`dist_picker_ui/_server`) |
 | `R/motor_symbolsk.R` | Symbolsk regning: invers (`sym_inverse`), forenkling med monomier og potensregler (`ms_of`, `ms_tex`, `sym_fY`), parametre som symboler (`auto_consts`, `split_params`). Variablen sættes med `with_var("x_1", …)`, brugte regler står i `SYMV$rules`. Funktionsnavne med præfiks `slin_`, fordi `lin_of` findes i `motor_integration.R` |
@@ -118,7 +118,7 @@ Shiny indlæser alle filer i `R/` (kun øverste niveau, i alfabetisk rækkefølg
 | `R/notes.R` | Indlæser `notes/*.md`, beskytter matematik mod markdown, søgning, `formula_panel(ids)` |
 | `notes/*.md` | Noter. Hvert afsnit skrives `## Titel {#id}`. Matematik med `$...$` og `$$...$$` |
 | `www/` | KaTeX lokalt (`www/katex/`), `app.css` og `app.js` (KaTeX-rendering, øvetilstand, kopiér-knap, notefilter) |
-| `tests/testthat/` | `helper.R` indlæser `R/` og giver hjælperne `v()`, `ans()` og `q5()`. Én testfil pr. kapitel: `test-kap1-2.R`, `test-kap3.R`, `test-kap4.R`, `test-kap5.R`, `test-kap6-7.R`, `test-kap8.R`, `test-vaerktoejer.R`, `test-mc.R` og `test-grundlag.R` (input, formatering, noter). Ca. 650 forventninger mod kendte værdier fra [IPSR], ugesedlerne og de gamle eksamenssæt |
+| `tests/testthat/` | `helper.R` indlæser `R/` og giver hjælperne `v()`, `ans()` og `q5()`. Én testfil pr. kapitel: `test-kap1-2.R`, `test-kap3.R`, `test-kap4.R`, `test-kap5.R`, `test-kap6-7.R`, `test-kap8.R`, `test-kap11.R`, `test-vaerktoejer.R`, `test-mc.R` og `test-grundlag.R` (input, formatering, noter). Sider bygget 14.11.2026 har hver sin fil: `test-kap4-afrunding.R`, `test-kap8-regression.R`, `test-kap8-kritisk.R`, `test-kap8-mle-tabel.R` og `test-kap8-estimator-taethed.R`. Ca. 860 forventninger mod kendte værdier fra [IPSR], ugesedlerne og de gamle eksamenssæt |
 | `docs/` | Detaljer, der ikke skal læses i hver session: `sider.md` (hvad hver side dækker, med funktionsnavne og beslutninger), `eksamensopgaver.md` (gamle opgaver fordelt på emner), `historik.md` (løste design- og forbedringspunkter) og `PLAN_multiple_choice.md` |
 | `tools/` | Udviklingsværktøjer, som ikke er en del af appen. Med appen kørende på port 8765: `node tools/tjek_sider.mjs ud.json` besøger alle sider i Chrome og melder fejl, `node tools/sammenlign_sider.mjs før.json efter.json` sammenligner to kørsler (tekst og synlige felter), `node tools/tjek_klik.mjs` prøver "+ Tilføj" og ×, og `node tools/skaermbillede.mjs <side-id> ud.png` tager et screenshot. `Rscript tools/ombryd_linjer.R 120 <fil>` ombryder lange linjer og tjekker, at udtrykstræet er uændret |
 | `.lintr` | Indstillinger til lintr, så VS Code kun viser reelle advarsler. `lintr::lint_dir("R")` skal give 0 fund |
@@ -282,13 +282,14 @@ Fra oktober 2026 gennemgås værktøjet én side ad gangen, så det passer til K
 | 1 → Tre hændelser, Endeligt udfaldsrum, Total sandsynlighed og Bayes, Blanding | ✓ Principperne overført af Claude. Kenan har endnu ikke prøvet dem |
 | 2 Kombinatorik | Næste |
 | 5 To variable (4 sider) | Bygget af Claude 23.10.2026 efter principperne (intet hovedsvar, spørgsmål som rækker, [IPSR]-henvisninger). Kenan har endnu ikke gennemgået dem |
+| 8 Inferens → Simpel lineær regression, Test med kritisk værdi og styrke. 11 Markov → Markovkæder. Tilføjelser til Transformation (⌈X⌉) og Estimatorer og MLE (egen tæthed, PMF som tabel) | Bygget af Claude 14.11.2026 under gennemgangen af de gamle eksamenssæt (se `docs/eksamen_gennemgang.md`). Kenan har endnu ikke gennemgået dem |
 | 3 Diskrete (3 sider) | ✓ Gennemgået med Kenan 2.10.2026: tabel som standard, spørgsmål som rækker ("+ Tilføj spørgsmål", komponent `question_rows_ui/_server` i `R/ui_helpers.R`), intet hovedsvar, svarnavne med funktionen (E[X²]), begrundelse for modellen, [IPSR]-henvisninger, interval med < eller ≤, Cov(U, V) |
 | 4 Kontinuerte (3 sider) | ✓ Gennemgået med Kenan 2.10.2026: formler tjekket mod bogen, variansens definition E[(X − μ)²] i noter og trin, σ = √σ² ved standardisering, modelbegrundelse (`CONT_MODEL_WHY`), [IPSR]-henvisninger, interval med < eller ≤ (`interval_row_ui`), spørgsmål som rækker på Egen tæthed, X som standardfordeling på Transformation (`cont_density_expr`), f_Y(y) først |
 | Værktøjer (Simulering, Hurtige opslag), Start, Noter | ✓ Gennemgået med Kenan 2.10.2026: simulering i to trin (`solve_mc_two_stage`, Vinter 2024/25), R-koden åben under svaret (`res$code_first`), sætning om store tals lov (`lln_step`), N = 100 000 som standard, eksamensformuleringer i søgningen, kapitel med én side har titlen som link, integration og simulering flyttet til `notes/09-vaerktoejer.md`, kun den aktive side understreget i menuen |
 
 ### Bogen og henvisninger
 
-- **Bogen ligger i projektmappen** som `[IPSR] Probability, Statistics and Random Processes.pdf`, kun lokalt (`*.pdf` står i `.gitignore`, så den kommer ikke på GitHub). Lokalt kan teksten trækkes ud med `pdftotext -layout` (følger med Git for Windows) og søges i, fx efter "Theorem 4.1" eller "Example 4.9". I cloud-miljøet er probabilitycourse.com blokeret.
+- **Bogen ligger i mappen `Dokumenter/`** som `[IPSR] Probability, Statistics and Random Processes.pdf`, sammen med `Gamle-eksamens-opgaver_2017_til_nu.pdf` og `Ugesedler 1-10.pdf`, kun lokalt (`*.pdf` står i `.gitignore`, så de kommer ikke på GitHub). PDF-teksten kan være forvansket i formler (fx blev 2θ⁻²x til "2θ−2x"), så tjek en opgaves formel på selve siden, før den bliver til en test. Lokalt kan teksten trækkes ud med `pdftotext -layout` (følger med Git for Windows) og søges i, fx efter "Theorem 4.1" eller "Example 4.9". I cloud-miljøet er probabilitycourse.com blokeret.
 - **Bogens ord bruges i teksten**: "range" \(R_X = \{x \mid f_X(x) > 0\}\) ([IPSR] 4.1.1), ikke "støtte". "Continuous random variable with PDF …", "random variable with the following PMF".
 - Bogen kaldes **[IPSR]** i al tekst, Kenan ser.
 - **Pensum står i afsnittet "Kursets pensum" øverst** (opdateret 3.11.2026 ud fra Ugeseddel 7's foreløbige liste og ugesedlerne 1–10). Kapitel 6 og 7 er kun delvist pensum, og den endelige liste kommer i slutningen af kurset.
@@ -338,7 +339,7 @@ Kapitel 1–5, dele af 6–8 og værktøjerne er bygget. `docs/sider.md` beskriv
 | | To uafhængige variable (`twoindep`) | `solvers_kap3_to_uafhaengige.R` | `mod_kap3_4.R` |
 | 4 Kontinuerte | Standardfordelinger (`cont`) | `solvers_kap4_standard.R` | `mod_kap3_4.R` |
 | | Kontinuert variabel med given PDF (`ccont`) | `solvers_kap4_egen_pdf.R` | `mod_kap3_4.R` |
-| | Transformation Y = g(X) (`trans`) | `solvers_kap4_transformation.R` | `mod_kap3_4.R` |
+| | Transformation Y = g(X) (`trans`) | `solvers_kap4_transformation.R`, `solvers_kap4_afrunding.R` (⌈X⌉, ⌊X⌋ og P(A \| B)) | `mod_kap3_4.R` |
 | 5 To variable | Simultan PMF (`jpmf`) | `solvers_kap5_simultan_pmf.R` | `mod_kap5.R` |
 | | Simultan tæthed (`jpdf`) | `solvers_kap5_simultan_pdf.R` | `mod_kap5.R` |
 | | Kovarians og varians af summer (`cov`), Betinget forventning og total varians (`totvar`) | `solvers_kap5_kovarians.R` | `mod_kap5.R` |
@@ -346,7 +347,10 @@ Kapitel 1–5, dele af 6–8 og værktøjerne er bygget. `docs/sider.md` beskriv
 | 7 Grænser | Normalapproksimation (`clt`) | `solvers_kap7_clt.R` | `mod_kap6_8.R` |
 | 8 Inferens | Konfidensinterval og test (`ttest`) | `solvers_kap8_test_ki.R` | `mod_kap6_8.R` |
 | | Pivot og konfidensinterval for θ (`pivot`) | `solvers_kap8_pivot.R` | `mod_kap6_8.R` |
-| | Estimatorer og MLE (`estim`) | `solvers_kap8_estimator.R`, `solvers_kap8_mle.R` | `mod_kap6_8.R` |
+| | Estimatorer og MLE (`estim`) | `solvers_kap8_estimator.R`, `solvers_kap8_estimator_taethed.R`, `solvers_kap8_mle.R`, `solvers_kap8_mle_tabel.R` | `mod_kap6_8.R` |
+| | Simpel lineær regression (`regr`) | `solvers_kap8_regression.R` | `mod_kap6_8.R` |
+| | Test med kritisk værdi og styrke (`crit`) | `solvers_kap8_kritisk.R` | `mod_kap6_8.R` |
+| 11 Markov | Markovkæder (`markov`) | `solvers_kap11_markov.R` | `mod_kap11.R` |
 | Værktøjer | Simulering (`sim`) | `solvers_vaerktoej_simulering.R` | `mod_vaerktoej_simulering.R` |
 | | Lommeregner (`cas`) | `solvers_vaerktoej_cas.R` | `mod_vaerktoej_cas.R` |
 | | Integraler (`integ`) | `solvers_vaerktoej_integraler.R` | `mod_vaerktoej_integraler.R` |
@@ -365,20 +369,20 @@ Punkt A1–A14 er alle lavet. Listen med eksamenseksempler står i `docs/histori
 
 ### B. Nye kapitler (afventer den præcise pensumliste)
 
-Hyppighed er ud fra de gamle eksamenssæt. ✓ = lavet (kapitel 5: 23.10.2026, kapitel 6–8: 3.11.2026).
+Hyppighed er ud fra de gamle eksamenssæt. ✓ = lavet (kapitel 5: 23.10.2026, kapitel 6–8: 3.11.2026, Markovkæder, regression, kritisk værdi og ⌈X⌉: 14.11.2026).
 
 | Prioritet | Emne | Hyppighed | Opgavetyper, der skal dækkes |
 |---|---|---|---|
 | 1 ✓ | **Kap. 5 – To diskrete variable (simultan PMF-tabel)** | Hvert sæt | Indtast tabel → marginaler, P(hændelse), betinget PMF P_{X\|Y}, uafhængighed, E[g(X, Y)], Cov, korrelation, fordelingen af Z = g(X, Y) som ny tabel (fx Z = \|X\|, Z = \|X\| + Y, Z = Y/X), udfyld manglende celler ud fra marginaler |
-| 2 | **Markovkæder (11.2)** | Hvert sæt, ofte 2–3 spørgsmål | Matrix eller diagram → n-trins-sandsynligheder (Pⁿ) med og uden startfordeling, klasser, rekurrent/transient, periode, irreducibel, stationær fordeling og entydighed, grænsefordeling, absorptionssandsynligheder, forventet tid til absorption, middelventetid/mean return time (1/πᵢ), P(X₀ \| X₂) via Bayes, kæden Yₙ = X₂ₙ (P²) |
+| 2 ✓ (symbolsk p og modeksempeljagt mangler) | **Markovkæder (11.2)** | Hvert sæt, ofte 2–3 spørgsmål | Matrix eller diagram → n-trins-sandsynligheder (Pⁿ) med og uden startfordeling, klasser, rekurrent/transient, periode, irreducibel, stationær fordeling og entydighed, grænsefordeling, absorptionssandsynligheder, forventet tid til absorption, middelventetid/mean return time (1/πᵢ), P(X₀ \| X₂) via Bayes, kæden Yₙ = X₂ₙ (P²) |
 | 3 ✓ | **Kap. 5 – To kontinuerte variable** | Næsten hvert sæt | Simultan tæthed på et område (fx 0 < y < x < 1) → marginaler, uafhængighed, E[XY], P(område) som dobbeltintegral med skitse af integrationsområdet, betinget tæthed |
 | 4 ✓ | **Kovarians-regneregler** | Ofte | Cov(aX + bY, cX + dY + e) ud fra Var og Cov, Cov(X + Y, X − Y), Cov(V, W) med kvadrater |
 | 5 ✓ | **Kap. 8 – t-test og konfidensintervaller** | Hvert sæt | Data eller (x̄, s², n) → t-test (to- og ensidet), p-værdi, konfidensinterval, forklaring af signifikansniveau og konfidensinterval i ord. z-test for andele og store stikprøver |
 | 6 ✓ | **Kap. 8 – Estimatorer** | Hvert sæt | Bias, varians, MSE for lineære estimatorer, sammenligning af to estimatorer, MLE (diskret PMF med θ og data, kontinuert tæthed), log-likelihood |
-| 7 | **Kap. 8 – Simpel lineær regression** | Næsten hvert sæt | Data → β̂₀, β̂₁, forudsigelse ved given x, MSE(β̂₁) = σ²/Sxx, R² (coefficient of determination), `lm()`-output |
-| 8 | **Kap. 8 – Test med én observation og kritisk værdi** | Ofte | Find c så α = 0.05, styrke, for Exp, χ², egne tætheder og N |
+| 7 ✓ | **Kap. 8 – Simpel lineær regression** | Næsten hvert sæt | Data → β̂₀, β̂₁, forudsigelse ved given x, MSE(β̂₁) = σ²/Sxx, R² (coefficient of determination), `lm()`-output |
+| 8 ✓ | **Kap. 8 – Test med én observation og kritisk værdi** | Ofte | Find c så α = 0.05, styrke, for Exp, χ², egne tætheder og N |
 | 9 ✓ | **Betinget forventning og varians** | Nogle gange | X \| Y ~ N(y, 1) → Var(X) via lov om total varians, E[Z] for Z \| X ~ Uniform(0, x) |
-| 10 (min/maks ✓, ⌈X⌉ mangler) | **Min/maks og ⌈X⌉** | Nogle gange | Min af eksponentielle, maks af to eksponentielle, min af geometriske |
+| 10 ✓ | **Min/maks og ⌈X⌉** | Nogle gange | Min af eksponentielle, maks af to eksponentielle, min af geometriske |
 | 11 ✓ | **Multiple choice-tjek** (se `docs/PLAN_multiple_choice.md`, lavet 3.11.2026; modeksempeljagt for "gælder altid" og Markovkæde-udsagn mangler og bygges med Markovkæde-modulet) | Ofte (8 point pr. opgave) | Noter med typiske udsagn og fælder: χ²- og t-fordeling ud fra normalfordelte, lineære kombinationer af normalfordelte, Poisson-summer, P(A ∪ B) ≠ P(A)P(B) osv. |
 | 12 | **χ², t og F** som kontinuerte fordelinger | Følger af 5–8 | Fraktiler og halesandsynligheder, R-oversættelse |
 | 13 ✓ | **Kap. 6 – Summer og tilfældige summer** | Nogle gange | Summer af uafhængige Poisson, Binomial, Gamma og Normal (Sætning B) med genkendt fordeling. Tilfældige summer V = Σ_{i=0}^{X} Yᵢ: E[V] = E[antal led]·E[Y] (Vinter 2020/21 Opg 10, compound Poisson på Ugeseddel 8) |
