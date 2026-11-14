@@ -25,11 +25,15 @@ head_tags <- tags$head(
   tags$script(src = "app.js")
 )
 
+# De gamle eksamenssæt som PDF (kun lokalt, ikke på GitHub), til linket på siden Eksamenssæt
+if (dir.exists("EksamensætOpdelt")) addResourcePath("eksamenssaet", normalizePath("EksamensætOpdelt"))
+
 # Menuen bygges ud fra registret i R/registry.R. Nye sider og kapitler tilføjes dér.
 ui <- do.call(page_navbar, c(
   list(title = "Eksamensberegner", window_title = "Sandsynlighedsteori og statistik", id = "nav", theme = theme,
        header = head_tags, fillable = FALSE,
-       nav_panel("Start", mod_guide_ui("guide"), value = "guide")),
+       nav_panel("Start", mod_guide_ui("guide"), value = "guide"),
+       nav_panel("Eksamen", mod_eksamen_ui("eksamen"), value = "eksamen")),
   registry_nav(),
   list(nav_panel("Noter", mod_notes_ui("notes"), value = "notes"),
        nav_spacer(),
@@ -39,6 +43,7 @@ ui <- do.call(page_navbar, c(
 
 server <- function(input, output, session) {
   registry_servers()
+  mod_eksamen_server("eksamen")
   mod_notes_server("notes")
 }
 

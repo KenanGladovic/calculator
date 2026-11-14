@@ -391,3 +391,19 @@ body.practice .next-step:not([hidden]) { display: inline-block; }
 @media print {
   .navbar, .sidebar, .copy-code { display: none !important; }
 }
+
+/* Eksamenssæt: opgaven som billede og vejledningen under den */
+.ex-title { font-size: var(--fs-lg); font-weight: 600; margin: 0 0 var(--s4); background: var(--paper); display: inline-block; }
+.ex-topic { display: block; font-size: var(--fs-md); font-weight: 400; color: var(--muted); margin-top: var(--s1); }
+.ex-img { display: block; width: 100%; max-width: 720px; height: auto; border: 1px solid var(--grid); background: #fff; padding: var(--s3); border-radius: var(--radius); }
+.ex-del { margin-top: var(--s4); padding-top: var(--s2); }
+.ex-del + .ex-del { border-top: 1px solid var(--grid); }
+.ex-del-title { font-size: var(--fs-md); font-weight: 600; margin: 0 0 var(--s2); }
+.ex-page-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); background: var(--paper); }
+.ex-fields td:first-child { white-space: nowrap; color: var(--text); }
+.ex-fields td:last-child { text-align: left; }
+.ex-fields code, .ex-list code { color: var(--ink); background: transparent; white-space: pre-wrap; word-break: break-word; font-size: var(--fs-sm); }
+.ex-sub { margin: var(--s4) 0 var(--s1); }
+.ex-list { margin: 0; padding-left: var(--s6); }
+.ex-tip { margin: var(--s4) 0 0; max-width: 72ch; }
+.ex-answer { margin: var(--s3) 0 0; color: var(--ink); }

@@ -224,4 +224,74 @@
   } else {
     $(document).on("shiny:connected", function () { Shiny.addCustomMessageHandler("filter-notes", filterNotes); });
   }
+
+  // Eksamenssæt: "Gå til siden" og "Udfyld siden for mig" ------------------------------------
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  window.exGoto = function (page) {
+    var a = document.querySelector('a[data-value="' + page + '"]');
+    if (a) { a.click(); window.scrollTo(0, 0); }
+    document.querySelectorAll(".dropdown-menu.show, .dropdown-toggle.show").forEach(function (e) { e.classList.remove("show"); });
+  };
+
+  // Sæt ét felt: valgliste (selectize eller almindelig), radioknapper, afkrydsning eller tekst
+  function setField(id, value) {
+    var el = document.getElementById(id);
+    if (!el) return false;
+    if (el.selectize) { el.selectize.setValue(value); return true; }
+    if (el.classList.contains("shiny-input-radiogroup")) {
+      var r = el.querySelector('input[value="' + value + '"]');
+      if (r) { r.checked = true; $(r).trigger("change"); }
+      return true;
+    }
+    if (el.type === "checkbox") { el.checked = value === "TRUE" || value === "true"; $(el).trigger("change"); return true; }
+    el.value = value;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    $(el).trigger("change");
+    return true;
+  }
+
+  window.exFill = async function (btn) {
+    var spec = JSON.parse(btn.dataset.spec);
+    exGoto(spec.page);
+    await sleep(500);
+    if (spec.tab) { var tab = document.querySelector('a[data-value="' + spec.tab + '"]'); if (tab) tab.click(); await sleep(300); }
+    // Felterne i rækkefølge. Et felt, der først findes, når en valgliste er sat, ventes der på
+    for (var i = 0; i < spec.fields.length; i++) {
+      var f = spec.fields[i];
+      for (var t = 0; t < 10 && !document.getElementById(f.id); t++) await sleep(200);
+      var el = document.getElementById(f.id);
+      setField(f.id, f.value);
+      if (el && (el.tagName === "SELECT" || el.classList.contains("shiny-input-radiogroup"))) await sleep(400);
+    }
+    // Rækker (spørgsmål eller oplysninger): fjern de gamle, og tilføj de nye én ad gangen
+    var R = spec.rows;
+    if (R) {
+      var box = document.getElementById(R.container);
+      if (box) box.querySelectorAll(R.row + " .fact-rm").forEach(function (b) { b.click(); });
+      await sleep(400);
+      for (var k = 0; k < R.items.length; k++) {
+        var it = R.items[k];
+        document.getElementById(R.add).click();
+        for (var w = 0; w < 20; w++) {
+          await sleep(150);
+          box = document.getElementById(R.container);
+          if (box && box.querySelectorAll(R.row).length >= k + 1) break;
+        }
+        var rows = box.querySelectorAll(R.row);
+        var row = rows[rows.length - 1];
+        var sel = row.querySelector("select");
+        sel.value = it.type;
+        $(sel).trigger("change");
+        await sleep(150);
+        var inputs = row.querySelectorAll('input[type="text"]');
+        var a = row.querySelector('[data-field="a"] input') || inputs[0];
+        var b = row.querySelector('[data-field="b"] input');
+        if (a && it.a !== "") setField(a.id, it.a);
+        if (b && it.b !== "") setField(b.id, it.b);
+        await sleep(150);
+      }
+    }
+    window.scrollTo(0, 0);
+  };
 })();

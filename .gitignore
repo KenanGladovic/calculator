@@ -5,3 +5,6 @@
 desktop.ini
 # Bogen ([IPSR]) og ugesedlerne ligger kun lokalt, ikke på GitHub
 *.pdf
+# Opgaverne som billeder (lavet med tools/klip_opgaver.py ud fra PDF'erne)
+www/opgaver/
+__pycache__/
