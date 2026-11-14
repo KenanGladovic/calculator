@@ -318,7 +318,7 @@ mod_transform_ui <- function(id) {
         textInput(ns("g"), "Y = g(x)", "exp(2*x)"),
         textInput(ns("h"), "Invers x = h(y) (valgfri)", "", placeholder = "fx log(y)/2"),
         tags$p(class = "input-hint",
-               "Den inverse findes automatisk, når x kun står ét sted i g(x). Ellers kan du skrive den her.")),
+               "Den inverse findes automatisk, når x kun står ét sted i g(x). Ellers kan du skrive den her. Rundes der op til et helt tal, så skriv ceiling(x) (eller indsæt ⌈x⌉): så er Y diskret, og siden giver PMF'en.")),
       input_section("Spørgsmål",
         question_rows_ui(ns, TRANS_QUESTIONS,
           hint = "f_Y(y), værdimængden, F_Y(y), kendt fordeling og E[Y], Var(Y) gives altid.")),
@@ -326,12 +326,13 @@ mod_transform_ui <- function(id) {
       input_hint
     ),
     note_ids = c("transformation", "kont-middel"),
-    intro = "Til opgaver af typen \"Lad \\(X \\sim \\text{Exponential}(3)\\) og \\(Y = e^{2X}\\). Find \\(f_Y(y)\\)\". Giver \\(f_Y(y)\\) som færdigt udtryk med \"0 ellers\", værdimængden, \\(F_Y(y)\\) og om \\(Y\\) har en kendt standardfordeling. Ikke-monotone g, som x² og |x|, deles automatisk op."
+    intro = "Til opgaver af typen \"Lad \\(X \\sim \\text{Exponential}(3)\\) og \\(Y = e^{2X}\\). Find \\(f_Y(y)\\)\". Giver \\(f_Y(y)\\) som færdigt udtryk med \"0 ellers\", værdimængden, \\(F_Y(y)\\) og om \\(Y\\) har en kendt standardfordeling. Ikke-monotone g, som x² og |x|, deles automatisk op. Rundes der op (ceiling(x)), er Y diskret: så vises PMF'en, og om Y er geometrisk fordelt."
   )
 }
 
 TRANS_QUESTIONS <- list(
-  point = list(label = "f_Y og F_Y i et punkt", a = c("y =", "fx 2"))
+  point = list(label = "f_Y og F_Y i et punkt", a = c("y =", "fx 2")),
+  prob  = list(label = "Sandsynlighed P(A) eller P(A | B)", a = c("A:", "fx y > 7"), b = c("givet B:", "valgfri, fx x > 6"))
 )
 
 # Startværdier for X's parametre, så eksemplet er opgaven fra 17/18: X ~ Exponential(3)
@@ -365,9 +366,12 @@ mod_transform_server <- function(id) {
           d <- cont_density_expr(input$xdist, sp$P, K)
           f <- d$f; lo <- d$lo; hi <- d$hi
         }
-        pts <- Filter(function(q) nzchar(trimws(q$a)), qs())
+        pts <- Filter(function(q) q$type == "point" && nzchar(trimws(q$a)), qs())
         y0 <- if (length(pts)) parse_num(pts[[1]]$a, "y") else NA
-        solve_transform(f, lo, hi, input$g, input$h, y0 = y0, consts = K)
+        # Y = ceiling(x) eller floor(x) giver en diskret Y med PMF i stedet for en tæthed
+        r <- if (is_round_transform(input$g)) solve_round_transform(f, lo, hi, input$g, consts = K)
+             else solve_transform(f, lo, hi, input$g, input$h, y0 = y0, consts = K)
+        add_transform_probs(r, f, lo, hi, input$g, qs(), K)
       })
     }) |> debounce(500)
     bind_result(output, res)

@@ -59,7 +59,7 @@ check_expr <- function(e, vars = character()) {
 # Samme liste står i www/app.js (MATH_CHARS), som retter tegnene i selve feltet.
 MATH_CHARS <- c("−" = "-", "–" = "-", "—" = "-", "×" = "*", "·" = "*", "⋅" = "*",
                 "≤" = "<=", "≥" = ">=", "≠" = "!=", "²" = "^2", "³" = "^3",
-                "∼" = "~", " " = " ")
+                "∼" = "~", " " = " ", "⌈" = "ceiling(", "⌉" = ")", "⌊" = "floor(", "⌋" = ")")
 norm_math <- function(text) {
   if (!is.character(text)) return(text)
   for (k in names(MATH_CHARS)) text <- gsub(k, MATH_CHARS[[k]], text, fixed = TRUE)

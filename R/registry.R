@@ -75,6 +75,8 @@ PARTS <- list(
         qt("Betinget sandsynlighed for en variabel med given PDF: P(X > 3/4 | X > 1/2)", "Hændelser og betingelser"),
         qt("Svar med parametre λ, α, θ: tjek dit udtryk", "Symbolske parametre"))),
       reg_page("trans", "Transformation Y = g(X)", mod_transform_ui, mod_transform_server, list(
+        qt("Vis at K = ⌈X⌉ har en geometrisk fordeling, når X ~ Exponential(λ), og find dens parameter", "ceiling(x)"),
+        qt("Find sandsynligheden for K > 7 givet X > 6", "Sandsynlighed P(A | B)"),
         qt("Y = g(X): find f_Y(y), og har Y en kendt standardfordeling?"),
         qt("Y = X² eller |X| (ikke-monoton g)")))
     )),

@@ -115,8 +115,8 @@
   // Kører i capture-fasen, så Shiny får den rettede værdi. Samme liste som MATH_CHARS i R/utils_input.R.
   var MATH_CHARS = { "−": "-", "–": "-", "—": "-", "×": "*", "·": "*", "⋅": "*",
                      "≤": "<=", "≥": ">=", "≠": "!=", "²": "^2", "³": "^3",
-                     "∼": "~", " ": " " };
-  var MATH_RE = /[−–—×·⋅≤≥≠²³∼ ]/g;
+                     "∼": "~", " ": " ", "⌈": "ceiling(", "⌉": ")", "⌊": "floor(", "⌋": ")" };
+  var MATH_RE = /[−–—×·⋅≤≥≠²³∼ ⌈⌉⌊⌋]/g;
   document.addEventListener("input", function (e) {
     var el = e.target;
     if (!el || !(el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && el.type === "text"))) return;

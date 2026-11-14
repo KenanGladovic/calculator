@@ -124,6 +124,8 @@ to_tex <- function(e) {
     "cos" = sprintf("\\cos\\left(%s\\right)", to_tex(a[[1]])),
     "tan" = sprintf("\\tan\\left(%s\\right)", to_tex(a[[1]])),
     "abs" = sprintf("\\left|%s\\right|", to_tex(a[[1]])),
+    "ceiling" = sprintf("\\lceil %s \\rceil", to_tex(a[[1]])),
+    "floor" = sprintf("\\lfloor %s \\rfloor", to_tex(a[[1]])),
     "choose" = sprintf("\\binom{%s}{%s}", to_tex(a[[1]]), to_tex(a[[2]])),
     "factorial" = sprintf("%s!", wrap(a[[1]], 5)),
     "gamma" = sprintf("\\Gamma\\left(%s\\right)", to_tex(a[[1]])),
