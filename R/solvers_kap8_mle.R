@@ -52,14 +52,6 @@ simplify_d <- function(e) {
 # SUM1, SUM2, … med deres TeX og værdi. Giver NULL, hvis θ og x ikke kan skilles ad i et led.
 mle_aggregate <- function(lf, x) {
   terms <- list()
-  add_terms <- function(e, s) {
-    e <- strip_paren(e)
-    if (is_fn(e, "+") && length(e) == 3) { add_terms(e[[2]], s); add_terms(e[[3]], s); return(invisible()) }
-    if (is_fn(e, "-") && length(e) == 3) { add_terms(e[[2]], s); add_terms(e[[3]], -s); return(invisible()) }
-    if (is_fn(e, "-") && length(e) == 2) { add_terms(e[[2]], -s); return(invisible()) }
-    terms[[length(terms) + 1]] <<- list(s = s, e = e)
-  }
-  add_terms(lf, 1)
   flat <- function(e) {
     e <- strip_paren(e)
     if (is_fn(e, "*")) return(c(flat(e[[2]]), flat(e[[3]])))
@@ -67,12 +59,57 @@ mle_aggregate <- function(lf, x) {
     list(e)
   }
   prodl <- function(fs) if (!length(fs)) 1 else Reduce(function(a, b) call("*", a, b), fs)
+  mixed <- function(f) all(c("x", "theta") %in% all.vars(f))
+  # En faktor (u ± v)² med både x og θ ganges ud: u² ± 2uv + v² (fx (x − θ)² i en normalfordeling)
+  square_out <- function(f) {
+    f <- strip_paren(f)
+    if (!is_fn(f, "^") || !identical(f[[3]], 2) || !mixed(f)) return(f)
+    b <- strip_paren(f[[2]])
+    if (!(is_fn(b, "+") || is_fn(b, "-")) || length(b) != 3) return(f)
+    u <- b[[2]]; v <- b[[3]]
+    call("+", call(as.character(b[[1]]), call("^", u, 2), call("*", call("*", 2, u), v)), call("^", v, 2))
+  }
+  add_terms <- function(e, s) {
+    e <- strip_paren(e)
+    if (is_fn(e, "+") && length(e) == 3) { add_terms(e[[2]], s); add_terms(e[[3]], s); return(invisible()) }
+    if (is_fn(e, "-") && length(e) == 3) { add_terms(e[[2]], s); add_terms(e[[3]], -s); return(invisible()) }
+    if (is_fn(e, "-") && length(e) == 2) { add_terms(e[[2]], -s); return(invisible()) }
+    add_factors(flat(e), s, spread = FALSE)
+  }
+  # Et produkt med en sum, der blander x og θ, ganges ind i parentesen, så leddene kan skilles ad.
+  # spread = TRUE markerer led, der er opstået ved at gange ud: deres talfaktorer samles bagefter
+  add_factors <- function(fs, s, spread) {
+    for (k in seq_along(fs)) {
+      g <- square_out(fs[[k]])
+      if (mixed(g) && (is_fn(g, "+") || is_fn(g, "-"))) {
+        rest <- fs[-k]
+        part <- function(a, sg) {
+          a <- strip_paren(a)
+          if (is_fn(a, "+") && length(a) == 3) { part(a[[2]], sg); part(a[[3]], sg) }
+          else if (is_fn(a, "-") && length(a) == 3) { part(a[[2]], sg); part(a[[3]], -sg) }
+          else if (is_fn(a, "-") && length(a) == 2) part(a[[2]], -sg)
+          else add_factors(c(flat(a), rest), s * sg, spread = TRUE)
+        }
+        part(g, 1)
+        return(invisible())
+      }
+    }
+    terms[[length(terms) + 1]] <<- list(s = s, fs = fs, spread = spread)
+  }
+  add_terms(lf, 1)
   sums <- list(); out <- list()
   for (t in terms) {
-    fs <- flat(t$e)
+    fs <- t$fs
     # Fortegn inde i en faktor (fx -x^2) flyttes ud foran leddet
     for (k in seq_along(fs)) {
       while (is_fn(fs[[k]], "-") && length(fs[[k]]) == 2) { t$s <- -t$s; fs[[k]] <- strip_paren(fs[[k]][[2]]) }
+    }
+    if (t$spread) {
+      # Talfaktorerne ganges sammen (2 · ½ = 1), så leddet står som i hånden
+      isnum <- vapply(fs, function(f) !length(all.vars(f)), logical(1))
+      k <- prod(vapply(fs[isnum], function(f) as.numeric(eval(f, baseenv())), 0))
+      if (k < 0) { t$s <- -t$s; k <- -k }
+      fs <- c(if (abs(k - 1) > 1e-12) list(num_expr(k)), fs[!isnum])
     }
     hx <- vapply(fs, function(f) "x" %in% all.vars(f), logical(1))
     xp <- fs[hx]; tp <- fs[!hx]
@@ -238,7 +275,9 @@ mle_L_tex <- function(agg, n) {
       expo <- if (is.null(expo)) term else call("+", expo, term)
     }
   }
-  parts <- c(if (abs(const) > 1e-12) (recognize_constant(exp(const)) %||% fmt(exp(const))), pows,
+  # Konstanten foran: et meget lille eller stort tal skrives som e^{…} (ellers ville det stå som 0)
+  ec <- exp(const)
+  parts <- c(if (abs(const) > 1e-12) (if (ec < 1e-4 || ec > 1e6) sprintf("e^{%s}", fmt(const)) else recognize_constant(ec) %||% fmt(ec)), pows,
              if (!is.null(expo)) sprintf("e^{%s}", mle_ms_tex(expo)))
   if (!length(parts)) "1" else paste(parts, collapse = " \\cdot ")
 }

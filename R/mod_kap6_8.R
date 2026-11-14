@@ -164,7 +164,7 @@ mod_ttest_server <- function(id) {
 # Estimatorer og MLE (kap. 8) ---------------------------------------------------------------------
 # Regnes først, når siden bygges: solvers_kap8_mle.R indlæses efter denne fil
 mle_choices <- function() c(setNames(names(MLE_CLOSED), vapply(MLE_CLOSED, `[[`, "", "label")),
-                            "Egen tæthed eller PMF f(x; θ)" = "custom")
+                            "Egen tæthed eller PMF f(x; θ)" = "custom", "PMF givet som tabel i θ" = "table")
 
 mod_estim_ui <- function(id) {
   ns <- NS(id)
@@ -194,11 +194,20 @@ mod_estim_ui <- function(id) {
             tags$p(class = "input-hint",
                    "Skriv parameteren som theta. θ fra og til er søgeintervallet for maksimum. Lad observationerne stå tomme for at få fremgangsmåden for et generelt n (L, ℓ, ℓ′ = 0, θ̂ og ℓ″).")),
           conditionalPanel(cond_js(ns, "model", "binomial"), num_input(ns("mm"), "m (kendt)", "3")),
-          textAreaInput(ns("x"), "Observationer", "0.91", rows = 2, resize = "vertical"),
-          tags$p(class = "input-hint",
-                 "Kendes kun n og x̄ (fx Bernoulli med x̄ = 0.54), så lad observationerne stå tomme og udfyld felterne nedenfor."),
-          layout_columns(col_widths = c(6, 6), num_input(ns("mn"), "n", "", placeholder = "fx 1000"),
-                         num_input(ns("mx"), "x̄", "", placeholder = "fx 0.54")))),
+          conditionalPanel(cond_js(ns, "model", "table"),
+            textInput(ns("tvals"), "Værdier af x", "1, 2, 3"),
+            textInput(ns("tpmf"), "P(X = x) for hver værdi, adskilt med ;", "theta/4; theta/2; 1 - 3*theta/4"),
+            textAreaInput(ns("tx"), "Observationer", "2 3 1 3", rows = 2, resize = "vertical"),
+            layout_columns(col_widths = c(6, 6), num_input(ns("plo"), "Parameter fra", "0"), num_input(ns("phi"), "til", "1")),
+            num_input(ns("tmean"), "Find parameteren, så E[X] = (valgfri)", "", placeholder = "fx 0"),
+            tags$p(class = "input-hint",
+                   "Parameteren må hedde theta, p eller et andet bogstav. Sandsynlighederne står i samme rækkefølge som værdierne.")),
+          conditionalPanel(cond_js(ns, "model", "table", negate = TRUE),
+            textAreaInput(ns("x"), "Observationer", "0.91", rows = 2, resize = "vertical"),
+            tags$p(class = "input-hint",
+                   "Kendes kun n og x̄ (fx Bernoulli med x̄ = 0.54), så lad observationerne stå tomme og udfyld felterne nedenfor."),
+            layout_columns(col_widths = c(6, 6), num_input(ns("mn"), "n", "", placeholder = "fx 1000"),
+                           num_input(ns("mx"), "x̄", "", placeholder = "fx 0.54"))))),
       input_hint),
     note_ids = c("estimator", "mle"),
     intro = "Til opgaver som \"bestem bias og MSE for estimatoren\", \"hvilken af de to estimatorer er bedst?\" og \"find maksimum likelihood-estimatet\"."
@@ -213,6 +222,10 @@ mod_estim_server <- function(id) {
         solve_estimator(input$dist, nn, input$e1, input$e2 %||% "",
                         m = if (input$dist == "binomial") parse_num(input$m, "m") else NA,
                         target = input$target %||% "")
+      } else if (identical(input$model, "table")) {
+        solve_mle_table(input$tvals, input$tpmf, opt_vec(input$tx, "Observationerne"),
+                        th_lo = parse_num(input$plo, "Parameter fra"), th_hi = parse_num(input$phi, "Parameter til"),
+                        mean_target = opt_num(input$tmean, "E[X]"))
       } else {
         x <- opt_vec(input$x, "Observationerne")
         solve_mle(input$model, x = x, n = opt_num(input$mn, "n"), xbar = opt_num(input$mx, "x̄"),

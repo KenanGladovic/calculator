@@ -146,7 +146,10 @@ PARTS <- list(
         qt("Bestem bias og mean squared error (MSE) for estimatoren"),
         qt("Afgør hvilket af de to estimater der er bedst", "Estimator 2"),
         qt("Bestem maksimum likelihood-estimatet (MLE) for θ", "Maksimum likelihood"),
-        qt("Udregn MLE for μ og σ² i en normalfordeling. Er de unbiased?", "Normal"))),
+        qt("Udregn MLE for μ og σ² i en normalfordeling. Er de unbiased?", "Normal"),
+        qt("Xᵢ har PMF θ/4 for x = 1, θ/2 for x = 2 …: find MLE ud fra de observerede værdier", "PMF givet som tabel"),
+        qt("Bestem den værdi af parameteren p, hvor X₁ har middelværdi 0", "PMF givet som tabel"),
+        qt("Find loglikelihood-funktionen for et generelt n, og beregn MLE", "Egen tæthed"))),
       reg_page("regr", "Simpel lineær regression", mod_regr_ui, mod_regr_server, list(
         qt("Find maksimum likelihood-estimaterne β̂₀ og β̂₁ for afskæringen og hældningen"),
         qt("Bestem den estimerede regressionslinje ŷ for en x-værdi på x = 2", "Forudsigelse"),
