@@ -102,13 +102,16 @@ dynamic_rows <- function(input, session, container, add, row_prefix, rm_prefix, 
 # Brugeren tilføjer kun de spørgsmål, opgaven stiller ("+ Tilføj spørgsmål"), og fjerner
 # dem med ×. types er en navngiven liste: værdi -> list(label, a = c(forled, eksempel),
 # b = c(forled, eksempel) eller NULL). Forled og eksempel skifter med typen (www/app.js).
+# En type uden a (fx "Coefficient of determination r²") har ingen felter: rækken er kun valget.
 q_row <- function(ns, i, types, type = names(types)[1], a = "", b = "") {
   sel <- ns(paste0("qtype", i))
+  # Forled og eksempel for et felt, tomme når typen ikke bruger feltet
+  pre_ph <- function(f) if (is.null(f)) c("", "") else f
   opts <- lapply(names(types), function(k) {
     t <- types[[k]]
     tags$option(value = k, selected = if (k == type) NA,
-                `data-pa` = t$a[1], `data-pha` = t$a[2],
-                `data-pb` = if (is.null(t$b)) "" else t$b[1], `data-phb` = if (is.null(t$b)) "" else t$b[2], t$label)
+                `data-pa` = pre_ph(t$a)[1], `data-pha` = pre_ph(t$a)[2],
+                `data-pb` = pre_ph(t$b)[1], `data-phb` = pre_ph(t$b)[2], t$label)
   })
   t0 <- types[[type]]
   field <- function(key, pre, ph, val, hidden = FALSE) {
@@ -122,8 +125,8 @@ q_row <- function(ns, i, types, type = names(types)[1], a = "", b = "") {
       tags$select(id = sel, class = "form-select q-type", `aria-label` = sprintf("Spørgsmål %d", i), opts),
       tags$button(id = ns(paste0("qrm", i)), type = "button", class = "btn action-button fact-rm",
                   `aria-label` = sprintf("Fjern spørgsmål %d", i), title = "Fjern", "×")),
-    field("a", t0$a[1], t0$a[2], a),
-    field("b", if (is.null(t0$b)) "" else t0$b[1], if (is.null(t0$b)) "" else t0$b[2], b, hidden = is.null(t0$b)))
+    field("a", pre_ph(t0$a)[1], pre_ph(t0$a)[2], a, hidden = is.null(t0$a)),
+    field("b", pre_ph(t0$b)[1], pre_ph(t0$b)[2], b, hidden = is.null(t0$b)))
 }
 
 question_rows_ui <- function(ns, types, defaults = list(), hint = NULL) {
@@ -141,7 +144,7 @@ question_rows_server <- function(input, session, types, n_default = 0) {
                        function(i) q_row(session$ns, i, types), n_default)
   reactive(lapply(rows(), function(i) {
     type <- input[[paste0("qtype", i)]] %||% names(types)[1]
-    list(type = type, a = input[[paste0("qa", i)]] %||% "",
+    list(type = type, a = if (is.null(types[[type]]$a)) "" else input[[paste0("qa", i)]] %||% "",
          b = if (is.null(types[[type]]$b)) "" else input[[paste0("qb", i)]] %||% "")
   }))
 }

@@ -1,4 +1,4 @@
-# Kapitel 6–8: min og maks og summer, normalapproksimation, konfidensinterval og test, estimatorer og MLE
+# Kapitel 6–8: min og maks og summer, normalapproksimation, konfidensinterval og test, estimatorer og MLE, regression
 
 # Min, maks og summer (kap. 6) ----------------------------------------------------------------
 mod_minmax_ui <- function(id) {
@@ -274,6 +274,42 @@ mod_pivot_server <- function(id) {
         if (identical(input$dmode, "sum")) args$xbar <- parse_num(input$xbar, "x̄") else args$theta0 <- NA
       }
       do.call(solve_pivot, args)
+    })) |> debounce(400)
+    bind_result(output, res)
+  })
+}
+
+# Simpel lineær regression (kap. 8.5) -------------------------------------------------------------
+mod_regr_ui <- function(id) {
+  ns <- NS(id)
+  calc_page(ns,
+    tagList(
+      input_section("Data",
+        radioButtons(ns("dmode"), NULL, c("Par (x, y)" = "par", "To lister" = "lister"), inline = TRUE),
+        conditionalPanel(cond_js(ns, "dmode", "par"),
+          textAreaInput(ns("pairs"), "Datapar (x, y)", "(1, 3) (2, 4) (3, 8) (4, 9)", rows = 3, resize = "vertical"),
+          tags$p(class = "input-hint",
+                 "Ét par pr. parentes, som i opgaven. Med decimalkomma skrives ; mellem tallene: (1,1; 4,5).")),
+        conditionalPanel(cond_js(ns, "dmode", "lister"),
+          textInput(ns("xs"), "x-værdier", "1, 2, 3, 4"),
+          textInput(ns("ys"), "y-værdier", "3, 4, 8, 9"))),
+      input_section("Spørgsmål",
+        question_rows_ui(ns, REGR_QUESTIONS, defaults = list(list(type = "pred", a = "2.5")),
+          hint = "Estimaterne for afskæringen og hældningen og regressionslinjen gives altid. Tilføj kun det, opgaven spørger om.")),
+      input_hint),
+    note_ids = c("regression", "regression-estimator", "r2"),
+    intro = "Til opgaver med datapar \\((x_i, y_i)\\) og modellen \\(Y_i = \\beta_0 + \\beta_1 x_i + \\varepsilon_i\\): estimaterne \\(\\hat\\beta_0\\) og \\(\\hat\\beta_1\\) (mindste kvadrater = maksimum likelihood), forudsigelsen \\(\\hat y\\) for et givet \\(x\\), bias og MSE for \\(\\hat\\beta_1\\) og coefficient of determination \\(r^2\\)."
+  )
+}
+
+mod_regr_server <- function(id) {
+  moduleServer(id, function(input, output, session) {
+    qs <- question_rows_server(input, session, REGR_QUESTIONS, n_default = 1)
+    res <- reactive(safe_solve({
+      d <- if (identical(input$dmode, "lister")) {
+        list(x = parse_vec(input$xs, "x-værdierne"), y = parse_vec(input$ys, "y-værdierne"))
+      } else parse_pairs(input$pairs)
+      solve_regression(d$x, d$y, qs())
     })) |> debounce(400)
     bind_result(output, res)
   })

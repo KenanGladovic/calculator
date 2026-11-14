@@ -129,11 +129,12 @@
     el.setSelectionRange(p, p);
   }, true);
 
-  // Spørgsmålsrækker: forled og eksempel skifter med typen, og felt b vises kun når det bruges
+  // Spørgsmålsrækker: forled og eksempel skifter med typen, og et felt vises kun når typen bruger det
   function updateQRow(sel) {
     var o = sel.options[sel.selectedIndex], row = sel.closest(".q-row");
     if (!o || !row) return;
     var fa = row.querySelector('[data-field="a"]'), fb = row.querySelector('[data-field="b"]');
+    fa.hidden = !o.dataset.pa;
     fa.querySelector(".q-pre").textContent = o.dataset.pa;
     fa.querySelector("input").placeholder = o.dataset.pha;
     fb.hidden = !o.dataset.pb;

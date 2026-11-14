@@ -146,10 +146,17 @@ PARTS <- list(
         qt("Bestem bias og mean squared error (MSE) for estimatoren"),
         qt("Afgør hvilket af de to estimater der er bedst", "Estimator 2"),
         qt("Bestem maksimum likelihood-estimatet (MLE) for θ", "Maksimum likelihood"),
-        qt("Udregn MLE for μ og σ² i en normalfordeling. Er de unbiased?", "Normal")))),
+        qt("Udregn MLE for μ og σ² i en normalfordeling. Er de unbiased?", "Normal"))),
+      reg_page("regr", "Simpel lineær regression", mod_regr_ui, mod_regr_server, list(
+        qt("Find maksimum likelihood-estimaterne β̂₀ og β̂₁ for afskæringen og hældningen"),
+        qt("Bestem den estimerede regressionslinje ŷ for en x-værdi på x = 2", "Forudsigelse"),
+        qt("Opstil en passende model for data, og find et estimat for y ved en given x", "Forudsigelse"),
+        qt("Angiv et estimat for hældningen β₁, og angiv bias og MSE for estimatet", "Bias og MSE"),
+        qt("Er β̂₁ unbiased? Find MSE(β̂₁)", "Bias og MSE"),
+        qt("Beregn og fortolk coefficient of determination r²", "Coefficient of determination"),
+        qt("Fittede værdier og residualer", "residualer")))),
       planned = c(
       "Test med én observation: kritisk værdi c og styrke",
-      "Simpel lineær regression: β̂₀, β̂₁, R² og lm()-output",
       "χ², t og F: fraktiler og halesandsynligheder"))
   )),
   list(title = "Markovkæder", chapters = list(

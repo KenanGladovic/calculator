@@ -67,6 +67,7 @@ BOOK_REFS <- list(
   pvalue        = list(name = "P-values", nr = "8.4.4"),
   lrt           = list(name = "Likelihood ratio tests", nr = "8.4.5"),
   regression    = list(name = "Simple linear regression model", nr = "8.5.1"),
+  regr_est      = list(name = "The first method for finding β₀ and β₁", nr = "8.5.2"),
   r2            = list(name = "Coefficient of determination", nr = "8.5.2"),
   mindste_kvadr = list(name = "The method of least squares", nr = "8.5.3"),
   mk_kaede      = list(name = "Markov chains: introduction", nr = "11.2.1"),
