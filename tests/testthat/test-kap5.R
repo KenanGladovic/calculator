@@ -156,3 +156,9 @@ test_that("Ugeseddel 9: [IPSR] 5.4 Problem 25, 26, 31, 32 og Sommer 2024 Opg 5.2
   r <- solve_joint_pdf("6*y", "0 <= y <= x <= 1", list(q5("prob", "y <= 1 - x")))
   expect_equal(ans(r, "P("), 1 / 4, tolerance = 1e-9)
 })
+
+test_that("kap. 5: Cov(X/Y, Y) for uafhængige X ~ Exponential(1/3) og Y med F(y) = y² (Vinter 2024/25 Opg 11)", {
+  # Cov(X/Y, Y) = E[X] − E[X]E[1/Y]E[Y] = 3 − 3 · 2 · 2/3 = −1
+  r <- solve_joint_pdf("1/3*exp(-x/3)*2*y", "x > 0, 0 < y < 1", questions = list(q5("cov", "x/y", "y")))
+  expect_equal(ans(r, "Cov"), -1, tolerance = 1e-6)
+})

@@ -551,9 +551,9 @@ EKSAMEN_VEJLEDNING <- list(
              tip = "Med p = 0.5. Formlen for et generelt p findes i hånden med første skridt-analyse: \\(t_0 = 1 + (1 - p)t_0 + p t_1\\), \\(t_1 = 1 + (1 - p)t_0 + p t_2\\), \\(t_2 = 1 + (1 - p)t_0\\), som giver \\(t_0 = \\frac{1 + p + p^2}{p^3}\\). Siden giver 14 for p = 0.5 til kontrol.",
              svar = "\\(P(X_5 = 2 \\mid X_0 = 0) = 0.125\\), forventet tid \\(14\\) for p = 0.5")),
     `11` = ex_opg("Cov(X/Y, Y) med Y givet ved sin CDF",
-      ex_del("mc", scen = "X ~ Exponential(1/3)\nY ~ cdf(x^2, 0, 1)\nuafhængige: X, Y", claims = "1: Cov(X/Y, Y) == -1",
-             tip = "\\(\\text{Cov}(X/Y, Y) = E[X] - E[X]E[1/Y]E[Y]\\) (uafhængighed), med \\(E[X] = 3\\), \\(E[Y] = 2/3\\) og \\(E[1/Y] = \\int_0^1 \\frac{1}{y} 2y\\,dy = 2\\).",
-             svar = "\\(3 - 3 \\cdot 2 \\cdot \\frac{2}{3} = -1\\). Simuleringen giver ca. −1.00, men kan ikke bevise en lighed, så siden skriver \"afgør selv\"."))
+      ex_del("jpdf", f = "1/3*exp(-x/3)*2*y", D = "x > 0, 0 < y < 1", spm = list(ex_q("cov", "x/y", "y")),
+             tip = "Først tætheden for Y: \\(f_Y(y) = F_Y'(y) = 2y\\) på \\((0, 1)\\). X og Y er uafhængige, så den simultane tæthed er produktet \\(f_X(x) f_Y(y) = \\frac13 e^{-x/3} \\cdot 2y\\) (Exponential(1/3) har \\(f_X(x) = \\frac13 e^{-x/3}\\)). I hånden: \\(\\text{Cov}(X/Y, Y) = E[X] - E[X]\\,E[1/Y]\\,E[Y]\\), fordi \\(X\\) er uafhængig af \\(Y\\), med \\(E[X] = 3\\), \\(E[Y] = 2/3\\) og \\(E[1/Y] = \\int_0^1 \\frac{1}{y} 2y\\,dy = 2\\).",
+             svar = "\\(3 - 3 \\cdot 2 \\cdot \\frac{2}{3} = -1\\)"))
   ),
 
   Sommer_2026_reeksamen = list(
