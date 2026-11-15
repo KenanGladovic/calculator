@@ -411,3 +411,4 @@ body.practice .next-step:not([hidden]) { display: inline-block; }
 .ex-answer { margin: var(--s3) 0 0; color: var(--ink); }
 /* Begrænsning: hvad værktøjet ikke kan. Margen-rød bruges kun til opmærksomhed, og teksten siger det også */
 .ex-limit { margin: var(--s2) 0 var(--s3); padding: var(--s2) var(--s3); border-left: 3px solid var(--margin-red); background: var(--paper); max-width: 72ch; }
+.ex-example { display: block; font-size: var(--fs-sm); color: var(--muted); }

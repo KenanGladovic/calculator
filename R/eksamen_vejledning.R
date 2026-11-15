@@ -14,8 +14,12 @@
 
 ex_q <- function(type, a = "", b = "") list(type = type, a = a, b = b)
 # Det første argument hedder .side, så et felt med et kort navn (fx s) ikke forveksles med det ved R's delvise matchning
-ex_del <- function(.side, ..., spm = NULL, fakta = NULL, tip = NULL, svar = NULL, del = NULL, fane = NULL) {
-  list(side = .side, felter = list(...), spm = spm, fakta = fakta, tip = tip, svar = svar, del = del, fane = fane)
+# indsat: værktøjet regner med et tal i stedet for et bogstav fra opgaven (fx θ = 2). Teksten vises i en boks, og
+# felterne i eksempel (deres id'er) markeres "eksempelværdi, ikke fra opgaven" i tabellen
+ex_del <- function(.side, ..., spm = NULL, fakta = NULL, tip = NULL, svar = NULL, del = NULL, fane = NULL,
+                   indsat = NULL, eksempel = NULL) {
+  list(side = .side, felter = list(...), spm = spm, fakta = fakta, tip = tip, svar = svar, del = del, fane = fane,
+       indsat = indsat, eksempel = eksempel)
 }
 # graense: hvad værktøjet ikke kan i opgaven (HTML). haand = TRUE: hele opgaven kan ikke løses med noget værktøj
 ex_opg <- function(titel, ..., note = NULL, graense = NULL, haand = FALSE) {
@@ -39,6 +43,7 @@ EKSAMEN_VEJLEDNING <- list(
              tip = "\\(E[Y]\\) og \\(f_Y(y)\\) med \"0 ellers\" står øverst.")),
     `4` = ex_opg("MLE for p i Binomial(m, p)", graense = "Opgaven har ingen data, og m er et bogstav. Siden viser log-likelihooden og formlen \\(\\hat p = \\bar x/m\\), men regner med eksempeltal. Skriv \\(\\ell(p)\\) for et generelt m og n op i hånden.",
       ex_del("estim", mode = "mle", model = "binomial", mm = "3", x = "", mn = "10", mx = "1.2",
+             indsat = "Opgaven har ingen data, og m, n og x̄ er bogstaver. Værktøjet regner med \\(m = 3\\), \\(n = 10\\) og \\(\\bar x = 1.2\\). Kun formlen \\(\\hat p = \\bar x/m\\) og log-likelihooden gælder generelt; tallet \\(\\hat p = 0.4\\) gælder kun for eksemplet.", eksempel = c("mm", "mn", "mx"),
              tip = "Opgaven har ingen data. Siden viser log-likelihooden og formlen \\(\\hat p = \\bar x / m\\); tallene m = 3, n = 10 og x̄ = 1.2 er kun et eksempel, så formlen kan ses.")),
     `5` = ex_opg("Markovkæde: klasser og to skridt",
       ex_del("markov", P = "0.3 0.3 0.4\n0 0.4 0.6\n0 0.2 0.8", spm = list(ex_q("prob", "X2 = 3 | X0 = 1")),
@@ -252,6 +257,7 @@ EKSAMEN_VEJLEDNING <- list(
              tip = "Med alle 15 observationer i feltet regner siden selv gennemsnittet.")),
     `10` = ex_opg("Tilfældig sum af geometriske", graense = "Svaret skal stå med bogstaverne n, p og r, men siden regner kun med tal. Formlen \\(E[V] = (np + 1)/r\\) skrives i hånden, og siden bruges til at tjekke den med tal.",
       ex_del("minmax", mode = "random", `N-dist` = "binomial", `N-par_n` = "10", `N-par_p` = "0.3", `Y-dist` = "geometric",
+             indsat = "Opgaven har bogstaverne n, p og r. Værktøjet regner med \\(n = 10\\), \\(p = 0.3\\) og \\(r = 0.5\\), så \\(E[V] = 8\\) gælder kun for de tal. Svaret i opgaven er formlen \\(E[V] = (np + 1)/r\\), og tallet kan bruges til at tjekke den: \\((10 \\cdot 0.3 + 1)/0.5 = 8\\).", eksempel = c("N-par_n", "N-par_p", "Y-par_p"),
              `Y-par_p` = "0.5", start = "0",
              tip = "Summen starter i \\(i = 0\\), så der er \\(X + 1\\) led: \\(E[V] = E[X + 1]\\,E[Y] = (np + 1)/r\\). Tallene n = 10, p = 0.3 og r = 0.5 er kun et eksempel.")),
     `11` = ex_opg("Fordelingen af U₁/U₂", graense = "Ingen side finder fordelingen af en brøk \\(U_1/U_2\\) direkte. Siden regner \\(P(U_1/U_2 \\le z)\\) for ét z ad gangen, så formlen for \\(F_X(z)\\) skal opstilles i hånden ud fra skitsen.",
@@ -328,6 +334,7 @@ EKSAMEN_VEJLEDNING <- list(
       ex_del("minmax", mode = "minmax", op = "max", fam = "exponential", pars = "1, 2", n = "", svar = "\\(E[Z] = 7/6\\)")),
     `11` = ex_opg("Median med parameter α", graense = "Siden regner med en testværdi for α (her 3). Formlen \\(m = 2^{1/(\\alpha - 1)}\\) skal udledes i hånden (se tip).",
       ex_del("ccont", mode = "pdf", f = "(alpha - 1)*x^(-alpha)", lo = "1", hi = "Inf", consts = "alpha = 3",
+             indsat = "Opgaven gælder for et generelt α > 1. Værktøjet regner med \\(\\alpha = 3\\), så medianen \\(\\sqrt 2 \\approx 1.414\\) gælder kun for \\(\\alpha = 3\\). Svaret i opgaven er formlen \\(m = 2^{1/(\\alpha - 1)}\\).", eksempel = "consts",
              spm = list(ex_q("quantile", "0.5")),
              tip = "Med α = 3 som eksempel. I hånden: \\(P(X \\ge m) = m^{1 - \\alpha} = 1/2\\), så \\(m = 2^{1/(\\alpha - 1)}\\) (for α = 3 er det \\(\\sqrt 2\\))."))
   ),
@@ -349,6 +356,7 @@ EKSAMEN_VEJLEDNING <- list(
              tip = "Antal komponenter til 15. defekte er \\(\\text{Pascal}(15, 0.03)\\), så \\(E[X] = 15/0.03 = 500\\).")),
     `5` = ex_opg("Y = e^(λU) for U ~ Uniform(0, 2)",
       ex_del("trans", xdist = "uniform", par_a = "0", par_b = "2", g = "exp(lambda*x)",
+             indsat = "Svaret står med λ som bogstav og gælder for alle λ. Kun tallene i tabellen og plottet (og E[Y] som tal) er regnet med eksempelværdien \\(\\lambda = 3\\), som siden selv vælger. Siden skriver det også i første trin under mellemregningerne.",
              tip = "λ skrives som bogstavet lambda og står som symbol i svaret.")),
     `6` = ex_opg("Simultan tæthed på en kvart cirkel: E[XY]",
       ex_del("jpdf", f = "15*x*y^2", D = "x^2 + y^2 <= 1, x >= 0, y >= 0", spm = list(ex_q("expect", "x*y")))),
@@ -436,6 +444,7 @@ EKSAMEN_VEJLEDNING <- list(
              tip = "Tjek matricen mod diagrammet: en løkke på 1 med 0.4, pile 1 → 2 (0.3), 1 → 3 (0.3), 2 → 1 (0.5), 2 → 4 (0.5), og 3 og 4 skifter med sandsynlighed 1.")),
     `8` = ex_opg("K = ⌈X⌉ for X ~ Exponential(λ)",
       ex_del("trans", xdist = "exponential", par_lambda = "lambda", g = "ceiling(x)", spm = list(ex_q("prob", "y > 7", "x > 6")),
+             indsat = "Svaret står med λ som bogstav og gælder for alle λ. Kun tallene i tabellen og plottet (og E[Y] som tal) er regnet med eksempelværdien \\(\\lambda = 3\\), som siden selv vælger. Siden skriver det også i første trin under mellemregningerne.",
              svar = "\\(K \\sim \\text{Geometric}(1 - e^{-\\lambda})\\) og \\(P(K > 7 \\mid X > 6) = e^{-\\lambda}\\)"))
   ),
 
@@ -479,6 +488,7 @@ EKSAMEN_VEJLEDNING <- list(
              svar = "\\(a_{2 \\to 4} = 9/19\\), forventet salgspris \\(46/19\\) (hundrede kroner)")),
     `10` = ex_opg("Cov(2X − Y, (X − Y)²) for eksponentielle", graense = "Siden kan ikke regne med λ som bogstav og regner derfor med λ = 1. Svaret for et generelt λ fås ved at dividere med \\(\\lambda^3\\) (begrundelse i tip).",
       ex_del("cov", U = "2*x - y", V = "(x - y)^2", mode = "fordelinger", `X-dist` = "exponential", `X-par_lambda` = "1",
+             indsat = "Opgaven gælder for et generelt λ > 0. Værktøjet regner med \\(\\lambda = 1\\), så kovariansen 2 gælder kun for \\(\\lambda = 1\\). For et generelt λ divideres med \\(\\lambda^3\\): svaret er \\(2/\\lambda^3\\).", eksempel = c("X-par_lambda", "Y-par_lambda"),
              `Y-dist` = "exponential", `Y-par_lambda` = "1",
              tip = "Siden regner med et tal for λ. Alle led har enheden \\(1/\\lambda^3\\) (\\(E[X^k] = k!/\\lambda^k\\)), så svaret for et generelt λ er svaret for λ = 1 divideret med \\(\\lambda^3\\)."))
   ),
@@ -496,6 +506,7 @@ EKSAMEN_VEJLEDNING <- list(
       ex_del("ccont", mode = "pdf", f = "3*x^2", lo = "0", hi = "1", spm = list(ex_q("eg", "3*x^3")))),
     `5` = ex_opg("Simultan tæthed med parameter θ, og MLE", graense = "Simultan tæthed kan ikke regne med θ som bogstav. 5.1 for alle θ skal regnes i hånden (fremgangsmåden står i tip); siden bekræfter svaret for θ = 2. 5.2 og 5.3 løses på siderne.",
       ex_del("jpdf", f = "6*y", D = "0 <= y <= x <= 1", spm = list(ex_q("expect", "x/y"), ex_q("prob", "y <= 1 - x")),
+             indsat = "5.1 gælder for alle θ > −1, men siden kan ikke regne med θ som bogstav. Værktøjet regner med \\(\\theta = 2\\), hvor tætheden \\(2(\\theta + 1)x^{\\theta - 2}y\\) bliver \\(6y\\). \\(E[X/Y] = 2\\) fra siden gælder kun for \\(\\theta = 2\\); udregningen for alle θ står i tippet (og giver også 2). 5.2 spørger netop om \\(\\theta = 2\\).", eksempel = "f",
              del = "5.1 og 5.2 (med θ = 2)",
              tip = "Med θ = 2 er tætheden \\(2 \\cdot 3 \\cdot x^0 y = 6y\\). 5.1 for et generelt θ: \\(\\int_0^x \\frac{x}{y} \\cdot 2(\\theta + 1)x^{\\theta - 2}y\\,dy = 2(\\theta + 1)x^{\\theta}\\), og \\(\\int_0^1 2(\\theta + 1)x^\\theta\\,dx = 2\\)."),
       ex_del("estim", mode = "mle", model = "custom", f = "(theta + 1)*x^theta", tlo = "-0.99", thi = "50", x = "0.91",
@@ -552,6 +563,7 @@ EKSAMEN_VEJLEDNING <- list(
              tip = "Området er ikke et rektangel, så X og Y er ikke uafhængige. Skitsen står under plottet.")),
     `10` = ex_opg("Markovkæde: billen på stigen", graense = "10.2 beder om formlen for ethvert p, men Markovsiden regner kun med et tal for p. Opstil ligningerne i hånden (se tip), og brug siden til at tjekke svaret for p = 0.5.",
       ex_del("markov", P = "1-p p 0 0\n1-p 0 p 0\n1-p 0 0 p\n1-p 0 0 p", states = "0:3", consts = "p = 0.5", start = "X0 = 0",
+             indsat = "Matricen står med bogstavet p, men værktøjet regner med \\(p = 0.5\\). Det er rigtigt i 10.1 og i slutningen af 10.2, men formlen for et generelt p i 10.2 skal regnes i hånden (se tip). Siden giver 14 for \\(p = 0.5\\) til at tjekke formlen.", eksempel = "consts",
              spm = list(ex_q("prob", "X5 = 2 | X0 = 0"), ex_q("hit", "0", "3")),
              tip = "Med p = 0.5. Formlen for et generelt p findes i hånden med første skridt-analyse: \\(t_0 = 1 + (1 - p)t_0 + p t_1\\), \\(t_1 = 1 + (1 - p)t_0 + p t_2\\), \\(t_2 = 1 + (1 - p)t_0\\), som giver \\(t_0 = \\frac{1 + p + p^2}{p^3}\\). Siden giver 14 for p = 0.5 til kontrol.",
              svar = "\\(P(X_5 = 2 \\mid X_0 = 0) = 0.125\\), forventet tid \\(14\\) for p = 0.5")),
@@ -595,6 +607,7 @@ EKSAMEN_VEJLEDNING <- list(
              spm = list(ex_q("dist", "4"), ex_q("mean", "1"), ex_q("mean", "3", "1")))),
     `10` = ex_opg("Z = ⌈X⌉ for X ~ Exponential(λ)",
       ex_del("trans", xdist = "exponential", par_lambda = "lambda", g = "ceiling(x)",
+             indsat = "Svaret står med λ som bogstav og gælder for alle λ. Kun tallene i tabellen og plottet (og E[Y] som tal) er regnet med eksempelværdien \\(\\lambda = 3\\), som siden selv vælger. Siden skriver det også i første trin under mellemregningerne.",
              svar = "\\(Z \\sim \\text{Geometric}(1 - e^{-\\lambda})\\)"))
   ),
 

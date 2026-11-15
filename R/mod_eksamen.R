@@ -137,7 +137,8 @@ ex_del_ui <- function(d, k, n_dele) {
   page <- d$side
   rows <- lapply(names(d$felter), function(id) {
     f <- ex_field(page, id, as.character(d$felter[[id]]), d$felter)
-    tags$tr(tags$td(f$label), tags$td(if (f$choice) tags$strong(f$value) else tags$code(f$value)))
+    tags$tr(tags$td(f$label), tags$td(if (f$choice) tags$strong(f$value) else tags$code(f$value),
+                                      if (id %in% d$eksempel) tags$span(class = "ex-example", "indsat værdi, ikke fra opgaven")))
   })
   qt_types <- EX_QUESTIONS(page)
   qrows <- lapply(d$spm, function(q) {
@@ -159,6 +160,8 @@ ex_del_ui <- function(d, k, n_dele) {
       if (length(d$felter) || length(d$spm) || length(d$fakta))
         tags$button(type = "button", class = "btn btn-sm btn-primary", `data-spec` = spec, onclick = "exFill(this)",
                     "Udfyld siden for mig")),
+    # Værktøjet regner med et tal i stedet for et bogstav fra opgaven: sig det, før felterne vises
+    if (!is.null(d$indsat)) tags$p(class = "ex-limit", tags$strong("Værktøjet indsætter en værdi: "), HTML(d$indsat)),
     if (length(rows)) tags$div(class = "table-wrap",
       tags$table(class = "calc-table cells-left ex-fields", tags$thead(tags$tr(tags$th("Felt"), tags$th("Skriv eller vælg"))),
                  tags$tbody(rows))),
