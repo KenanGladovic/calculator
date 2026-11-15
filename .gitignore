@@ -8,3 +8,5 @@ desktop.ini
 # Opgaverne som billeder (lavet med tools/klip_opgaver.py ud fra PDF'erne)
 www/opgaver/
 __pycache__/
+# Oplysninger om udgivelsen på shinyapps.io (laves af rsconnect)
+rsconnect/

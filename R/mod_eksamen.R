@@ -255,8 +255,10 @@ ex_image_ui <- function(saet, n, lab) {
   if (file.exists(file.path(EX_IMG_DIR, img))) {
     tags$img(src = paste0("opgaver/", img), class = "ex-img", alt = sprintf("Opgave %s fra %s", n, lab))
   } else {
-    tags$p(class = "result-error", tags$strong("Opgaven mangler som billede. "),
-           "Kør python -X utf8 tools/klip_opgaver.py i projektmappen, eller åbn PDF'en under Eksamen.")
+    # Billederne laves lokalt med python -X utf8 tools/klip_opgaver.py. Online (shinyapps.io) er de ikke med
+    tags$p(class = "ex-tip", tags$strong("Opgaveteksten vises ikke her. "),
+           sprintf("Find Opgave %s i eksamenssættet %s på Brightspace (Gamle eksamensopgaver). Vejledningen står herunder.",
+                   n, lab))
   }
 }
 
