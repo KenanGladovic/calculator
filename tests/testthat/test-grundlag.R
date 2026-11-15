@@ -69,3 +69,21 @@ test_that("alle statistikfunktioner på listen kan bruges i felterne (pbinom gav
   # Alle funktioner på listen, der findes i stats, er bundet
   expect_true(all(vapply(intersect(SAFE_FUNS, getNamespaceExports("stats")), exists, logical(1), envir = SAFE_ENV, inherits = FALSE)))
 })
+
+test_that("R-koden vises med én sætning pr. linje (tidy_code)", {
+  expect_equal(tidy_code("n <- length(x); xbar <- mean(x); s <- sd(x)"),
+               c("n <- length(x)", "xbar <- mean(x)", "s <- sd(x)"))
+  # En kommentar til hele linjen kommer på sin egen linje over sætningerne
+  expect_equal(tidy_code("px <- rowSums(joint); py <- colSums(joint)   # marginaler"),
+               c("# marginaler", "px <- rowSums(joint)", "py <- colSums(joint)"))
+  # Semikolon i en kommentar eller i tekst deles ikke, og en linje med én sætning er uændret
+  expect_equal(tidy_code("S <- matrix(c(1, 0, 0, 1), 2)   # Var(X), Cov; Cov, Var(Y)"),
+               "S <- matrix(c(1, 0, 0, 1), 2)   # Var(X), Cov; Cov, Var(Y)")
+  expect_equal(tidy_code("cat(\"a; b\")"), "cat(\"a; b\")")
+  # En krop { a; b } på én linje skrives ud med indrykning, også inde i en funktion med indrykning
+  expect_equal(tidy_code("  ell <- function(t) { s <- sum(x); s * log(t) }"),
+               c("  ell <- function(t) {", "    s <- sum(x)", "    s * log(t)", "  }"))
+  # Flere elementer og linjeskift i et element
+  expect_equal(tidy_code(c("a <- 1; b <- 2", "c <- 3\nd <- 4; e <- 5")),
+               c("a <- 1", "b <- 2", "c <- 3", "d <- 4", "e <- 5"))
+})

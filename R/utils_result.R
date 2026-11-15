@@ -72,9 +72,94 @@ code_tag <- function(code, open = FALSE) {
     tags$div(class = "code-box",
       tags$button(type = "button", class = "copy-code", "Kopiér"),
       # Uden mellemrum mellem <pre> og <code>, ellers bliver første linje rykket ind
-      HTML(sprintf("<pre><code>%s</code></pre>", htmltools::htmlEscape(paste(code, collapse = "\n"))))
+      HTML(sprintf("<pre><code>%s</code></pre>", htmltools::htmlEscape(paste(tidy_code(code), collapse = "\n"))))
     )
   )
+}
+
+# R-koden med én sætning pr. linje, så den er let at skrive af (Kenan, 16.11.2026). Solverne må gerne skrive
+# "a <- 1; b <- 2   # kommentar"; her bliver det til kommentaren på sin egen linje og én sætning pr. linje. En krop
+# { a; b } på én linje skrives ud over flere linjer med indrykning. Semikolon i tekst og kommentarer røres ikke.
+tidy_code <- function(code) {
+  lines <- unlist(strsplit(as.character(code), "\n", fixed = TRUE))
+  unlist(lapply(lines, function(ln) {
+    ind <- sub("^(\\s*).*$", "\\1", ln)
+    parts <- code_split(trimws(ln))
+    out <- unlist(lapply(code_statements(parts$code), code_expand_braces, ind = ind))
+    if (length(out) <= 1) return(ln)
+    if (nzchar(parts$comment)) c(paste0(ind, parts$comment), out) else out
+  }), use.names = FALSE)
+}
+
+# Del en linje i kode og kommentar (# uden for tekst)
+code_split <- function(s) {
+  ch <- strsplit(s, "")[[1]]
+  q <- ""
+  for (i in seq_along(ch)) {
+    c1 <- ch[i]
+    if (nzchar(q)) {
+      if (c1 == q && (i == 1 || ch[i - 1] != "\\")) q <- ""
+    } else if (c1 %in% c("\"", "'", "`")) {
+      q <- c1
+    } else if (c1 == "#") {
+      return(list(code = trimws(substr(s, 1, i - 1)), comment = trimws(substr(s, i, nchar(s)))))
+    }
+  }
+  list(code = trimws(s), comment = "")
+}
+
+# Positionerne af tegnet `what` uden for tekst og på dybde 0 (uden for parenteser og klammer)
+code_top_positions <- function(s, what, open = c("(", "[", "{"), close = c(")", "]", "}")) {
+  ch <- strsplit(s, "")[[1]]
+  q <- ""
+  depth <- 0
+  pos <- integer()
+  for (i in seq_along(ch)) {
+    c1 <- ch[i]
+    if (nzchar(q)) {
+      if (c1 == q && (i == 1 || ch[i - 1] != "\\")) q <- ""
+    } else if (c1 %in% c("\"", "'", "`")) {
+      q <- c1
+    } else if (c1 %in% open) {
+      if (c1 == what && depth == 0) pos <- c(pos, i)
+      depth <- depth + 1
+    } else if (c1 %in% close) {
+      depth <- depth - 1
+      if (c1 == what && depth == 0) pos <- c(pos, i)
+    } else if (c1 == what && depth == 0) {
+      pos <- c(pos, i)
+    }
+  }
+  pos
+}
+
+# Sætningerne i en linje: del ved semikolon på dybde 0
+code_statements <- function(s) {
+  if (!nzchar(s)) return(character())
+  pos <- code_top_positions(s, ";")
+  if (!length(pos)) return(s)
+  starts <- c(1, pos + 1)
+  ends <- c(pos - 1, nchar(s))
+  out <- trimws(substring(s, starts, ends))
+  out[nzchar(out)]
+}
+
+# En sætning med en krop { a; b } på én linje skrives ud over flere linjer
+code_expand_braces <- function(s, ind = "") {
+  pos <- code_top_positions(s, "{", open = c("(", "["), close = c(")", "]"))
+  if (!length(pos)) return(paste0(ind, s))
+  start <- pos[1]
+  rest <- substr(s, start, nchar(s))
+  close <- code_top_positions(rest, "}")
+  close <- close[close > 1]
+  if (!length(close)) return(paste0(ind, s))
+  inner <- substr(rest, 2, close[1] - 1)
+  stmts <- code_statements(trimws(inner))
+  if (length(stmts) <= 1) return(paste0(ind, s))
+  after <- trimws(substr(rest, close[1] + 1, nchar(rest)))
+  c(paste0(ind, trimws(substr(s, 1, start - 1)), " {"),
+    unlist(lapply(stmts, code_expand_braces, ind = paste0(ind, "  "))),
+    paste0(ind, "}", if (nzchar(after)) paste0(" ", after)))
 }
 
 render_calc <- function(res) {
