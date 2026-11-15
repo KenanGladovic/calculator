@@ -42,13 +42,17 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 
 .navbar { border-bottom: 1px solid var(--grid); }
 .navbar-brand { font-size: var(--fs-md); font-weight: 600; margin-right: var(--s2); }
-/* På en 13" laptop (1366 px) er der ikke plads til navnet, når alle menupunkter og Øvetilstand skal stå på én linje */
-@media (max-width: 1400px) { .navbar-brand { display: none; } }
-/* Menulinjen skal fylde én række med kapitel 1–8: små menupunkter og 8 px mellemrum. Undermenuerne har normal størrelse */
+/* Under 1600 px (fx en 13" laptop med 1366 px) er der ikke plads til navnet, når alle menupunkter og Øvetilstand skal stå på én linje */
+@media (max-width: 1599px) { .navbar-brand { display: none; } }
+/* Menulinjen skal fylde én række med alle kapitler: små menupunkter og 12 px mellem dem (6 px på hver side), så
+   kapitlerne står tydeligt adskilt. Pilen på en undermenu er gjort lidt smallere for at give plads. Undermenuerne har
+   normal størrelse */
 .navbar .nav-link { font-size: var(--fs-sm); }
 .dropdown-item { font-size: var(--fs-md); }
 .navbar .navbar-nav.nav-underline { gap: 0; }
-.navbar .navbar-nav .nav-link { padding-left: var(--s1); padding-right: var(--s1); }
+.navbar .navbar-nav .nav-link { padding-left: 6px; padding-right: 6px; }
+.navbar .dropdown-toggle::after { margin-left: 3px; border-top-width: 4px; border-left-width: 3px; border-right-width: 3px; vertical-align: 2px; }
+.navbar > .container-fluid { padding-left: var(--s2); }
 /* Kun den aktive side er understreget. Bootstraps nav-underline understreger også et punkt med
    fokus, så "Start" så aktiv ud efter et klik på et søgeresultat. Tastaturfokus vises stadig med omrids. */
 .navbar .nav-underline .nav-link:focus:not(.active):not(:hover) { border-bottom-color: transparent; }
@@ -426,3 +430,8 @@ body.practice .next-step:not([hidden]) { display: inline-block; }
 .venn-lab { font: italic 18px "Times New Roman", serif; fill: var(--text); }
 .venn-num { font-size: 13px; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 .ug-parts:has(.venn) { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 260px)); gap: var(--s2) var(--s6); list-style-position: inside; padding-left: 0; }
+/* Menuen i tre grupper: Start og Pensum opgaver | kapitlerne | Værktøjer og Noter. En tynd streg (tern-farve) og
+   luft adskiller grupperne. Kapitel 1 genkendes på siden To hændelser, Værktøjer på siden Simulering */
+.navbar .navbar-nav > li:has(a[data-value="two"]), .navbar .navbar-nav > li:has(a[data-value="sim"]) {
+  margin-left: var(--s2); padding-left: var(--s2); border-left: 1px solid var(--grid);
+}

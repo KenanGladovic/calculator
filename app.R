@@ -33,7 +33,7 @@ ui <- do.call(page_navbar, c(
   list(title = "Eksamensberegner", window_title = "Sandsynlighedsteori og statistik", id = "nav", theme = theme,
        header = head_tags, fillable = FALSE,
        nav_panel("Start", mod_guide_ui("guide"), value = "guide"),
-       nav_menu("Opgaver",
+       nav_menu("Pensum opgaver",
          nav_panel("Eksamenssæt", mod_eksamen_ui("eksamen"), value = "eksamen"),
          nav_panel("Ugesedler", mod_ugesedler_ui("ugesedler"), value = "ugesedler"))),
   registry_nav(),

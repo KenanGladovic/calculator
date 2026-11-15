@@ -99,8 +99,8 @@ Shiny indlæser alle filer i `R/` (kun øverste niveau, i alfabetisk rækkefølg
 | `app.R` | `page_navbar` med Start, Eksamen, menuen fra registret, Noter og øvetilstand. Gør `EksamensætOpdelt/` tilgængelig som `eksamenssaet/` (PDF-linket). Skal sjældent ændres |
 | `R/registry.R` | **Register over hele pensum.** Dele → kapitler → sider med opgavetyper (`qt()`). Menu, modul-servere og forsidens kort og søgning bygges herfra. Nyt kapitel eller ny side: tilføj en `reg_page(...)` her. Et kapitel uden sider vises på forsiden som "kommer" med `planned`-listen og skjules i menuen. Filen bruger modulernes funktioner, når den indlæses, så den skal ligge alfabetisk efter `mod_*.R` |
 | `R/mod_start.R`, `R/mod_noter.R` | Startsiden (søgning, kapitelkort, inputregler) og siden Noter |
-| `R/mod_eksamen.R`, `R/eksamen_vejledning.R` | Siden Eksamenssæt (menuen "Opgaver" → Eksamenssæt): vælg vinter/sommer, år og opgave, se opgaven som billede fra PDF'en og vejledningen (side, felter, spørgsmål, tip, facit) med knapperne "Gå til siden" og "Udfyld siden for mig" (`exGoto`, `exFill` i `www/app.js`). Vejledningen står som data i `EKSAMEN_VEJLEDNING` (`ex_opg` med `graense`/`haand` for begrænsninger, `ex_del(.side, …)`, `ex_q`); feltnavnene hentes fra sidernes egen UI. Billederne ligger i `www/opgaver/` (ikke på GitHub) og laves med `python -X utf8 tools/klip_opgaver.py` ud fra `EksamensætOpdelt/`. `ex_image_ui` og `ex_guide_ui` bruges også af siden Ugesedler |
-| `R/mod_ugesedler.R`, `R/ugeseddel_vejledning.R` | Siden Ugesedler ("Opgaver" → Ugesedler): vælg uge og opgave (grupperet i Del 1, Del 2 og afleveringsopgaven). [IPSR]'s og ugesedlernes opgaver står skrevet med KaTeX (`ug_tekst`, engelsk som i bogen, dansk som på ugesedlen), Venn-diagrammer som SVG (`venn_svg`). Data i `UGESEDDEL_VEJLEDNING`: `ug_opg(kilde, titel, tekst, ex_del(...), fra_seddel, note, svar, graense, haand)` og `ug_eks(saet, opg)` for eksamensopgaver (billede og vejledning fra `EKSAMEN_VEJLEDNING`). Tekster er rå strenge `r"(...)"`, så backslash ikke fordobles. Ugens udfordring er udeladt |
+| `R/mod_eksamen.R`, `R/eksamen_vejledning.R` | Siden Eksamenssæt (menuen "Pensum opgaver" → Eksamenssæt): vælg vinter/sommer, år og opgave, se opgaven som billede fra PDF'en og vejledningen (side, felter, spørgsmål, tip, facit) med knapperne "Gå til siden" og "Udfyld siden for mig" (`exGoto`, `exFill` i `www/app.js`). Vejledningen står som data i `EKSAMEN_VEJLEDNING` (`ex_opg` med `graense`/`haand` for begrænsninger, `ex_del(.side, …)`, `ex_q`); feltnavnene hentes fra sidernes egen UI. Billederne ligger i `www/opgaver/` (ikke på GitHub) og laves med `python -X utf8 tools/klip_opgaver.py` ud fra `EksamensætOpdelt/`. `ex_image_ui` og `ex_guide_ui` bruges også af siden Ugesedler |
+| `R/mod_ugesedler.R`, `R/ugeseddel_vejledning.R` | Siden Ugesedler ("Pensum opgaver" → Ugesedler): vælg uge og opgave (grupperet i Del 1, Del 2 og afleveringsopgaven). [IPSR]'s og ugesedlernes opgaver står skrevet med KaTeX (`ug_tekst`, engelsk som i bogen, dansk som på ugesedlen), Venn-diagrammer som SVG (`venn_svg`). Data i `UGESEDDEL_VEJLEDNING`: `ug_opg(kilde, titel, tekst, ex_del(...), fra_seddel, note, svar, graense, haand)` og `ug_eks(saet, opg)` for eksamensopgaver (billede og vejledning fra `EKSAMEN_VEJLEDNING`). Tekster er rå strenge `r"(...)"`, så backslash ikke fordobles. Ugens udfordring er udeladt |
 | `R/mod_kap1_2.R`, `mod_kap3_4.R`, `mod_kap5.R`, `mod_kap6_8.R`, `mod_kap11.R` | Siderne i kapitlerne |
 | `R/mod_vaerktoej_*.R` | Siderne under Værktøjer: `cas` (Lommeregner), `integraler` (Integraler og Tegn mængde), `mc` (Multiple choice-tjek), `opslag` (Hurtige opslag) og `simulering` |
 | `R/mod_dist_picker.R` | Undermodul: vælg en fordeling med parametre (`dist_picker_ui/_server`) |
@@ -195,6 +195,7 @@ Brugeren har allerede en mental model af faget: bogens kapitler, bogens notation
 - **Alt skal flugte med noget andet.** Formler, tekst og tabeller starter på samme lodrette linje til højre for margenen.
 - **Mål skal hænge matematisk sammen.** Brug en afstandsskala baseret på 4 px (4, 8, 12, 16, 24, 32). Papirets tern er 18 px. Nye afstande vælges fra skalaen, ikke efter øjemål.
 - Brug CSS grid eller flexbox (`layout_columns()`), aldrig absolut positionering til layout.
+- **Menulinjen** står på én række ved 1366 px. Den er delt i tre grupper med en tynd streg: Start og Pensum opgaver | kapitlerne | Værktøjer og Noter, og der er 12 px mellem menupunkterne. Appens navn vises først fra 1600 px. Mål bredden igen, når et menupunkt tilføjes eller omdøbes (Kenan, 15.11.2026).
 - Alt i designet skal være bevidst valgt. Kan man ikke forklare, hvorfor et element har en bestemt størrelse, farve eller ramme, skal det fjernes eller rettes.
 
 ### Skala og visuelt hierarki
@@ -333,7 +334,7 @@ Kapitel 1–5, dele af 6–8 og værktøjerne er bygget. `docs/sider.md` beskriv
 | Menu | Side (id i registret) | Solver | Modul |
 |---|---|---|---|
 | Start | Start (`guide`) | | `mod_start.R` |
-| Opgaver | Eksamenssæt (`eksamen`, ikke i registret) | `eksamen_vejledning.R` (data) | `mod_eksamen.R` |
+| Pensum opgaver | Eksamenssæt (`eksamen`, ikke i registret) | `eksamen_vejledning.R` (data) | `mod_eksamen.R` |
 | | Ugesedler (`ugesedler`, ikke i registret) | `ugeseddel_vejledning.R` (data) | `mod_ugesedler.R` |
 | 1 Sandsynlighed | To hændelser (`two`), Tre hændelser (`three`), Total sandsynlighed og Bayes (`bayes`) | `solvers_kap1_haendelser.R` | `mod_kap1_2.R` |
 | | Endeligt udfaldsrum (`space`) | `solvers_kap1_udfaldsrum.R` | `mod_kap1_2.R` |
