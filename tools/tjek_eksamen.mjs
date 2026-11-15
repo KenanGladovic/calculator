@@ -4,12 +4,14 @@
 // Skriver én linje pr. del og til sidst antallet af fejl. Kræver Node 22+ og Chrome.
 import { spawn } from "node:child_process";
 const [,, onlySet, onlyProb] = process.argv;
+// Porten til Chrome kan ændres med TJEK_PORT, hvis en gammel Chrome stadig optager 9339
+const PORT = process.env.TJEK_PORT || "9339";
 const chrome = spawn("C:/Program Files/Google/Chrome/Application/chrome.exe",
-  ["--headless=new", "--remote-debugging-port=9339", "--user-data-dir=" + process.env.TEMP + "/cdp-eksamen",
+  ["--headless=new", "--remote-debugging-port=" + PORT + "", "--user-data-dir=" + process.env.TEMP + "/cdp-eksamen" + PORT,
    "--window-size=1366,900", "about:blank"], { stdio: "ignore" });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ver;
-for (let i = 0; i < 50; i++) { try { ver = await (await fetch("http://127.0.0.1:9339/json/list")).json(); break; } catch { await sleep(200); } }
+for (let i = 0; i < 50; i++) { try { ver = await (await fetch("http://127.0.0.1:" + PORT + "/json/list")).json(); break; } catch { await sleep(200); } }
 const ws = new WebSocket(ver.find(t => t.type === "page").webSocketDebuggerUrl);
 await new Promise(r => ws.onopen = r);
 let id = 0; const pending = {}; const jsErrors = [];
@@ -32,7 +34,7 @@ const goEksamen = () => ev(`document.querySelector('a[data-value="eksamen"]').cl
 const idle = async (max = 120000) => {
   let calm = 0;
   for (let t = 0; t < max; t += 250) {
-    const busy = await ev(`document.documentElement.classList.contains("shiny-busy") || document.querySelectorAll(".recalculating").length > 0`);
+    const busy = await ev(`document.documentElement.classList.contains("shiny-busy")`);
     calm = busy ? 0 : calm + 1;
     if (calm >= 4) return;
     await sleep(250);

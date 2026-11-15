@@ -25,6 +25,20 @@ med facit (regnet uafhængigt, typisk med R's egne funktioner eller `lm()`).
 | Simulering og Monte Carlo | Værktøjer → Simulering | Virker | `test-vaerktoejer.R` |
 | Multiple choice | Værktøjer → Multiple choice-tjek | Virker (uden Markov-udsagn) | `test-mc.R` |
 
+## Begrænsninger (markeret på siden Eksamenssæt)
+
+21 opgaver kan ikke løses helt med værktøjet. På siden står en boks med "Kan ikke løses med værktøjet" (hele opgaven) eller "Skal delvist regnes i hånden" (en del), og opgavelisten viser "· i hånden" eller "· delvist i hånden". Teksten står i `graense` i `R/eksamen_vejledning.R`.
+
+| Slags | Opgaver |
+|---|---|
+| Hele opgaven i hånden (teori) | V24/25 Opg 7, S25 Opg 10 |
+| Svar som formel i en parameter | V17/18 Opg 4, V20/21 Opg 10, V21/22 Opg 11, V23/24 Opg 10, S24 Opg 5.1, V24/25 Opg 10.2 |
+| Model eller lov skal opstilles i hånden | V17/18 Opg 8, V19/20 Opg 1 og 5.1, V21/22 Opg 2.3, S22 Opg 2, V20/21 Opg 11 |
+| Alle mellemregninger kræves | V18/19 Opg 3, V20/21 Opg 3 |
+| Enkelte multiple choice-udsagn | S23 Opg 4, V24/25 Opg 5, S25 Opg 4, S26 Opg 3 og 5 |
+
+Rettet 15.11.2026, så værktøjet løser dem helt: V23/24 Opg 5.2 (E[1/Z] på Egen tæthed), V23/24 Opg 7.2 (interval for p med Xᵢ/3), V24/25 Opg 1.2 (Lommeregneren med pbinom, som før gav en rå R-fejl) og V24/25 Opg 11 (Simultan tæthed i stedet for multiple choice).
+
 ## Stadig åbent
 
 | Opgave | Hvad mangler | Omgåelse i dag |

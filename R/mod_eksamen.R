@@ -34,7 +34,12 @@ ex_problems <- function(saet) {
 # Valgmuligheder til opgave-listen: "Opgave 8 · Simpel lineær regression"
 ex_problem_choices <- function(saet) {
   n <- ex_problems(saet)
-  titles <- vapply(n, function(k) EKSAMEN_VEJLEDNING[[saet]][[as.character(k)]]$titel %||% "", "")
+  titles <- vapply(n, function(k) {
+    g <- EKSAMEN_VEJLEDNING[[saet]][[as.character(k)]]
+    if (is.null(g)) return("")
+    # Begrænsningen står også i listen, så man kan se den, før opgaven åbnes
+    paste0(g$titel %||% "", if (isTRUE(g$haand)) " · i hånden" else if (!is.null(g$graense)) " · delvist i hånden" else "")
+  }, "")
   setNames(as.character(n), ifelse(nzchar(titles), sprintf("Opgave %d · %s", n, titles), sprintf("Opgave %d", n)))
 }
 
@@ -243,6 +248,11 @@ mod_eksamen_server <- function(id) {
                  "Kør python -X utf8 tools/klip_opgaver.py i projektmappen, eller åbn PDF'en med linket til venstre.")
         },
         tags$h3(class = "steps-title", "Sådan løser du den med værktøjet"),
+        if (isTRUE(g$haand) || !is.null(g$graense)) {
+          tags$p(class = "ex-limit",
+                 tags$strong(if (isTRUE(g$haand)) "Kan ikke løses med værktøjet. " else "Skal delvist regnes i hånden. "),
+                 HTML(g$graense %||% ""))
+        },
         if (!length(dele)) tags$p(class = "ex-tip", "Der er endnu ingen vejledning til denne opgave.")
         else lapply(seq_along(dele), function(k) ex_del_ui(dele[[k]], k, length(dele))),
         if (!is.null(g$note)) tags$p(class = "ex-tip", HTML(g$note))

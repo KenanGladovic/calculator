@@ -20,9 +20,12 @@ SAFE_CONSTS <- c("pi", "Inf", "TRUE", "FALSE")
 
 # Miljøet, felterne regnes i. qt, pt og dt bindes til stats' versioner, fordi registret har sin egen
 # qt() (opgavetyper), som ellers ville skygge for t-fraktilen.
-SAFE_ENV <- list2env(list(qt = stats::qt, pt = stats::pt, dt = stats::dt,
-                          qchisq = stats::qchisq, pchisq = stats::pchisq, dchisq = stats::dchisq),
-                     parent = baseenv())
+# Felterne regnes med baseenv() som forælder. Statistikfunktionerne fra listen (pnorm, pbinom, qt …) ligger i
+# stats og bindes her, så de findes. qt, pt og dt skal være stats-udgaverne, fordi registrets qt() ellers skygger
+SAFE_ENV <- local({
+  stat_funs <- intersect(SAFE_FUNS, getNamespaceExports("stats"))
+  list2env(mget(stat_funs, envir = asNamespace("stats")), parent = baseenv())
+})
 
 check_expr <- function(e, vars = character()) {
   if (is.numeric(e) || is.logical(e)) return(invisible(TRUE))

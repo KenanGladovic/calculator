@@ -60,3 +60,12 @@ test_that("felter: χ²- og t-fraktiler må bruges (stats::qt, ikke registrets q
   expect_equal(parse_num("1 - pchisq(40, 35)"), 1 - stats::pchisq(40, 35))
   expect_equal(parse_num("pt(2, 10)"), stats::pt(2, 10))
 })
+
+test_that("alle statistikfunktioner på listen kan bruges i felterne (pbinom gav en rå R-fejl)", {
+  expect_equal(parse_num("1 - pbinom(2, 41, 0.02)"), 1 - pbinom(2, 41, 0.02))
+  expect_equal(parse_num("pnorm(1.96)"), pnorm(1.96))
+  expect_equal(parse_num("dpois(2, 3)"), dpois(2, 3))
+  expect_equal(parse_num("qt(0.975, 10)"), stats::qt(0.975, 10))
+  # Alle funktioner på listen, der findes i stats, er bundet
+  expect_true(all(vapply(intersect(SAFE_FUNS, getNamespaceExports("stats")), exists, logical(1), envir = SAFE_ENV, inherits = FALSE)))
+})
