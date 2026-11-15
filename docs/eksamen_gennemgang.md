@@ -49,4 +49,4 @@ Rettet 15.11.2026, så værktøjet løser dem helt: V23/24 Opg 5.2 (E[1/Z] på E
 | S24 Opg 5.1 | Simultan tæthed med symbolsk θ | Regn med et tal for θ |
 | S25 Opg 11 | Stykvis tæthed (to forskrifter) | Skriv tætheden med betingelser, fx `(x < 1)*x + (x >= 1)*(2 - x)` |
 | Multiple choice | Udsagn om Markovkæder | Brug Markovsiden til hvert udsagn |
-| Ugesedler 1–8 | Ikke gennemgået opgave for opgave (9 og 10 er) | – |
+| Ugesedler 1–10 | Gennemgået opgave for opgave 15.11.2026, se siden Ugesedler | Beviser og formler i et bogstav regnes i hånden |

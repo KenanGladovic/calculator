@@ -33,7 +33,9 @@ ui <- do.call(page_navbar, c(
   list(title = "Eksamensberegner", window_title = "Sandsynlighedsteori og statistik", id = "nav", theme = theme,
        header = head_tags, fillable = FALSE,
        nav_panel("Start", mod_guide_ui("guide"), value = "guide"),
-       nav_panel("Eksamen", mod_eksamen_ui("eksamen"), value = "eksamen")),
+       nav_menu("Opgaver",
+         nav_panel("Eksamenssæt", mod_eksamen_ui("eksamen"), value = "eksamen"),
+         nav_panel("Ugesedler", mod_ugesedler_ui("ugesedler"), value = "ugesedler"))),
   registry_nav(),
   list(nav_panel("Noter", mod_notes_ui("notes"), value = "notes"),
        nav_spacer(),
@@ -44,6 +46,7 @@ ui <- do.call(page_navbar, c(
 server <- function(input, output, session) {
   registry_servers()
   mod_eksamen_server("eksamen")
+  mod_ugesedler_server("ugesedler")
   mod_notes_server("notes")
 }
 

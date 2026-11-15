@@ -412,3 +412,17 @@ body.practice .next-step:not([hidden]) { display: inline-block; }
 /* Begrænsning: hvad værktøjet ikke kan. Margen-rød bruges kun til opmærksomhed, og teksten siger det også */
 .ex-limit { margin: var(--s2) 0 var(--s3); padding: var(--s2) var(--s3); border-left: 3px solid var(--margin-red); background: var(--paper); max-width: 72ch; }
 .ex-example { display: block; font-size: var(--fs-sm); color: var(--muted); }
+
+/* Ugesedler: opgaven skrevet med KaTeX på hvid baggrund (ingen ramme: luft og baggrund adskiller) */
+.ug-text { background: var(--paper); max-width: 72ch; }
+.ug-text p { margin: 0 0 var(--s2); }
+.ug-text ul, .ug-parts { margin: 0 0 var(--s2); padding-left: var(--s6); }
+.ug-parts li { margin-bottom: var(--s1); }
+.ug-text .katex-display { margin: var(--s2) 0; }
+.ug-sheet-note { margin: var(--s2) 0 0; max-width: 72ch; background: var(--paper); }
+.ex-tip pre { margin: var(--s2) 0; padding: var(--s2) var(--s3); background: var(--grid); border-radius: var(--radius); font-size: var(--fs-sm); white-space: pre-wrap; }
+/* Venn-diagrammer: tegnet som SVG (kun paletfarver) */
+.venn { display: block; width: 100%; max-width: 260px; height: auto; margin: var(--s1) 0 var(--s2); }
+.venn-lab { font: italic 18px "Times New Roman", serif; fill: var(--text); }
+.venn-num { font-size: 13px; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.ug-parts:has(.venn) { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 260px)); gap: var(--s2) var(--s6); list-style-position: inside; padding-left: 0; }

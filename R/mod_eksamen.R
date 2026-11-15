@@ -239,27 +239,43 @@ mod_eksamen_server <- function(id) {
       req(nzchar(input$aar %||% ""), nzchar(input$opg %||% ""))
       saet <- input$aar; n <- input$opg
       lab <- sets$label[sets$saet == saet]
-      img <- paste0(saet, "_", n, ".png")
       g <- EKSAMEN_VEJLEDNING[[saet]][[n]]
-      dele <- g$dele %||% list()
       tags$div(class = "paper ex-paper",
         tags$h2(class = "ex-title", sprintf("%s · Opgave %s", lab, n), if (!is.null(g$titel)) tags$span(class = "ex-topic", g$titel)),
-        if (file.exists(file.path(EX_IMG_DIR, img))) {
-          tags$img(src = paste0("opgaver/", img), class = "ex-img", alt = sprintf("Opgave %s fra %s", n, lab))
-        } else {
-          tags$p(class = "result-error", tags$strong("Opgaven mangler som billede. "),
-                 "Kør python -X utf8 tools/klip_opgaver.py i projektmappen, eller åbn PDF'en med linket til venstre.")
-        },
-        tags$h3(class = "steps-title", "Sådan løser du den med værktøjet"),
-        if (isTRUE(g$haand) || !is.null(g$graense)) {
-          tags$p(class = "ex-limit",
-                 tags$strong(if (isTRUE(g$haand)) "Kan ikke løses med værktøjet. " else "Skal delvist regnes i hånden. "),
-                 HTML(g$graense %||% ""))
-        },
-        if (!length(dele)) tags$p(class = "ex-tip", "Der er endnu ingen vejledning til denne opgave.")
-        else lapply(seq_along(dele), function(k) ex_del_ui(dele[[k]], k, length(dele))),
-        if (!is.null(g$note)) tags$p(class = "ex-tip", HTML(g$note))
+        ex_image_ui(saet, n, lab),
+        ex_guide_ui(g)
       )
     })
   })
+}
+
+# Opgaven som billede fra PDF'en. Bruges også af siden Ugesedler
+ex_image_ui <- function(saet, n, lab) {
+  img <- paste0(saet, "_", n, ".png")
+  if (file.exists(file.path(EX_IMG_DIR, img))) {
+    tags$img(src = paste0("opgaver/", img), class = "ex-img", alt = sprintf("Opgave %s fra %s", n, lab))
+  } else {
+    tags$p(class = "result-error", tags$strong("Opgaven mangler som billede. "),
+           "Kør python -X utf8 tools/klip_opgaver.py i projektmappen, eller åbn PDF'en under Eksamen.")
+  }
+}
+
+# Vejledningen til én opgave: begrænsning, delene og en note. Bruges også af siden Ugesedler
+ex_guide_ui <- function(g) {
+  dele <- g$dele %||% list()
+  tagList(
+    tags$h3(class = "steps-title", "Sådan løser du den med værktøjet"),
+    if (isTRUE(g$haand) || !is.null(g$graense)) {
+      tags$p(class = "ex-limit",
+             tags$strong(if (isTRUE(g$haand)) "Kan ikke løses med værktøjet. " else "Skal delvist regnes i hånden. "),
+             HTML(g$graense %||% ""))
+    },
+    if (!length(dele)) {
+      if (!isTRUE(g$haand)) tags$p(class = "ex-tip", "Der er endnu ingen vejledning til denne opgave.")
+    } else {
+      lapply(seq_along(dele), function(k) ex_del_ui(dele[[k]], k, length(dele)))
+    },
+    if (!is.null(g$note)) tags$div(class = "ex-tip", HTML(g$note)),
+    if (!is.null(g$svar)) tags$p(class = "ex-answer", tags$strong("Facit: "), HTML(g$svar))
+  )
 }
