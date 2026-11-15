@@ -80,7 +80,7 @@ testthat::test_dir("tests/testthat")
 - Brug **ikke** `source("app.R")`. Shiny indlæser kun `R/`-mappen automatisk ved `runApp()`.
 - På Windows: `start_windows.bat` finder selv Rscript under `C:\Program Files\R\`.
 - Pakker: shiny, bslib og testthat. Resten er base R. Commonmark følger med shiny.
-- **Online til medstuderende (shinyapps.io):** `source("tools/deploy_shinyapps.R")` sender kun `app.R`, `R/`, `notes/` og `www/` (ca. 100 filer, 1,7 MB). PDF'erne (`Dokumenter/`, `EksamensætOpdelt/`) kommer aldrig med, og billederne af eksamensopgaverne (`www/opgaver/`) kun med `MED_OPGAVEBILLEDER <- TRUE`. Uden billederne henviser siden Eksamenssæt til Brightspace. Kræver `install.packages("rsconnect")` og `rsconnect::setAccountInfo(...)` én gang. Eksamensudgaven er stadig den lokale (intet internet til eksamen).
+- **Online til medstuderende (shinyapps.io):** `source("tools/deploy_shinyapps.R")` sender kun `app.R`, `R/`, `notes/` og `www/` inkl. billederne af eksamensopgaverne (`www/opgaver/`, ca. 34 MB i alt; Kenan valgte dem med 16.11.2026). PDF'erne (`Dokumenter/`, `EksamensætOpdelt/`) kommer aldrig med. Med `MED_OPGAVEBILLEDER <- FALSE` lades billederne ude, og siden Eksamenssæt henviser til Brightspace. Udgivet på https://kenan910.shinyapps.io/eksamensberegner/. Kræver `install.packages("rsconnect")` og `rsconnect::setAccountInfo(...)` én gang. Eksamensudgaven er stadig den lokale (intet internet til eksamen).
 
 ## Arkitektur
 
