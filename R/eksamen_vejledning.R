@@ -13,8 +13,9 @@
 # Feltnavnene på siden hentes automatisk fra sidens UI, så de altid passer.
 
 ex_q <- function(type, a = "", b = "") list(type = type, a = a, b = b)
-ex_del <- function(side, ..., spm = NULL, fakta = NULL, tip = NULL, svar = NULL, del = NULL, fane = NULL) {
-  list(side = side, felter = list(...), spm = spm, fakta = fakta, tip = tip, svar = svar, del = del, fane = fane)
+# Det første argument hedder .side, så et felt med et kort navn (fx s) ikke forveksles med det ved R's delvise matchning
+ex_del <- function(.side, ..., spm = NULL, fakta = NULL, tip = NULL, svar = NULL, del = NULL, fane = NULL) {
+  list(side = .side, felter = list(...), spm = spm, fakta = fakta, tip = tip, svar = svar, del = del, fane = fane)
 }
 ex_opg <- function(titel, ..., note = NULL) list(titel = titel, dele = list(...), note = note)
 
@@ -552,7 +553,7 @@ EKSAMEN_VEJLEDNING <- list(
     `11` = ex_opg("Cov(X/Y, Y) med Y givet ved sin CDF",
       ex_del("mc", scen = "X ~ Exponential(1/3)\nY ~ cdf(x^2, 0, 1)\nuafhængige: X, Y", claims = "1: Cov(X/Y, Y) == -1",
              tip = "\\(\\text{Cov}(X/Y, Y) = E[X] - E[X]E[1/Y]E[Y]\\) (uafhængighed), med \\(E[X] = 3\\), \\(E[Y] = 2/3\\) og \\(E[1/Y] = \\int_0^1 \\frac{1}{y} 2y\\,dy = 2\\).",
-             svar = "\\(3 - 3 \\cdot 2 \\cdot \\frac{2}{3} = -1\\)"))
+             svar = "\\(3 - 3 \\cdot 2 \\cdot \\frac{2}{3} = -1\\). Simuleringen giver ca. −1.00, men kan ikke bevise en lighed, så siden skriver \"afgør selv\"."))
   ),
 
   Sommer_2026_reeksamen = list(

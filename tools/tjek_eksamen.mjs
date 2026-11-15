@@ -1,6 +1,6 @@
 // Afprøv vejledningen på siden Eksamenssæt: for hver opgave trykkes "Udfyld siden for mig" (hver del), og
 // målsiden skal vise et resultat uden "Tjek input" og uden R-fejl.
-// Brug (appen skal køre på port 8765): node tools/tjek_eksamen.mjs [sæt, fx Sommer_2025] [opgave]
+// Brug (appen skal køre på port 8765): node tools/tjek_eksamen.mjs [sæt, fx Sommer_2025] [opgaver, fx 9,10,11]
 // Skriver én linje pr. del og til sidst antallet af fejl. Kræver Node 22+ og Chrome.
 import { spawn } from "node:child_process";
 const [,, onlySet, onlyProb] = process.argv;
@@ -58,11 +58,11 @@ for (const [termin, saet] of sets) {
   await sleep(1000);
   const probs = await ev(`Object.keys(document.getElementById("eksamen-opg").selectize.options).sort((a, b) => a - b)`);
   for (const p of probs) {
-    if (onlyProb && p !== onlyProb) continue;
+    if (onlyProb && !onlyProb.split(",").includes(p)) continue;
     await goEksamen(); await sleep(300);
     await ev(`document.getElementById("eksamen-opg").selectize.setValue("${p}")`);
     await sleep(500); await idle();
-    for (let w = 0; w < 40 && !(await ev(`(document.querySelector("#eksamen-main .ex-title") || {}).textContent?.includes("Opgave ${p}")`)); w++) await sleep(250);
+    for (let w = 0; w < 40 && !(await ev(`(document.querySelector("#eksamen-main .ex-title") || {}).textContent?.includes("Opgave ${p}") && document.querySelector("#eksamen-main .ex-title").textContent.includes("${saet.match(/\d{4}/)[0]}")`)); w++) await sleep(250);
     const n = await ev(`document.querySelectorAll('#eksamen-main [data-spec]').length`);
     if (!n) { console.log(`${saet} ${p}: (ingen udfyldning)`); continue; }
     for (let k = 0; k < n; k++) {
