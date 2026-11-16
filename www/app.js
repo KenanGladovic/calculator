@@ -37,7 +37,7 @@
   $(document).on("shiny:value", function (e) {
     setTimeout(function () {
       var el = document.getElementById(e.name);
-      if (el) { typeset(el); setupSteps(el); }
+      if (el) { syncPractice(el); typeset(el); setupSteps(el); }
     }, 20);
   });
 
@@ -45,8 +45,13 @@
     typeset(document.body);
   });
 
-  $(document).on("change", "#practice", function () {
+  // Kontakten står i hvert resultat, men tilstanden gælder hele appen: alle kontakter sættes ens
+  function syncPractice(root) {
+    root.querySelectorAll(".practice-cb").forEach(function (cb) { cb.checked = practiceOn(); });
+  }
+  $(document).on("change", ".practice-cb", function () {
     document.body.classList.toggle("practice", this.checked);
+    syncPractice(document.body);
     setupSteps(document.body);
   });
 
@@ -302,11 +307,11 @@
 })();
 
 // Menulinjen tilpasses skærmens bredde (Kenan, 16.11.2026). Er der ikke plads til alt på én linje, gøres menuen
-// tættere i trin, indtil den passer: 1 mindre luft, 2 "Øvetilstand" → "Øv", 3 "Pensum opgaver" → "Opgaver",
-// 4 forkortede kapitelnavne ("1 Sands."), 5 kapitlerne kun med nummer. Det fulde navn står som tooltip.
+// tættere i trin, indtil den passer: 1 mindre luft, 2 "Pensum opgaver" → "Opgaver", 3 forkortede kapitelnavne
+// ("1 Sands."), 4 kapitlerne kun med nummer. Det fulde navn står som tooltip.
 // I hamburger-menuen (smal skærm) bruges trin 0.
 (function () {
-  var MAX = 5;
+  var MAX = 4;
   var nav = function () { return document.querySelector(".navbar .navbar-nav"); };
 
   // Lang og kort udgave af en tekst: <span class="nav-long">…</span><span class="nav-short">…</span>
@@ -338,29 +343,23 @@
         // "1 Sandsynlighed": nummeret bliver stående, navnet kan skjules
         a.title = txt;
         var name = document.createElement("span"); name.className = "nav-name";
-        shorten(name, " " + m[2], " " + abbrev(m[2]), 4);
+        shorten(name, " " + m[2], " " + abbrev(m[2]), 3);
         a.replaceChild(document.createTextNode(m[1]), t);
         a.insertBefore(name, a.childNodes[1] || null);
       } else if (txt === "Pensum opgaver") {
         a.title = txt;
         var s = document.createElement("span");
         a.replaceChild(s, t);
-        shorten(s, "Pensum opgaver", "Opgaver", 3);
+        shorten(s, "Pensum opgaver", "Opgaver", 2);
       }
     });
-    var lab = document.querySelector(".practice-toggle label span");
-    if (lab && lab.textContent.trim() === "Øvetilstand") {
-      lab.parentElement.title = "Øvetilstand: vis ét trin ad gangen";
-      shorten(lab, "Øvetilstand", "Øv", 2);
-    }
     return true;
   }
 
-  // Står alle menupunkter og Øvetilstand på samme linje?
+  // Står alle menupunkter på samme linje?
   function oneRow() {
     var ul = nav();
-    var items = Array.from(ul.querySelectorAll(":scope > li")).concat(
-      Array.from(document.querySelectorAll(".navbar .practice-toggle")));
+    var items = Array.from(ul.querySelectorAll(":scope > li"));
     var mid = function (el) { var r = el.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
     var y0 = mid(items[0]);
     return items.every(function (el) { return Math.abs(mid(el) - y0) < 8; });

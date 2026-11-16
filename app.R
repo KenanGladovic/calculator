@@ -37,10 +37,7 @@ ui <- do.call(page_navbar, c(
          nav_panel("Eksamenssæt", mod_eksamen_ui("eksamen"), value = "eksamen"),
          nav_panel("Ugesedler", mod_ugesedler_ui("ugesedler"), value = "ugesedler"))),
   registry_nav(),
-  list(nav_panel("Noter", mod_notes_ui("notes"), value = "notes"),
-       nav_spacer(),
-       nav_item(tags$div(class = "practice-toggle",
-         checkboxInput("practice", "Øvetilstand", FALSE))))
+  list(nav_panel("Noter", mod_notes_ui("notes"), value = "notes"))
 ))
 
 server <- function(input, output, session) {

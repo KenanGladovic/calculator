@@ -56,11 +56,6 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 /* Kun den aktive side er understreget. Bootstraps nav-underline understreger også et punkt med
    fokus, så "Start" så aktiv ud efter et klik på et søgeresultat. Tastaturfokus vises stadig med omrids. */
 .navbar .nav-underline .nav-link:focus:not(.active):not(:hover) { border-bottom-color: transparent; }
-.practice-toggle { display: flex; align-items: center; height: 100%; }
-.practice-toggle .form-group { margin: 0; width: auto; }
-.practice-toggle .checkbox { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
-.practice-toggle .checkbox label { display: flex; align-items: center; gap: var(--s1); cursor: pointer; }
-.practice-toggle input { margin: 0; }
 
 /* Tekst uden for papiret */
 .page-intro { color: var(--muted); max-width: 72ch; margin: 0 0 var(--s3); }
@@ -239,7 +234,14 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 .plot-caption { font-size: var(--fs-sm); max-width: 100ch; margin-top: var(--s2); }
 .plot-caption p { margin-bottom: var(--s2); }
 
-/* Øvetilstand */
+/* Øvetilstand. Kontakten står i øverste højre hjørne af resultatet, på linje med svarene (flexbox). Svarene får den
+   plads, der er tilbage; på en smal skærm flytter kontakten ned under svarene */
+.result-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s2) var(--s4); }
+.result-head > .answers { flex: 1 1 320px; min-width: 0; }
+.practice-toggle { flex: none; display: flex; align-items: center; gap: var(--s2); margin: 0; padding: var(--s1) var(--s2);
+  font-size: var(--fs-sm); color: var(--muted); background: var(--paper); cursor: pointer; border-radius: var(--radius); }
+.practice-toggle .practice-cb { margin: 0; cursor: pointer; }
+body.practice .practice-toggle { color: var(--ink); font-weight: 600; }
 .next-step { display: none; margin-top: var(--s1); }
 body.practice .next-step:not([hidden]) { display: inline-block; }
 .answer-hidden .answers, .answer-hidden .result-extra, .answer-hidden .shiny-plot-output, .answer-hidden .plot-caption { visibility: hidden; }
@@ -436,12 +438,12 @@ body.practice .next-step:not([hidden]) { display: inline-block; }
   margin-left: var(--s2); padding-left: var(--s2); border-left: 1px solid var(--grid);
 }
 
-/* Menulinjen tilpasser sig bredden (app.js sætter nav-fit-1 … nav-fit-5 på body, kun hvis der mangler plads) */
+/* Menulinjen tilpasser sig bredden (app.js sætter nav-fit-1 … nav-fit-4 på body, kun hvis der mangler plads) */
 .nav-short { display: none; }
 .nav-fit-1 .navbar .navbar-nav .nav-link { padding-left: var(--s1); padding-right: var(--s1); }
 .nav-fit-1 .navbar .navbar-nav > li:has(a[data-value="two"]), .nav-fit-1 .navbar .navbar-nav > li:has(a[data-value="sim"]) {
   margin-left: var(--s1); padding-left: var(--s1);
 }
-.nav-fit-2 .nav-long[data-fit="2"], .nav-fit-3 .nav-long[data-fit="3"], .nav-fit-4 .nav-long[data-fit="4"] { display: none; }
-.nav-fit-2 .nav-short[data-fit="2"], .nav-fit-3 .nav-short[data-fit="3"], .nav-fit-4 .nav-short[data-fit="4"] { display: inline; }
-.nav-fit-5 .navbar .nav-name { display: none; }
+.nav-fit-2 .nav-long[data-fit="2"], .nav-fit-3 .nav-long[data-fit="3"] { display: none; }
+.nav-fit-2 .nav-short[data-fit="2"], .nav-fit-3 .nav-short[data-fit="3"] { display: inline; }
+.nav-fit-4 .navbar .nav-name { display: none; }

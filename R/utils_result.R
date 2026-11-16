@@ -167,14 +167,17 @@ render_calc <- function(res) {
     return(tags$div(class = "result-error", tags$strong("Tjek input: "), res$message))
   }
   tags$div(class = "result",
-    # Hovedsvaret (res$main, ellers det første) er størst og det eneste dobbeltunderstregede
-    # res$main = 0: intet hovedsvar, alle svar vises ens i et gitter (fx To hændelser)
-    if (identical(res$main, 0)) tags$div(class = "answers answers-grid", lapply(res$answers, answer_tag)) else {
-      k <- if (!is.null(res$main) && res$main <= length(res$answers)) res$main else 1
-      tags$div(class = "answers",
-        if (length(res$answers)) answer_tag(res$answers[[k]], main = TRUE),
-        if (length(res$answers) > 1) tags$div(class = "answers-rest", lapply(res$answers[-k], answer_tag)))
-    },
+    # Svarene til venstre og kontakten til øvetilstanden i øverste højre hjørne, tæt på det, den styrer
+    tags$div(class = "result-head",
+      # Hovedsvaret (res$main, ellers det første) er størst og det eneste dobbeltunderstregede
+      # res$main = 0: intet hovedsvar, alle svar vises ens i et gitter (fx To hændelser)
+      if (identical(res$main, 0)) tags$div(class = "answers answers-grid", lapply(res$answers, answer_tag)) else {
+        k <- if (!is.null(res$main) && res$main <= length(res$answers)) res$main else 1
+        tags$div(class = "answers",
+          if (length(res$answers)) answer_tag(res$answers[[k]], main = TRUE),
+          if (length(res$answers) > 1) tags$div(class = "answers-rest", lapply(res$answers[-k], answer_tag)))
+      },
+      practice_toggle()),
     # res$code_first: R-koden er en del af svaret (fx "angiv R-koden"), så den står åben under svarene
     if (isTRUE(res$code_first)) code_tag(res$code, open = TRUE),
     if (length(res$notes)) tags$div(class = "calc-notes", lapply(res$notes, tags$p)),
@@ -182,6 +185,14 @@ render_calc <- function(res) {
     steps_tag(res$steps),
     tags$button(type = "button", class = "btn btn-sm btn-outline-primary next-step", "Vis næste trin")
   )
+}
+
+# Kontakten til øvetilstanden (Kenan, 16.11.2026: flyttet fra menulinjen til resultatet). Den er ikke et Shiny-input:
+# app.js holder tilstanden for hele appen (klassen "practice" på body) og sætter alle kontakter ens
+practice_toggle <- function() {
+  tags$label(class = "practice-toggle", title = "Vis ét trin ad gangen, og skjul svaret, til alle trin er vist",
+             tags$input(type = "checkbox", class = "form-check-input practice-cb"),
+             tags$span("Øvetilstand: ét trin ad gangen"))
 }
 
 # Tabeller og R-kode vises under plottet

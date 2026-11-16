@@ -30,7 +30,7 @@ HOWTO <- list(
   c("Tabel og R-kode",
     "Under plottet: en tabel og R-kode, der giver samme resultat. \"Kopiér\" kopierer koden, fx til statistiklaboratoriet."),
   c("Formler", "Nederst på hver side: de relevante definitioner fra noterne. Alle noter kan søges under Noter."),
-  c("Øvetilstand", "Slå til øverst til højre. Så vises ét trin ad gangen, og svaret skjules, til alle trin er vist."),
+  c("Øvetilstand", "Slå til øverst til højre i resultatet. Så vises ét trin ad gangen, og svaret skjules, til alle trin er vist. Den gælder for alle sider."),
   c("Fejl", "Står der \"Tjek input:\", forklarer teksten, hvad der er galt, og hvordan det rettes.")
 )
 
