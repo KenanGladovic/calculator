@@ -300,3 +300,92 @@
     window.scrollTo(0, 0);
   };
 })();
+
+// Menulinjen tilpasses skærmens bredde (Kenan, 16.11.2026). Er der ikke plads til alt på én linje, gøres menuen
+// tættere i trin, indtil den passer: 1 mindre luft, 2 "Øvetilstand" → "Øv", 3 "Pensum opgaver" → "Opgaver",
+// 4 forkortede kapitelnavne ("1 Sands."), 5 kapitlerne kun med nummer. Det fulde navn står som tooltip.
+// I hamburger-menuen (smal skærm) bruges trin 0.
+(function () {
+  var MAX = 5;
+  var nav = function () { return document.querySelector(".navbar .navbar-nav"); };
+
+  // Lang og kort udgave af en tekst: <span class="nav-long">…</span><span class="nav-short">…</span>
+  function shorten(el, long, short, level) {
+    el.textContent = "";
+    var a = document.createElement("span"); a.className = "nav-long"; a.dataset.fit = level; a.textContent = long;
+    var b = document.createElement("span"); b.className = "nav-short"; b.dataset.fit = level; b.textContent = short;
+    el.appendChild(a); el.appendChild(b);
+  }
+
+  // "Sandsynlighed" → "Sands.", "To variable" → "To var."; navne på højst 7 tegn bliver stående
+  function abbrev(s) {
+    if (s.length <= 7) return s;
+    var w = s.split(" ");
+    if (w.length > 1) return w[0] + " " + (w[1].length > 4 ? w[1].slice(0, 3) + "." : w[1]);
+    return s.slice(0, 5) + ".";
+  }
+
+  function prepare() {
+    var ul = nav();
+    if (!ul || ul.dataset.fitReady) return !!ul;
+    ul.dataset.fitReady = "1";
+    ul.querySelectorAll(":scope > li > .nav-link").forEach(function (a) {
+      var t = a.firstChild;
+      if (!t || t.nodeType !== 3) return;
+      var txt = t.textContent.trim();
+      var m = txt.match(/^(\d+)\s+(.+)$/);
+      if (m) {
+        // "1 Sandsynlighed": nummeret bliver stående, navnet kan skjules
+        a.title = txt;
+        var name = document.createElement("span"); name.className = "nav-name";
+        shorten(name, " " + m[2], " " + abbrev(m[2]), 4);
+        a.replaceChild(document.createTextNode(m[1]), t);
+        a.insertBefore(name, a.childNodes[1] || null);
+      } else if (txt === "Pensum opgaver") {
+        a.title = txt;
+        var s = document.createElement("span");
+        a.replaceChild(s, t);
+        shorten(s, "Pensum opgaver", "Opgaver", 3);
+      }
+    });
+    var lab = document.querySelector(".practice-toggle label span");
+    if (lab && lab.textContent.trim() === "Øvetilstand") {
+      lab.parentElement.title = "Øvetilstand: vis ét trin ad gangen";
+      shorten(lab, "Øvetilstand", "Øv", 2);
+    }
+    return true;
+  }
+
+  // Står alle menupunkter og Øvetilstand på samme linje?
+  function oneRow() {
+    var ul = nav();
+    var items = Array.from(ul.querySelectorAll(":scope > li")).concat(
+      Array.from(document.querySelectorAll(".navbar .practice-toggle")));
+    var mid = function (el) { var r = el.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+    var y0 = mid(items[0]);
+    return items.every(function (el) { return Math.abs(mid(el) - y0) < 8; });
+  }
+
+  function setLevel(k) {
+    for (var i = 1; i <= MAX; i++) document.body.classList.toggle("nav-fit-" + i, i <= k);
+  }
+
+  function fit() {
+    if (!prepare()) return;
+    setLevel(0);
+    var toggler = document.querySelector(".navbar .navbar-toggler");
+    if (toggler && getComputedStyle(toggler).display !== "none") return;
+    for (var k = 1; k <= MAX && !oneRow(); k++) setLevel(k);
+  }
+
+  var pending = false;
+  function schedule() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(function () { pending = false; fit(); });
+  }
+  document.addEventListener("DOMContentLoaded", schedule);
+  window.addEventListener("load", schedule);
+  window.addEventListener("resize", schedule);
+  $(document).on("shiny:connected", schedule);
+})();

@@ -435,3 +435,13 @@ body.practice .next-step:not([hidden]) { display: inline-block; }
 .navbar .navbar-nav > li:has(a[data-value="two"]), .navbar .navbar-nav > li:has(a[data-value="sim"]) {
   margin-left: var(--s2); padding-left: var(--s2); border-left: 1px solid var(--grid);
 }
+
+/* Menulinjen tilpasser sig bredden (app.js sætter nav-fit-1 … nav-fit-5 på body, kun hvis der mangler plads) */
+.nav-short { display: none; }
+.nav-fit-1 .navbar .navbar-nav .nav-link { padding-left: var(--s1); padding-right: var(--s1); }
+.nav-fit-1 .navbar .navbar-nav > li:has(a[data-value="two"]), .nav-fit-1 .navbar .navbar-nav > li:has(a[data-value="sim"]) {
+  margin-left: var(--s1); padding-left: var(--s1);
+}
+.nav-fit-2 .nav-long[data-fit="2"], .nav-fit-3 .nav-long[data-fit="3"], .nav-fit-4 .nav-long[data-fit="4"] { display: none; }
+.nav-fit-2 .nav-short[data-fit="2"], .nav-fit-3 .nav-short[data-fit="3"], .nav-fit-4 .nav-short[data-fit="4"] { display: inline; }
+.nav-fit-5 .navbar .nav-name { display: none; }

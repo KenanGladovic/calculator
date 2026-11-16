@@ -197,7 +197,7 @@ Brugeren har allerede en mental model af faget: bogens kapitler, bogens notation
 - **Alt skal flugte med noget andet.** Formler, tekst og tabeller starter på samme lodrette linje til højre for margenen.
 - **Mål skal hænge matematisk sammen.** Brug en afstandsskala baseret på 4 px (4, 8, 12, 16, 24, 32). Papirets tern er 18 px. Nye afstande vælges fra skalaen, ikke efter øjemål.
 - Brug CSS grid eller flexbox (`layout_columns()`), aldrig absolut positionering til layout.
-- **Menulinjen** står på én række ved 1366 px. Den er delt i tre grupper med en tynd streg: Start og Pensum opgaver | kapitlerne | Værktøjer og Noter, og der er 12 px mellem menupunkterne. Appens navn vises først fra 1600 px. Mål bredden igen, når et menupunkt tilføjes eller omdøbes (Kenan, 15.11.2026).
+- **Menulinjen** står på én række. Den er delt i tre grupper med en tynd streg: Start og Pensum opgaver | kapitlerne | Værktøjer og Noter, og der er 12 px mellem menupunkterne. Appens navn vises først fra 1600 px (Kenan, 15.11.2026). Er skærmen smallere, tilpasser `www/app.js` menuen i trin, indtil den passer (klasserne `nav-fit-1` … `nav-fit-5` på body): 1 mindre luft (8 px), 2 "Øvetilstand" → "Øv", 3 "Pensum opgaver" → "Opgaver", 4 forkortede kapitelnavne ("1 Sands."), 5 kun numre. Det fulde navn står som tooltip. Målt 16.11.2026: 1366 px trin 0, 1280 trin 2, 1229 trin 3, 1024–1152 trin 4, 993 trin 5, under 992 hamburger-menu (Kenan, 16.11.2026).
 - Alt i designet skal være bevidst valgt. Kan man ikke forklare, hvorfor et element har en bestemt størrelse, farve eller ramme, skal det fjernes eller rettes.
 
 ### Skala og visuelt hierarki
