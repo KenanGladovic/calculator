@@ -34,28 +34,28 @@ check_expr <- function(e, vars = character()) {
     if (!nm %in% c(vars, SAFE_CONSTS)) {
       # Typiske fejl: exp^(...) i stedet for exp(...), og e i stedet for exp(1)
       if (nm %in% SAFE_FUNS) {
-        stop(sprintf("%s er en funktion og skal have parentes. Fx skrives e^(-4x) som exp(-4*x), og √x som sqrt(x).", nm),
+        stop(sprintf("%s is a function and needs brackets. E.g. e^(-4x) is written exp(-4*x), and √x as sqrt(x).", nm),
              call. = FALSE)
       }
-      if (nm == "e") stop("Skriv e^(…) som exp(…), fx exp(-4*x). Tallet e alene skrives exp(1).", call. = FALSE)
-      hint <- if (length(vars)) paste0(" Tilladte variable: ", paste(vars, collapse = ", "), ".") else ""
-      stop(sprintf("Ukendt navn '%s'.%s", nm, hint), call. = FALSE)
+      if (nm == "e") stop("Write e^(…) as exp(…), e.g. exp(-4*x). The number e alone is written exp(1).", call. = FALSE)
+      hint <- if (length(vars)) paste0(" Allowed variables: ", paste(vars, collapse = ", "), ".") else ""
+      stop(sprintf("Unknown name '%s'.%s", nm, hint), call. = FALSE)
     }
     return(invisible(TRUE))
   }
   if (is.call(e)) {
-    if (!is.symbol(e[[1]])) stop("Ugyldigt udtryk.", call. = FALSE)
+    if (!is.symbol(e[[1]])) stop("Invalid expression.", call. = FALSE)
     fn <- as.character(e[[1]])
-    if (fn %in% c("=", "<-")) stop("Brug == for lig med, fx x == 1 (ét = virker ikke).", call. = FALSE)
-    if (fn %in% c("&&", "||")) stop(sprintf("Brug %s i stedet for %s, fx x >= 0 & y >= 0.", substr(fn, 1, 1), fn),
+    if (fn %in% c("=", "<-")) stop("Use == for equal to, e.g. x == 1 (a single = does not work).", call. = FALSE)
+    if (fn %in% c("&&", "||")) stop(sprintf("Use %s instead of %s, e.g. x >= 0 & y >= 0.", substr(fn, 1, 1), fn),
                                     call. = FALSE)
     if (!fn %in% SAFE_FUNS) {
-      stop(sprintf("Funktionen '%s' er ikke tilladt her.", fn), call. = FALSE)
+      stop(sprintf("The function '%s' is not allowed here.", fn), call. = FALSE)
     }
     for (a in as.list(e)[-1]) check_expr(a, vars)
     return(invisible(TRUE))
   }
-  stop("Ugyldigt udtryk.", call. = FALSE)
+  stop("Invalid expression.", call. = FALSE)
 }
 
 # Tegn, der følger med, når man kopierer fra en PDF eller en webside, oversat til tastaturets tegn.
@@ -71,12 +71,12 @@ norm_math <- function(text) {
 
 parse_safe <- function(text, vars = character()) {
   text <- trimws(norm_math(text))
-  if (!nzchar(text)) stop("Feltet er tomt.", call. = FALSE)
+  if (!nzchar(text)) stop("The field is empty.", call. = FALSE)
   e <- tryCatch(
     str2lang(text),
     error = function(err) {
-      tip <- if (grepl("[0-9][a-zA-Z(]", text)) " Husk * mellem tal og variabel, fx 2*x." else ""
-      stop(sprintf("Kan ikke læse '%s'.%s", text, tip), call. = FALSE)
+      tip <- if (grepl("[0-9][a-zA-Z(]", text)) " Remember * between a number and a variable, e.g. 2*x." else ""
+      stop(sprintf("Cannot read '%s'.%s", text, tip), call. = FALSE)
     }
   )
   check_expr(e, vars)
@@ -84,7 +84,7 @@ parse_safe <- function(text, vars = character()) {
 }
 
 # Ét tal. Komma accepteres som decimaltegn ("0,25").
-parse_num <- function(text, what = "værdi") {
+parse_num <- function(text, what = "value") {
   if (is.numeric(text)) return(text)
   # Komma er decimaltegn i et rent tal, men skiller argumenter i fx qchisq(0.975, 35)
   text <- trimws(norm_math(text))
@@ -94,7 +94,7 @@ parse_num <- function(text, what = "værdi") {
   })
   v <- eval(e, SAFE_ENV)
   if (!is.numeric(v) || length(v) != 1 || is.na(v)) {
-    stop(sprintf("%s skal være ét tal.", what), call. = FALSE)
+    stop(sprintf("%s must be a single number.", what), call. = FALSE)
   }
   v
 }
@@ -103,7 +103,7 @@ parse_num <- function(text, what = "værdi") {
 # må komma bruges som decimaltegn. "1:6" giver 1, 2, ..., 6.
 parse_vec <- function(text, what = "liste") {
   text <- trimws(text)
-  if (!nzchar(text)) stop(sprintf("%s er tom.", what), call. = FALSE)
+  if (!nzchar(text)) stop(sprintf("%s is empty.", what), call. = FALSE)
   parts <- if (grepl(";", text, fixed = TRUE)) {
     gsub(",", ".", strsplit(text, ";", fixed = TRUE)[[1]], fixed = TRUE)
   } else {
@@ -117,22 +117,22 @@ parse_vec <- function(text, what = "liste") {
     })
     eval(e, SAFE_ENV)
   }))
-  if (!is.numeric(out) || anyNA(out)) stop(sprintf("%s skal bestå af tal.", what), call. = FALSE)
+  if (!is.numeric(out) || anyNA(out)) stop(sprintf("%s must consist of numbers.", what), call. = FALSE)
   out
 }
 
 # Heltal med tjek
-parse_int <- function(text, what = "værdi", min = -Inf) {
+parse_int <- function(text, what = "value", min = -Inf) {
   v <- parse_num(text, what)
-  if (abs(v - round(v)) > 1e-9) stop(sprintf("%s skal være et heltal.", what), call. = FALSE)
+  if (abs(v - round(v)) > 1e-9) stop(sprintf("%s must be an integer.", what), call. = FALSE)
   v <- round(v)
-  if (v < min) stop(sprintf("%s skal være mindst %s.", what, min), call. = FALSE)
+  if (v < min) stop(sprintf("%s must be at least %s.", what, min), call. = FALSE)
   v
 }
 
-parse_prob <- function(text, what = "sandsynlighed") {
+parse_prob <- function(text, what = "probability") {
   v <- parse_num(text, what)
-  if (v < -1e-12 || v > 1 + 1e-12) stop(sprintf("%s skal ligge mellem 0 og 1 (fik %s).", what, fmt_txt(v)),
+  if (v < -1e-12 || v > 1 + 1e-12) stop(sprintf("%s must lie between 0 and 1 (got %s).", what, fmt_txt(v)),
                                         call. = FALSE)
   min(max(v, 0), 1)
 }
@@ -184,9 +184,9 @@ parse_consts <- function(text) {
   for (p in parts) {
     kv <- trimws(strsplit(p, "=", fixed = TRUE)[[1]])
     if (length(kv) != 2 || !grepl("^[A-Za-z][A-Za-z0-9_]*$", kv[1])) {
-      stop(sprintf("Parametre skrives som navn = værdi, fx lambda = 2. Kan ikke læse '%s'.", p), call. = FALSE)
+      stop(sprintf("Parameters are written as name = value, e.g. lambda = 2. Cannot read '%s'.", p), call. = FALSE)
     }
-    if (kv[1] %in% c("x", "y", "c")) stop(sprintf("'%s' kan ikke bruges som parameternavn.", kv[1]), call. = FALSE)
+    if (kv[1] %in% c("x", "y", "c")) stop(sprintf("'%s' cannot be used as a parameter name.", kv[1]), call. = FALSE)
     out[[kv[1]]] <- parse_num(kv[2], kv[1])
   }
   out
@@ -199,6 +199,6 @@ parse_num_c <- function(text, what, consts = list()) {
   e <- tryCatch(parse_safe(text, names(consts)),
                 error = function(err) stop(sprintf("%s: %s", what, conditionMessage(err)), call. = FALSE))
   v <- eval(e, list2env(consts, parent = baseenv()))
-  if (!is.numeric(v) || length(v) != 1 || is.na(v)) stop(sprintf("%s skal være ét tal.", what), call. = FALSE)
+  if (!is.numeric(v) || length(v) != 1 || is.na(v)) stop(sprintf("%s must be a single number.", what), call. = FALSE)
   v
 }

@@ -21,16 +21,16 @@ test_that("kap. 8: MLE for en PMF givet som tabel (V20/21 Opg 8, V21/22 Opg 5, S
   r <- solve_mle_table("-1, 0, 1, 2", "(1 - p)/2; (1 - p)/4; (1 - p)/4; p", c(0, 1, 1, -1, 1, -1, 2), mean_target = 0)
   expect_equal(ans(r, "\\hat p_{ML}"), 1 / 7, tolerance = 1e-10)
   # Delspørgsmål 1: E[X] = −(1 − p)/4 + 2p = 0 giver p = 1/9
-  expect_equal(ans(r, "p \\text{ med } E[X] = 0"), 1 / 9, tolerance = 1e-10)
+  expect_equal(ans(r, "p \\text{ with } E[X] = 0"), 1 / 9, tolerance = 1e-10)
   expect_match(paste(r$code, collapse = "\n"), "optimize(ell, c(0, 1), maximum = TRUE)", fixed = TRUE)
 })
 
 test_that("kap. 8: MLE for en PMF givet som tabel, fejl i input", {
-  expect_error(solve_mle_table("1, 2, 3", "theta/4; theta/2", c(1, 2)), "én sandsynlighed pr. værdi")
+  expect_error(solve_mle_table("1, 2, 3", "theta/4; theta/2", c(1, 2)), "one probability per value")
   expect_error(solve_mle_table("1, 2, 3", "theta/4; theta/2; 1 - 3*theta/4", c(2, 5)), "5")
-  expect_error(solve_mle_table("1, 2, 3", "theta/4; theta/2; theta", c(1, 2)), "summerer")
+  expect_error(solve_mle_table("1, 2, 3", "theta/4; theta/2; theta", c(1, 2)), "sum to")
   expect_error(solve_mle_table("1, 2", "1/2; 1/2", c(1, 2)), "parameter")
-  expect_error(solve_mle_table("1, 2, 3", "theta/4; theta/2; 1 - 3*theta/4", NULL), "observationer")
+  expect_error(solve_mle_table("1, 2, 3", "theta/4; theta/2; 1 - 3*theta/4", NULL), "observations")
 })
 
 test_that("kap. 8: MLE når (x − θ)² skal ganges ud (S26 Opg 8)", {

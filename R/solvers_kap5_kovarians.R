@@ -28,9 +28,9 @@ solve_cov <- function(U_txt, V_txt, mode = c("tal", "fordelinger"), VX = NA, VY 
   nv <- length(vars)
 
   if (mode == "tal") {
-    if (is.na(VX) || is.na(VY)) stop("Skriv Var(X) og Var(Y).", call. = FALSE)
-    if (VX < 0 || VY < 0) stop("En varians kan ikke være negativ.", call. = FALSE)
-    if (CXY^2 > VX * VY + 1e-12) stop(sprintf("|Cov(X, Y)| kan højst være √(Var(X)Var(Y)) = %s (Cauchy–Schwarz). Tjek tallene.", fmt_txt(sqrt(VX * VY))), call. = FALSE)
+    if (is.na(VX) || is.na(VY)) stop("Write Var(X) and Var(Y).", call. = FALSE)
+    if (VX < 0 || VY < 0) stop("A variance cannot be negative.", call. = FALSE)
+    if (CXY^2 > VX * VY + 1e-12) stop(sprintf("|Cov(X, Y)| can be at most √(Var(X)Var(Y)) = %s (Cauchy–Schwarz). Check the numbers.", fmt_txt(sqrt(VX * VY))), call. = FALSE)
     VXs <- c(VX, VY); Cm <- matrix(c(VX, CXY, CXY, VY), 2)
   } else {
     # Momenter og varianser ud fra fordelingerne (uafhængige)
@@ -48,15 +48,15 @@ solve_cov <- function(U_txt, V_txt, mode = c("tal", "fordelinger"), VX = NA, VY 
     VXs <- vapply(seq_len(nv), function(i) mom[[i]](2) - mom[[i]](1)^2, 0)
     Cm <- diag(VXs, nv)
     E <- function(m) mp_expect(m, mom, VARS)
-    dn <- vapply(seq_len(nv), function(i) { d <- dists[[i]]; if (d$kind == "liste") "\\text{egen liste}" else dist_name_tex(d$dist, d$P) }, "")
-    steps <- c(steps, list(step(sprintf("%s er uafhængige, så \\(\\operatorname{Cov} = 0\\) mellem dem. Funktioner af forskellige uafhængige variable, fx \\(X\\) og \\(Y^2\\), er også uafhængige %s, og \\(E[f(X)g(Y)] = E[f(X)]\\,E[g(Y)]\\) %s:",
+    dn <- vapply(seq_len(nv), function(i) { d <- dists[[i]]; if (d$kind == "liste") "\\text{own list}" else dist_name_tex(d$dist, d$P) }, "")
+    steps <- c(steps, list(step(sprintf("%s are independent, so \\(\\operatorname{Cov} = 0\\) between them. Functions of different independent variables, e.g. \\(X\\) and \\(Y^2\\), are also independent %s, and \\(E[f(X)g(Y)] = E[f(X)]\\,E[g(Y)]\\) %s:",
                                         paste0("\\(", paste(VARS, collapse = ", "), "\\)"), sheet_ref("saetning_a2"),
                                         sheet_ref("uafh_generelt")),
       paste0(paste(sprintf("%s \\sim %s", VARS, dn), collapse = ",\\quad "), ",\\qquad E[X^iY^j] = E[X^i]\\,E[Y^j]"))))
   }
   lu <- mp_linear(mU, nv); lv <- mp_linear(mV, nv)
   if (mode == "tal" && (is.null(lu) || is.null(lv))) {
-    stop("Med kendte tal skal U og V være lineære, fx 2*x - 5*y + 1. Til kvadrater som y^2: vælg Fordelinger.",
+    stop("With known numbers U and V must be linear, e.g. 2*x - 5*y + 1. For squares such as y^2: choose distributions.",
          call. = FALSE)
   }
   if (!is.null(lu) && !is.null(lv)) {
@@ -71,18 +71,18 @@ solve_cov <- function(U_txt, V_txt, mode = c("tal", "fordelinger"), VX = NA, VY 
       if (!length(terms)) "0" else paste(terms, collapse = " + ")
     }
     generic <- if (nv == 2) "\\operatorname{Cov}(aX + bY + c,\\ dX + eY + f) = ad\\operatorname{Var}(X) + be\\operatorname{Var}(Y) + (ae + bd)\\operatorname{Cov}(X, Y)"
-               else "\\operatorname{Cov}\\Big(\\sum a_i X_i,\\ \\sum b_j X_j\\Big) = \\sum_i a_i b_i \\operatorname{Var}(X_i) \\quad (\\text{uafhængige})"
+               else "\\operatorname{Cov}\\Big(\\sum a_i X_i,\\ \\sum b_j X_j\\Big) = \\sum_i a_i b_i \\operatorname{Var}(X_i) \\quad (\\text{independent})"
     vnames <- paste(sprintf("\\operatorname{Var}(%s) = %s", VARS, vapply(VXs, ptex, "")), collapse = ",\\; ")
     if (mode == "tal") vnames <- paste0(vnames, ",\\; \\operatorname{Cov}(X, Y) = ", ptex(CXY))
     steps <- c(steps, list(
-      step(sprintf("Regnereglerne for kovarians %s: konstanter forsvinder, kovariansen er lineær i hver plads, og \\(\\operatorname{Cov}(X, X) = \\operatorname{Var}(X)\\):", book_ref("kovarians")), generic),
-      step("De kendte tal:", vnames),
-      step("Sæt ind:", sprintf("\\operatorname{Cov}(%s,\\ %s) = %s = %s", Ut, Vt, ct(outer(a, b)), ptex(cv))),
-      step(sprintf("Variansen af en sum %s, \\(\\operatorname{Var}(aX + bY) = a^2\\operatorname{Var}(X) + b^2\\operatorname{Var}(Y) + 2ab\\operatorname{Cov}(X, Y)\\):", book_ref("varians_sum")),
+      step(sprintf("The rules for covariance %s: constants vanish, the covariance is linear in each argument, and \\(\\operatorname{Cov}(X, X) = \\operatorname{Var}(X)\\):", book_ref("kovarians")), generic),
+      step("The known numbers:", vnames),
+      step("Insert:", sprintf("\\operatorname{Cov}(%s,\\ %s) = %s = %s", Ut, Vt, ct(outer(a, b)), ptex(cv))),
+      step(sprintf("The variance of a sum %s, \\(\\operatorname{Var}(aX + bY) = a^2\\operatorname{Var}(X) + b^2\\operatorname{Var}(Y) + 2ab\\operatorname{Cov}(X, Y)\\):", book_ref("varians_sum")),
            sprintf("\\operatorname{Var}(%s) = %s = %s, \\qquad \\operatorname{Var}(%s) = %s = %s", Ut, ct(outer(a, a)),
                    ptex(VU), Vt, ct(outer(b, b)), ptex(VV)))))
     code <- c(code, if (mode == "tal") c(sprintf("S <- matrix(c(%s, %s, %s, %s), 2)   # Var(X), Cov(X, Y); Cov(X, Y), Var(Y)", rnum(VX), rnum(CXY), rnum(CXY), rnum(VY)),
-                                          sprintf("a <- c(%s); b <- c(%s)   # koefficienterne til X og Y i U og V",
+                                          sprintf("a <- c(%s); b <- c(%s)   # the coefficients of X and Y in U and V",
                                                   paste(rnum(a), collapse = ", "), paste(rnum(b), collapse = ", ")),
                                           "t(a) %*% S %*% b   # Cov(U, V)", "t(a) %*% S %*% a   # Var(U)"))
   } else {
@@ -96,21 +96,21 @@ solve_cov <- function(U_txt, V_txt, mode = c("tal", "fordelinger"), VX = NA, VY 
     })))
     mt <- vapply(sort(used), function(s) { iv <- as.integer(strsplit(s, " ")[[1]]); sprintf("E[%s%s] = %s", VARS[iv[1]], if (iv[2] == 1) "" else sprintf("^{%d}", iv[2]), ptex(mom[[iv[1]]](iv[2]))) }, "")
     steps <- c(steps, list(
-      step(sprintf("Kovarians via definitionen %s:", book_ref("kovarians")),
+      step(sprintf("Covariance from the definition %s:", book_ref("kovarians")),
            "\\operatorname{Cov}(U, V) = E[UV] - E[U]\\,E[V]"),
-      step(paste0("Momenterne, der skal bruges (fra fordelingerne; fx er \\(E[X^2] = \\operatorname{Var}(X) + (E[X])^2\\)",
+      step(paste0("The moments needed (from the distributions; e.g. \\(E[X^2] = \\operatorname{Var}(X) + (E[X])^2\\)",
                   if (any(vapply(dists, function(d) identical(d$dist, "exponential"), logical(1))))
-                    paste0(", og for \\(X \\sim \\text{Exponential}(\\lambda)\\) er \\(E[X^n] = n!/\\lambda^n\\) ",
+                    paste0(", and for \\(X \\sim \\text{Exponential}(\\lambda)\\), \\(E[X^n] = n!/\\lambda^n\\)",
                            sheet_ref("gamma_fkt")),
                   "):"), paste(mt, collapse = ",\\quad ")),
-      step("Middelværdien er lineær, så tag den led for led:",
+      step("The expected value is linear, so take it term by term:",
            sprintf("\\begin{aligned} E[%s] &= %s = %s \\\\ E[%s] &= %s = %s \\end{aligned}", Ut, eU$tex, ptex(eU$value),
                    Vt, eV$tex, ptex(eV$value))),
-      step("Gang \\(UV\\) ud, og tag middelværdien led for led:",
+      step("Expand \\(UV\\), and take the expected value term by term:",
            sprintf("\\begin{aligned} UV &= %s \\\\ E[UV] &= %s = %s \\end{aligned}", mp_tex(mUV, VARS), eUV$tex,
                    ptex(eUV$value))),
-      step("Sæt ind:", sprintf("\\operatorname{Cov}(%s,\\ %s) = %s - %s \\cdot %s = %s", Ut, Vt, ptex(eUV$value), fmtp(eU$value), fmtp(eV$value), ptex(cv))),
-      step("Varianserne på samme måde, \\(\\operatorname{Var}(U) = E[U^2] - (E[U])^2\\):",
+      step("Insert:", sprintf("\\operatorname{Cov}(%s,\\ %s) = %s - %s \\cdot %s = %s", Ut, Vt, ptex(eUV$value), fmtp(eU$value), fmtp(eV$value), ptex(cv))),
+      step("The variances in the same way, \\(\\operatorname{Var}(U) = E[U^2] - (E[U])^2\\):",
            sprintf("\\operatorname{Var}(%s) = %s - %s = %s, \\qquad \\operatorname{Var}(%s) = %s - %s = %s", Ut,
                    ptex(eU2$value), sq_tex(eU$value), ptex(VU),
                    Vt, ptex(eV2$value), sq_tex(eV$value), ptex(VV)))))
@@ -122,26 +122,26 @@ solve_cov <- function(U_txt, V_txt, mode = c("tal", "fordelinger"), VX = NA, VY 
                                      paste(rnum(d$x), collapse = ", "), paste(rnum(d$p), collapse = ", "))
       else sprintf("%s <- %s", vars[i], DIST_SAMPLERS[[d$dist]]$code(d$P))
     }, "")
-    code <- c("set.seed(1); N <- 1e6   # kontrol ved simulering", sim,
-              sprintf("U <- %s; V <- %s", U_txt, V_txt), "cov(U, V)   # tæt på den eksakte værdi")
+    code <- c("set.seed(1); N <- 1e6   # check by simulation", sim,
+              sprintf("U <- %s; V <- %s", U_txt, V_txt), "cov(U, V)   # close to the exact value")
   }
   answers <- c(answers, list(answer(sprintf("\\operatorname{Cov}(%s,\\ %s)", Ut, Vt), cv),
                              answer(sprintf("\\operatorname{Var}(%s)", Ut), VU),
                              answer(sprintf("\\operatorname{Var}(%s)", Vt), VV)))
   if (VU > 1e-14 && VV > 1e-14) {
     rho <- cv / sqrt(VU * VV)
-    steps <- c(steps, list(step(sprintf("Korrelationen %s:", book_ref("korrelation")),
+    steps <- c(steps, list(step(sprintf("The correlation %s:", book_ref("korrelation")),
       sprintf("\\rho(%s,\\ %s) = \\frac{\\operatorname{Cov}(U, V)}{\\sqrt{\\operatorname{Var}(U)\\operatorname{Var}(V)}} = \\frac{%s}{\\sqrt{%s \\cdot %s}} = %s", Ut, Vt, ptex(cv), ptex(VU), ptex(VV), fmt(rho)))))
     answers <- c(answers, list(answer(sprintf("\\rho(%s,\\ %s)", Ut, Vt), rho, exact = FALSE, exact_tex = recognize_constant(rho))))
-    sgn <- if (rho > 1e-12) "positivt korrelerede" else if (rho < -1e-12) "negativt korrelerede" else "ukorrelerede"
-    steps <- c(steps, list(step(sprintf("Fortegnet: \\(U\\) og \\(V\\) er %s.", sgn))))
+    sgn <- if (rho > 1e-12) "positively correlated" else if (rho < -1e-12) "negatively correlated" else "uncorrelated"
+    steps <- c(steps, list(step(sprintf("The sign: \\(U\\) and \\(V\\) are %s.", sgn))))
   }
   # Middelværdier, når de kan findes
   mean_known <- if (mode == "tal") !is.na(EX) && !is.na(EY) else TRUE
   if (mean_known) {
     EUv <- if (mode == "tal") sum(lu * c(1, EX, EY)) else E(mU)$value
     EVv <- if (mode == "tal") sum(lv * c(1, EX, EY)) else E(mV)$value
-    if (mode == "tal") steps <- c(steps, list(step(sprintf("Middelværdien er lineær %s:", book_ref("linearitet")),
+    if (mode == "tal") steps <- c(steps, list(step(sprintf("The expected value is linear %s:", book_ref("linearitet")),
       sprintf("E[%s] = %s, \\qquad E[%s] = %s", Ut, ptex(EUv), Vt, ptex(EVv)))))
     answers <- c(answers, list(answer(sprintf("E[%s]", Ut), EUv), answer(sprintf("E[%s]", Vt), EVv)))
   }
@@ -173,7 +173,7 @@ nice_x <- function(e) tryCatch(with_var("x", ms_tex(ms_of(e, function(z) NA))), 
 solve_total_var <- function(distX, PX, distY, y_exprs) {
   pars <- names(Y_GIVEN_X[[distY]]$params)
   missing <- pars[!nzchar(trimws(unlist(y_exprs[pars])))]
-  if (length(missing)) stop(sprintf("Skriv parameteren %s for Y som udtryk i x, fx x.", paste(missing, collapse = ", ")), call. = FALSE)
+  if (length(missing)) stop(sprintf("Write the parameter %s of Y as an expression in x, e.g. x.", paste(missing, collapse = ", ")), call. = FALSE)
   el <- lapply(setNames(pars, pars), function(nm) tryCatch(parse_safe(y_exprs[[nm]], "x"), error = function(e) stop(sprintf("%s: %s", nm, conditionMessage(e)), call. = FALSE)))
   cm <- COND_MOMENTS[[distY]](el)
   mf <- make_fun(deparse1(cm$m), "x"); vf <- make_fun(deparse1(cm$v), "x")
@@ -195,26 +195,26 @@ solve_total_var <- function(distX, PX, distY, y_exprs) {
     paste(parts, collapse = " = ")
   }
   steps <- list(
-    step("Modellen i to trin:",
+    step("The model in two stages:",
          sprintf("X \\sim %s, \\qquad Y \\mid X = x \\sim %s(%s)", dist_name_tex(distX, PX), ytex, ypar)),
-    step("Den betingede middelværdi og varians fås fra formlerne for fordelingen af \\(Y\\) givet \\(X = x\\):",
+    step("The conditional expectation and variance follow from the formulas for the distribution of \\(Y\\) given \\(X = x\\):",
          sprintf("%s \\quad\\Rightarrow\\quad E[Y \\mid X = x] = %s, \\quad \\operatorname{Var}(Y \\mid X = x) = %s",
                  COND_FORMULA_TEX[[distY]], mt, vt)),
-    step(sprintf("Loven om total forventning %s: tag middelværdien af \\(E[Y \\mid X]\\) over \\(X\\). Brug \\(E[X] = %s\\) og \\(E[X^2] = \\operatorname{Var}(X) + (E[X])^2 = %s\\):",
+    step(sprintf("The law of total expectation %s: take the expected value of \\(E[Y \\mid X]\\) over \\(X\\). Use \\(E[X] = %s\\) and \\(E[X^2] = \\operatorname{Var}(X) + (E[X])^2 = %s\\):",
                  book_ref("itereret"), ptex(EX), ptex(VX + EX^2)),
          sprintf("E[Y] = E\\big[E[Y \\mid X]\\big] = %s", lin_E(cm$m, Em))),
-    step(sprintf("Loven om total varians %s, \\(\\operatorname{Var}(Y) = E[\\operatorname{Var}(Y \\mid X)] + \\operatorname{Var}(E[Y \\mid X])\\). Første led:", book_ref("total_varians")),
+    step(sprintf("The law of total variance %s, \\(\\operatorname{Var}(Y) = E[\\operatorname{Var}(Y \\mid X)] + \\operatorname{Var}(E[Y \\mid X])\\). First term:", book_ref("total_varians")),
          lin_E(cm$v, Ev)),
-    step("Andet led, variansen af \\(E[Y \\mid X]\\):",
+    step("Second term, the variance of \\(E[Y \\mid X]\\):",
          sprintf("\\operatorname{Var}(%s) = E[(%s)^2] - (E[%s])^2 = %s - %s = %s", up(mt), up(mt), up(mt), ptex(Em2),
                  sq_tex(Em), ptex(Vm))),
-    step("Læg de to led sammen:", sprintf("\\operatorname{Var}(Y) = %s + %s = %s", ptex(Ev), ptex(Vm), ptex(VYv))))
+    step("Add the two terms:", sprintf("\\operatorname{Var}(Y) = %s + %s = %s", ptex(Ev), ptex(Vm), ptex(VYv))))
   answers <- list(answer("E[Y \\mid X]", up(mt)), answer("\\operatorname{Var}(Y \\mid X)", up(vt)),
                   answer("E[Y]", Em), answer("\\operatorname{Var}(Y)", VYv))
-  code <- c("set.seed(1); N <- 1e6   # kontrol ved simulering i to trin",
+  code <- c("set.seed(1); N <- 1e6   # check by simulation in two stages",
             sprintf("x <- %s", DIST_SAMPLERS[[distX]]$code(PX)),
-            sprintf("y <- %s   # én Y for hver x", Y_GIVEN_X[[distY]]$code(y_exprs)),
-            "mean(y); var(y)   # tæt på E[Y] og Var(Y)")
+            sprintf("y <- %s   # one Y for each x", Y_GIVEN_X[[distY]]$code(y_exprs)),
+            "mean(y); var(y)   # close to E[Y] and Var(Y)")
   res <- new_result(answers, steps, code = code)
   res$main <- 0
   res

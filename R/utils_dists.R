@@ -10,9 +10,9 @@ DIST_SAMPLERS <- list(
   binomial = list(r = function(n, P) rbinom(n, P$n, P$p),
                   code = function(P) sprintf("rbinom(N, size = %s, prob = %s)", P$n, rnum(P$p))),
   geometric = list(r = function(n, P) rgeom(n, P$p) + 1,
-                   code = function(P) sprintf("rgeom(N, prob = %s) + 1   # + 1: [IPSR] tæller forsøg", rnum(P$p))),
+                   code = function(P) sprintf("rgeom(N, prob = %s) + 1   # + 1: [IPSR] counts trials", rnum(P$p))),
   pascal = list(r = function(n, P) rnbinom(n, P$m, P$p) + P$m,
-                code = function(P) sprintf("rnbinom(N, size = %s, prob = %s) + %s   # + m: [IPSR] tæller forsøg", P$m,
+                code = function(P) sprintf("rnbinom(N, size = %s, prob = %s) + %s   # + m: [IPSR] counts trials", P$m,
                                            rnum(P$p), P$m)),
   hypergeometric = list(r = function(n, P) rhyper(n, P$b, P$r, P$k),
                         code = function(P) sprintf("rhyper(N, m = %s, n = %s, k = %s)", P$b, P$r, P$k)),
@@ -50,7 +50,7 @@ R_FUNS <- list(
                      r = "rexp(N, λ)"),
   normal = list(name = "Normal N(μ, σ²)", cdf = "pnorm(x, μ, σ)", pdf = "dnorm(x, μ, σ)", q = "qnorm(q, μ, σ)",
                 r = "rnorm(N, μ, σ)",
-                note = "σ er spredningen. Kender du variansen σ², så skriv sqrt(σ²)."),
+                note = "σ is the standard deviation. If you know the variance σ², write sqrt(σ²)."),
   gamma = list(name = "Gamma(α, λ)", cdf = "pgamma(x, α, λ)", pdf = "dgamma(x, α, λ)", q = "qgamma(q, α, λ)",
                r = "rgamma(N, α, λ)"),
   chisq = list(name = "χ²(fg)", cdf = "pchisq(x, fg)", pdf = "dchisq(x, fg)", q = "qchisq(q, fg)", r = "rchisq(N, fg)"),
@@ -68,15 +68,15 @@ r_call <- function(dist, what, x = NULL) {
 dist_spec <- function(dist) {
   if (!is.null(DISC_DISTS[[dist]])) return(c(DISC_DISTS[[dist]], kind = "disc"))
   if (!is.null(CONT_DISTS[[dist]])) return(c(CONT_DISTS[[dist]], kind = "cont"))
-  stop("Ukendt fordeling.", call. = FALSE)
+  stop("Unknown distribution.", call. = FALSE)
 }
 
 # Valg til selectInput, delt i diskrete og kontinuerte
 dist_choices <- function(disc = TRUE, cont = TRUE) {
   out <- list()
   lab <- function(L) setNames(names(L), vapply(L, function(d) sub(" –.*", "", d$label), ""))
-  if (disc) out[["Diskrete"]] <- lab(DISC_DISTS)
-  if (cont) out[["Kontinuerte"]] <- lab(CONT_DISTS)
+  if (disc) out[["Discrete"]] <- lab(DISC_DISTS)
+  if (cont) out[["Continuous"]] <- lab(CONT_DISTS)
   out
 }
 

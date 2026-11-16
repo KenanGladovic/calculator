@@ -86,7 +86,7 @@ mod_disc_ui <- function(id) {
       conditionalPanel(cond_js(ns, "query", c("eq", "le", "lt", "ge", "gt")), num_input(ns("x"), "x", "3")),
       # Intervallet skrives som i opgaven: a < X ≤ b, med < eller ≤ ved hver grænse
       conditionalPanel(cond_js(ns, "query", "between"), interval_row_ui(ns, "2", "4")),
-      conditionalPanel(cond_js(ns, "query", "quantile"), num_input(ns("q"), "q (sandsynlighed)", "0.5")),
+      conditionalPanel(cond_js(ns, "query", "quantile"), num_input(ns("q"), "q (probability)", "0.5")),
       uiOutput(ns("query_help")),
       input_hint
     ),
@@ -193,7 +193,7 @@ mod_cont_ui <- function(id) {
       selectInput(ns("query"), "Compute", CONT_QUERIES),
       conditionalPanel(cond_js(ns, "query", c("le", "gt")), num_input(ns("x"), "x", "1.5")),
       conditionalPanel(cond_js(ns, "query", "between"), interval_row_ui(ns, "-1", "1", "lt", "lt")),
-      conditionalPanel(cond_js(ns, "query", "quantile"), num_input(ns("q"), "q (sandsynlighed)", "0.975")),
+      conditionalPanel(cond_js(ns, "query", "quantile"), num_input(ns("q"), "q (probability)", "0.975")),
       conditionalPanel(cond_js(ns, "query", "cond"),
         layout_columns(col_widths = c(6, 6), num_input(ns("s"), "s", "1"), num_input(ns("t"), "t", "2"))),
       uiOutput(ns("query_help")),

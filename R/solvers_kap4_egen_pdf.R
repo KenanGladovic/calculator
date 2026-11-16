@@ -11,13 +11,13 @@ consts_tex <- function(consts) {
 
 consts_step <- function(consts) {
   if (!length(consts)) return(list())
-  list(step("Parametrene står som symboler i formlerne. Tallene er regnet med testværdierne, så du kan tjekke et symbolsk svar ved at indsætte dem:",
+  list(step("The parameters appear as symbols in the formulas. The numbers are computed with the test values, so you can check a symbolic answer by inserting them:",
             consts_tex(consts)))
 }
 
 # Byg tætheden: finder c hvis udtrykket indeholder c
 build_density <- function(f_expr, lo, hi, consts = list()) {
-  if (lo >= hi) stop("Nedre grænse skal være mindre end øvre grænse.", call. = FALSE)
+  if (lo >= hi) stop("The lower limit must be less than the upper limit.", call. = FALSE)
   has_c <- expr_has_var(f_expr, "c")
   f1 <- make_fun(f_expr, "x", c(list(c = 1), consts))
   steps <- list()
@@ -28,22 +28,22 @@ build_density <- function(f_expr, lo, hi, consts = list()) {
     f2 <- make_fun(f_expr, "x", c(list(c = 2), consts))
     probe <- seq(if (is.finite(lo)) lo else -5, if (is.finite(hi)) hi else 5, length.out = 7)[2:6]
     if (max(abs(f2(probe) - 2 * f1(probe))) > 1e-9 * max(1, abs(f1(probe)))) {
-      stop("c skal indgå som en konstant faktor, fx c*x^2.", call. = FALSE)
+      stop("c must appear as a constant factor, e.g. c*x^2.", call. = FALSE)
     }
     I <- integ(f1, lo, hi)
-    if (I <= 0) stop("Integralet af udtrykket (med c = 1) er ikke positivt.", call. = FALSE)
+    if (I <= 0) stop("The integral of the expression (with c = 1) is not positive.", call. = FALSE)
     cval <- 1 / I
-    steps <- c(steps, list(step("En tæthed skal integrere til 1. Sæt c uden for integralet og løs:",
+    steps <- c(steps, list(step("A PDF must integrate to 1. Take c outside the integral and solve:",
       tpl("\\int_{`lo`}^{`hi`} `f` \\,dx = c \\cdot `I` = 1 \\;\\Rightarrow\\; c = \\frac{1}{`I`} = `c`",
           lo = b[1], hi = b[2], f = ftex, I = I, c = cval))))
   }
   f <- make_fun(f_expr, "x", c(list(c = if (is.null(cval)) 1 else cval), consts))
   fs <- function(x) ifelse(x >= lo & x <= hi, f(x), 0)
   grid <- seq(if (is.finite(lo)) lo else -50, if (is.finite(hi)) hi else 50, length.out = 2001)
-  if (any(f(grid) < -1e-10, na.rm = TRUE)) stop("Tætheden er negativ et sted i intervallet. En tæthed skal være ≥ 0.", call. = FALSE)
+  if (any(f(grid) < -1e-10, na.rm = TRUE)) stop("The PDF is negative somewhere in the interval. A PDF must be ≥ 0.", call. = FALSE)
   tot <- integ(f, lo, hi)
   if (abs(tot - 1) > 1e-6) {
-    stop(sprintf("Tætheden integrerer til %s, ikke 1. Skriv en konstant c i udtrykket, hvis den skal findes.", fmt_txt(tot)), call. = FALSE)
+    stop(sprintf("The PDF integrates to %s, not 1. Write a constant c in the expression if it must be found.", fmt_txt(tot)), call. = FALSE)
   }
   list(f = f, fs = fs, cval = cval, steps = steps, lo = lo, hi = hi, ftex = ftex, b = b, f_expr = f_expr)
 }
@@ -85,11 +85,11 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
   EX2 <- integ_or_inf(function(x) x^2 * f(x), lo, hi)
   V <- if (is.finite(EX) && is.finite(EX2)) EX2 - EX^2 else Inf
   steps <- c(steps, list(
-    step(paste("Middelværdi", book_ref("kont_forv")) |> paste0(":"),
+    step(paste("Expected value", book_ref("kont_forv")) |> paste0(":"),
          tpl("E[X] = \\int_{`lo`}^{`hi`} x \\cdot f_X(x)\\,dx = \\int_{`lo`}^{`hi`} x \\cdot `f` \\,dx = `v`",
                              lo = B[1], hi = B[2], f = if (is.null(dens$cval)) dens$ftex else sub("\\bc\\b", fmt(dens$cval), dens$ftex), v = EX)),
-    step("Andet moment:", tpl("E[X^2] = \\int_{`lo`}^{`hi`} x^2 f_X(x)\\,dx = `v`", lo = B[1], hi = B[2], v = EX2)),
-    step("Varians. Definitionen \\(\\operatorname{Var}(X) = E[(X - \\mu_X)^2]\\) omskrives til genvejsformlen:",
+    step("Second moment:", tpl("E[X^2] = \\int_{`lo`}^{`hi`} x^2 f_X(x)\\,dx = `v`", lo = B[1], hi = B[2], v = EX2)),
+    step("Variance. The definition \\(\\operatorname{Var}(X) = E[(X - \\mu_X)^2]\\) is rewritten as the computational formula:",
          tpl("\\operatorname{Var}(X) = E\\big[(X - \\mu_X)^2\\big] = E[X^2] - (E[X])^2 = `a` - `b`^2 = `v`, \\quad \\sigma = `s`",
                                              a = EX2, b = fmtp(EX), v = V, s = sqrt(max(V, 0))))
   ))
@@ -102,7 +102,7 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
   code <- c(sprintf("f <- function(x%s%s) %s", cdef, pdef, f_expr),
             sprintf("lo <- %s; hi <- %s", rnum(lo), rnum(hi)))
   if (!is.null(dens$cval)) code <- c(code,
-                                     sprintf("# c fundet som 1 / integrate(function(x) f(x, c = 1), lo, hi)$value"))
+                                     sprintf("# c found as 1 / integrate(function(x) f(x, c = 1), lo, hi)$value"))
   code <- c(code, "EX  <- integrate(function(x) x * f(x), lo, hi)$value",
             "EX2 <- integrate(function(x) x^2 * f(x), lo, hi)$value", "VarX <- EX2 - EX^2")
 
@@ -110,43 +110,43 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
   rec <- if (!length(consts) && is.finite(V)) recognize_density(f, lo, hi, EX, V) else NULL
   if (!is.null(rec)) {
     steps <- c(steps, list(
-      step(paste("Genkend fordelingen:", rec$why,
-                 "(Fundet ved at sammenligne tætheden med standardfordelingerne i 25 punkter.)"),
+      step(paste("Recognize the distribution:", rec$why,
+                 "(Found by comparing the PDF with the special distributions at 25 points.)"),
            paste0(if (!is.null(rec$f_tex)) paste0("f_X(x) = ", rec$f_tex, " \\;\\Rightarrow\\; ") else "X \\sim ", rec$name)),
-      step("Fordelingsfunktionen er derfor:", paste0("F_X(x) = ", rec$F_tex))
+      step("The CDF is therefore:", paste0("F_X(x) = ", rec$F_tex))
     ))
-    if (!is.null(rec$r_code)) code <- c(code, sprintf("# X ~ %s, så F(x) er: %s", gsub("\\\\text\\{|\\}|\\\\", "", rec$name), rec$r_code))
+    if (!is.null(rec$r_code)) code <- c(code, sprintf("# X ~ %s, so F(x) is: %s", gsub("\\\\text\\{|\\}|\\\\", "", rec$name), rec$r_code))
   } else {
     rows <- list(c(tpl("\\int_{`lo`}^{x} f_X(t)\\,dt", lo = B[1]),
                    if (is.finite(hi)) tpl("`lo` \\le x < `hi`", lo = B[1], hi = B[2]) else tpl("x \\ge `lo`", lo = B[1])))
     if (is.finite(lo)) rows <- c(list(c("0", tpl("x < `lo`", lo = B[1]))), rows)
     if (is.finite(hi)) rows <- c(rows, list(c("1", tpl("x \\ge `hi`", hi = B[2]))))
     steps <- c(steps, list(step(
-      "Fordelingsfunktionen er integralet af tætheden op til x. Tætheden ligner ikke en standardfordeling, så integralet må løses i hånden. Tabellen nedenfor giver værdier til at tjekke svaret med.",
+      "The CDF is the integral of the PDF up to x. The PDF does not look like a special distribution, so the integral must be solved by hand. The table below gives values to check the answer with.",
       paste0("F_X(x) = ", cases_tex(rows)))))
   }
 
   if (!is.na(x0)) {
     v <- Fn(x0)
-    steps <- c(steps, list(step("Fordelingsfunktionen i \\(x\\):", tpl("F_X(`x`) = P(X \\le `x`) = \\int_{`lo`}^{`x`} f_X(t)\\,dt = `v`", x = x0, lo = B[1], v = v))))
+    steps <- c(steps, list(step("The CDF at \\(x\\):", tpl("F_X(`x`) = P(X \\le `x`) = \\int_{`lo`}^{`x`} f_X(t)\\,dt = `v`", x = x0, lo = B[1], v = v))))
     answers <- c(answers, list(answer(tpl("F_X(`x`)", x = x0), v)))
     code <- c(code, sprintf("integrate(f, lo, %s)$value   # F(%s)", rnum(x0), rnum(x0)))
   }
   if (!is.na(a) && !is.na(b)) {
-    if (a > b) stop("a skal være mindre end b.", call. = FALSE)
+    if (a > b) stop("a must be less than b.", call. = FALSE)
     v <- integ(f, max(a, lo), min(b, hi))
     if (max(a, lo) >= min(b, hi)) v <- 0
-    steps <- c(steps, list(step("Sandsynlighed for et interval = arealet under tætheden:", tpl("P(`a` < X < `b`) = \\int_{`a`}^{`b`} f_X(x)\\,dx = `v`", a = a, b = b, v = v))))
+    steps <- c(steps, list(step("Probability of an interval = the area under the PDF:", tpl("P(`a` < X < `b`) = \\int_{`a`}^{`b`} f_X(x)\\,dx = `v`", a = a, b = b, v = v))))
     ex <- if (!is.null(rec) && is.function(rec$interval) && v > 0) rec$interval(a, b)
-    if (!is.null(ex)) steps <- c(steps, list(step("Med fordelingsfunktionen fra før, på eksakt form:", ex$step)))
+    if (!is.null(ex)) steps <- c(steps, list(step("With the CDF from before, in exact form:", ex$step)))
     answers <- c(answers, list(answer(tpl("P(`a` < X < `b`)", a = a, b = b), v, exact_tex = ex$tex)))
     code <- c(code, sprintf("integrate(f, %s, %s)$value", rnum(max(a, lo)), rnum(min(b, hi))))
   }
   if (!is.na(q)) {
-    if (q <= 0 || q >= 1) stop("q skal ligge strengt mellem 0 og 1.", call. = FALSE)
+    if (q <= 0 || q >= 1) stop("q must lie strictly between 0 and 1.", call. = FALSE)
     v <- find_quantile(Fn, q, lo, hi)
-    steps <- c(steps, list(step(if (q == 0.5) paste("En median \\(m\\) opfylder \\(P(X \\le m) \\ge \\tfrac12\\) og \\(P(X \\ge m) \\ge \\tfrac12\\)", sheet_ref("median"),
-                                                     "For en kontinuert variabel betyder det, at \\(m\\) løser \\(F(m) = 1/2\\):") else "Fraktilen løser \\(F(x) = q\\):",
+    steps <- c(steps, list(step(if (q == 0.5) paste("A median \\(m\\) satisfies \\(P(X \\le m) \\ge \\tfrac12\\) and \\(P(X \\ge m) \\ge \\tfrac12\\)", sheet_ref("median"),
+                                                     "For a continuous variable this means that \\(m\\) solves \\(F(m) = 1/2\\):") else "The quantile solves \\(F(x) = q\\):",
                                 tpl("\\int_{`lo`}^{x} f_X(t)\\,dt = `q` \\;\\Rightarrow\\; x = `v`", lo = B[1],
                                     q = q, v = v))))
     answers <- c(answers, list(answer(if (q == 0.5) "\\text{median}" else tpl("x_{`q`}", q = q), v, exact = FALSE)))
@@ -156,7 +156,7 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
     g <- make_fun(g_expr, "x", consts)
     EG <- integ(function(x) g(x) * f(x), lo, hi)
     steps <- c(steps,
-               list(step("LOTUS: \\(E[g(X)] = \\int g(x) f(x)\\,dx\\) (uden først at finde fordelingen af \\(g(X)\\)):",
+               list(step("LOTUS: \\(E[g(X)] = \\int g(x) f(x)\\,dx\\) (without first finding the distribution of \\(g(X)\\)):",
                                 tpl("E[`g`] = \\int_{`lo`}^{`hi`} `g` \\cdot f_X(x)\\,dx = `v`",
                                     g = to_tex(str2lang(g_expr)), lo = B[1], hi = B[2], v = EG))))
     answers <- c(answers, list(answer("E[g(X)]", EG)))
@@ -170,28 +170,28 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
     IB <- if (has_B) event_intervals(cond_expr, lo, hi, consts)
     if (has_A) {
       pA <- integ_intervals(f, IA)
-      steps <- c(steps, list(step("Hændelsen A som et område på x-aksen, og sandsynligheden som arealet over det:",
+      steps <- c(steps, list(step("The event A as a region on the x axis, and the probability as the area above it:",
                                   paste0("A = ", event_tex(event_expr, IA), ", \\quad P(A) = `v`") |> tpl(v = pA))))
       answers <- c(answers, list(answer("P(A)", pA)))
     }
     if (has_B) {
       pB <- integ_intervals(f, IB)
-      if (pB <= 0) stop("P(B) = 0, så der kan ikke betinges på B.", call. = FALSE)
-      steps <- c(steps, list(step("Betingelsen \\(B\\):", paste0("B = ", event_tex(cond_expr, IB), ", \\quad P(B) = `v`") |> tpl(v = pB))))
+      if (pB <= 0) stop("P(B) = 0, so one cannot condition on B.", call. = FALSE)
+      steps <- c(steps, list(step("The condition \\(B\\):", paste0("B = ", event_tex(cond_expr, IB), ", \\quad P(B) = `v`") |> tpl(v = pB))))
       answers <- c(answers, list(answer("P(B)", pB)))
       if (has_A) {
         IAB <- intersect_intervals(IA, IB)
         pAB <- integ_intervals(f, IAB)
         v <- pAB / pB
         steps <- c(steps, list(
-          step("Snittet \\(A \\cap B\\):",
+          step("The intersection \\(A \\cap B\\):",
                tpl("A \\cap B = `iv`, \\quad P(A \\cap B) = `v`", iv = intervals_tex(IAB), v = pAB)),
-          step("Definitionen af betinget sandsynlighed:",
+          step("The definition of conditional probability:",
                tpl("P(A \\mid B) = \\frac{P(A \\cap B)}{P(B)} = \\frac{`n`}{`d`} = `v`", n = pAB, d = pB, v = v))))
         answers <- c(answers, list(answer("P(A \\mid B)", v)))
       }
       EXB <- integ_intervals(function(x) x * f(x), IB) / pB
-      steps <- c(steps, list(step("Betinget middelværdi: brug den betingede tæthed \\(f(x)/P(B)\\) på \\(B\\):",
+      steps <- c(steps, list(step("Conditional expectation: use the conditional PDF \\(f(x)/P(B)\\) on \\(B\\):",
                                   tpl("E[X \\mid B] = \\frac{1}{P(B)} \\int_B x f_X(x)\\,dx = `v`", v = EXB))))
       answers <- c(answers, list(answer("E[X \\mid B]", EXB)))
     }
@@ -209,7 +209,7 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
       gT <- var_tex(qq$a)
       steps <- c(steps, list(
         step(paste("LOTUS", book_ref("kont_forv"),
-                   "Integrér \\(g(x) f(x)\\). Man behøver ikke først finde fordelingen af \\(g(X)\\):"),
+                   "Integrate \\(g(x) f(x)\\). There is no need to find the distribution of \\(g(X)\\) first:"),
              tpl("E[`g`] = \\int_{`lo`}^{`hi`} `gx` \\cdot f_X(x)\\,dx = `v`", g = gT, gx = to_tex(str2lang(qq$a)),
                  lo = B[1], hi = B[2], v = EG)),
         step(NULL, tpl("\\operatorname{Var}(`g`) = E[(`g`)^2] - (E[`g`])^2 = `v`", g = gT, v = VG))))
@@ -218,17 +218,17 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
     } else if (qq$type == "prob") {
       IA <- event_intervals(qq$a, lo, hi, consts)
       pA <- integ_intervals(f, IA)
-      steps <- c(steps, list(step("Hændelsen som et område på x-aksen. Sandsynligheden er arealet under tætheden over området:",
+      steps <- c(steps, list(step("The event as a region on the x axis. The probability is the area under the PDF over the region:",
                                   paste0(event_tex(qq$a, IA), ", \\quad P(", var_tex(qq$a), ") = `v`") |> tpl(v = pA))))
       answers <- c(answers, list(answer(sprintf("P(%s)", var_tex(qq$a)), pA)))
     } else if (qq$type == "cond") {
       if (empty(qq$b)) next
       IA <- event_intervals(qq$a, lo, hi, consts); IB <- event_intervals(qq$b, lo, hi, consts)
       pB <- integ_intervals(f, IB)
-      if (pB <= 0) stop("P(B) = 0, så der kan ikke betinges på B.", call. = FALSE)
+      if (pB <= 0) stop("P(B) = 0, so one cannot condition on B.", call. = FALSE)
       pAB <- integ_intervals(f, intersect_intervals(IA, IB))
       At <- var_tex(qq$a); Bt <- var_tex(qq$b)
-      steps <- c(steps, list(step(paste("Betinget sandsynlighed", book_ref("betinget"), "Arealet over både \\(A\\) og \\(B\\) delt med arealet over \\(B\\):"),
+      steps <- c(steps, list(step(paste("Conditional probability", book_ref("betinget"), "The area over both \\(A\\) and \\(B\\) divided by the area over \\(B\\):"),
         tpl("P(`A` \\mid `B`) = \\frac{P(`A`,\\ `B`)}{P(`B`)} = \\frac{`n`}{`d`} = `v`", A = At, B = Bt, n = pAB,
             d = pB, v = pAB / pB))))
       answers <- c(answers, list(answer(sprintf("P(%s \\mid %s)", At, Bt), pAB / pB)))
@@ -247,11 +247,11 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
     nums <- Filter(function(a) is.numeric(a$value), answers)
     hit <- Filter(function(a) abs(a$value - cv) <= 1e-6 * max(1, abs(cv)), nums)
     steps <- c(steps, list(step(
-      if (length(hit)) sprintf("Dit udtryk giver samme tal som %s. Det passer.",
-                               paste(vapply(hit, function(a) sprintf("\\(%s\\)", a$label), ""), collapse = " og "))
-      else "Dit udtryk matcher ikke nogen af svarene ovenfor med disse testværdier. Tjek regningen, eller prøv med andre testværdier.",
+      if (length(hit)) sprintf("Your expression gives the same number as %s. It is correct.",
+                               paste(vapply(hit, function(a) sprintf("\\(%s\\)", a$label), ""), collapse = " and "))
+      else "Your expression does not match any of the answers above with these test values. Check the calculation, or try other test values.",
       tpl("`e` = `v`", e = to_tex(str2lang(check_expr)), v = cv))))
-    answers <- c(answers, list(answer("\\text{dit udtryk}", cv, exact = FALSE)))
+    answers <- c(answers, list(answer("\\text{your expression}", cv, exact = FALSE)))
   }
 
   # Uden genkendelse: en tabel med F(x) til at tjekke en håndregning
@@ -269,11 +269,11 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
 
   res <- new_result(answers, steps, code = code, table = tab,
     plot_caption = c(
-      "<b>Venstre: tæthedsfunktionen (PDF)</b> \\(f(x)\\) med den fundne konstant indsat. Hele arealet under kurven er 1.",
-      "<b>Højre: fordelingsfunktionen (CDF)</b> \\(F(x) = P(X \\le x)\\), arealet til venstre for x. Den stiger fra 0 til 1.",
-      if (has_ab) sprintf("Det skraverede areal og den tykke sorte streg er begge \\(P(%s < X < %s) = F(%s) - F(%s)\\).",
+      "<b>Left: the probability density function (PDF)</b> \\(f(x)\\) with the constant found inserted. The whole area under the curve is 1.",
+      "<b>Right: the cumulative distribution function (CDF)</b> \\(F(x) = P(X \\le x)\\), the area to the left of x. It increases from 0 to 1.",
+      if (has_ab) sprintf("The shaded area and the thick black line are both \\(P(%s < X < %s) = F(%s) - F(%s)\\).",
                           fmt_txt(a), fmt_txt(b), fmt_txt(b), fmt_txt(a)),
-      if (!is.na(x0)) sprintf("Den tykke sorte streg fra 0 viser \\(F(%s)\\) som en højde.", fmt_txt(x0))),
+      if (!is.na(x0)) sprintf("The thick black line from 0 shows \\(F(%s)\\) as a height.", fmt_txt(x0))),
     plot = function() {
       par(mfrow = c(1, 2))
       y <- f(xs)
@@ -299,22 +299,22 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
 
 # Fordelingen givet som CDF: differentiér symbolsk med D() og løs som en tæthed
 solve_custom_cont_cdf <- function(F_expr, lo, hi, ..., consts = list()) {
-  Fl <- tryCatch(str2lang(F_expr), error = function(e) stop("Kan ikke læse F(x).", call. = FALSE))
+  Fl <- tryCatch(str2lang(F_expr), error = function(e) stop("Cannot read F(x).", call. = FALSE))
   parse_safe(F_expr, c("x", names(consts)))
   dF <- tryCatch(D(Fl, "x"), error = function(e)
-    stop("F(x) kan ikke differentieres symbolsk. Brug kun +, -, *, /, ^, exp, log, sqrt, sin og cos.", call. = FALSE))
+    stop("F(x) cannot be differentiated symbolically. Use only +, -, *, /, ^, exp, log, sqrt, sin and cos.", call. = FALSE))
   f_expr <- paste(deparse(dF, width.cutoff = 500), collapse = "")
   Ffun <- make_fun(F_expr, "x", consts)
   ends <- c(if (is.finite(lo)) lo else -1e8, if (is.finite(hi)) hi else 1e8)
   Fe <- suppressWarnings(Ffun(ends))
   warn <- NULL
   if (!all(is.finite(Fe)) || abs(Fe[1]) > 1e-4 || abs(Fe[2] - 1) > 1e-4) {
-    warn <- sprintf("Tjek: F(%s) = %s og F(%s) = %s. En fordelingsfunktion skal gå fra 0 til 1 på R_X.",
+    warn <- sprintf("Check: F(%s) = %s and F(%s) = %s. A CDF must go from 0 to 1 on R_X.",
                     fmt_txt(lo), fmt_txt(Fe[1]), fmt_txt(hi), fmt_txt(Fe[2]))
   }
   res <- solve_custom_cont(f_expr, lo, hi, ..., consts = consts)
   pre <- list(
-    step("Fordelingen er givet ved sin CDF. Tætheden er den afledte (differentiér med sædvanlige regler):",
+    step("The distribution is given by its CDF. The PDF is the derivative (differentiate with the usual rules):",
          sprintf("f_X(x) = F_X'(x) = \\frac{d}{dx}\\left(%s\\right) = %s", to_tex(Fl), to_tex(dF)))
   )
   res$steps <- c(pre, res$steps)

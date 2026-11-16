@@ -6,10 +6,10 @@
 CONT_DISTS <- list(
   uniform = list(
     label = "Uniform(a, b)",
-    about = "Alle værdier mellem a og b er lige sandsynlige, så tætheden er vandret. Fx et tilfældigt tidspunkt i et interval.",
+    about = "All values between a and b are equally likely, so the PDF is flat. E.g. a random time in an interval.",
     params = list(a = list(label = "a (lower limit)", default = "0", type = "num"),
                   b = list(label = "b (upper limit)", default = "10", type = "num")),
-    check = function(P) if (P$a >= P$b) stop("a skal være mindre end b.", call. = FALSE),
+    check = function(P) if (P$a >= P$b) stop("a must be less than b.", call. = FALSE),
     range = function(P) c(P$a, P$b),
     d = function(x, P) dunif(x, P$a, P$b), p = function(x, P) punif(x, P$a, P$b),
     q = function(u, P) qunif(u, P$a, P$b),
@@ -32,7 +32,7 @@ CONT_DISTS <- list(
   ),
   exponential = list(
     label = "Exponential(λ)",
-    about = "Ventetiden til den første hændelse, når hændelser kommer med raten λ pr. tidsenhed (i gennemsnit 1/λ). Den er hukommelsesløs.",
+    about = "The waiting time until the first event, when events arrive at rate λ per unit of time (on average 1/λ). It is memoryless.",
     params = list(lambda = list(label = "λ (rate; E[X] = 1/λ)", default = "0.5", type = "pos")),
     check = function(P) NULL,
     range = function(P) c(0, qexp(0.999, P$lambda)),
@@ -54,7 +54,7 @@ CONT_DISTS <- list(
   ),
   normal = list(
     label = "Normal N(μ, σ²)",
-    about = "Klokkeformet og symmetrisk om μ. Andet parameter er variansen σ², ikke spredningen σ. Bruges til målefejl, højder og summer af mange variable (CLT).",
+    about = "Bell-shaped and symmetric about μ. The second parameter is the variance σ², not the standard deviation σ. Used for measurement errors, heights and sums of many variables (CLT).",
     params = list(mu = list(label = "μ (mean)", default = "0", type = "num"),
                   sigma2 = list(label = "σ² = Var(X) (the variance, not σ)", default = "1", type = "pos")),
     check = function(P) NULL,
@@ -78,12 +78,12 @@ CONT_DISTS <- list(
     var_tex = function(P) tpl("\\operatorname{Var}(X) = \\sigma^2 = `v`", v = P$sigma2),
     r_p = function(x, P) sprintf("pnorm(%s, mean = %s, sd = sqrt(%s))", rnum(x), rnum(P$mu), rnum(P$sigma2)),
     r_q = function(u, P) sprintf("qnorm(%s, mean = %s, sd = sqrt(%s))", rnum(u), rnum(P$mu), rnum(P$sigma2)),
-    r_note = "R's pnorm() tager spredningen sd = σ, ikke variansen σ². Derfor sd = sqrt(σ²) i koden."
+    r_note = "R's pnorm() takes the standard deviation sd = σ, not the variance σ². Hence sd = sqrt(σ²) in the code."
   ),
   gamma = list(
     label = "Gamma(α, λ)",
-    about = "Ventetiden til den α'te hændelse med raten λ, dvs. summen af α uafhængige Exponential(λ). Med α = 1 er det Exponential(λ).",
-    params = list(alpha = list(label = "α (form)", default = "3", type = "pos"),
+    about = "The waiting time until the α-th event at rate λ, i.e. the sum of α independent Exponential(λ). With α = 1 it is Exponential(λ).",
+    params = list(alpha = list(label = "α (shape)", default = "3", type = "pos"),
                   lambda = list(label = "λ (rate)", default = "0.5", type = "pos")),
     check = function(P) NULL,
     range = function(P) c(0, qgamma(0.999, P$alpha, P$lambda)),
@@ -98,7 +98,7 @@ CONT_DISTS <- list(
       if (abs(a - round(a)) < 1e-9 && a <= 8) {
         lx <- P$lambda * x
         terms <- sprintf("\\frac{%s^{%d}}{%d!}", fmt(lx), 0:(round(a) - 1), 0:(round(a) - 1))
-        return(tpl("\\text{Heltallig } \\alpha \\text{ (Erlang)}: \\; F_X(x) = 1 - \\sum_{k=0}^{\\alpha-1} e^{-\\lambda x}\\frac{(\\lambda x)^k}{k!} = 1 - e^{-`lx`}\\left(`t`\\right) = `v`",
+        return(tpl("\\text{Integer } \\alpha \\text{ (Erlang)}: \\; F_X(x) = 1 - \\sum_{k=0}^{\\alpha-1} e^{-\\lambda x}\\frac{(\\lambda x)^k}{k!} = 1 - e^{-`lx`}\\left(`t`\\right) = `v`",
                    lx = lx, t = paste(terms, collapse = " + "), v = v))
       }
       tpl("F_X(`x`) = \\int_0^{`x`} f_X(t)\\,dt = `v` \\quad \\text{(numerisk, pgamma)}", x = x, v = v)
@@ -117,15 +117,15 @@ CONT_DISTS <- list(
 CONT_QUERIES <- c(
   "P(X ≤ x)" = "le", "P(X > x)" = "gt", "Interval, e.g. P(a < X < b)" = "between",
   "Quantile: find x with P(X ≤ x) = q" = "quantile",
-  "Betinget: P(X > s + t | X > s)" = "cond"
+  "Conditional: P(X > s + t | X > s)" = "cond"
 )
 
 # Kort begrundelse for hver model, til "argumentér for, hvilken fordeling du vælger"
 CONT_MODEL_WHY <- list(
-  uniform = "Model: \\(X\\) er lige sandsynlig overalt i intervallet \\([a, b]\\) og kan ikke ligge udenfor. Derfor Uniform.",
-  exponential = "Model: \\(X\\) er en ventetid til første hændelse, når hændelser sker uafhængigt med konstant rate \\(\\lambda\\). Ventetiden er hukommelsesløs. Derfor Exponential.",
-  normal = "Model: \\(X\\) er symmetrisk og klokkeformet om \\(\\mu\\), fx en målefejl eller en sum af mange uafhængige bidrag (CLT). Derfor Normal.",
-  gamma = "Model: \\(X\\) er ventetiden til den \\(\\alpha\\)\'te hændelse med rate \\(\\lambda\\), dvs. summen af \\(\\alpha\\) uafhængige \\(\\text{Exponential}(\\lambda)\\). Derfor Gamma."
+  uniform = "Model: \\(X\\) is equally likely everywhere in the interval \\([a, b]\\) and cannot lie outside it. Hence Uniform.",
+  exponential = "Model: \\(X\\) is a waiting time until the first event, when events occur independently at a constant rate \\(\\lambda\\). The waiting time is memoryless. Hence Exponential.",
+  normal = "Model: \\(X\\) is symmetric and bell-shaped about \\(\\mu\\), e.g. a measurement error or a sum of many independent contributions (CLT). Hence Normal.",
+  gamma = "Model: \\(X\\) is the waiting time until the \\(\\alpha\\)-th event at rate \\(\\lambda\\), i.e. the sum of \\(\\alpha\\) independent \\(\\text{Exponential}(\\lambda)\\). Hence Gamma."
 )
 
 # Tætheden for en standardfordeling som udtryk i x med støtte, fx til Transformation
@@ -143,7 +143,7 @@ cont_density_expr <- function(dist, P, consts = list()) {
     gamma = list(f = sprintf("%s^%s*x^(%s - 1)*exp(-%s*x)/gamma(%s)", pv(P$lambda), pv(P$alpha), pv(P$alpha),
                              pv(P$lambda), pv(P$alpha)),
                  lo = 0, hi = Inf),
-    stop("Ukendt fordeling.", call. = FALSE))
+    stop("Unknown distribution.", call. = FALSE))
 }
 
 solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t = NA,
@@ -152,37 +152,37 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
   D$check(P)
   steps <- list(
     step(paste(CONT_MODEL_WHY[[dist]], book_ref(dist)), sprintf("X \\sim %s", dist_name_tex(dist, P))),
-    step(paste("Tæthedsfunktion (PDF)", book_ref("pdf")) |> paste0(":"), D$pdf_tex))
+    step(paste("Probability density function (PDF)", book_ref("pdf")) |> paste0(":"), D$pdf_tex))
   notes <- if (!is.null(D$r_note)) list(D$r_note) else NULL
   shade <- NULL
 
   res <- switch(query,
     le = {
       v <- D$p(x, P)
-      steps <- c(steps, list(step("For en kontinuert variabel er \\(P(X = x) = 0\\), så \\(P(X \\le x) = P(X < x) = F(x)\\):", D$cdf_step(x, P))))
+      steps <- c(steps, list(step("For a continuous variable \\(P(X = x) = 0\\), so \\(P(X \\le x) = P(X < x) = F(x)\\):", D$cdf_step(x, P))))
       shade <- c(-Inf, x)
       list(lab = tpl("P(X \\le `x`)", x = x), v = v, code = D$r_p(x, P), mark = list(list(x = x, y0 = 0, y1 = v)),
-           cap = sprintf("Tyk sort streg: fra 0 op til \\(F(%s)\\). Kurvens højde i %s er lig med det skraverede areal til venstre.",
+           cap = sprintf("Thick black line: from 0 up to \\(F(%s)\\). The height of the curve at %s equals the shaded area on the left.",
                          fmt_txt(x), fmt_txt(x)))
     },
     gt = {
       v <- 1 - D$p(x, P)
-      steps <- c(steps, list(step("Komplement:", tpl("P(X > `x`) = 1 - F_X(`x`)", x = x)),
+      steps <- c(steps, list(step("Complement:", tpl("P(X > `x`) = 1 - F_X(`x`)", x = x)),
                              step(NULL, D$cdf_step(x, P)),
                              step(NULL, tpl("P(X > `x`) = 1 - `f` = `v`", x = x, f = D$p(x, P), v = v))))
       shade <- c(x, Inf)
       list(lab = tpl("P(X > `x`)", x = x), v = v,
-           code = c(sprintf("1 - %s", D$r_p(x, P)), "# eller med lower.tail = FALSE"),
+           code = c(sprintf("1 - %s", D$r_p(x, P)), "# or with lower.tail = FALSE"),
            mark = list(list(x = x, y0 = 1 - v, y1 = 1)),
-           cap = sprintf("Tyk sort streg: fra \\(F(%s)\\) op til 1. Længden er \\(1 - F(%s) = P(X > %s)\\), det skraverede areal til højre.",
+           cap = sprintf("Thick black line: from \\(F(%s)\\) up to 1. The length is \\(1 - F(%s) = P(X > %s)\\), the shaded area on the right.",
                          fmt_txt(x), fmt_txt(x), fmt_txt(x)))
     },
     between = {
-      if (a > b) stop("a skal være mindre end b.", call. = FALSE)
+      if (a > b) stop("a must be less than b.", call. = FALSE)
       v <- D$p(b, P) - D$p(a, P)
       ev <- tpl("`a` `ra` X `rb` `b`", a = a, b = b, ra = if (a_strict) "<" else "\\le",
                 rb = if (b_strict) "<" else "\\le")
-      steps <- c(steps, list(step("Forskel af fordelingsfunktioner. For en kontinuert variabel er \\(P(X = a) = 0\\), så det er ligegyldigt, om grænserne er \\(<\\) eller \\(\\le\\):",
+      steps <- c(steps, list(step("Difference of CDFs. For a continuous variable \\(P(X = a) = 0\\), so it does not matter whether the limits are \\(<\\) or \\(\\le\\):",
                                   tpl("P(`ev`) = F_X(`b`) - F_X(`a`)", ev = ev, a = a, b = b)),
                              step(NULL, D$cdf_step(b, P)), step(NULL, D$cdf_step(a, P)),
                              step(NULL,
@@ -192,32 +192,32 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
            code = sprintf("%s - %s", D$r_p(b, P), D$r_p(a, P)),
            mark = list(list(x = a, y0 = 0, y1 = D$p(a, P), col = COL_FILL),
                        list(x = b, y0 = D$p(a, P), y1 = D$p(b, P))),
-           cap = sprintf("Lys streg: \\(F(%s)\\). Tyk sort streg: fra \\(F(%s)\\) op til \\(F(%s)\\). Længden er \\(F(%s) - F(%s)\\), det skraverede areal mellem a og b.",
+           cap = sprintf("Light line: \\(F(%s)\\). Thick black line: from \\(F(%s)\\) up to \\(F(%s)\\). The length is \\(F(%s) - F(%s)\\), the shaded area between a and b.",
                          fmt_txt(a), fmt_txt(a), fmt_txt(b), fmt_txt(b), fmt_txt(a)))
     },
     quantile = {
-      if (q <= 0 || q >= 1) stop("q skal ligge strengt mellem 0 og 1.", call. = FALSE)
+      if (q <= 0 || q >= 1) stop("q must lie strictly between 0 and 1.", call. = FALSE)
       v <- D$q(q, P)
-      steps <- c(steps, list(step("Løs \\(F_X(x) = q\\) for \\(x\\) (den inverse fordelingsfunktion, i R: q-funktionen):", D$q_step(q, P))))
+      steps <- c(steps, list(step("Solve \\(F_X(x) = q\\) for \\(x\\) (the inverse CDF, in R: the q function):", D$q_step(q, P))))
       shade <- c(-Inf, v)
       # Aflæs baglæns: vandret ud fra q til kurven, derefter lodret ned til x
       list(lab = tpl("x_{`q`}", q = q), v = v, code = D$r_q(q, P), exact = FALSE,
            mark = list(list(x = v, y0 = 0, y1 = q)),
-           cap = sprintf("Aflæs baglæns: gå vandret ud fra højden %s (stiplet) til kurven og derefter lodret ned (tyk sort streg). Hvor stregen rammer x-aksen, ligger fraktilen. I plottet til venstre er arealet op til fraktilen netop %s.",
+           cap = sprintf("Read backwards: go horizontally from the height %s (dashed) to the curve and then vertically down (thick black line). Where the line hits the x axis is the quantile. In the plot on the left the area up to the quantile is exactly %s.",
                          fmt_txt(q), fmt_txt(q)))
     },
     cond = {
-      if (s < 0 || t < 0) stop("s og t skal være ikke-negative.", call. = FALSE)
+      if (s < 0 || t < 0) stop("s and t must be non-negative.", call. = FALSE)
       num <- 1 - D$p(s + t, P); den <- 1 - D$p(s, P)
-      if (den <= 0) stop("P(X > s) = 0, så betingelsen er umulig.", call. = FALSE)
+      if (den <= 0) stop("P(X > s) = 0, so the condition is impossible.", call. = FALSE)
       v <- num / den
       steps <- c(steps, list(
-        step("Definition af betinget sandsynlighed. Hændelsen \\(\\{X > s + t\\}\\) ligger inde i \\(\\{X > s\\}\\), så fællesmængden er \\(\\{X > s + t\\}\\):",
+        step("Definition of conditional probability. The event \\(\\{X > s + t\\}\\) lies inside \\(\\{X > s\\}\\), so the intersection is \\(\\{X > s + t\\}\\):",
              tpl("P(X > `st` \\mid X > `s`) = \\frac{P(X > `st`)}{P(X > `s`)} = \\frac{`n`}{`d`} = `v`",
                  st = s + t, s = s, n = num, d = den, v = v))
       ))
       if (dist == "exponential") {
-        steps <- c(steps, list(step("Hukommelsesløshed: for eksponentialfordelingen er svaret altid \\(P(X > t)\\).",
+        steps <- c(steps, list(step("Memoryless property: for the exponential distribution the answer is always \\(P(X > t)\\).",
                                     tpl("P(X > `t`) = e^{-`l` \\cdot `t`} = `v`", t = t, l = P$lambda,
                                         v = exp(-P$lambda * t)))))
       }
@@ -227,21 +227,21 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
            # nævneren P(X > s) lyst, tælleren P(X > s + t) rødt
            mark = list(list(x = s, y0 = 1 - den, y1 = 1, col = COL_FILL),
                        list(x = s + t, y0 = 1 - num, y1 = 1)),
-           cap = sprintf("Lys streg: \\(P(X > %s) = 1 - F(%s)\\), nævneren. Tyk sort streg: \\(P(X > %s) = 1 - F(%s)\\), tælleren. Svaret er forholdet mellem de to længder.",
+           cap = sprintf("Light line: \\(P(X > %s) = 1 - F(%s)\\), the denominator. Thick black line: \\(P(X > %s) = 1 - F(%s)\\), the numerator. The answer is the ratio of the two lengths.",
                          fmt_txt(s), fmt_txt(s), fmt_txt(s + t), fmt_txt(s + t)))
     }
   )
 
   m <- D$mean(P); vv <- D$var(P)
-  steps <- c(steps, list(step(paste("Middelværdi", book_ref("kont_forv")) |> paste0(":"), D$mean_tex(P)),
-                         step("Varians og spredning:",
+  steps <- c(steps, list(step(paste("Expected value", book_ref("kont_forv")) |> paste0(":"), D$mean_tex(P)),
+                         step("Variance and standard deviation:",
                               paste0(D$var_tex(P), tpl(", \\quad \\sigma = `s`", s = sqrt(vv))))))
 
   # Tætheden i punktet x (som bogens lommeregner viser)
   f_ans <- NULL
   if (query %in% c("le", "gt") && is.finite(x)) {
     fx <- D$d(x, P)
-    steps <- c(steps, list(step("Tætheden i punktet. Den er ikke en sandsynlighed (den kan være større end 1), men højden af kurven:",
+    steps <- c(steps, list(step("The PDF at the point. It is not a probability (it can be larger than 1), but the height of the curve:",
                                 tpl("f_X(`x`) = `v`", x = x, v = fx))))
     f_ans <- answer(tpl("f_X(`x`)", x = x), fx, exact = FALSE)
   }
@@ -257,8 +257,8 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
                 if (!is.null(f_ans)) list(f_ans)),
     steps = steps, notes = notes,
     plot_caption = c(
-      "<b>Venstre: tæthedsfunktionen (PDF)</b> \\(f(x)\\). Højden er ikke en sandsynlighed, det er arealet under kurven. Det skraverede areal er svaret.",
-      "<b>Højre: fordelingsfunktionen (CDF)</b> \\(F(x) = P(X \\le x)\\). Kurvens højde i x er hele arealet til venstre for x i plottet til venstre. Den stiger fra 0 til 1 uden spring, fordi \\(P(X = x) = 0\\).",
+      "<b>Left: the probability density function (PDF)</b> \\(f(x)\\). The height is not a probability, the area under the curve is. The shaded area is the answer.",
+      "<b>Right: the cumulative distribution function (CDF)</b> \\(F(x) = P(X \\le x)\\). The height of the curve at x is the whole area to the left of x in the plot on the left. It increases from 0 to 1 without jumps, because \\(P(X = x) = 0\\).",
       res$cap),
     code = c(res$code, sprintf("# E[X] = %s, Var(X) = %s", rnum(signif(m, 8)), rnum(signif(vv, 8)))),
     plot = function() {

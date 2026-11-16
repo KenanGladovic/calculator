@@ -35,18 +35,18 @@ split_depth0 <- function(text, chars) {
   c(out, cur)
 }
 
-region_atoms <- function(text, what = "Området") {
+region_atoms <- function(text, what = "The region") {
   t <- region_norm(text)
-  if (!nzchar(t)) stop(sprintf("%s er tomt. Skriv fx 0 <= y <= x <= 1.", what), call. = FALSE)
+  if (!nzchar(t)) stop(sprintf("%s is empty. Write e.g. 0 <= y <= x <= 1.", what), call. = FALSE)
   parts <- trimws(split_depth0(t, c("&", ",")))
   parts <- parts[nzchar(parts)]
   atoms <- list()
   for (p in parts) {
-    if (grepl("==|!=|\\|", p)) stop(sprintf("%s: brug kun <, <=, > og >= (og komma mellem betingelser), ikke '%s'.", what, p), call. = FALSE)
+    if (grepl("==|!=|\\|", p)) stop(sprintf("%s: use only <, <=, > and >= (and commas between conditions), not '%s'.", what, p), call. = FALSE)
     ops <- regmatches(p, gregexpr("<=|>=|<|>", p))[[1]]
     sides <- trimws(strsplit(p, "<=|>=|<|>", perl = TRUE)[[1]])
     if (!length(ops) || length(sides) != length(ops) + 1 || any(!nzchar(sides))) {
-      stop(sprintf("%s: '%s' skal være en ulighed, fx 0 <= y <= x.", what, p), call. = FALSE)
+      stop(sprintf("%s: '%s' must be an inequality, e.g. 0 <= y <= x.", what, p), call. = FALSE)
     }
     ex <- lapply(sides, function(s) tryCatch(parse_safe(s, c("x", "y")), error = function(e) stop(sprintf("%s: %s", what, conditionMessage(e)), call. = FALSE)))
     for (i in seq_along(ops)) atoms <- c(atoms, list(list(l = ex[[i]], op = ops[i], r = ex[[i + 1]])))
@@ -282,7 +282,7 @@ piece_num <- function(fxy, v, w, pc) {
       v <- tryCatch(integrate(fn, lo, hi, rel.tol = tol, subdivisions = 1000L)$value, error = function(e) NULL)
       if (!is.null(v)) return(v)
     }
-    stop("Integralet kunne ikke beregnes numerisk. Har integranden et knæk (fx pmin eller abs), så del området op, hvor knækket er (fx y < x og y > x), eller divergerer integralet?", call. = FALSE)
+    stop("The integral could not be computed numerically. Does the integrand have a kink (e.g. pmin or abs)? Then split the region where the kink is (e.g. y < x and y > x). Or does the integral diverge?", call. = FALSE)
   }
   inner <- function(t) {
     l <- lo_f(t); h <- hi_f(t)
@@ -324,14 +324,14 @@ iter_integral <- function(fl, pcs, v, w, label, fxy = NULL) {
   V <- sum(nums)
   if (!length(pcs)) {
     return(list(value = 0, exact = "0", sym = TRUE,
-                steps = list(step("Området er tomt, så integralet er 0.", sprintf("%s = 0", label)))))
+                steps = list(step("The region is empty, so the integral is 0.", sprintf("%s = 0", label)))))
   }
   setup <- paste(vapply(pcs, function(pc) sprintf("\\int_{%s}^{%s} \\int_{%s}^{%s} %s \\,d%s\\,d%s",
                                                   bound_tex(pc$a), bound_tex(pc$b), bound_tex(pc$lo), bound_tex(pc$hi),
                                                   fint, v, w), ""),
                  collapse = " + ")
-  steps <- list(step(sprintf("Sæt grænserne ind: \\(%s\\) yderst og \\(%s\\) inderst%s:", w, v,
-                             if (length(pcs) > 1) sprintf(", ét integral for hvert af de %d stykker", length(pcs)) else ""),
+  steps <- list(step(sprintf("Insert the limits: \\(%s\\) outermost and \\(%s\\) innermost%s:", w, v,
+                             if (length(pcs) > 1) sprintf(", one integral for each of the %d pieces", length(pcs)) else ""),
                      sprintf("%s = %s", label, setup)))
   sym <- TRUE; vals <- numeric(); exacts <- character()
   for (k in seq_along(pcs)) {
@@ -340,8 +340,8 @@ iter_integral <- function(fl, pcs, v, w, label, fxy = NULL) {
     if (is.null(is_)) { sym <- FALSE; break }
     Atex <- ms_tex0(is_$A, w)
     steps <- c(steps, list(step(
-      sprintf("%sIndre integral: integrér i \\(%s\\), mens \\(%s\\) holdes fast. Brug %s, og sæt grænserne ind:",
-              if (length(pcs) > 1) sprintf("Stykke %d. ", k) else "", v, w, int_rules_text(is_$rules, v)),
+      sprintf("%sInner integral: integrate in \\(%s\\), while \\(%s\\) is held fixed. Use %s, and insert the limits:",
+              if (length(pcs) > 1) sprintf("Piece %d. ", k) else "", v, w, int_rules_text(is_$rules, v)),
       sprintf("\\int_{%s}^{%s} %s\\,d%s = \\Big[ %s \\Big]_{%s = %s}^{%s = %s} = %s",
               bound_tex(pc$lo), bound_tex(pc$hi), fint, v, with_var(v, ms_tex(is_$F)), v, bound_tex(pc$lo), v,
               bound_tex(pc$hi), Atex))))
@@ -362,7 +362,7 @@ iter_integral <- function(fl, pcs, v, w, label, fxy = NULL) {
     if (!is.finite(val) || abs(val - nums[k]) > 1e-7 * max(1, abs(nums[k]))) { sym <- FALSE; break }
     ex <- recognize_constant(val) %||% fmt(val)
     steps <- c(steps, list(step(
-      sprintf("Ydre integral: integrér i \\(%s\\) med %s:", w, int_rules_text(outer$rules, w)),
+      sprintf("Outer integral: integrate in \\(%s\\) with %s:", w, int_rules_text(outer$rules, w)),
       sprintf("\\int_{%s}^{%s} %s\\,d%s = \\Big[ %s \\Big]_{%s}^{%s} = %s - \\left(%s\\right) = %s",
               bound_tex(pc$a), bound_tex(pc$b), paren_tex(is_$A, w), w, with_var(w, ms_tex(outer$F)),
               bound_tex(pc$a), bound_tex(pc$b), recognize_constant(Gb) %||% fmt(Gb),
@@ -373,14 +373,14 @@ iter_integral <- function(fl, pcs, v, w, label, fxy = NULL) {
   if (sym) {
     exact <- recognize_constant(V) %||% NULL
     if (length(pcs) > 1) {
-      steps <- c(steps, list(step("Læg stykkerne sammen:", sprintf("%s = %s = %s", label, paste(exacts, collapse = " + "), exact %||% fmt(V)))))
+      steps <- c(steps, list(step("Add the pieces:", sprintf("%s = %s = %s", label, paste(exacts, collapse = " + "), exact %||% fmt(V)))))
     }
   } else {
     steps <- c(steps, list(step(
-      "Reglerne (\\(\\int v^n\\,dv\\), \\(\\int e^{av}\\,dv\\) og konstanter) rækker ikke hele vejen her. Værdien er fundet numerisk; regn selv det sidste integral i hånden, fx med substitution eller polære koordinater.")))
+      "The rules (\\(\\int v^n\\,dv\\), \\(\\int e^{av}\\,dv\\) and constants) do not go all the way here. The value is found numerically; compute the last integral by hand, e.g. with substitution or polar coordinates.")))
     exact <- recognize_constant(V)
   }
-  steps <- c(steps, list(step("Kontrol med numerisk integration (integrate() to gange, indefra og ud):", tpl("`l` = `v`", l = label, v = V))))
+  steps <- c(steps, list(step("Check with numerical integration (integrate() twice, from the inside out):", tpl("`l` = `v`", l = label, v = V))))
   list(value = V, exact = exact, steps = steps, sym = sym)
 }
 
@@ -458,7 +458,7 @@ INT_RULE_TEX <- c(
 
 int_rules_text <- function(r, v) {
   s <- gsub("v", v, unname(INT_RULE_TEX[intersect(names(INT_RULE_TEX), r)]), fixed = TRUE)
-  if (length(s) <= 1) s else paste(paste(s[-length(s)], collapse = ", "), "og", s[length(s)])
+  if (length(s) <= 1) s else paste(paste(s[-length(s)], collapse = ", "), "and", s[length(s)])
 }
 
 # Sæt v = grænse ind i F og forenkl i variablen w (den ydre variabel, eller ingen)

@@ -20,7 +20,7 @@ solve_komb <- function(type, n = NULL, k = NULL, counts = NULL) {
     ordnet_med = {
       val <- n^k
       new_result(
-        list(answer("\\text{antal}", val)),
+        list(answer("\\text{number}", val)),
         list(
           step(paste("The order matters, and each element can be chosen again. Each of the k places can be filled in n ways (the multiplication principle).", book_ref("komb_ordnet_med"))),
           step(NULL, tpl("n^k = `n`^{`k`} = `v`", n = n, k = k, v = val))
@@ -57,7 +57,7 @@ solve_komb <- function(type, n = NULL, k = NULL, counts = NULL) {
     uordnet_med = {
       val <- choose(n + k - 1, k)
       new_result(
-        list(answer("\\text{antal}", val)),
+        list(answer("\\text{number}", val)),
         list(
           step(paste("The order does not matter, and elements can be chosen several times (stars and bars: k stars and n − 1 bars).", book_ref("komb_uordnet_med"))),
           step(NULL, "\\binom{n+k-1}{k}"),
@@ -74,7 +74,7 @@ solve_komb <- function(type, n = NULL, k = NULL, counts = NULL) {
       val <- factorial(N) / prod(factorial(counts))
       den <- paste(paste0(counts, "!"), collapse = " \\cdot ")
       new_result(
-        list(answer("\\text{antal}", val)),
+        list(answer("\\text{number}", val)),
         list(
           step(sprintf("In total \\(n = %s\\) elements divided into %d groups with identical elements within each group. Swapping identical elements gives the same arrangement, so we divide by each group's factorial.", N, length(counts))),
           step(NULL, "\\frac{n!}{n_1!\\, n_2! \\cdots n_r!}"),

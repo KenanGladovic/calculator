@@ -197,7 +197,7 @@ rules_text <- function(r) {
   r <- intersect(names(RULE_TEX), r)
   if (!length(r)) return("")
   s <- unname(RULE_TEX[r])
-  if (length(s) == 1) s else paste(paste(s[-length(s)], collapse = ", "), "og", s[length(s)])
+  if (length(s) == 1) s else paste(paste(s[-length(s)], collapse = ", "), "and", s[length(s)])
 }
 # Et udtryk skrives som en sum af monomier. Et monomium er k · Π base^eksponent, hvor
 # eksponenten er en lineær kombination af symboler ("lin"), fx -λ/2 - 1. Faktoren ".EXP"
@@ -450,7 +450,7 @@ ms_tex <- function(ms) {
 ms_inv <- function(ms) {
   if (length(ms) == 1) {
     m <- ms[[1]]
-    if (m$k == 0) stop("Division med 0.", call. = FALSE)
+    if (m$k == 0) stop("Division by 0.", call. = FALSE)
     return(list(mono(1 / m$k, lapply(m$f, function(fc) { fc[["e"]] <- -fc[["e"]]; fc }))))
   }
   list(atom(ms_expr(ms), c(. = -1)))

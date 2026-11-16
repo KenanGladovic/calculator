@@ -30,7 +30,7 @@ support_rows <- function(body, lo, hi, v = "x", outside_low = "0", outside_high 
           else if (is.finite(hi)) sprintf("%s < %s", v, fmt(hi)) else sprintf("%s \\in \\mathbb{R}", v)
   rows <- list(c(body, cond))
   if (is.null(outside_high)) {
-    if (is.finite(lo) || is.finite(hi)) rows <- c(rows, list(c(outside_low, "\\text{ellers}")))
+    if (is.finite(lo) || is.finite(hi)) rows <- c(rows, list(c(outside_low, "\\text{otherwise}")))
   } else {
     if (is.finite(lo)) rows <- c(list(c(outside_low, sprintf("%s \\le %s", v, fmt(lo)))), rows)
     if (is.finite(hi)) rows <- c(rows, list(c(outside_high, sprintf("%s \\ge %s", v, fmt(hi)))))
@@ -242,7 +242,7 @@ recognize_density <- function(f, lo, hi, EX, V, v = "x") {
     if (dens_match(f, function(x) dunif(x, lo, hi), pts)) {
       return(list(
         key = "uniform", name = tpl("\\text{Uniform}(`a`, `b`)", a = lo, b = hi),
-        why = "Tætheden er konstant på et begrænset interval.",
+        why = "The PDF is constant on a bounded interval.",
         F_tex = cdf_cases(sprintf("\\dfrac{%s}{%s}", x_minus(lo, v), fmt(hi - lo)), lo, hi, v),
         r_code = sprintf("punif(%s, %s, %s)", v, rnum(lo), rnum(hi)),
         interval = function(a, b) {
@@ -258,8 +258,8 @@ recognize_density <- function(f, lo, hi, EX, V, v = "x") {
       P <- poly_cdf_coefs(cf, lo)
       Fp <- function(x) sum(P * x^(seq_along(P) - 1))
       return(list(
-        key = "polynomial", name = sprintf("\\text{polynomium af grad } %d", d),
-        why = "Tætheden er et polynomium, så den kan integreres ledvis og eksakt.",
+        key = "polynomial", name = sprintf("\\text{polynomial of degree } %d", d),
+        why = "The PDF is a polynomial, so it can be integrated term by term and exactly.",
         f_tex = poly_tex(cf, v),
         F_tex = cdf_cases(poly_tex(P, v), lo, hi, v),
         r_code = NULL,
@@ -280,7 +280,7 @@ recognize_density <- function(f, lo, hi, EX, V, v = "x") {
     if (dens_match(f, function(x) dexp(x, lam), pts)) {
       return(list(
         key = "exponential", name = tpl("\\text{Exponential}(\\lambda = `l`)", l = val_tex(lam)),
-        why = sprintf("Tætheden har formen \\(f(%s) = \\lambda e^{-\\lambda %s}\\) for \\(%s > 0\\), med \\(\\lambda = 1/E = %s\\).", v, v, v, val_tex(lam)),
+        why = sprintf("The PDF has the form \\(f(%s) = \\lambda e^{-\\lambda %s}\\) for \\(%s > 0\\), with \\(\\lambda = 1/E = %s\\).", v, v, v, val_tex(lam)),
         F_tex = cdf_cases(sprintf("1 - e^{-%s}", lin_x(lam, v)), 0, Inf, v),
         r_code = sprintf("pexp(%s, rate = %s)", v, rnum(lam)),
         interval = function(a, b) {
@@ -302,13 +302,13 @@ recognize_density <- function(f, lo, hi, EX, V, v = "x") {
         }, "")
         cdf_cases(sprintf("1 - e^{-%s}\\left(%s\\right)", lin_x(lam, v), paste(terms, collapse = " + ")), 0, Inf, v)
       } else {
-        sprintf("\\frac{\\gamma(%s,\\, %s)}{\\Gamma(%s)} \\text{ (ingen elementær formel)}", fmt(alpha),
+        sprintf("\\frac{\\gamma(%s,\\, %s)}{\\Gamma(%s)} \\text{ (no elementary formula)}", fmt(alpha),
                 lin_x(lam, v), fmt(alpha))
       }
       return(list(
         key = "gamma",
         name = tpl("\\text{Gamma}(\\alpha = `a`,\\ \\lambda = `l`)", a = val_tex(alpha), l = val_tex(lam)),
-        why = sprintf("Tætheden har formen \\(f(%s) \\propto %s^{\\alpha-1} e^{-\\lambda %s}\\) for \\(%s > 0\\), med \\(\\alpha = E^2/\\operatorname{Var} = %s\\) og \\(\\lambda = E/\\operatorname{Var} = %s\\).",
+        why = sprintf("The PDF has the form \\(f(%s) \\propto %s^{\\alpha-1} e^{-\\lambda %s}\\) for \\(%s > 0\\), with \\(\\alpha = E^2/\\operatorname{Var} = %s\\) and \\(\\lambda = E/\\operatorname{Var} = %s\\).",
                       v, v, v, v, val_tex(alpha), val_tex(lam)),
         F_tex = Ftex,
         r_code = sprintf("pgamma(%s, shape = %s, rate = %s)", v, rnum(alpha), rnum(lam)),
@@ -326,7 +326,7 @@ recognize_density <- function(f, lo, hi, EX, V, v = "x") {
       Ftex <- if (std) sprintf("\\Phi(%s)", v) else sprintf("\\Phi\\left(\\frac{%s}{%s}\\right)", x_minus(mu, v), fmt(sd))
       return(list(
         key = "normal", name = tpl("N(\\mu = `m`,\\ \\sigma^2 = `s`)", m = mu, s = s2),
-        why = sprintf("Tætheden har formen \\(f(%s) \\propto e^{-(%s-\\mu)^2/(2\\sigma^2)}\\) på hele den reelle akse, med \\(\\mu = E = %s\\) og \\(\\sigma^2 = \\operatorname{Var} = %s\\).",
+        why = sprintf("The PDF has the form \\(f(%s) \\propto e^{-(%s-\\mu)^2/(2\\sigma^2)}\\) on the whole real line, with \\(\\mu = E = %s\\) and \\(\\sigma^2 = \\operatorname{Var} = %s\\).",
                       v, v, fmt(mu), fmt(s2)),
         F_tex = Ftex,
         r_code = sprintf("pnorm(%s, mean = %s, sd = %s)", v, rnum(mu), rnum(sd)),

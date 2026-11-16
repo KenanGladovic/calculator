@@ -31,13 +31,13 @@ solve_two_events <- function(pA, pB, known, v = NA) {
     },
     a_givet_b = {
       r <- v * pB
-      steps[[1]] <- step(paste("Multiplikationsreglen: \\(P(A \\cap B) = P(A \\mid B) \\cdot P(B)\\).",
+      steps[[1]] <- step(paste("The multiplication rule: \\(P(A \\cap B) = P(A \\mid B) \\cdot P(B)\\).",
                                book_ref("kaede")),
                          tpl("P(A \\cap B) = `v` \\cdot `b` = `r`", v = v, b = pB, r = r)); r
     },
     b_givet_a = {
       r <- v * pA
-      steps[[1]] <- step(paste("Multiplikationsreglen: \\(P(A \\cap B) = P(B \\mid A) \\cdot P(A)\\).",
+      steps[[1]] <- step(paste("The multiplication rule: \\(P(A \\cap B) = P(B \\mid A) \\cdot P(A)\\).",
                                book_ref("kaede")),
                          tpl("P(A \\cap B) = `v` \\cdot `a` = `r`", v = v, a = pA, r = r)); r
     },
@@ -104,7 +104,7 @@ two_events_result <- function(pA, pB, pAB, steps) {
   indep <- abs(pAB - pA * pB) < 1e-9
 
   steps <- c(steps, list(
-    step(paste("Additionsreglen (inklusion–eksklusion)", book_ref("inklusion")) |> paste0(":"),
+    step(paste("The addition rule (inclusion-exclusion)", book_ref("inklusion")) |> paste0(":"),
          tpl("P(A \\cup B) = P(A) + P(B) - P(A \\cap B) = `a` + `b` - `ab` = `u`", a = pA, b = pB, ab = pAB, u = pU)),
     step(paste("Conditional probability \\(P(A \\mid B) = P(A \\cap B) / P(B)\\)", book_ref("betinget")) |> paste0(":"),
          if (is.na(pAgB)) "P(B) = 0 \\Rightarrow P(A \\mid B) \\text{ is not defined}" else
@@ -195,7 +195,7 @@ two_fact_eq <- function(type, v) {
     b_givet_a = lin(c(1 - v, -v, 0, 0), 0, paste0("P(B \\mid A) = \\frac{a}{a + b} = ", V)),
     a_givet_bc = lin(c(0, 1 - v, 0, -v), 0, paste0("P(A \\mid B^c) = \\frac{b}{b + d} = ", V)),
     b_givet_ac = lin(c(0, 0, 1 - v, -v), 0, paste0("P(B \\mid A^c) = \\frac{c}{c + d} = ", V)),
-    disjunkt = lin(c(1, 0, 0, 0), 0, "\\text{disjunkte: } P(A \\cap B) = a = 0"),
+    disjunkt = lin(c(1, 0, 0, 0), 0, "\\text{disjoint: } P(A \\cap B) = a = 0"),
     uafh = list(nonlinear = TRUE, tex = "\\text{independent: } a = (a + b)(a + c)"),
     stop("Unknown fact:", type, call. = FALSE))
 }
@@ -344,7 +344,7 @@ solve_bayes <- function(priors, liks, names = NULL) {
       step(paste("The law of total probability", book_ref("total")) |> paste0(": the \\(B_i\\) divide the sample space, so \\(P(A)\\) is the sum over all paths to \\(A\\)."),
            "P(A) = \\sum_i P(A \\mid B_i)\\,P(B_i)"),
       step(NULL, sprintf("P(A) = %s = %s", sum_tex(terms), fmt(pA))),
-      step(paste("Bayes' regel", book_ref("bayes"), "vender betingelsen om:"),
+      step(paste("Bayes' rule", book_ref("bayes"), "reverses the conditioning:"),
            "P(B_i \\mid A) = \\frac{P(A \\mid B_i)\\,P(B_i)}{P(A)}")
     ), bayes_steps,
     if (pA < 1) c(
@@ -357,13 +357,13 @@ solve_bayes <- function(priors, liks, names = NULL) {
       check.names = FALSE,
       "Event Bᵢ" = gsub("\\\\text\\{(.*)\\}", "\\1", gsub("_\\{(.*)\\}", "\\1", names)),
       "Prior P(Bᵢ)" = priors, "Likelihood P(A | Bᵢ)" = liks,
-      "Gren P(A ∩ Bᵢ)" = joint, "Posterior P(Bᵢ | A)" = post,
+      "Branch P(A ∩ Bᵢ)" = joint, "Posterior P(Bᵢ | A)" = post,
       "P(Bᵢ | Aᶜ)" = post_c
     ),
     code = c(
       sprintf("prior <- c(%s)", paste(rnum(priors), collapse = ", ")),
       sprintf("lik   <- c(%s)   # P(A | B_i)", paste(rnum(liks), collapse = ", ")),
-      "pA <- sum(lik * prior)            # total sandsynlighed",
+      "pA <- sum(lik * prior)            # total probability",
       "post <- lik * prior / pA          # Bayes: P(B_i | A)",
       "post_c <- (1 - lik) * prior / (1 - pA)  # P(B_i | A^c)"
     )

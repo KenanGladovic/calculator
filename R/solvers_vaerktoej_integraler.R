@@ -163,7 +163,7 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
       "Reglerne (\\(\\int v^n\\,dv\\), \\(\\int e^{av}\\,dv\\) og konstanter) rækker ikke hele vejen her. Værdien er fundet numerisk; regn selv %s i hånden med partiel integration eller substitution.",
       if (is.null(inner)) "det indre integral" else "det ydre integral"))))
   }
-  steps <- c(steps, list(step("Kontrol med numerisk integration (integrate() to gange, indefra og ud):",
+  steps <- c(steps, list(step("Check with numerical integration (integrate() twice, from the inside out):",
     tpl("\\iint_D f(x, y)\\,dA = `v` \\quad (\\text{numerisk usikkerhed højst } `e`)", v = V,
         e = signif(num$abs.error, 2)))))
   if (is.null(exact)) exact <- recognize_constant(V)

@@ -25,6 +25,6 @@ test_that("kap. 8: estimator med egen tæthed, θ i eksponenten (S23 Opg 5)", {
 })
 
 test_that("kap. 8: estimator med egen tæthed, fejl i input", {
-  expect_error(solve_estimator_density("x/theta", "0", "theta", "n", "xbar"), "integrerer")
+  expect_error(solve_estimator_density("x/theta", "0", "theta", "n", "xbar"), "integrates")
   expect_error(solve_estimator_density("2*x", "0", "1", "n", "xbar"), "theta")
 })

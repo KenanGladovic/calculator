@@ -17,7 +17,7 @@ test_that("egen tæthed: f(x) = c x^2 på [0, 1]", {
   expect_equal(v(r, 6), 7 / 8, tolerance = 1e-8)
   expect_equal(v(r, 7), 0.5^(1 / 3), tolerance = 1e-6)
   expect_equal(v(r, 8), 1.5, tolerance = 1e-8)   # E[1/X] = ∫ 3x dx
-  expect_error(solve_custom_cont("x", 0, 1), "integrerer til")
+  expect_error(solve_custom_cont("x", 0, 1), "integrates to")
 })
 
 test_that("transformation: X ~ Unif(0,1), Y = -log(X) er Exp(1)", {
@@ -104,13 +104,13 @@ test_that("transformation: symbolsk invers, forenkling og parametre som symboler
   r <- solve_transform("lambda*exp(-lambda*x)", 0, Inf, "exp(2*x) - 1")   # λ får selv en testværdi
   fy <- ans(r, "f_Y(y)")
   expect_match(fy, "\\frac{\\lambda}{2} \\left(y + 1\\right)^{-\\frac{\\lambda}{2} - 1} & y > 0", fixed = TRUE)
-  expect_match(fy, "\\text{ellers}", fixed = TRUE)
+  expect_match(fy, "\\text{otherwise}", fixed = TRUE)
   tx <- vapply(r$steps, function(s) s$tex %||% "", "")
   expect_true(any(grepl("x_1 &= \\frac{\\ln\\left(y + 1\\right)}{2}", tx, fixed = TRUE)))   # isoleringen af x
   expect_true(any(grepl("\\left(e^{2x} - 1\\right) \\cdot f_X(x)", tx, fixed = TRUE)))  # parentes i LOTUS
   nt <- paste(unlist(r$notes), collapse = " ")
   expect_match(nt, "\\lambda = 3", fixed = TRUE)                  # testværdien nævnes
-  expect_match(nt, "afhænge af parametrene", fixed = TRUE)          # E[Y] kan være ∞ for nogle λ
+  expect_match(nt, "depend on the parameters", fixed = TRUE)          # E[Y] kan være ∞ for nogle λ
 
   # Standardfordeling med en parameter skrevet som navn
   sp <- split_params(CONT_DISTS$exponential, list(lambda = "lambda"), list())
@@ -140,10 +140,10 @@ test_that("transformation som i [IPSR] Example 4.9 (Afleveringsopgave 7)", {
   tx <- vapply(st, function(s) s$tex %||% "", "")
   pos <- function(pat, v = txt) which(grepl(pat, v, fixed = TRUE))[1]
   # Bogens rækkefølge: R_Y, g' og monotoni, x_1, indsæt, udtryk i y, fordeling. LOTUS til sidst
-  expect_true(pos("Værdimængden") < pos("monoton"))
+  expect_true(pos("The range") < pos("monoton"))
   expect_equal(pos("g'(x) &= -\\frac{1}{2x}", tx), pos("monoton"))            # g' vist, før g kaldes aftagende
-  expect_match(txt[pos("Tjek:")], "f_X(x) > 0", fixed = TRUE)                     # range R_X forklaret
-  expect_match(txt[pos("Tjek:")], "R_X", fixed = TRUE)                            # bogens ord, ikke "støtte"
+  expect_match(txt[pos("Check:")], "f_X(x) > 0", fixed = TRUE)                     # range R_X forklaret
+  expect_match(txt[pos("Check:")], "R_X", fixed = TRUE)                            # bogens ord, ikke "støtte"
   expect_false(any(grepl("støtte", txt, fixed = TRUE)))
   expect_false(any(grepl("x₁", txt, fixed = TRUE)))                               # x_1 som formel, ikke x₁ som tekst
   expect_match(txt[pos("monoton")], "g'(x) < 0", fixed = TRUE)
@@ -155,11 +155,11 @@ test_that("transformation som i [IPSR] Example 4.9 (Afleveringsopgave 7)", {
   expect_true(any(grepl("\\left|g'(x_1)\\right| = \\frac{1}{2x_1}", tx, fixed = TRUE)))
   expect_true(any(grepl("= 3x_1^{2} \\cdot 2x_1 = 6x_1^{3}", tx, fixed = TRUE)))
   expect_true(any(grepl("6\\left(e^{-2y}\\right)^{3} = 6e^{-6y}", tx, fixed = TRUE)))
-  rules <- txt[pos("Udtryk i y")]
+  rules <- txt[pos("Expressed in y")]
   expect_match(rules, "(e^a)^b = e^{ab}", fixed = TRUE)                       # reglen, der faktisk bruges
   expect_false(grepl("\\ln b} = b^a", rules, fixed = TRUE))                      # e^{a ln b} bruges ikke her
-  expect_match(txt[pos("Sammenlign")], "4.2.2", fixed = TRUE)
-  expect_true(pos("Sammenlign") < pos("LOTUS"))                                  # kontrol til sidst
+  expect_match(txt[pos("Compare")], "4.2.2", fixed = TRUE)
+  expect_true(pos("Compare") < pos("LOTUS"))                                  # kontrol til sidst
   expect_true(any(grepl("E[Y] = \\int_{0}^{1} -\\frac{1}{2}\\ln\\left(x\\right) \\cdot f_X(x)\\,dx = \\frac{1}{6}", tx, fixed = TRUE)))
   expect_equal(ans(r, "E[Y]"), 1 / 6, tolerance = 1e-8)
   expect_equal(ans(r, "Var"), 1 / 36, tolerance = 1e-8)
@@ -182,7 +182,7 @@ test_that("egen tæthed: CDF som input, betingelser og symbolske parametre", {
   # 21/22: median af (α - 1) x^{-α} på (1, ∞) er 2^{1/(α-1)}. Tjek med α = 3
   r <- solve_custom_cont("(alpha-1)*x^(-alpha)", 1, Inf, q = 0.5, consts = list(alpha = 3), check_expr = "2^(1/(alpha-1))")
   expect_equal(ans(r, "median"), sqrt(2), tolerance = 1e-6)
-  expect_match(r$steps[[length(r$steps)]]$text, "Det passer", fixed = TRUE)
+  expect_match(r$steps[[length(r$steps)]]$text, "It is correct", fixed = TRUE)
 })
 
 test_that("kapitel 4: spørgsmål som rækker, model, [IPSR] og X som standardfordeling", {

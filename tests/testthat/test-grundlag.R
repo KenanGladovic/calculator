@@ -5,7 +5,7 @@ test_that("input accepterer brøker, komma og lister", {
   expect_equal(parse_num("0,25"), 0.25)
   expect_equal(parse_vec("1:3, 5"), c(1, 2, 3, 5))
   expect_equal(parse_vec("0,5; 0,25; 0,25"), c(0.5, 0.25, 0.25))
-  expect_error(parse_num("system('ls')"), "ikke tilladt")
+  expect_error(parse_num("system('ls')"), "not allowed")
   expect_error(make_fun("2x"), "\\*")
 })
 
@@ -41,7 +41,7 @@ test_that("ugesedlernes sætninger: noter uden [IPSR]-linje og navngivet i melle
   d <- function(dist, ...) list(kind = "dist", dist = dist, P = list(...))
   r <- solve_cov("x - y^2", "x + y^2", "fordelinger", dists = list(x = d("exponential", lambda = 1), y = d("exponential", lambda = 2)))
   expect_match(txt(r), "Sætning A′", fixed = TRUE)
-  expect_match(txt(r), "Γ-funktionen", fixed = TRUE)
+  expect_match(txt(r), "The Γ function", fixed = TRUE)
 })
 
 test_that("felter: tegn kopieret fra PDF (−, ×, ≤, ², ∼) oversættes", {

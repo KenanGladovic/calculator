@@ -139,8 +139,8 @@ to_tex <- function(e) {
     "%in%" = paste(to_tex(a[[1]]), "\\in", to_tex(a[[2]])),
     "c" = sprintf("\\{%s\\}", paste(vapply(a, to_tex, character(1)), collapse = ", ")),
     ":" = sprintf("\\{%s, \\ldots, %s\\}", to_tex(a[[1]]), to_tex(a[[2]])),
-    "&" = paste(to_tex(a[[1]]), "\\;\\text{og}\\;", to_tex(a[[2]])),
-    "|" = paste(to_tex(a[[1]]), "\\;\\text{eller}\\;", to_tex(a[[2]])),
+    "&" = paste(to_tex(a[[1]]), "\\;\\text{and}\\;", to_tex(a[[2]])),
+    "|" = paste(to_tex(a[[1]]), "\\;\\text{or}\\;", to_tex(a[[2]])),
     sprintf("\\operatorname{%s}\\left(%s\\right)", fn,
             paste(vapply(a, to_tex, character(1)), collapse = ", "))
   )

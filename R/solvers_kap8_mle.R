@@ -7,7 +7,7 @@
 MLE_CLOSED <- list(
   bernoulli = list(label = "Bernoulli(p)", par = "p", est = function(x) mean(x), tex = "\\hat p = \\bar x",
                    l = "\\ell(p) = \\sum x_i \\ln p + \\left(n - \\sum x_i\\right)\\ln(1 - p)"),
-  binomial = list(label = "Binomial(m, p), m known", par = "p", est = function(x, m) mean(x) / m, tex = "\\hat p = \\frac{\\bar x}{m}", l = "\\ell(p) = \\text{konst} + \\sum x_i \\ln p + \\left(nm - \\sum x_i\\right)\\ln(1 - p)"),
+  binomial = list(label = "Binomial(m, p), m known", par = "p", est = function(x, m) mean(x) / m, tex = "\\hat p = \\frac{\\bar x}{m}", l = "\\ell(p) = \\text{const} + \\sum x_i \\ln p + \\left(nm - \\sum x_i\\right)\\ln(1 - p)"),
   poisson = list(label = "Poisson(λ)", par = "\\lambda", est = function(x) mean(x), tex = "\\hat\\lambda = \\bar x",
                  l = "\\ell(\\lambda) = -n\\lambda + \\sum x_i \\ln\\lambda - \\sum \\ln(x_i!)"),
   geometric = list(label = "Geometric(p)", par = "p", est = function(x) 1 / mean(x), tex = "\\hat p = \\frac{1}{\\bar x}", l = "\\ell(p) = n\\ln p + \\left(\\sum x_i - n\\right)\\ln(1 - p)"),
@@ -330,25 +330,25 @@ solve_mle <- function(model, x = NULL, n = NA, xbar = NA, m = NA, f_expr = "", t
     M <- MLE_CLOSED[[model]]
     if (is.null(x)) {
       if (!model %in% c("bernoulli", "binomial", "poisson", "geometric", "exponential") || is.na(n) || is.na(xbar)) {
-        stop("Skriv data, eller n og x̄ (virker for Bernoulli, Binomial, Poisson, Geometric og Exponential).",
+        stop("Write the data, or n and x̄ (works for Bernoulli, Binomial, Poisson, Geometric and Exponential).",
              call. = FALSE)
       }
       x <- NULL
     } else { n <- length(x); xbar <- mean(x) }
     steps <- c(steps, list(
-      step(sprintf("Model: \\(X_1, \\dots, X_n\\) uafhængige \\(%s\\). Log-likelihood %s:",
+      step(sprintf("Model: \\(X_1, \\dots, X_n\\) independent \\(%s\\). Log-likelihood %s:",
                    sub("θ", "\\\\theta", sub("λ", "\\\\lambda", M$label)), book_ref("mle")), M$l),
-      step("Differentiér, sæt lig 0, og løs. Resultatet er den kendte formel:", M$tex)))
+      step("Differentiate, set equal to 0, and solve. The result is the known formula:", M$tex)))
     if (model == "normal") {
       s2ml <- mean((x - xbar)^2)
-      steps <- c(steps, list(step("Sæt data ind:", tpl("\\hat\\mu = `m`, \\qquad \\hat\\sigma^2 = \\frac{1}{`n`}\\sum (x_i - `m`)^2 = `v`", m = xbar, n = n, v = s2ml)),
-                             step("\\(\\hat\\mu\\) er unbiased. \\(\\hat\\sigma^2\\) er biased, fordi \\(E[\\hat\\sigma^2] = \\frac{n-1}{n}\\sigma^2\\). Stikprøvevariansen \\(S^2 = \\frac{1}{n-1}\\sum (X_i - \\bar X)^2\\) er unbiased.")))
+      steps <- c(steps, list(step("Insert the data:", tpl("\\hat\\mu = `m`, \\qquad \\hat\\sigma^2 = \\frac{1}{`n`}\\sum (x_i - `m`)^2 = `v`", m = xbar, n = n, v = s2ml)),
+                             step("\\(\\hat\\mu\\) is unbiased. \\(\\hat\\sigma^2\\) is biased, because \\(E[\\hat\\sigma^2] = \\frac{n-1}{n}\\sigma^2\\). The sample variance \\(S^2 = \\frac{1}{n-1}\\sum (X_i - \\bar X)^2\\) is unbiased.")))
       answers <- list(answer("\\hat\\mu_{ML}", xbar), answer("\\hat\\sigma^2_{ML}", s2ml), answer("s^2", var(x)))
       code <- c(sprintf("x <- c(%s)", paste(rnum(x), collapse = ", ")), "mean(x)                  # mu-hat",
                 "mean((x - mean(x))^2)    # sigma^2-hat (ML)", "var(x)                   # s^2 (unbiased)")
     } else {
-      th <- if (model == "binomial") { if (is.na(m)) stop("Skriv m.", call. = FALSE); xbar / m } else if (model == "uniform") max(x) else M$est(if (is.null(x)) xbar else x)
-      steps <- c(steps, list(step("Sæt data ind:", sprintf("%s = %s", sub(" = .*", "", M$tex), fmt(th)))))
+      th <- if (model == "binomial") { if (is.na(m)) stop("Write m.", call. = FALSE); xbar / m } else if (model == "uniform") max(x) else M$est(if (is.null(x)) xbar else x)
+      steps <- c(steps, list(step("Insert the data:", sprintf("%s = %s", sub(" = .*", "", M$tex), fmt(th)))))
       answers <- list(answer(sprintf("\\hat{%s}_{ML}", M$par), th))
       code <- c(if (!is.null(x)) sprintf("x <- c(%s)", paste(rnum(x), collapse = ", ")),
                 switch(model, bernoulli = , poisson = "mean(x)", binomial = sprintf("mean(x) / %s", rnum(m)),
@@ -362,15 +362,15 @@ solve_mle <- function(model, x = NULL, n = NA, xbar = NA, m = NA, f_expr = "", t
   # fremgangsmåden for et generelt n, og formlen tjekkes på eksempeldata
   fl <- tryCatch(parse_safe(f_expr, c("x", "theta")),
                  error = function(e) stop(sprintf("f(x; θ): %s", conditionMessage(e)), call. = FALSE))
-  if (!"theta" %in% all.vars(fl)) stop("Tætheden skal indeholde parameteren theta.", call. = FALSE)
+  if (!"theta" %in% all.vars(fl)) stop("The PDF must contain the parameter theta.", call. = FALSE)
   if (is.na(th_lo)) th_lo <- -10; if (is.na(th_hi)) th_hi <- 10
   lf <- log_expand(fl)
   has_data <- !is.null(x) && length(x) > 0
   if (has_data) {
     core <- mle_custom_core(fl, lf, x, th_lo, th_hi)
-    if (core$err == "na") stop("Log-likelihood er ikke endelig for nogen θ i søgeintervallet. Ret intervallet for θ.",
+    if (core$err == "na") stop("The log-likelihood is not finite for any θ in the search interval. Correct the interval for θ.",
                                call. = FALSE)
-    if (core$err == "edge") stop(sprintf("Maksimum ligger ved kanten af søgeintervallet [%s, %s]. Udvid intervallet for θ.", fmt_txt(th_lo), fmt_txt(th_hi)), call. = FALSE)
+    if (core$err == "edge") stop(sprintf("The maximum lies at the edge of the search interval [%s, %s]. Widen the interval for θ.", fmt_txt(th_lo), fmt_txt(th_hi)), call. = FALSE)
   } else {
     # Eksempeldata, kun til at tjekke formlen for θ̂ og fortegnet af ℓ''
     core <- NULL
@@ -380,7 +380,7 @@ solve_mle <- function(model, x = NULL, n = NA, xbar = NA, m = NA, f_expr = "", t
     }
     if (is.null(core)) {
       agg0 <- tryCatch(mle_aggregate(lf, c(1, 2, 4)), error = function(e) NULL)
-      if (is.null(agg0)) stop("θ og x kan ikke skilles ad i \\(\\ln f\\), så MLE kan kun findes numerisk. Skriv observationerne.", call. = FALSE)
+      if (is.null(agg0)) stop("θ and x cannot be separated in \\(\\ln f\\), so the MLE can only be found numerically. Write the observations.", call. = FALSE)
       core <- list(agg = agg0, ht = NULL, dg = tryCatch(simplify_d(D(agg0$expr, "theta")), error = function(e) NULL),
                    x = c(1, 2, 4))
     }
@@ -389,46 +389,46 @@ solve_mle <- function(model, x = NULL, n = NA, xbar = NA, m = NA, f_expr = "", t
   ftex <- to_tex(fl)
   fxi <- to_tex(do.call(substitute, list(fl, list(x = as.symbol("x_i")))))
   steps <- list()
-  recipe <- sprintf("Fremgangsmåde for MLE %s: (1) likelihood \\(L(\\theta) = \\prod_{i=1}^{n} f(x_i; \\theta)\\), (2) log-likelihood \\(\\ell(\\theta) = \\ln L(\\theta)\\) skrevet ud med logaritmereglerne, (3) likelihoodligningen \\(\\ell'(\\theta) = 0\\), (4) isolér \\(\\theta\\), (5) tjek at \\(\\ell''(\\hat\\theta) < 0\\), så det er et maksimum.", book_ref("mle"))
+  recipe <- sprintf("Method for the MLE %s: (1) the likelihood \\(L(\\theta) = \\prod_{i=1}^{n} f(x_i; \\theta)\\), (2) the log-likelihood \\(\\ell(\\theta) = \\ln L(\\theta)\\) written out with the rules for logarithms, (3) the likelihood equation \\(\\ell'(\\theta) = 0\\), (4) isolate \\(\\theta\\), (5) check that \\(\\ell''(\\hat\\theta) < 0\\), so it is a maximum.", book_ref("mle"))
   answers <- list()
   if (has_data) answers <- list(answer("\\hat\\theta_{ML}", core$th, exact = FALSE,
                                        exact_tex = recognize_constant(core$th)))
 
   if (is.null(agg)) {
     # θ og x kan ikke skilles ad: kun numerisk (kræver data)
-    steps <- c(steps, list(step(sprintf("Likelihood: produktet af tætheden (eller PMF'en) i observationerne \\(x_1, \\dots, x_{%d}\\):", n),
+    steps <- c(steps, list(step(sprintf("Likelihood: the product of the PDF (or the PMF) at the observations \\(x_1, \\dots, x_{%d}\\):", n),
                                 sprintf("L(\\theta) = \\prod_{i=1}^{%d} f(x_i; \\theta), \\quad f(x; \\theta) = %s", n, ftex))))
     dl <- tryCatch(simplify_d(D(lf, "theta")), error = function(e) NULL)
-    if (!is.null(dl)) steps <- c(steps, list(step("Differentiér \\(\\ln f\\) med hensyn til \\(\\theta\\), og sæt summen lig 0:",
+    if (!is.null(dl)) steps <- c(steps, list(step("Differentiate \\(\\ln f\\) with respect to \\(\\theta\\), and set the sum equal to 0:",
       sprintf("\\ell'(\\theta) = \\sum_{i=1}^{%d} %s = 0", n, { t <- to_tex(do.call(substitute, list(dl, list(x = as.symbol("x_i"))))); if (is_fn(dl, "+") || is_fn(dl, "-")) sprintf("\\left(%s\\right)", t) else t }))))
-    steps <- c(steps, list(step("Løs numerisk (maksimum af \\(\\ell\\), se plottet):", tpl("\\hat\\theta_{ML} = `t`", t = core$th))))
+    steps <- c(steps, list(step("Solve numerically (the maximum of \\(\\ell\\), see the plot):", tpl("\\hat\\theta_{ML} = `t`", t = core$th))))
   } else {
     data_sub <- function(e) do.call(substitute, list(e, c(list(n = n), setNames(lapply(agg$sums, `[[`, "val"), vapply(agg$sums, `[[`, "", "sym")))))
     # (1) L(θ)
-    steps <- c(steps, list(step(sprintf("Likelihood %s: produktet af tætheden (eller PMF'en) i \\(x_1, \\dots, x_n\\). Saml faktorerne med potensreglerne (\\(a^{x_1} \\cdots a^{x_n} = a^{\\sum x_i}\\)):", book_ref("mle")),
+    steps <- c(steps, list(step(sprintf("Likelihood %s: the product of the PDF (or the PMF) at \\(x_1, \\dots, x_n\\). Collect the factors with the rules for powers (\\(a^{x_1} \\cdots a^{x_n} = a^{\\sum x_i}\\)):", book_ref("mle")),
                                 sprintf("L(\\theta) = \\prod_{i=1}^{n} f(x_i; \\theta) = \\prod_{i=1}^{n} %s = %s",
                                         if (top_pm(fxi)) sprintf("\\left(%s\\right)", fxi) else fxi,
                                         mle_L_general_tex(agg)))))
-    if (has_data) steps <- c(steps, list(step(sprintf("Med data (\\(n = %d\\)):", n), sprintf("L(\\theta) = %s", mle_L_tex(agg, n)))))
+    if (has_data) steps <- c(steps, list(step(sprintf("With the data (\\(n = %d\\)):", n), sprintf("L(\\theta) = %s", mle_L_tex(agg, n)))))
     # (2) ℓ(θ)
-    steps <- c(steps, list(step("Log-likelihood: tag \\(\\ln\\), og brug \\(\\ln(ab) = \\ln a + \\ln b\\), \\(\\ln(a^b) = b \\ln a\\) og \\(\\ln e^u = u\\):",
+    steps <- c(steps, list(step("Log-likelihood: take \\(\\ln\\), and use \\(\\ln(ab) = \\ln a + \\ln b\\), \\(\\ln(a^b) = b \\ln a\\) and \\(\\ln e^u = u\\):",
                                 sprintf("\\ell(\\theta) = \\ln L(\\theta) = %s", mle_sum_tex(agg$tex, agg$sums)))))
-    if (has_data) steps <- c(steps, list(step(sprintf("Med data (\\(n = %d\\)%s):", n, paste0(vapply(agg$sums, function(s) sprintf(", \\(%s = %s\\)", s$tex, fmt(s$val)), ""), collapse = "")),
+    if (has_data) steps <- c(steps, list(step(sprintf("With the data (\\(n = %d\\)%s):", n, paste0(vapply(agg$sums, function(s) sprintf(", \\(%s = %s\\)", s$tex, fmt(s$val)), ""), collapse = "")),
                                               sprintf("\\ell(\\theta) = %s", mle_ms_tex(data_sub(agg$expr))))))
     dg <- core$dg
     if (!is.null(dg)) {
       steps <- c(steps,
-                 list(step("Likelihoodligningen: differentiér \\(\\ell\\) med hensyn til \\(\\theta\\), og sæt lig 0:",
+                 list(step("The likelihood equation: differentiate \\(\\ell\\) with respect to \\(\\theta\\), and set equal to 0:",
                                   sprintf("\\ell'(\\theta) = %s = 0", mle_sum_tex(mle_ms_tex(dg), agg$sums)))))
       if (!is.null(core$ht)) {
         ht <- core$ht
-        steps <- c(steps, list(step(if (has_data) "Isolér \\(\\theta\\). Det giver MLE for et generelt \\(n\\), og med data:" else "Isolér \\(\\theta\\). Det giver MLE for et generelt \\(n\\):",
+        steps <- c(steps, list(step(if (has_data) "Isolate \\(\\theta\\). This gives the MLE for a general \\(n\\), and with the data:" else "Isolate \\(\\theta\\). This gives the MLE for a general \\(n\\):",
                                     if (has_data) sprintf("\\hat\\theta_{ML} = %s = %s", ht, fmt(core$v)) else sprintf("\\hat\\theta_{ML} = %s", ht))))
         answers <- c(answers, list(answer("\\hat\\theta_{ML}\\ (\\text{formel})", ht)))
       } else if (has_data) {
-        steps <- c(steps, list(step("\\(\\theta\\) kan ikke isoleres med reglerne her. Løs ligningen numerisk (maksimum af \\(\\ell\\), se plottet):", tpl("\\hat\\theta_{ML} = `t`", t = core$th))))
+        steps <- c(steps, list(step("\\(\\theta\\) cannot be isolated with the rules here. Solve the equation numerically (the maximum of \\(\\ell\\), see the plot):", tpl("\\hat\\theta_{ML} = `t`", t = core$th))))
       } else {
-        steps <- c(steps, list(step("\\(\\theta\\) kan ikke isoleres med reglerne her. Skriv observationerne, så findes \\(\\hat\\theta\\) numerisk.")))
+        steps <- c(steps, list(step("\\(\\theta\\) cannot be isolated with the rules here. Write the observations, and \\(\\hat\\theta\\) is found numerically.")))
       }
       # (5) ℓ''(θ)
       d2 <- tryCatch(simplify_d(D(dg, "theta")), error = function(e) NULL)
@@ -437,17 +437,17 @@ solve_mle <- function(model, x = NULL, n = NA, xbar = NA, m = NA, f_expr = "", t
         v2 <- if (is.null(th_chk) || !is.finite(th_chk)) NA else
           tryCatch(as.numeric(eval(do.call(substitute, list(d2, c(list(n = length(core$x), theta = th_chk), setNames(lapply(core$agg$sums, `[[`, "val"), vapply(core$agg$sums, `[[`, "", "sym"))))), baseenv())), error = function(e) NA)
         d2tex <- mle_sum_tex(mle_ms_tex(d2), agg$sums)
-        txt <- if (!is.finite(v2)) "Andenordenstjek: differentiér igen, og sæt \\(\\hat\\theta\\) ind. Er \\(\\ell''(\\hat\\theta) < 0\\), er det et maksimum:"
-          else if (v2 < 0 && has_data) sprintf("Andenordenstjek: differentiér igen. Med data er \\(\\ell''(\\hat\\theta) = %s < 0\\), så \\(\\hat\\theta\\) er et maksimum:", fmt(v2))
-          else if (v2 < 0) sprintf("Andenordenstjek: differentiér igen, og sæt \\(\\hat\\theta\\) ind. Fortegnet er negativt (tjekket med eksempeldata \\(x = %s\\): \\(\\ell''(\\hat\\theta) = %s\\)), så \\(\\hat\\theta\\) er et maksimum. Forklar fortegnet i hånden ud fra udtrykket:", paste(rnum(core$x), collapse = ", "), fmt(v2))
-          else sprintf("Andenordenstjek: \\(\\ell''(\\hat\\theta) = %s\\) er ikke negativ, så \\(\\hat\\theta\\) er ikke et maksimum. Tjek tætheden og intervallet for θ.", fmt(v2))
+        txt <- if (!is.finite(v2)) "Second-order check: differentiate again, and insert \\(\\hat\\theta\\). If \\(\\ell''(\\hat\\theta) < 0\\), it is a maximum:"
+          else if (v2 < 0 && has_data) sprintf("Second-order check: differentiate again. With the data \\(\\ell''(\\hat\\theta) = %s < 0\\), so \\(\\hat\\theta\\) is a maximum:", fmt(v2))
+          else if (v2 < 0) sprintf("Second-order check: differentiate again, and insert \\(\\hat\\theta\\). The sign is negative (checked with example data \\(x = %s\\): \\(\\ell''(\\hat\\theta) = %s\\)), so \\(\\hat\\theta\\) is a maximum. Explain the sign by hand from the expression:", paste(rnum(core$x), collapse = ", "), fmt(v2))
+          else sprintf("Second-order check: \\(\\ell''(\\hat\\theta) = %s\\) is not negative, so \\(\\hat\\theta\\) is not a maximum. Check the PDF and the interval for θ.", fmt(v2))
         steps <- c(steps, list(step(txt, sprintf("\\ell''(\\theta) = %s", d2tex))))
       }
     }
-    if (has_data) steps <- c(steps, list(step("Kontrol: maksimum af \\(\\ell\\) fundet numerisk (se plottet):", tpl("\\hat\\theta_{ML} = `t`", t = core$th))))
+    if (has_data) steps <- c(steps, list(step("Check: the maximum of \\(\\ell\\) found numerically (see the plot):", tpl("\\hat\\theta_{ML} = `t`", t = core$th))))
   }
   if (!has_data) {
-    res <- new_result(answers, steps, code = c("# Skriv observationerne for at få tallet:", "x <- c(...)",
+    res <- new_result(answers, steps, code = c("# Write the observations to get the number:", "x <- c(...)",
                                                sprintf("ell <- function(theta) sum(log(%s))", deparse1(fl)),
                                                sprintf("optimize(ell, c(%s, %s), maximum = TRUE)$maximum", rnum(th_lo),
                                                        rnum(th_hi))),
@@ -464,7 +464,7 @@ solve_mle <- function(model, x = NULL, n = NA, xbar = NA, m = NA, f_expr = "", t
       plot(g, lv, type = "l", lwd = 2, col = COL_INK, xlab = expression(theta), ylab = "log-likelihood",
            bty = "l", las = 1)
       abline(v = th, lty = 2, lwd = 2, col = COL_MARK)
-    }, plot_caption = "<b>Log-likelihood \\(\\ell(\\theta)\\).</b> Den stiplede linje er maksimum, \\(\\hat\\theta_{ML}\\).",
+    }, plot_caption = "<b>Log-likelihood \\(\\ell(\\theta)\\).</b> The dashed line is the maximum, \\(\\hat\\theta_{ML}\\).",
     notes = list(recipe))
   res$main <- 0
   res

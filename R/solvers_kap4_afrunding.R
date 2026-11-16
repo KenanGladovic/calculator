@@ -56,17 +56,17 @@ solve_round_transform <- function(f_expr, lo, hi, g_expr, consts = list()) {
   diff_tex <- if (up) "F_X(k) - F_X(k - 1)" else "F_X(k + 1) - F_X(k)"
 
   steps <- c(consts_step(consts), dens$steps, list(
-    step(sprintf("Værdimængden (range): \\(X\\) ligger i \\((%s, %s)\\), og \\(Y = %s\\) er %s. Så er \\(Y\\) en diskret variabel med", dens$b[1], dens$b[2], round_tex,
-                 if (up) "det mindste hele tal, der er større end eller lig med \\(X\\) (der rundes op)" else "det største hele tal, der er mindre end eller lig med \\(X\\) (der rundes ned)"),
+    step(sprintf("The range: \\(X\\) lies in \\((%s, %s)\\), and \\(Y = %s\\) is %s. So \\(Y\\) is a discrete variable with", dens$b[1], dens$b[2], round_tex,
+                 if (up) "the smallest integer greater than or equal to \\(X\\) (rounding up)" else "the largest integer less than or equal to \\(X\\) (rounding down)"),
          sprintf("R_Y = %s", rng_tex)),
-    step(sprintf("PMF'en %s: for \\(k \\in R_Y\\) er \\(Y = k\\), præcis når \\(%s\\). Sandsynligheden for et interval er en forskel af fordelingsfunktionen %s:", book_ref("pmf"), ev_tex, book_ref("cdf")),
+    step(sprintf("The PMF %s: for \\(k \\in R_Y\\), \\(Y = k\\) exactly when \\(%s\\). The probability of an interval is a difference of the CDF %s:", book_ref("pmf"), ev_tex, book_ref("cdf")),
          sprintf("P(Y = k) = P(%s) = %s", ev_tex, diff_tex))))
   answers <- list()
   rc <- function(line, comment) sprintf("%-44s# %s", line, comment)
-  code <- c(if (length(consts)) sprintf("%s <- %s   # eksempelværdi for parameteren", names(consts), rnum(unlist(consts))),
+  code <- c(if (length(consts)) sprintf("%s <- %s   # example value of the parameter", names(consts), rnum(unlist(consts))),
             sprintf("f <- function(x) %s", f_expr),
             rc(sprintf("FX <- function(t) integrate(f, %s, t)$value", rnum(lo)), "fordelingsfunktionen for X"),
-            rc(sprintf("k <- %s:%s", rnum(ks[1]), rnum(ks[min(length(ks), 8)])), "de første værdier af Y"),
+            rc(sprintf("k <- %s:%s", rnum(ks[1]), rnum(ks[min(length(ks), 8)])), "the first values of Y"),
             rc(if (up) "sapply(k, FX) - sapply(k - 1, FX)" else "sapply(k + 1, FX) - sapply(k, FX)", sprintf("P(Y = k) = %s", if (up) "F(k) - F(k - 1)" else "F(k + 1) - F(k)")))
 
   if (!is.na(E$r)) {
@@ -77,42 +77,42 @@ solve_round_transform <- function(f_expr, lo, hi, g_expr, consts = list()) {
     q_tex <- exp_tail_tex(1, E)
     if (up) {
       steps <- c(steps, list(
-        step(sprintf("Indsæt fordelingsfunktionen for \\(\\text{Exponential}(%s)\\) %s, \\(F_X(x) = 1 - e^{-%s}\\) for \\(x \\ge 0\\), og sæt den fælles faktor uden for parentes:", lam, book_ref("exponential"), lam_k("x")),
+        step(sprintf("Insert the CDF of \\(\\text{Exponential}(%s)\\) %s, \\(F_X(x) = 1 - e^{-%s}\\) for \\(x \\ge 0\\), and take the common factor outside the brackets:", lam, book_ref("exponential"), lam_k("x")),
              sprintf("P(Y = k) = \\left(1 - e^{-%s}\\right) - \\left(1 - e^{-%s}\\right) = e^{-%s} - e^{-%s} = e^{-%s}\\left(1 - %s\\right)",
                      lam_k("k"), lam_k("(k - 1)"), lam_k("(k - 1)"), lam_k("k"), lam_k("(k - 1)"), q_tex)),
-        step(sprintf("Sammenlign med PMF'en for \\(\\text{Geometric}(p)\\) %s: \\(P(Y = k) = (1 - p)^{k - 1} p\\) for \\(k = 1, 2, 3, \\dots\\) Med \\(1 - p = %s\\) er det den samme PMF:", book_ref("speciel_disk"), q_tex),
+        step(sprintf("Compare with the PMF of \\(\\text{Geometric}(p)\\) %s: \\(P(Y = k) = (1 - p)^{k - 1} p\\) for \\(k = 1, 2, 3, \\dots\\) With \\(1 - p = %s\\) it is the same PMF:", book_ref("speciel_disk"), q_tex),
              sprintf("P(Y = k) = \\left(%s\\right)^{k - 1}\\left(1 - %s\\right) \\;\\Rightarrow\\; Y \\sim \\text{Geometric}(p), \\quad p = %s%s", q_tex, q_tex, p_tex, if (sym) "" else sprintf(" = %s", fmt(p)))),
-        step("Det samme ses med fordelingsfunktionen: for \\(k \\in R_Y\\) er \\(Y \\le k\\), præcis når \\(X \\le k\\), og det er fordelingsfunktionen for \\(\\text{Geometric}(p)\\):",
+        step("The same is seen with the CDF: for \\(k \\in R_Y\\), \\(Y \\le k\\) exactly when \\(X \\le k\\), and that is the CDF of \\(\\text{Geometric}(p)\\):",
              sprintf("F_Y(k) = P(Y \\le k) = P(X \\le k) = 1 - e^{-%s} = 1 - \\left(%s\\right)^{k} = 1 - (1 - p)^{k}", lam_k("k"), q_tex)),
-        step(sprintf("Middelværdien for \\(\\text{Geometric}(p)\\) %s:", book_ref("speciel_disk")),
+        step(sprintf("The expected value of \\(\\text{Geometric}(p)\\) %s:", book_ref("speciel_disk")),
              sprintf("E[Y] = \\frac{1}{p} = \\frac{1}{%s}%s", p_tex, if (sym) "" else sprintf(" = %s", fmt(1 / p))))))
       answers <- list(answer("Y", "\\text{Geometric}(p)", rel = "\\sim"),
                       if (sym) answer("p", p_tex) else answer("p", p, exact = FALSE, exact_tex = p_tex),
                       if (sym) answer("E[Y]", sprintf("\\frac{1}{%s}", p_tex)) else answer("E[Y]", 1 / p, exact = FALSE))
-      code <- c(code, rc(sprintf("dgeom(k - 1, 1 - exp(-%s))", if (sym) E$sym else rnum(E$r)), "samme tal: Geometric(p) med p = 1 - exp(-rate)"))
+      code <- c(code, rc(sprintf("dgeom(k - 1, 1 - exp(-%s))", if (sym) E$sym else rnum(E$r)), "same number: Geometric(p) with p = 1 - exp(-rate)"))
     } else {
       steps <- c(steps, list(
-        step(sprintf("Indsæt fordelingsfunktionen for \\(\\text{Exponential}(%s)\\) %s, \\(F_X(x) = 1 - e^{-%s}\\) for \\(x \\ge 0\\), og sæt den fælles faktor uden for parentes:", lam, book_ref("exponential"), lam_k("x")),
+        step(sprintf("Insert the CDF of \\(\\text{Exponential}(%s)\\) %s, \\(F_X(x) = 1 - e^{-%s}\\) for \\(x \\ge 0\\), and take the common factor outside the brackets:", lam, book_ref("exponential"), lam_k("x")),
              sprintf("P(Y = k) = \\left(1 - e^{-%s}\\right) - \\left(1 - e^{-%s}\\right) = e^{-%s} - e^{-%s} = e^{-%s}\\left(1 - %s\\right)",
                      lam_k("(k + 1)"), lam_k("k"), lam_k("k"), lam_k("(k + 1)"), lam_k("k"), q_tex)),
-        step(sprintf("\\(Y\\) starter i 0, så det er \\(Y + 1\\), der er geometrisk fordelt %s: \\(P(Y + 1 = j) = (1 - p)^{j - 1} p\\) for \\(j = 1, 2, 3, \\dots\\) med \\(1 - p = %s\\):", book_ref("speciel_disk"), q_tex),
+        step(sprintf("\\(Y\\) starts at 0, so it is \\(Y + 1\\) that is geometric %s: \\(P(Y + 1 = j) = (1 - p)^{j - 1} p\\) for \\(j = 1, 2, 3, \\dots\\) with \\(1 - p = %s\\):", book_ref("speciel_disk"), q_tex),
              sprintf("P(Y = k) = \\left(%s\\right)^{k}\\left(1 - %s\\right) \\;\\Rightarrow\\; Y + 1 \\sim \\text{Geometric}(p), \\quad p = %s%s", q_tex, q_tex, p_tex, if (sym) "" else sprintf(" = %s", fmt(p)))),
-        step(sprintf("Middelværdien: \\(E[Y + 1] = 1/p\\) %s, så", book_ref("speciel_disk")),
+        step(sprintf("The expected value: \\(E[Y + 1] = 1/p\\) %s, so", book_ref("speciel_disk")),
              sprintf("E[Y] = \\frac{1}{p} - 1 = \\frac{1}{%s} - 1%s", p_tex, if (sym) "" else sprintf(" = %s", fmt(1 / p - 1))))))
       answers <- list(answer("Y + 1", "\\text{Geometric}(p)", rel = "\\sim"),
                       if (sym) answer("p", p_tex) else answer("p", p, exact = FALSE, exact_tex = p_tex),
                       if (sym) answer("E[Y]", sprintf("\\frac{1}{%s} - 1", p_tex)) else answer("E[Y]", 1 / p - 1, exact = FALSE))
-      code <- c(code, rc(sprintf("dgeom(k, 1 - exp(-%s))", if (sym) E$sym else rnum(E$r)), "samme tal: Y + 1 er Geometric(p) med p = 1 - exp(-rate)"))
+      code <- c(code, rc(sprintf("dgeom(k, 1 - exp(-%s))", if (sym) E$sym else rnum(E$r)), "same number: Y + 1 is Geometric(p) with p = 1 - exp(-rate)"))
     }
   } else {
     steps <- c(steps, list(
-      step(sprintf("Fordelingsfunktionen er \\(F_X(x) = \\int_{%s}^{x} f_X(t)\\,dt\\) %s. Værdierne af \\(P(Y = k)\\) står i tabellen under mellemregningerne.", dens$b[1], book_ref("pdf")),
+      step(sprintf("The CDF is \\(F_X(x) = \\int_{%s}^{x} f_X(t)\\,dt\\) %s. The values of \\(P(Y = k)\\) are in the table below the steps.", dens$b[1], book_ref("pdf")),
            sprintf("P(Y = %s) = %s", fmt(ks[1]), fmt(pk[1]))),
-      step(sprintf("Middelværdien af den diskrete variabel \\(Y\\) %s:", book_ref("forventning")),
+      step(sprintf("The expected value of the discrete variable \\(Y\\) %s:", book_ref("forventning")),
            sprintf("E[Y] = \\sum_{k \\in R_Y} k\\, P(Y = k) = %s", fmt(EY)))))
     answers <- list(answer("E[Y]", EY))
     code <- c(code, rc(if (up) "sum(k * (sapply(k, FX) - sapply(k - 1, FX)))" else "sum(k * (sapply(k + 1, FX) - sapply(k, FX)))",
-                       "E[Y], når k dækker hele værdimængden"))
+                       "E[Y] when k covers the whole range"))
   }
 
   show <- seq_len(min(length(ks), 10))
@@ -124,10 +124,10 @@ solve_round_transform <- function(f_expr, lo, hi, g_expr, consts = list()) {
            ylim = c(0, max(pk[show]) * 1.1), xaxt = "n")
       axis(1, at = ks[show])
     },
-    plot_caption = sprintf("<strong>PMF'en for \\(Y = %s\\).</strong>%s", round_tex, if (length(ks) > 10) " Kun de første 10 værdier er vist." else ""))
+    plot_caption = sprintf("<strong>The PMF of \\(Y = %s\\).</strong>%s", round_tex, if (length(ks) > 10) " Only the first 10 values are shown." else ""))
   res$main <- 0
-  res$table_caption <- paste0(if (length(consts)) "Tallene er regnet med parameterens eksempelværdi. " else "",
-                              if (length(ks) > 10) "De første 10 værdier af Y." else if (is.finite(kmax)) "Alle værdier af Y." else "De første værdier af Y.")
+  res$table_caption <- paste0(if (length(consts)) "The numbers are computed with the example value of the parameter." else "",
+                              if (length(ks) > 10) "The first 10 values of Y." else if (is.finite(kmax)) "All values of Y." else "The first values of Y.")
   res
 }
 
@@ -167,31 +167,31 @@ add_transform_probs <- function(res, f_expr, lo, hi, g_expr, questions = list(),
       ivB <- event_intervals(in_x(B), lo, hi, consts)
       ivAB <- intersect_intervals(ivA, ivB)
       pB <- integ_intervals(f, ivB)
-      if (pB <= 0) stop(sprintf("Betingelsen %s har sandsynlighed 0, så den betingede sandsynlighed er ikke defineret.", B), call. = FALSE)
+      if (pB <= 0) stop(sprintf("The condition %s has probability 0, so the conditional probability is not defined.", B), call. = FALSE)
       pAB <- integ_intervals(f, ivAB)
       val <- pAB / pB
       res$steps <- c(res$steps, list(
-        step(sprintf("Skriv hændelserne om til \\(X\\) ved at indsætte \\(Y = %s\\). Fælleshændelsen er de \\(x\\), der ligger i begge:", gtex),
+        step(sprintf("Rewrite the events in terms of \\(X\\) by inserting \\(Y = %s\\). The intersection is the \\(x\\) that lie in both:", gtex),
              sprintf("%s, \\qquad %s, \\qquad A \\cap B = \\{X \\in %s\\}", rewrite(A, ivA), rewrite(B, ivB), intervals_tex(ivAB)))))
       if (!is.na(E$r)) {
         # Begge er haler X > t: e^{−aλ}/e^{−bλ} = e^{−(a − b)λ} (eksponentialfordelingen er uden hukommelse)
         tails <- nrow(ivAB) == 1 && nrow(ivB) == 1 && is.infinite(ivAB$to) && is.infinite(ivB$to)
         simp <- if (tails) exp_tail_tex(ivAB$from - ivB$from, E) else NULL
-        res$steps <- c(res$steps, list(step(sprintf("Betinget sandsynlighed %s med \\(P(X > t) = e^{-%s t}\\) for \\(\\text{Exponential}\\) %s:", book_ref("betinget"),
+        res$steps <- c(res$steps, list(step(sprintf("Conditional probability %s with \\(P(X > t) = e^{-%s t}\\) for \\(\\text{Exponential}\\) %s:", book_ref("betinget"),
                                                     if (sym) to_tex(as.symbol(E$sym)) else fmt(E$r), book_ref("exponential")),
           sprintf("%s = \\frac{P(A \\cap B)}{P(B)} = \\frac{%s}{%s}%s%s", lab, exp_iv_tex(ivAB), exp_iv_tex(ivB),
                   if (!is.null(simp)) paste(" =", simp) else "", if (sym) "" else sprintf(" = %s", fmt(val))))))
         res$answers <- c(res$answers, list(if (sym) answer(lab, if (!is.null(simp)) simp else sprintf("\\frac{%s}{%s}", exp_iv_tex(ivAB), exp_iv_tex(ivB)))
                                            else answer(lab, val, exact = FALSE, exact_tex = simp)))
       } else {
-        res$steps <- c(res$steps, list(step(sprintf("Betinget sandsynlighed %s. Hver sandsynlighed er integralet af \\(f_X\\) over intervallet:", book_ref("betinget")),
+        res$steps <- c(res$steps, list(step(sprintf("Conditional probability %s. Each probability is the integral of \\(f_X\\) over the interval:", book_ref("betinget")),
           sprintf("%s = \\frac{P(A \\cap B)}{P(B)} = \\frac{%s}{%s} = %s", lab, fmt(pAB), fmt(pB), fmt(val)))))
         res$answers <- c(res$answers, list(answer(lab, val)))
       }
       res$code <- c(res$code, sprintf("(%s) / (%s)   # %s", iv_code(ivAB), iv_code(ivB), gsub("\\\\mid", "|", gsub("[{}]|\\\\", "", lab))))
     } else {
       val <- integ_intervals(f, ivA)
-      res$steps <- c(res$steps, list(step(sprintf("Skriv hændelsen om til \\(X\\) ved at indsætte \\(Y = %s\\). Sandsynligheden er integralet af \\(f_X\\) over intervallet %s:", gtex, book_ref("pdf")),
+      res$steps <- c(res$steps, list(step(sprintf("Rewrite the event in terms of \\(X\\) by inserting \\(Y = %s\\). The probability is the integral of \\(f_X\\) over the interval %s:", gtex, book_ref("pdf")),
         sprintf("%s \\;\\Rightarrow\\; %s = %s%s", rewrite(A, ivA), lab,
                 if (!is.na(E$r)) exp_iv_tex(ivA) else sprintf("\\int_{%s} f_X(x)\\,dx", intervals_tex(ivA)), if (sym) "" else sprintf(" = %s", fmt(val))))))
       res$answers <- c(res$answers, list(if (sym) answer(lab, exp_iv_tex(ivA)) else answer(lab, val)))

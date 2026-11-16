@@ -239,7 +239,7 @@ mod_mix_server <- function(id) {
       comps <- lapply(seq_len(k), function(i) picks[[i]]())
       solve_mixture(vapply(seq_len(k), function(i) { nm <- trimws(input[[paste0("name", i)]]); if (nzchar(nm)) nm else paste0("B", i) }, ""),
                     vapply(seq_len(k),
-                           function(i) parse_prob(input[[paste0("w", i)]], sprintf("Sandsynlighed %d", i)), 0),
+                           function(i) parse_prob(input[[paste0("w", i)]], sprintf("Probability %d", i)), 0),
                     vapply(comps, `[[`, "", "dist"), lapply(comps, `[[`, "P"),
                     parse_num(input$a, "a"), parse_num(input$b, "b"))
     })) |> debounce(400)

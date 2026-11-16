@@ -7,7 +7,7 @@
 DISC_DISTS <- list(
   bernoulli = list(
     label = "Bernoulli(p)",
-    about = "Ét forsøg, der enten lykkes (X = 1) eller mislykkes (X = 0). Fx om et kast med en terning giver en sekser.",
+    about = "One trial that either succeeds (X = 1) or fails (X = 0). E.g. whether a throw of a die gives a six.",
     params = list(p = list(label = "p (probability of success)", default = "0.3", type = "prob")),
     support = function(P) c(0, 1),
     d = function(x, P) dbinom(x, 1, P$p),
@@ -23,7 +23,7 @@ DISC_DISTS <- list(
   ),
   binomial = list(
     label = "Binomial(n, p)",
-    about = "X er antallet af succeser i n uafhængige forsøg, som hver lykkes med sandsynlighed p. Fx antal seksere i 10 kast.",
+    about = "X is the number of successes in n independent trials, each succeeding with probability p. E.g. the number of sixes in 10 throws.",
     params = list(n = list(label = "n (number of trials)", default = "10", type = "int"),
                   p = list(label = "p (probability of success)", default = "0.3", type = "prob")),
     support = function(P) c(0, P$n),
@@ -41,7 +41,7 @@ DISC_DISTS <- list(
   ),
   geometric = list(
     label = "Geometric(p) – number of trials until the first success",
-    about = "X er antallet af forsøg, til den første succes kommer (det lykkede forsøg tælles med), så X = 1, 2, 3, … Fx antal kast, til den første sekser.",
+    about = "X is the number of trials until the first success (the successful trial is counted), so X = 1, 2, 3, … E.g. the number of throws until the first six.",
     params = list(p = list(label = "p (probability of success)", default = "0.3", type = "prob")),
     support = function(P) c(1, Inf),
     d = function(x, P) dgeom(x - 1, P$p),
@@ -55,11 +55,11 @@ DISC_DISTS <- list(
                               p = P$p, v = (1 - P$p) / P$p^2),
     r_d = function(x, P) sprintf("dgeom(%s - 1, prob = %s)", x, rnum(P$p)),
     r_p = function(x, P) sprintf("pgeom(%s - 1, prob = %s)", x, rnum(P$p)),
-    r_note = "R's dgeom() tæller antal fiaskoer før første succes. X i [IPSR] tæller forsøg, så der trækkes 1 fra: P(X = x) = dgeom(x - 1, p)."
+    r_note = "R's dgeom() counts the number of failures before the first success. X in [IPSR] counts trials, so 1 is subtracted: P(X = x) = dgeom(x - 1, p)."
   ),
   pascal = list(
     label = "Pascal(m, p) – number of trials until the m-th success",
-    about = "X er antallet af forsøg, til den m'te succes kommer, så X = m, m + 1, … Geometric er tilfældet m = 1.",
+    about = "X is the number of trials until the m-th success, so X = m, m + 1, … Geometric is the case m = 1.",
     params = list(m = list(label = "m (number of successes)", default = "3", type = "int"),
                   p = list(label = "p (probability of success)", default = "0.3", type = "prob")),
     support = function(P) c(P$m, Inf),
@@ -74,11 +74,11 @@ DISC_DISTS <- list(
                               m = P$m, q = 1 - P$p, p = P$p, v = P$m * (1 - P$p) / P$p^2),
     r_d = function(x, P) sprintf("dnbinom(%s - %s, size = %s, prob = %s)", x, P$m, P$m, rnum(P$p)),
     r_p = function(x, P) sprintf("pnbinom(%s - %s, size = %s, prob = %s)", x, P$m, P$m, rnum(P$p)),
-    r_note = "R's dnbinom() tæller antal fiaskoer før m'te succes. X i [IPSR] tæller forsøg, så der trækkes m fra: P(X = x) = dnbinom(x - m, m, p)."
+    r_note = "R's dnbinom() counts the number of failures before the m-th success. X in [IPSR] counts trials, so m is subtracted: P(X = x) = dnbinom(x - m, m, p)."
   ),
   hypergeometric = list(
     label = "Hypergeometric(b, r, k)",
-    about = "Træk k kugler uden tilbagelægning fra en urne med b blå og r røde. X er antallet af blå. Fx antal kvinder i et udvalg på 5 fra en gruppe.",
+    about = "Draw k balls without replacement from an urn with b blue and r red. X is the number of blue. E.g. the number of women in a committee of 5 from a group.",
     params = list(b = list(label = "b (number of blue / 'successes' in total)", default = "10", type = "int"),
                   r = list(label = "r (number of red / others)", default = "15", type = "int"),
                   k = list(label = "k (number drawn)", default = "5", type = "int")),
@@ -97,11 +97,11 @@ DISC_DISTS <- list(
           v = P$k * P$b * P$r * (N - P$k) / (N^2 * (N - 1))) },
     r_d = function(x, P) sprintf("dhyper(%s, m = %s, n = %s, k = %s)", x, P$b, P$r, P$k),
     r_p = function(x, P) sprintf("phyper(%s, m = %s, n = %s, k = %s)", x, P$b, P$r, P$k),
-    r_note = "I R hedder parametrene m = b (succes-elementer), n = r (øvrige) og k = antal udtrukne."
+    r_note = "In R the parameters are called m = b (success elements), n = r (others) and k = number drawn."
   ),
   poisson = list(
     label = "Poisson(λ)",
-    about = "X er antallet af hændelser i et fast tidsrum, når de sker uafhængigt med gennemsnittet λ. Fx antal opkald på en time. Tilnærmer også Binomial(n, p) med stort n og lille p, med λ = np.",
+    about = "X is the number of events in a fixed period of time, when they occur independently with average λ. E.g. the number of calls in an hour. Also approximates Binomial(n, p) with large n and small p, with λ = np.",
     params = list(lambda = list(label = "λ (average number)", default = "3", type = "pos")),
     support = function(P) c(0, Inf),
     d = function(x, P) dpois(x, P$lambda),
@@ -119,12 +119,12 @@ DISC_DISTS <- list(
 # Kort begrundelse for hver model, så den kan skrives af, når opgaven siger
 # "argumentér for, hvilken fordeling du vælger".
 DISC_MODEL_WHY <- list(
-  bernoulli = "Model: ét forsøg med to udfald, succes (1) med sandsynlighed \\(p\\) og fiasko (0). Derfor Bernoulli.",
-  binomial = "Model: et fast antal \\(n\\) uafhængige forsøg med samme sandsynlighed \\(p\\) for succes, og \\(X\\) tæller antal succeser. Derfor Binomial.",
-  geometric = "Model: uafhængige forsøg med samme sandsynlighed \\(p\\) for succes, og \\(X\\) tæller antal forsøg til og med første succes. Derfor Geometric.",
-  pascal = "Model: uafhængige forsøg med samme sandsynlighed \\(p\\) for succes, og \\(X\\) tæller antal forsøg til og med den \\(m\\)\'te succes. Derfor Pascal.",
-  hypergeometric = "Model: \\(k\\) udtrækninger uden tilbagelægning fra \\(b\\) blå og \\(r\\) røde, og \\(X\\) tæller antal blå. Forsøgene er ikke uafhængige, så det er Hypergeometric og ikke Binomial.",
-  poisson = "Model: \\(X\\) tæller antal hændelser i et fast tidsrum, hændelserne sker uafhængigt af hinanden, og gennemsnittet \\(\\lambda\\) er kendt. Derfor Poisson (også en god tilnærmelse til Binomial med stort \\(n\\) og lille \\(p\\), \\(\\lambda = np\\))."
+  bernoulli = "Model: one trial with two outcomes, success (1) with probability \\(p\\) and failure (0). Hence Bernoulli.",
+  binomial = "Model: a fixed number \\(n\\) of independent trials with the same probability \\(p\\) of success, and \\(X\\) counts the number of successes. Hence Binomial.",
+  geometric = "Model: independent trials with the same probability \\(p\\) of success, and \\(X\\) counts the number of trials up to and including the first success. Hence Geometric.",
+  pascal = "Model: independent trials with the same probability \\(p\\) of success, and \\(X\\) counts the number of trials up to and including the \\(m\\)-th success. Hence Pascal.",
+  hypergeometric = "Model: \\(k\\) draws without replacement from \\(b\\) blue and \\(r\\) red, and \\(X\\) counts the number of blue. The trials are not independent, so it is Hypergeometric and not Binomial.",
+  poisson = "Model: \\(X\\) counts the number of events in a fixed period of time, the events occur independently of each other, and the average \\(\\lambda\\) is known. Hence Poisson (also a good approximation to Binomial with large \\(n\\) and small \\(p\\), \\(\\lambda = np\\))."
 )
 
 DISC_QUERIES <- c(
@@ -141,28 +141,28 @@ parse_params <- function(spec, raw) {
     P[[nm]] <- switch(ps$type,
       prob = parse_prob(txt, nm),
       int = parse_int(txt, nm, min = 0),
-      pos = { v <- parse_num(txt, nm); if (v <= 0) stop(sprintf("%s skal være positiv.", nm), call. = FALSE); v },
+      pos = { v <- parse_num(txt, nm); if (v <= 0) stop(sprintf("%s must be positive.", nm), call. = FALSE); v },
       num = parse_num(txt, nm)
     )
   }
-  if (!is.null(P[["m"]]) && P[["m"]] < 1) stop("m skal være mindst 1.", call. = FALSE)
-  if (!is.null(P[["k"]]) && !is.null(P[["b"]]) && P[["k"]] > P[["b"]] + P[["r"]]) stop("k kan ikke være større end b + r.", call. = FALSE)
+  if (!is.null(P[["m"]]) && P[["m"]] < 1) stop("m must be at least 1.", call. = FALSE)
+  if (!is.null(P[["k"]]) && !is.null(P[["b"]]) && P[["k"]] > P[["b"]] + P[["r"]]) stop("k cannot be larger than b + r.", call. = FALSE)
   P
 }
 
 # Led i en sum P(lo) + ... + P(hi), vist med tal hvis der er få
 cum_steps <- function(D, P, lo, hi, what) {
   n <- hi - lo + 1
-  if (n <= 0) return(list(step(sprintf("Ingen værdier i \\(%s\\), så sandsynligheden er 0.", what))))
+  if (n <= 0) return(list(step(sprintf("No values in \\(%s\\), so the probability is 0.", what))))
   if (n <= 6) {
     xs <- seq(lo, hi)
     vals <- D$d(xs, P)
-    list(step(sprintf("Summér sandsynlighedsfunktionen over \\(%s\\):", what),
+    list(step(sprintf("Sum the PMF over \\(%s\\):", what),
               sprintf("\\sum_{x=%s}^{%s} P(X = x) = %s = %s", lo, hi,
                       paste(fmt(vals), collapse = " + "), fmt(sum(vals)))))
   } else {
-    s <- list(step(sprintf("Summen over \\(%s\\) har %s led, så brug fordelingsfunktionen \\(F(x) = P(X \\le x)\\) (i R: p-funktionen). %s", what, if (is.finite(n)) n else "uendeligt mange", book_ref("cdf"))))
-    if (!is.null(D$cdf_closed) && lo <= D$support(P)[1]) s <- c(s, list(step("Lukket udtryk:", D$cdf_closed(hi, P))))
+    s <- list(step(sprintf("The sum over \\(%s\\) has %s terms, so use the CDF \\(F(x) = P(X \\le x)\\) (in R: the p function). %s", what, if (is.finite(n)) n else "infinitely many", book_ref("cdf"))))
+    if (!is.null(D$cdf_closed) && lo <= D$support(P)[1]) s <- c(s, list(step("Closed form:", D$cdf_closed(hi, P))))
     s
   }
 }
@@ -175,12 +175,12 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
   # Første trin: en begrundelse for modellen, som kan skrives af ("argumentér for fordelingen")
   steps <- list(
     step(paste(DISC_MODEL_WHY[[dist]], book_ref("speciel_disk")), sprintf("X \\sim %s", dist_name_tex(dist, P))),
-    step(paste("Sandsynlighedsfunktionen (PMF)", book_ref("pmf")) |> paste0(":"), D$pmf_tex))
+    step(paste("The probability mass function (PMF)", book_ref("pmf")) |> paste0(":"), D$pmf_tex))
   notes <- if (!is.null(D$r_note)) list(D$r_note) else NULL
 
   # Diskret fraktil: mindste x med F(x) >= q. Svaret bliver x, og resten beregnes som P(X <= x)
   if (query == "quantile") {
-    if (is.na(q) || q <= 0 || q >= 1) stop("q skal ligge strengt mellem 0 og 1.", call. = FALSE)
+    if (is.na(q) || q <= 0 || q >= 1) stop("q must lie strictly between 0 and 1.", call. = FALSE)
     xq <- lo
     while (Fx(xq) < q - 1e-12 && xq - lo < 1e6) xq <- xq + 1
     r_q <- switch(dist,
@@ -191,18 +191,18 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
       hypergeometric = sprintf("qhyper(%s, m = %s, n = %s, k = %s)", rnum(q), P$b, P$r, P$k),
       poisson = sprintf("qpois(%s, lambda = %s)", rnum(q), rnum(P$lambda)))
     steps <- c(steps, list(
-      step("Gå op gennem værdierne, til fordelingsfunktionen for første gang når q. Den værdi er fraktilen:",
+      step("Go up through the values until the CDF reaches q for the first time. That value is the quantile:",
            tpl("F(`a`) = `fa` < `q` \\le F(`b`) = `fb` \\;\\Rightarrow\\; x = `b`",
                a = xq - 1, fa = Fx(xq - 1), q = q, b = xq, fb = Fx(xq)))))
     x <- xq
     query <- "le"
     q_ans <- answer(tpl("\\min\\{x : P(X \\le x) \\ge `q`\\}", q = q), xq)
-    q_code <- sprintf("%s   # mindste x med F(x) >= %s", r_q, rnum(q))
+    q_code <- sprintf("%s   # smallest x with F(x) >= %s", r_q, rnum(q))
   } else q_ans <- NULL
 
   if (query != "between") {
-    if (is.na(x)) stop("Angiv x.", call. = FALSE)
-    if (abs(x - round(x)) > 1e-9) notes <- c(notes, "x er ikke et heltal. X tager kun heltalsværdier, så der rundes passende.")
+    if (is.na(x)) stop("Give x.", call. = FALSE)
+    if (abs(x - round(x)) > 1e-9) notes <- c(notes, "x is not an integer. X only takes integer values, so it is rounded appropriately.")
   }
   fl <- floor(x + 1e-9); ce <- ceiling(x - 1e-9)
 
@@ -210,53 +210,53 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
     eq = {
       v <- if (abs(x - round(x)) > 1e-9) 0 else D$d(round(x), P)
       steps <- c(steps,
-                 list(step("Indsæt x:", tpl("P(X = `x`) = `s` = `v`", x = x, s = D$pmf_sub(round(x), P), v = v))))
+                 list(step("Insert x:", tpl("P(X = `x`) = `s` = `v`", x = x, s = D$pmf_sub(round(x), P), v = v))))
       list(lab = tpl("P(X = `x`)", x = x), v = v, code = D$r_d(round(x), P),
            mark = if (v > 0) list(x = round(x), y0 = Fx(round(x) - 1), y1 = Fx(round(x))),
-           cap = if (v > 0) sprintf("Tyk sort streg: springet i \\(x = %s\\), fra \\(F(%s)\\) op til \\(F(%s)\\). Springets højde er \\(P(X = %s)\\), præcis som stolpen til venstre.",
+           cap = if (v > 0) sprintf("Thick black line: the jump at \\(x = %s\\), from \\(F(%s)\\) up to \\(F(%s)\\). The height of the jump is \\(P(X = %s)\\), exactly like the bar on the left.",
                          fmt_txt(round(x)), fmt_txt(round(x) - 1), fmt_txt(round(x)), fmt_txt(round(x))))
     },
     le = {
       v <- Fx(fl)
       steps <- c(steps, cum_steps(D, P, lo, fl, tpl("x = `lo`, \\ldots, `h`", lo = lo, h = fl)))
       list(lab = tpl("P(X \\le `x`)", x = x), v = v, code = D$r_p(fl, P), mark = list(x = fl, y0 = 0, y1 = v),
-           cap = sprintf("Tyk sort streg: fra 0 op til \\(F(%s)\\). Svaret \\(P(X \\le %s)\\) aflæses direkte som trappens højde i %s.",
+           cap = sprintf("Thick black line: from 0 up to \\(F(%s)\\). The answer \\(P(X \\le %s)\\) is read directly as the height of the staircase at %s.",
                          fmt_txt(fl), fmt_txt(x), fmt_txt(fl)))
     },
     lt = {
       h <- ce - 1; v <- Fx(h)
-      steps <- c(steps, list(step("X er heltallig, så strengt mindre end x svarer til højst x − 1:",
+      steps <- c(steps, list(step("X is integer-valued, so strictly less than x corresponds to at most x − 1:",
                                   tpl("P(X < `x`) = P(X \\le `h`)", x = x, h = h))),
                  cum_steps(D, P, lo, h, tpl("x = `lo`, \\ldots, `h`", lo = lo, h = h)))
       list(lab = tpl("P(X < `x`)", x = x), v = v, code = D$r_p(h, P), mark = list(x = h, y0 = 0, y1 = v),
-           cap = sprintf("Tyk sort streg: fra 0 op til \\(F(%s)\\). Da X er heltallig, er \\(P(X < %s) = F(%s)\\).",
+           cap = sprintf("Thick black line: from 0 up to \\(F(%s)\\). Since X is integer-valued, \\(P(X < %s) = F(%s)\\).",
                          fmt_txt(h), fmt_txt(x), fmt_txt(h)))
     },
     ge = {
       h <- ce - 1; v <- 1 - Fx(h)
-      steps <- c(steps, list(step("Brug komplementet (især når \\(X\\) kan blive vilkårligt stor):",
+      steps <- c(steps, list(step("Use the complement (especially when \\(X\\) can be arbitrarily large):",
                                   tpl("P(X \\ge `x`) = 1 - P(X \\le `h`)", x = x, h = h))),
                  cum_steps(D, P, lo, h, tpl("x = `lo`, \\ldots, `h`", lo = lo, h = h)),
                  list(step(NULL, tpl("P(X \\ge `x`) = 1 - `f` = `v`", x = x, f = Fx(h), v = v))))
       list(lab = tpl("P(X \\ge `x`)", x = x), v = v,
-           code = c(sprintf("1 - %s", D$r_p(h, P)), "# eller med lower.tail = FALSE"),
+           code = c(sprintf("1 - %s", D$r_p(h, P)), "# or with lower.tail = FALSE"),
            mark = list(x = h, y0 = Fx(h), y1 = 1),
-           cap = sprintf("Tyk sort streg: fra \\(F(%s)\\) op til 1. Længden er \\(1 - F(%s) = P(X \\ge %s)\\).",
+           cap = sprintf("Thick black line: from \\(F(%s)\\) up to 1. The length is \\(1 - F(%s) = P(X \\ge %s)\\).",
                          fmt_txt(h), fmt_txt(h), fmt_txt(x)))
     },
     gt = {
       v <- 1 - Fx(fl)
-      steps <- c(steps, list(step("Brug komplementet:", tpl("P(X > `x`) = 1 - P(X \\le `h`)", x = x, h = fl))),
+      steps <- c(steps, list(step("Use the complement:", tpl("P(X > `x`) = 1 - P(X \\le `h`)", x = x, h = fl))),
                  cum_steps(D, P, lo, fl, tpl("x = `lo`, \\ldots, `h`", lo = lo, h = fl)),
                  list(step(NULL, tpl("P(X > `x`) = 1 - `f` = `v`", x = x, f = Fx(fl), v = v))))
       list(lab = tpl("P(X > `x`)", x = x), v = v, code = sprintf("1 - %s", D$r_p(fl, P)),
            mark = list(x = fl, y0 = Fx(fl), y1 = 1),
-           cap = sprintf("Tyk sort streg: fra \\(F(%s)\\) op til 1. Længden er \\(1 - F(%s) = P(X > %s)\\).",
+           cap = sprintf("Thick black line: from \\(F(%s)\\) up to 1. The length is \\(1 - F(%s) = P(X > %s)\\).",
                          fmt_txt(fl), fmt_txt(fl), fmt_txt(x)))
     },
     between = {
-      if (is.na(a) || is.na(b)) stop("Angiv både a og b.", call. = FALSE)
-      if (a > b) stop("a skal være mindre end eller lig med b.", call. = FALSE)
+      if (is.na(a) || is.na(b)) stop("Give both a and b.", call. = FALSE)
+      if (a > b) stop("a must be less than or equal to b.", call. = FALSE)
       # Mindste og største heltal i intervallet: a < X betyder X ≥ ⌊a⌋ + 1, X < b betyder X ≤ ⌈b⌉ − 1
       ac <- if (a_strict) floor(a + 1e-9) + 1 else ceiling(a - 1e-9)
       bf <- if (b_strict) ceiling(b - 1e-9) - 1 else floor(b + 1e-9)
@@ -265,17 +265,17 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
       ev <- tpl("`a` `ra` X `rb` `b`", a = a, b = b, ra = ra, rb = rb)
       if (a_strict || b_strict) {
         steps <- c(steps,
-                   list(step("\\(X\\) tager kun heltal. Skriv intervallet om, så begge grænser er med (\\(\\le\\)):",
+                   list(step("\\(X\\) only takes integer values. Rewrite the interval so that both limits are included (\\(\\le\\)):",
                                     tpl("P(`ev`) = P(`ac` \\le X \\le `bf`)", ev = ev, ac = ac, bf = bf))))
       }
-      steps <- c(steps, list(step("Skriv som forskel af fordelingsfunktioner. Der trækkes F af tallet lige under den nederste værdi fra:",
+      steps <- c(steps, list(step("Write as a difference of CDFs. Subtract F at the number just below the lowest value:",
                                   tpl("P(`ac` \\le X \\le `bf`) = F(`bf`) - F(`a1`) = `fb` - `fa` = `v`",
                                       ac = ac, bf = bf, a1 = ac - 1, fb = Fx(bf), fa = Fx(ac - 1), v = v))),
                  cum_steps(D, P, max(ac, lo), bf, tpl("x = `a`, \\ldots, `b`", a = max(ac, lo), b = bf)))
       list(lab = sprintf("P(%s)", ev), v = v,
            code = sprintf("%s - %s", D$r_p(bf, P), D$r_p(ac - 1, P)),
            mark = if (bf >= ac) list(x = bf, y0 = Fx(ac - 1), y1 = Fx(bf)),
-           cap = sprintf("Tyk sort streg: fra \\(F(%s)\\) op til \\(F(%s)\\). Længden er \\(F(%s) - F(%s) = P(%s)\\). Bemærk at der trækkes \\(F(%s)\\) fra, ikke \\(F(%s)\\), ellers mister man \\(P(X = %s)\\).",
+           cap = sprintf("Thick black line: from \\(F(%s)\\) up to \\(F(%s)\\). The length is \\(F(%s) - F(%s) = P(%s)\\). Note that \\(F(%s)\\) is subtracted, not \\(F(%s)\\), otherwise \\(P(X = %s)\\) is lost.",
                          fmt_txt(ac - 1), fmt_txt(bf), fmt_txt(bf), fmt_txt(ac - 1), ev,
                          fmt_txt(ac - 1), fmt_txt(ac), fmt_txt(ac)))
     }
@@ -283,8 +283,8 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
 
   m <- D$mean(P); vv <- D$var(P)
   steps <- c(steps, list(
-    step(paste("Middelværdi", book_ref("forventning")) |> paste0(":"), D$mean_tex(P)),
-    step(paste("Varians og spredning", book_ref("varians")) |> paste0(":"),
+    step(paste("Expected value", book_ref("forventning")) |> paste0(":"), D$mean_tex(P)),
+    step(paste("Variance and standard deviation", book_ref("varians")) |> paste0(":"),
          paste0(D$var_tex(P), tpl(", \\quad \\sigma = \\sqrt{`v`} = `s`", v = vv, s = sqrt(vv))))
   ))
 
@@ -310,8 +310,8 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
     table = tab,
     notes = notes,
     plot_caption = c(
-      "<b>Venstre: sandsynlighedsfunktionen (PMF).</b> Stolpens højde er \\(P(X = x)\\). De mørke stolper er de \\(x\\)-værdier, hændelsen består af, og svaret er summen af deres højder.",
-      "<b>Højre: fordelingsfunktionen (CDF)</b> \\(F(x) = P(X \\le x)\\). Den er en trappe, fordi \\(X\\) kun tager heltallige værdier. Fyldt prik er værdien i punktet, åben prik er værdien lige før springet, og hvert spring er lige så højt som stolpen til venstre.",
+      "<b>Left: the probability mass function (PMF).</b> The height of a bar is \\(P(X = x)\\). The dark bars are the \\(x\\) values that make up the event, and the answer is the sum of their heights.",
+      "<b>Right: the cumulative distribution function (CDF)</b> \\(F(x) = P(X \\le x)\\). It is a staircase, because \\(X\\) only takes integer values. A filled dot is the value at the point, an open dot is the value just before the jump, and each jump is as high as the bar on the left.",
       res$cap),
     plot = function() {
       par(mfrow = c(1, 2))

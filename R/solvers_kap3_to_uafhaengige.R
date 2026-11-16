@@ -13,9 +13,9 @@
 
 marginal_values <- function(spec, what) {
   if (spec$kind == "liste") {
-    if (length(spec$x) != length(spec$p)) stop(sprintf("%s: der er %d værdier men %d sandsynligheder.", what, length(spec$x), length(spec$p)), call. = FALSE)
-    if (any(spec$p < 0) || abs(sum(spec$p) - 1) > 1e-8) stop(sprintf("%s: sandsynlighederne skal være ≥ 0 og summere til 1.", what), call. = FALSE)
-    return(list(x = spec$x, p = spec$p, cut = 0, name = "\\text{egen liste}"))
+    if (length(spec$x) != length(spec$p)) stop(sprintf("%s: there are %d values but %d probabilities.", what, length(spec$x), length(spec$p)), call. = FALSE)
+    if (any(spec$p < 0) || abs(sum(spec$p) - 1) > 1e-8) stop(sprintf("%s: the probabilities must be ≥ 0 and sum to 1.", what), call. = FALSE)
+    return(list(x = spec$x, p = spec$p, cut = 0, name = "\\text{own list}"))
   }
   dv <- disc_values(spec$dist, spec$P, tol = 1e-12, max_n = 400)
   c(dv, list(name = dist_name_tex(spec$dist, spec$P)))
@@ -40,14 +40,14 @@ solve_two_indep <- function(X, Y, event_expr = "", cond_expr = "", z_expr = "", 
   EY <- sum(my$x * my$p); VY <- sum(my$x^2 * my$p) - EY^2
 
   steps <- list(
-    step(paste("X og Y er uafhængige, så den simultane sandsynlighedsfunktion er produktet af marginalerne",
+    step(paste("X and Y are independent, so the joint PMF is the product of the marginals",
                book_ref("uafh_sv")) |> paste0(":"),
          sprintf("P(X = x, Y = y) = P(X = x)\\,P(Y = y), \\quad X \\sim %s, \\; Y \\sim %s", mx$name, my$name)),
-    step(paste("Middelværdi og varians af hver variabel ud fra dens egen PMF", book_ref("forventning")) |> paste0(":"),
+    step(paste("Expected value and variance of each variable from its own PMF", book_ref("forventning")) |> paste0(":"),
          tpl("E[X] = `ex`, \\ \\operatorname{Var}(X) = `vx`, \\qquad E[Y] = `ey`, \\ \\operatorname{Var}(Y) = `vy`",
              ex = EX, vx = VX, ey = EY, vy = VY)))
   if (mx$cut > 0 || my$cut > 0) {
-    steps <- c(steps, list(step(sprintf("\\(X\\) og \\(Y\\) kan tage uendeligt mange værdier. Beregningen bruger værdierne op til \\(x = %s\\) og \\(y = %s\\), hvor resten har sandsynlighed under \\(10^{-12}\\).",
+    steps <- c(steps, list(step(sprintf("\\(X\\) and \\(Y\\) can take infinitely many values. The computation uses the values up to \\(x = %s\\) and \\(y = %s\\), where the rest has probability below \\(10^{-12}\\).",
                                         fmt_txt(max(mx$x)), fmt_txt(max(my$x))))))
   }
   answers <- list(answer("E[X]", EX), answer("\\operatorname{Var}(X)", VX), answer("E[Y]", EY),
@@ -60,7 +60,7 @@ solve_two_indep <- function(X, Y, event_expr = "", cond_expr = "", z_expr = "", 
     }
   }
   code <- c(marg_code(X, mx, "x"), marg_code(Y, my, "y"),
-            "joint <- outer(px, py)   # P(X = x, Y = y) ved uafhængighed")
+            "joint <- outer(px, py)   # P(X = x, Y = y) under independence")
 
   jq <- joint_questions(grid, pj, questions, list(term = "P(X = x)P(Y = y)", VX = VX, VY = VY, CXY = 0, indep = TRUE))
   steps <- c(steps, jq$steps); answers <- c(answers, jq$answers); code <- c(code, jq$code); extra <- jq$extra
@@ -76,11 +76,11 @@ solve_two_indep <- function(X, Y, event_expr = "", cond_expr = "", z_expr = "", 
     attr(tab, "margins") <- TRUE
   }
   res <- new_result(answers, steps, code = code, table = tab,
-                    notes = if (is.null(tab)) list("Den simultane tabel er for stor til at vise. Brug spørgsmålene til at spørge ind til den."))
+                    notes = if (is.null(tab)) list("The joint table is too large to show. Use the questions to ask about it."))
   res$extra <- extra
   res$main <- 0
   if (!is.null(tab)) {
-    res$table_caption <- "Den simultane tabel: rækkerne er x, søjlerne er y, og hver celle er P(X = x, Y = y) = P(X = x)·P(Y = y), fordi X og Y er uafhængige. Sidste søjle og nederste række er marginalerne P(X = x) og P(Y = y)."
+    res$table_caption <- "The joint table: the rows are x, the columns are y, and each cell is P(X = x, Y = y) = P(X = x)·P(Y = y), because X and Y are independent. The last column and the bottom row are the marginals P(X = x) and P(Y = y)."
   }
   res
 }

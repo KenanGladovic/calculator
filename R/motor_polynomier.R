@@ -34,7 +34,7 @@ mp_of <- function(e, vars) {
     nm <- as.character(e)
     if (nm == "pi") return(mp_const(pi, nv))
     i <- match(nm, vars)
-    if (is.na(i)) stop(sprintf("Ukendt navn '%s'.", nm), call. = FALSE)
+    if (is.na(i)) stop(sprintf("Unknown name '%s'.", nm), call. = FALSE)
     p <- rep(0, nv); p[i] <- 1
     return(setNames(1, mp_key(p)))
   }
@@ -45,15 +45,15 @@ mp_of <- function(e, vars) {
     "+" = if (length(a) == 1) rec(a[[1]]) else mp_add(rec(a[[1]]), rec(a[[2]])),
     "-" = if (length(a) == 1) -rec(a[[1]]) else mp_add(rec(a[[1]]), -rec(a[[2]])),
     "*" = mp_mul(rec(a[[1]]), rec(a[[2]])),
-    "/" = { d <- num(rec(a[[2]])); if (is.null(d) || d == 0) stop("Der må kun deles med et tal.", call. = FALSE); rec(a[[1]]) / d },
+    "/" = { d <- num(rec(a[[2]])); if (is.null(d) || d == 0) stop("You may only divide by a number.", call. = FALSE); rec(a[[1]]) / d },
     "^" = {
       n <- num(rec(a[[2]]))
-      if (is.null(n) || n < 0 || abs(n - round(n)) > 1e-12) stop("Potenser skal være hele tal ≥ 0, fx y^2.", call. = FALSE)
+      if (is.null(n) || n < 0 || abs(n - round(n)) > 1e-12) stop("Powers must be integers ≥ 0, e.g. y^2.", call. = FALSE)
       out <- mp_const(1, nv); b <- rec(a[[1]])
       for (k in seq_len(round(n))) out <- mp_mul(out, b)
       out
     },
-    stop(sprintf("U og V skal være polynomier i variablene (kun +, −, ·, / med tal og potenser). '%s' er ikke tilladt her.", f), call. = FALSE))
+    stop(sprintf("U and V must be polynomials in the variables (only +, −, ·, / with numbers and powers). '%s' is not allowed here.", f), call. = FALSE))
 }
 
 mp_deg <- function(m) if (!length(m)) 0 else max(vapply(names(m), function(k) sum(as.integer(strsplit(k, ",")[[1]])), 0))

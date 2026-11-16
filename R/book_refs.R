@@ -93,8 +93,8 @@ SHEET_REFS <- list(
   uafh_generelt = list(name = "Independence in general", sheet = "8"),
   saetning_c    = list(name = "Sætning C", sheet = "10"),
   median        = list(name = "Median", sheet = "4 and 7"),
-  gamma_fkt     = list(name = "Γ-funktionen", sheet = "7"),
-  analyse       = list(name = "Analyse", sheet = "1")
+  gamma_fkt     = list(name = "The Γ function", sheet = "7"),
+  analyse       = list(name = "Analysis", sheet = "1")
 )
 
 sheet_ref <- function(key) {

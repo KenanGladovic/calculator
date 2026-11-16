@@ -81,10 +81,10 @@ test_that("kap. 8.5: bias, MSE og r² (V20/21 Opg 7, V22/23 Opg 7, S25 Opg 8)", 
 
 test_that("kap. 8.5: indlæsning af data og fejl", {
   expect_equal(parse_pairs("(1; 2,5) (2; 3,5) (3; 5)"), list(x = c(1, 2, 3), y = c(2.5, 3.5, 5)))
-  expect_error(parse_pairs("(1, 2) (3)"), "par")
-  expect_error(parse_pairs("1 2 3"), "par")
-  expect_error(solve_regression(1:3, 1:4), "lige mange")
-  expect_error(solve_regression(c(2, 2, 2), 1:3), "ens")
-  expect_error(solve_regression(1:2, 1:2), "tre")
+  expect_error(parse_pairs("(1, 2) (3)"), "pair")
+  expect_error(parse_pairs("1 2 3"), "pair")
+  expect_error(solve_regression(1:3, 1:4), "as many")
+  expect_error(solve_regression(c(2, 2, 2), 1:3), "equal")
+  expect_error(solve_regression(1:2, 1:2), "three")
   expect_error(solve_regression(1:4, c(3, 4, 8, 9), list(rq("pred", ""))), "x")
 })

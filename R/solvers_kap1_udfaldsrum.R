@@ -56,7 +56,7 @@ solve_sample_space <- function(outcomes, n, probs = NULL, A = "", B = "", C = ""
     # Hændelsen som formel: x1 %% 2 == 0 vises som x₁ mod 2 = 0
     ev_tex <- gsub("\\b([xs])([0-9]+)\\b", "\\1_{\\2}", tryCatch(to_tex(str2lang(ev$e)), error = function(err) ev$e),
                    perl = TRUE)
-    steps <- c(steps, list(step(sprintf("\\(%s = \\{%s\\}\\) har %d udfald:", ev$nm, ev_tex, cnt(h)),
+    steps <- c(steps, list(step(sprintf("\\(%s = \\{%s\\}\\) has %d outcomes:", ev$nm, ev_tex, cnt(h)),
                                 sprintf("%s = %s, \\quad P(%s) = %s", ev$nm, show_set(h), ev$nm, pr_tex(h)))))
     answers <- c(answers, list(answer(sprintf("P(%s)", ev$nm), P(h))))
   }
@@ -64,7 +64,7 @@ solve_sample_space <- function(outcomes, n, probs = NULL, A = "", B = "", C = ""
     hAB <- hs$A & hs$B
     pA <- P(hs$A); pB <- P(hs$B); pAB <- P(hAB)
     steps <- c(steps, list(
-      step("Snittet \\(A \\cap B\\) (begge sker):",
+      step("The intersection \\(A \\cap B\\) (both occur):",
            sprintf("A \\cap B = %s, \\quad P(A \\cap B) = %s", show_set(hAB), pr_tex(hAB)))))
     answers <- c(answers, list(answer("P(A \\cap B)", pAB)))
     if (pB > 0) {

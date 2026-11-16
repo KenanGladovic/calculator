@@ -21,7 +21,7 @@ test_that("egen diskret fordeling", {
   expect_equal(v(r, 3), 1)            # Var = 10 - 9
   expect_equal(v(r, 5), 10)           # E[X^2]
   expect_equal(v(r, 7), 0.7)          # P(X >= 3)
-  expect_error(solve_custom_disc(1:3, "liste", probs = c(.2, .2, .2)), "summerer til")
+  expect_error(solve_custom_disc(1:3, "liste", probs = c(.2, .2, .2)), "sum to")
 })
 
 test_that("egen fordeling: trappe-CDF og betingelser", {
@@ -29,7 +29,7 @@ test_that("egen fordeling: trappe-CDF og betingelser", {
   r <- solve_custom_disc(c(0, 1, 2), "cdf", probs = c(0.2, 0.7, 1))
   expect_equal(r$table[["P(X = x)"]], c(0.2, 0.5, 0.3))
   expect_equal(ans(r, "E[X]"), 1.1)
-  expect_error(solve_custom_disc(c(0, 1), "cdf", probs = c(0.6, 0.5)), "voksende")
+  expect_error(solve_custom_disc(c(0, 1), "cdf", probs = c(0.6, 0.5)), "increasing")
 
   # 2026-typen: P(X >= 3 | X >= 2) for P(X = x) = c x, x = 1..4
   r <- solve_custom_disc(1:4, "formel", p_expr = "c*x", event_expr = "x >= 3", cond_expr = "x >= 2")
@@ -56,7 +56,7 @@ test_that("to uafhængige variable (19/20)", {
   r <- solve_two_indep(list(kind = "liste", x = c(-1, 0, 1), p = c(0.25, 0.5, 0.25)),
                        list(kind = "liste", x = c(0, 1), p = c(0.5, 0.5)),
                        event_expr = "x < 1 | y > 0", z_expr = "abs(x) + y")
-  expect_equal(ans(r, "eller"), 1 - 0.25 * 0.5)
+  expect_equal(ans(r, "text{or}"), 1 - 0.25 * 0.5)
   expect_false(is.null(r$table))
 })
 
@@ -102,8 +102,8 @@ test_that("kapitel 3: spørgsmål som rækker, intet hovedsvar og [IPSR]-henvisn
   expect_equal(ans(r, "E[X]"), 1.3)
   expect_equal(ans(r, "{Var}(X)"), 0.61, tolerance = 1e-12)
   expect_equal(ans(r, "{Var}(Y)"), 0.69, tolerance = 1e-12)
-  expect_equal(ans(r, "\\text{og}"), 0.15)
-  expect_equal(ans(r, "\\text{eller}"), 0.85)
+  expect_equal(ans(r, "\\text{and}"), 0.15)
+  expect_equal(ans(r, "\\text{or}"), 0.85)
   expect_equal(ans(r, "Cov"), 14 * 0.61 - 20 * 0.69, tolerance = 1e-12)
   expect_identical(r$main, 0)
   expect_false(is.null(r$table_caption))

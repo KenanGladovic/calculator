@@ -22,7 +22,7 @@ mod_integ_ui <- function(id) {
         layout_columns(col_widths = c(6, 6), num_input(ns("xa"), "x from a =", "-1"),
                        num_input(ns("xb"), "to b =", "1")),
         layout_columns(col_widths = c(6, 6), textInput(ns("ylo"), "y from φ(x) =", "x^2"),
-                       textInput(ns("yhi"), "til ψ(x) =", "1"))),
+                       textInput(ns("yhi"), "to ψ(x) =", "1"))),
       conditionalPanel(dxdy,
         layout_columns(col_widths = c(6, 6), num_input(ns("yc"), "y from c =", "0"),
                        num_input(ns("yd"), "to d =", "1")),

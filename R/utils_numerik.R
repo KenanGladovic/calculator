@@ -5,7 +5,7 @@
 
 integ <- function(f, lo, hi) {
   r <- tryCatch(integrate(f, lo, hi, subdivisions = 2000L, rel.tol = 1e-10),
-                error = function(e) stop(sprintf("Integralet kunne ikke beregnes numerisk (%s).", conditionMessage(e)),
+                error = function(e) stop(sprintf("The integral could not be computed numerically (%s).", conditionMessage(e)),
                                          call. = FALSE))
   r$value
 }
@@ -23,7 +23,7 @@ event_intervals <- function(cond_text, lo, hi, consts = list()) {
   ev <- make_fun_vars(cond_text, "x", consts)
   test <- function(x) {
     r <- ev(list(x = x))
-    if (!is.logical(r)) stop(sprintf("'%s' skal være en betingelse, fx x > 1/2 eller x <= 1 | x >= 3.", cond_text),
+    if (!is.logical(r)) stop(sprintf("'%s' must be a condition, e.g. x > 1/2 or x <= 1 | x >= 3.", cond_text),
                              call. = FALSE)
     r
   }

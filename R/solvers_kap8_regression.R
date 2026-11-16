@@ -23,11 +23,11 @@ REGR_QUESTIONS <- list(
 parse_pairs <- function(text) {
   text <- norm_math(text %||% "")
   found <- regmatches(text, gregexpr("\\([^()]*\\)", text))[[1]]
-  if (!length(found)) stop("Skriv data som par i parenteser, fx (1, 3) (2, 4) (3, 8).", call. = FALSE)
+  if (!length(found)) stop("Write the data as pairs in brackets, e.g. (1, 3) (2, 4) (3, 8).", call. = FALSE)
   xy <- lapply(found, function(p) {
     inner <- substr(p, 2, nchar(p) - 1)
     parts <- trimws(strsplit(inner, if (grepl(";", inner, fixed = TRUE)) ";" else ",", fixed = TRUE)[[1]])
-    if (length(parts) != 2) stop(sprintf("Hvert par skal have to tal, fx (1, 3). Kan ikke læse %s.", p), call. = FALSE)
+    if (length(parts) != 2) stop(sprintf("Each pair must have two numbers, e.g. (1, 3). Cannot read %s.", p), call. = FALSE)
     c(parse_num(parts[1], "x"), parse_num(parts[2], "y"))
   })
   list(x = vapply(xy, `[`, 0, 1), y = vapply(xy, `[`, 0, 2))
@@ -41,14 +41,14 @@ regr_line_tex <- function(b0, b1, x = "x") {
 solve_regression <- function(x, y, questions = list()) {
   n <- length(x)
   if (length(y) != n) {
-    stop(sprintf("Der skal være lige mange x- og y-værdier (der er %d og %d).", n, length(y)), call. = FALSE)
+    stop(sprintf("There must be as many x values as y values (there are %d and %d).", n, length(y)), call. = FALSE)
   }
-  if (n < 3) stop("Der skal være mindst tre datapunkter ([IPSR] 8.5.1).", call. = FALSE)
+  if (n < 3) stop("There must be at least three data points ([IPSR] 8.5.1).", call. = FALSE)
   xbar <- mean(x); ybar <- mean(y)
   dx <- x - xbar; dy <- y - ybar
   sxx <- sum(dx^2); sxy <- sum(dx * dy); syy <- sum(dy^2)
   if (sxx <= 1e-12 * max(1, xbar^2)) {
-    stop("Alle x-værdier er ens, så hældningen kan ikke bestemmes.", call. = FALSE)
+    stop("All x values are equal, so the slope cannot be determined.", call. = FALSE)
   }
   b1 <- sxy / sxx
   b0 <- ybar - b1 * xbar
@@ -62,22 +62,22 @@ solve_regression <- function(x, y, questions = list()) {
   sq_terms <- few(sprintf("(%s - %s)^2", fmt(x), fmtp(xbar)))
   xy_terms <- few(sprintf("(%s - %s)(%s - %s)", fmt(x), fmtp(xbar), fmt(y), fmtp(ybar)))
   steps <- list(
-    step(sprintf("Statistisk model %s: \\(y_1, \\dots, y_n\\) er udfald af", book_ref("regression")),
-         sprintf("Y_i = \\beta_0 + \\beta_1 x_i + \\varepsilon_i, \\quad i = 1, \\dots, %d, \\qquad \\varepsilon_1, \\dots, \\varepsilon_{%d} \\text{ uafhængige } N(0, \\sigma^2)",
+    step(sprintf("Statistical model %s: \\(y_1, \\dots, y_n\\) are outcomes of", book_ref("regression")),
+         sprintf("Y_i = \\beta_0 + \\beta_1 x_i + \\varepsilon_i, \\quad i = 1, \\dots, %d, \\qquad \\varepsilon_1, \\dots, \\varepsilon_{%d} \\text{ independent } N(0, \\sigma^2)",
                  n, n)),
-    step(sprintf("Maksimum likelihood ([IPSR] 8.5.5 Problem 5): \\(Y_i \\sim N(\\beta_0 + \\beta_1 x_i, \\sigma^2)\\) er uafhængige, så log-likelihooden er størst, når kvadratsummen er mindst. Maksimum likelihood-estimaterne er derfor de samme som mindste kvadraters estimater %s:",
+    step(sprintf("Maximum likelihood ([IPSR] 8.5.5 Problem 5): \\(Y_i \\sim N(\\beta_0 + \\beta_1 x_i, \\sigma^2)\\) are independent, so the log-likelihood is largest when the sum of squares is smallest. The maximum likelihood estimates are therefore the same as the least squares estimates %s:",
                  book_ref("mindste_kvadr")),
          "\\ell(\\beta_0, \\beta_1) = -\\frac{n}{2}\\ln(2\\pi\\sigma^2) - \\frac{1}{2\\sigma^2}\\sum_{i=1}^{n} (y_i - \\beta_0 - \\beta_1 x_i)^2"),
-    step("Gennemsnittene:",
+    step("The means:",
          tpl("\\bar x = \\frac{1}{n}\\sum_{i=1}^{n} x_i = \\frac{`sx`}{`n`} = `xb`, \\qquad \\bar y = \\frac{1}{n}\\sum_{i=1}^{n} y_i = \\frac{`sy`}{`n`} = `yb`",
              sx = sum(x), sy = sum(y), n = n, xb = xbar, yb = ybar)),
-    step(sprintf("Kvadratsummerne %s. Hvert led står i tabellen under mellemregningerne:", book_ref("regr_est")),
+    step(sprintf("The sums of squares %s. Each term is in the table below the steps:", book_ref("regr_est")),
          sprintf("\\begin{aligned} s_{xx} &= \\sum_{i=1}^{n} (x_i - \\bar x)^2 = %s = %s \\\\ s_{xy} &= \\sum_{i=1}^{n} (x_i - \\bar x)(y_i - \\bar y) \\\\ &= %s = %s \\end{aligned}",
                  sq_terms, fmt(sxx), xy_terms, fmt(sxy))),
-    step("Hældningen (når \\(x\\) vokser med 1, vokser \\(\\hat y\\) med \\(\\hat\\beta_1\\)):", tpl("\\hat\\beta_1 = \\frac{s_{xy}}{s_{xx}} = \\frac{`sxy`}{`sxx`} = `b1`", sxy = sxy, sxx = sxx, b1 = b1)),
-    step("Afskæringen:",
+    step("The slope (when \\(x\\) increases by 1, \\(\\hat y\\) increases by \\(\\hat\\beta_1\\)):", tpl("\\hat\\beta_1 = \\frac{s_{xy}}{s_{xx}} = \\frac{`sxy`}{`sxx`} = `b1`", sxy = sxy, sxx = sxx, b1 = b1)),
+    step("The intercept:",
          sprintf("\\hat\\beta_0 = \\bar y - \\hat\\beta_1 \\bar x = %s - %s \\cdot %s = %s", fmt(ybar), fmtp(b1), fmtp(xbar), fmt(b0))),
-    step("Den estimerede regressionslinje:", sprintf("\\hat y = \\hat\\beta_0 + \\hat\\beta_1 x = %s", regr_line_tex(b0, b1))))
+    step("The estimated regression line:", sprintf("\\hat y = \\hat\\beta_0 + \\hat\\beta_1 x = %s", regr_line_tex(b0, b1))))
   # Estimaterne står som decimaltal (exact = FALSE): brøker som −815789/45 siger ikke noget
   answers <- list(answer("\\hat\\beta_0", b0, exact = FALSE), answer("\\hat\\beta_1", b1, exact = FALSE),
                   answer("\\hat y", regr_line_tex(b0, b1)))
@@ -85,10 +85,10 @@ solve_regression <- function(x, y, questions = list()) {
             sprintf("y <- c(%s)", paste(rnum(y), collapse = ", ")),
             rc("sxx <- sum((x - mean(x))^2)", "s_xx"),
             rc("sxy <- sum((x - mean(x)) * (y - mean(y)))", "s_xy"),
-            rc("b1 <- sxy / sxx", "hældningen"),
-            rc("b0 <- mean(y) - b1 * mean(x)", "afskæringen"),
+            rc("b1 <- sxy / sxx", "the slope"),
+            rc("b0 <- mean(y) - b1 * mean(x)", "the intercept"),
             "c(b0, b1)",
-            rc("coef(lm(y ~ x))", "kontrol: lm() giver de samme estimater"))
+            rc("coef(lm(y ~ x))", "check: lm() gives the same estimates"))
 
   # Var(estimator) med σ² som tal eller som bogstav: giver list(value, tex)
   with_sigma2 <- function(txt, factor, factor_tex) {
@@ -97,15 +97,15 @@ solve_regression <- function(x, y, questions = list()) {
                   code = NULL))
     }
     s2 <- parse_num(txt, "σ²")
-    if (s2 <= 0) stop("Variansen σ² skal være positiv.", call. = FALSE)
+    if (s2 <= 0) stop("The variance σ² must be positive.", call. = FALSE)
     list(value = s2 * factor, tex = sprintf("%s = %s", factor_tex(fmt(s2)), fmt(s2 * factor)), code = rnum(s2))
   }
   extra <- list(); pred_x <- numeric()
   for (q in questions) {
     type <- q$type
-    if (!type %in% names(REGR_QUESTIONS)) stop("Ukendt spørgsmål.", call. = FALSE)
+    if (!type %in% names(REGR_QUESTIONS)) stop("Unknown question.", call. = FALSE)
     if (type == "pred") {
-      if (!nzchar(trimws(q$a %||% ""))) stop("Skriv den x-værdi, forudsigelsen skal gælde for.", call. = FALSE)
+      if (!nzchar(trimws(q$a %||% ""))) stop("Write the x value the prediction is for.", call. = FALSE)
       x0 <- parse_num(q$a, "x")
       yhat <- b0 + b1 * x0
       pred_x <- c(pred_x, x0)
@@ -113,12 +113,12 @@ solve_regression <- function(x, y, questions = list()) {
       # Så vises udregningen i den centrerede form ŷ = ȳ + β̂₁(x − x̄), som er den samme linje.
       rounded <- signif(b0, DIGITS) + signif(b1, DIGITS) * x0
       if (abs(rounded - yhat) > 1e-5 * max(abs(yhat), 1e-12)) {
-        steps <- c(steps, list(step(sprintf("Forudsigelsen for \\(x = %s\\) %s. Fordi \\(\\hat\\beta_0\\) er et stort tal, giver de afrundede tal ikke det rigtige resultat. Indsæt \\(\\hat\\beta_0 = \\bar y - \\hat\\beta_1 \\bar x\\), så linjen står i den centrerede form (i R regnes med alle decimaler):",
+        steps <- c(steps, list(step(sprintf("The prediction for \\(x = %s\\) %s. Because \\(\\hat\\beta_0\\) is a large number, the rounded numbers do not give the right result. Insert \\(\\hat\\beta_0 = \\bar y - \\hat\\beta_1 \\bar x\\), so the line is in the centred form (R computes with all decimals):",
                                             fmt(x0), book_ref("regr_est")),
           sprintf("\\hat y(%s) = \\hat\\beta_0 + \\hat\\beta_1 \\cdot %s = \\bar y + \\hat\\beta_1 (%s - \\bar x) = %s + %s \\cdot (%s - %s) = %s",
                   fmt(x0), fmt(x0), fmt(x0), fmt(ybar), fmtp(b1), fmt(x0), fmtp(xbar), fmt(yhat)))))
       } else {
-        steps <- c(steps, list(step(sprintf("Forudsigelsen for \\(x = %s\\) %s: indsæt i regressionslinjen.", fmt(x0), book_ref("regr_est")),
+        steps <- c(steps, list(step(sprintf("The prediction for \\(x = %s\\) %s: insert in the regression line.", fmt(x0), book_ref("regr_est")),
           sprintf("\\hat y(%s) = \\hat\\beta_0 + \\hat\\beta_1 \\cdot %s = %s + %s \\cdot %s = %s",
                   fmt(x0), fmt(x0), fmt(b0), fmtp(b1), fmtp(x0), fmt(yhat)))))
       }
@@ -127,52 +127,52 @@ solve_regression <- function(x, y, questions = list()) {
     } else if (type == "mse1") {
       V <- with_sigma2(q$a, 1 / sxx, function(s) sprintf("\\frac{%s}{%s}", s, fmt(sxx)))
       steps <- c(steps, list(
-        step("Hældningen som estimator ([IPSR] kapitel 8, Problem 23): fordi \\(\\sum (x_i - \\bar x) = 0\\), er \\(s_{xy} = \\sum (x_i - \\bar x) Y_i\\). Så er \\(\\hat\\beta_1\\) en linearkombination af de uafhængige normalfordelte \\(Y_i\\):",
+        step("The slope as an estimator ([IPSR] chapter 8, Problem 23): because \\(\\sum (x_i - \\bar x) = 0\\), \\(s_{xy} = \\sum (x_i - \\bar x) Y_i\\). So \\(\\hat\\beta_1\\) is a linear combination of the independent normal \\(Y_i\\):",
              "\\hat\\beta_1 = \\frac{s_{xy}}{s_{xx}} = \\frac{1}{s_{xx}} \\sum_{i=1}^{n} (x_i - \\bar x)\\, Y_i"),
-        step(sprintf("Middelværdien %s: \\(E[Y_i] = \\beta_0 + \\beta_1 x_i\\), og \\(\\sum (x_i - \\bar x) = 0\\) og \\(\\sum (x_i - \\bar x) x_i = s_{xx}\\):", book_ref("linearitet")),
+        step(sprintf("The expected value %s: \\(E[Y_i] = \\beta_0 + \\beta_1 x_i\\), and \\(\\sum (x_i - \\bar x) = 0\\) and \\(\\sum (x_i - \\bar x) x_i = s_{xx}\\):", book_ref("linearitet")),
              "E[\\hat\\beta_1] = \\frac{1}{s_{xx}} \\sum_{i=1}^{n} (x_i - \\bar x)(\\beta_0 + \\beta_1 x_i) = \\frac{\\beta_1 s_{xx}}{s_{xx}} = \\beta_1"),
-        step(sprintf("Bias %s: den er 0, så \\(\\hat\\beta_1\\) er unbiased (central).", book_ref("estimator")),
+        step(sprintf("Bias %s: it is 0, so \\(\\hat\\beta_1\\) is unbiased.", book_ref("estimator")),
              "B(\\hat\\beta_1) = E[\\hat\\beta_1] - \\beta_1 = 0"),
-        step(sprintf("Variansen %s: \\(Y_i\\) er uafhængige med \\(\\text{Var}(Y_i) = \\sigma^2\\), så konstanterne sættes uden for i anden potens:", book_ref("varians_sum")),
+        step(sprintf("The variance %s: \\(Y_i\\) are independent with \\(\\text{Var}(Y_i) = \\sigma^2\\), so the constants are taken outside squared:", book_ref("varians_sum")),
              "\\text{Var}(\\hat\\beta_1) = \\frac{1}{s_{xx}^2} \\sum_{i=1}^{n} (x_i - \\bar x)^2 \\sigma^2 = \\frac{\\sigma^2 s_{xx}}{s_{xx}^2} = \\frac{\\sigma^2}{s_{xx}}"),
-        step(sprintf("Mean squared error %s er varians plus bias i anden. Desuden er \\(\\hat\\beta_1 \\sim N(\\beta_1, \\sigma^2/s_{xx})\\).", book_ref("estimator")),
+        step(sprintf("The mean squared error %s is the variance plus the bias squared. Moreover \\(\\hat\\beta_1 \\sim N(\\beta_1, \\sigma^2/s_{xx})\\).", book_ref("estimator")),
              sprintf("\\operatorname{MSE}(\\hat\\beta_1) = \\text{Var}(\\hat\\beta_1) + B(\\hat\\beta_1)^2 = \\frac{\\sigma^2}{s_{xx}} = %s", V$tex))))
       answers <- c(answers, list(answer("B(\\hat\\beta_1)", 0), answer("\\operatorname{MSE}(\\hat\\beta_1)", V$value)))
-      if (!is.null(V$code)) code <- c(code, rc(sprintf("%s / sxx", V$code), "MSE for hældningen: sigma^2 / s_xx"))
+      if (!is.null(V$code)) code <- c(code, rc(sprintf("%s / sxx", V$code), "MSE of the slope: sigma^2 / s_xx"))
     } else if (type == "mse0") {
       f0 <- sum(x^2) / (n * sxx)
       V <- with_sigma2(q$a, f0, function(s) sprintf("%s \\left(\\frac{1}{%d} + \\frac{%s^2}{%s}\\right)", s, n, fmtp(xbar), fmt(sxx)))
       steps <- c(steps, list(
-        step("Afskæringen som estimator ([IPSR] kapitel 8, Problem 24): \\(\\hat\\beta_0 = \\bar Y - \\hat\\beta_1 \\bar x\\), hvor \\(E[\\bar Y] = \\beta_0 + \\beta_1 \\bar x\\) og \\(E[\\hat\\beta_1] = \\beta_1\\). Bias er 0, så \\(\\hat\\beta_0\\) er unbiased:",
+        step("The intercept as an estimator ([IPSR] chapter 8, Problem 24): \\(\\hat\\beta_0 = \\bar Y - \\hat\\beta_1 \\bar x\\), where \\(E[\\bar Y] = \\beta_0 + \\beta_1 \\bar x\\) and \\(E[\\hat\\beta_1] = \\beta_1\\). The bias is 0, so \\(\\hat\\beta_0\\) is unbiased:",
              "E[\\hat\\beta_0] = E[\\bar Y] - \\bar x\\, E[\\hat\\beta_1] = \\beta_0 + \\beta_1 \\bar x - \\beta_1 \\bar x = \\beta_0, \\qquad B(\\hat\\beta_0) = 0"),
-        step(sprintf("Variansen %s: \\(\\text{Var}(\\bar Y) = \\sigma^2/n\\), \\(\\text{Var}(\\hat\\beta_1) = \\sigma^2/s_{xx}\\) og \\(\\text{Cov}(\\bar Y, \\hat\\beta_1) = \\frac{\\sigma^2}{n\\, s_{xx}} \\sum (x_i - \\bar x) = 0\\):", book_ref("varians_sum")),
+        step(sprintf("The variance %s: \\(\\text{Var}(\\bar Y) = \\sigma^2/n\\), \\(\\text{Var}(\\hat\\beta_1) = \\sigma^2/s_{xx}\\) and \\(\\text{Cov}(\\bar Y, \\hat\\beta_1) = \\frac{\\sigma^2}{n\\, s_{xx}} \\sum (x_i - \\bar x) = 0\\):", book_ref("varians_sum")),
              "\\text{Var}(\\hat\\beta_0) = \\text{Var}(\\bar Y) + \\bar x^2\\, \\text{Var}(\\hat\\beta_1) - 2 \\bar x\\, \\text{Cov}(\\bar Y, \\hat\\beta_1) = \\sigma^2 \\left(\\frac{1}{n} + \\frac{\\bar x^2}{s_{xx}}\\right)"),
-        step(sprintf("Mean squared error %s er varians plus bias i anden:", book_ref("estimator")),
+        step(sprintf("The mean squared error %s is the variance plus the bias squared:", book_ref("estimator")),
              sprintf("\\operatorname{MSE}(\\hat\\beta_0) = \\text{Var}(\\hat\\beta_0) + B(\\hat\\beta_0)^2 = %s", V$tex))))
       answers <- c(answers, list(answer("B(\\hat\\beta_0)", 0), answer("\\operatorname{MSE}(\\hat\\beta_0)", V$value)))
       if (!is.null(V$code)) {
-        code <- c(code, rc(sprintf("%s * (1 / length(x) + mean(x)^2 / sxx)", V$code), "MSE for afskæringen"))
+        code <- c(code, rc(sprintf("%s * (1 / length(x) + mean(x)^2 / sxx)", V$code), "MSE of the intercept"))
       }
     } else if (type == "r2") {
       r2 <- sxy^2 / (sxx * syy)
       steps <- c(steps, list(
-        step(sprintf("Coefficient of determination %s. Først kvadratsummen for \\(y\\):", book_ref("r2")),
+        step(sprintf("Coefficient of determination %s. First the sum of squares for \\(y\\):", book_ref("r2")),
              sprintf("s_{yy} = \\sum_{i=1}^{n} (y_i - \\bar y)^2 = %s = %s", few(sprintf("(%s - %s)^2", fmt(y), fmtp(ybar))), fmt(syy))),
-        step(sprintf("Fortolkning: \\(r^2\\) ligger mellem 0 og 1 og er den andel af variationen i \\(y\\), som den lineære sammenhæng med \\(x\\) forklarer. Her forklarer linjen ca. %s %% af variationen%s",
+        step(sprintf("Interpretation: \\(r^2\\) lies between 0 and 1 and is the proportion of the variation in \\(y\\) that the linear relationship with \\(x\\) explains. Here the line explains about %s %% of the variation%s",
                      fmt_txt(round(100 * r2, 1)),
-                     if (r2 >= 0.8) ", så den lineære model passer godt til data." else if (r2 >= 0.5) ", så modellen passer nogenlunde, men en del variation er uforklaret." else ", så modellen passer dårligt til data."),
+                     if (r2 >= 0.8) ", so the linear model fits the data well." else if (r2 >= 0.5) ", so the model fits reasonably, but some variation is unexplained." else ", so the model fits the data poorly."),
              sprintf("r^2 = \\frac{s_{xy}^2}{s_{xx}\\, s_{yy}} = \\frac{%s^2}{%s \\cdot %s} = %s", fmtp(sxy), fmt(sxx), fmt(syy), fmt(r2)))))
       answers <- c(answers, list(answer("r^2", r2)))
       code <- c(code, rc("syy <- sum((y - mean(y))^2)", "s_yy"),
-                rc("sxy^2 / (sxx * syy)", "r^2, samme som summary(lm(y ~ x))$r.squared"))
+                rc("sxy^2 / (sxx * syy)", "r^2, same as summary(lm(y ~ x))$r.squared"))
     } else {
       fit <- b0 + b1 * x
       e <- y - fit
-      steps <- c(steps, list(step(sprintf("Fittede værdier og residualer %s står i tabellen. Residualerne summerer altid til 0:", book_ref("regr_est")),
+      steps <- c(steps, list(step(sprintf("The fitted values and residuals %s are in the table. The residuals always sum to 0:", book_ref("regr_est")),
         sprintf("\\hat y_i = %s, \\qquad e_i = y_i - \\hat y_i, \\qquad \\sum_{i=1}^{n} e_i = %s", regr_line_tex(b0, b1, "x_i"), fmt(snap(sum(e)))))))
       extra <- c(extra, list(list(title = "Fitted values and residuals",
                                   df = data.frame(i = seq_len(n), `xᵢ` = x, `yᵢ` = y, `ŷᵢ` = sn(fit), `eᵢ = yᵢ − ŷᵢ` = sn(e), check.names = FALSE))))
-      code <- c(code, rc("fit <- b0 + b1 * x", "fittede værdier"), rc("y - fit", "residualer, samme som resid(lm(y ~ x))"))
+      code <- c(code, rc("fit <- b0 + b1 * x", "fitted values"), rc("y - fit", "residuals, same as resid(lm(y ~ x))"))
     }
   }
 
@@ -191,10 +191,10 @@ solve_regression <- function(x, y, questions = list()) {
         points(x0, b0 + b1 * x0, pch = 4, cex = 1.6, lwd = 3, col = COL_MARK)
       }
     },
-    plot_caption = c(sprintf("<strong>Data og regressionslinjen</strong> \\(\\hat y = %s\\).%s", regr_line_tex(b0, b1),
-                             if (length(pred_x)) " Krydset er forudsigelsen, aflæst på linjen." else "")))
+    plot_caption = c(sprintf("<strong>The data and the regression line</strong> \\(\\hat y = %s\\).%s", regr_line_tex(b0, b1),
+                             if (length(pred_x)) " The cross is the prediction, read off the line." else "")))
   res$main <- 0
-  res$table_caption <- sprintf("Leddene i kvadratsummerne. Summen af de to sidste søjler er s_xx = %s og s_xy = %s.", fmt_txt(sxx), fmt_txt(sxy))
+  res$table_caption <- sprintf("The terms of the sums of squares. The sums of the last two columns are s_xx = %s and s_xy = %s.", fmt_txt(sxx), fmt_txt(sxy))
   res$extra <- extra
   res
 }

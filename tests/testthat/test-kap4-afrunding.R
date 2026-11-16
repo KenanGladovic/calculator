@@ -43,5 +43,5 @@ test_that("kap. 4: ⌊X⌋ og andre fordelinger", {
   r0 <- new_result(list(), list())
   r2 <- add_transform_probs(r0, "3*exp(-3*x)", 0, Inf, "exp(2*x)", list(pq("y > exp(2)")))
   expect_equal(ans(r2, "P(Y > "), exp(-3), tolerance = 1e-8)
-  expect_error(add_transform_probs(r0, "3*exp(-3*x)", 0, Inf, "exp(2*x)", list(pq("y + 1"))), "betingelse")
+  expect_error(add_transform_probs(r0, "3*exp(-3*x)", 0, Inf, "exp(2*x)", list(pq("y + 1"))), "condition")
 })

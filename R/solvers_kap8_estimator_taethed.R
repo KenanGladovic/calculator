@@ -42,9 +42,9 @@ fit_theta_power <- function(fun, ths) {
 
 solve_estimator_density <- function(f_expr, lo_txt, hi_txt, n_txt, est1, est2 = "", theta0 = NA) {
   fl <- tryCatch(parse_safe(f_expr, c("x", "theta")), error = function(e) stop(sprintf("f(x; θ): %s", conditionMessage(e)), call. = FALSE))
-  if (!"theta" %in% all.vars(fl)) stop("Tætheden skal indeholde parameteren theta.", call. = FALSE)
+  if (!"theta" %in% all.vars(fl)) stop("The PDF must contain the parameter theta.", call. = FALSE)
   bound <- function(txt, what) tryCatch(parse_safe(txt, "theta"), error = function(e) stop(sprintf("%s: %s", what, conditionMessage(e)), call. = FALSE))
-  lo_e <- bound(lo_txt, "Nedre grænse"); hi_e <- bound(hi_txt, "Øvre grænse")
+  lo_e <- bound(lo_txt, "Lower limit"); hi_e <- bound(hi_txt, "Upper limit")
   at_th <- function(e, th) as.numeric(eval(e, list2env(list(theta = th), parent = baseenv())))
   num_int <- function(g, th) {
     f1 <- function(x) vapply(x, function(xi) as.numeric(eval(g, list2env(list(x = xi, theta = th), parent = baseenv()))), 0)
@@ -60,7 +60,7 @@ solve_estimator_density <- function(f_expr, lo_txt, hi_txt, n_txt, est1, est2 = 
   for (s in sets) if (valid(s)) { ths <- s; break }
   if (is.null(ths)) {
     tot <- num_int(fl, if (is.na(theta0)) 2 else theta0)
-    stop(sprintf("Tætheden integrerer til %s, ikke 1, for θ = %s. Tjek udtrykket og grænserne.", fmt_txt(tot), fmt_txt(if (is.na(theta0)) 2 else theta0)), call. = FALSE)
+    stop(sprintf("The PDF integrates to %s, not 1, for θ = %s. Check the expression and the limits.", fmt_txt(tot), fmt_txt(if (is.na(theta0)) 2 else theta0)), call. = FALSE)
   }
   lo_tex <- to_tex(lo_e); hi_tex <- to_tex(hi_e)
   ftex <- to_tex(fl)
@@ -89,32 +89,32 @@ solve_estimator_density <- function(f_expr, lo_txt, hi_txt, n_txt, est1, est2 = 
   }
   m1 <- moment(1); m2 <- moment(2)
   if (is.null(m1$expr) && is.na(theta0)) {
-    stop("E[X₁] kan ikke skrives som en formel i θ med reglerne her. Skriv den værdi af θ, opgaven nævner, så regnes der med tal.", call. = FALSE)
+    stop("E[X₁] cannot be written as a formula in θ with the rules here. Write the value of θ the problem mentions, and it is computed with numbers.", call. = FALSE)
   }
   how_txt <- function(m) switch(m$how,
-    sym = "Integrér led for led med \\(\\int x^a\\,dx = \\frac{x^{a+1}}{a+1}\\), og indsæt grænserne:",
-    fit = "Brug \\(\\int_0^b x^a\\,dx = \\frac{b^{a+1}}{a+1}\\) for \\(a > -1\\), og reducér. Resultatet er tjekket med numerisk integration i flere værdier af \\(\\theta\\):",
-    num = "Integralet kan ikke reduceres til en formel i \\(\\theta\\) med reglerne her. Det regnes med tal nedenfor:")
+    sym = "Integrate term by term with \\(\\int x^a\\,dx = \\frac{x^{a+1}}{a+1}\\), and insert the limits:",
+    fit = "Use \\(\\int_0^b x^a\\,dx = \\frac{b^{a+1}}{a+1}\\) for \\(a > -1\\), and simplify. The result is checked by numerical integration at several values of \\(\\theta\\):",
+    num = "The integral cannot be reduced to a formula in \\(\\theta\\) with the rules here. It is computed with numbers below:")
   pre <- list(
-    step(sprintf("Middelværdien af én observation %s. %s", book_ref("kont_forv"), how_txt(m1)), m1$chain),
-    step(sprintf("Andet moment (LOTUS med \\(g(x) = x^2\\)). %s", how_txt(m2)), m2$chain))
+    step(sprintf("The expected value of one observation %s. %s", book_ref("kont_forv"), how_txt(m1)), m1$chain),
+    step(sprintf("The second moment (LOTUS with \\(g(x) = x^2\\)). %s", how_txt(m2)), m2$chain))
   # Variansen som formel: E[X²] − (E[X])², ellers en potens, ellers kun tal
   V <- NULL
   if (!is.null(m1$expr) && !is.null(m2$expr)) {
     d <- call("-", m2$expr, call("^", call("(", m1$expr), 2))
     vm <- tryCatch(with_var("theta", ms_of(d, function(z) NA)), error = function(e) NULL)
     V <- if (is.null(vm)) list(expr = d, tex = est_tex(d, "theta")) else list(expr = with_var("theta", ms_expr(vm)), tex = with_var("theta", ms_tex(vm)))
-    pre <- c(pre, list(step(sprintf("Variansen af én observation %s:", book_ref("kont_forv")),
+    pre <- c(pre, list(step(sprintf("The variance of one observation %s:", book_ref("kont_forv")),
       sprintf("\\operatorname{Var}(X_1) = E[X_1^2] - (E[X_1])^2 = %s - \\left(%s\\right)^2 = %s", m2$tex, m1$tex, V$tex))))
   } else {
-    pre <- c(pre, list(step(sprintf("Variansen af én observation %s. Den kan ikke skrives som en kort formel i \\(\\theta\\) her, så den står som \\(\\operatorname{Var}(X_1)\\) i det følgende:", book_ref("kont_forv")),
+    pre <- c(pre, list(step(sprintf("The variance of one observation %s. It cannot be written as a short formula in \\(\\theta\\) here, so it is written as \\(\\operatorname{Var}(X_1)\\) in what follows:", book_ref("kont_forv")),
                             "\\operatorname{Var}(X_1) = E[X_1^2] - (E[X_1])^2")))
   }
   var_num <- function(th) num_int(call("*", quote(x^2), call("(", fl)), th) - num_int(call("*", quote(x), call("(", fl)), th)^2
 
   answers <- list(); steps <- list(); check <- list()
   if (!is.null(m1$expr)) {
-    dist <- list(label = "ens fordelte med tætheden \\(f\\)", M = m1$expr, V = if (is.null(V)) quote(VarX1) else V$expr, par = "theta")
+    dist <- list(label = "identically distributed with the PDF \\(f\\)", M = m1$expr, V = if (is.null(V)) quote(VarX1) else V$expr, par = "theta")
     r <- solve_estimator_sym(dist, n_txt, est1, est2, pre_steps = pre)
     # Pladsholderen for en varians uden formel skrives som Var(X₁)
     fix <- function(t) if (is.character(t)) gsub("VarX1", "\\operatorname{Var}(X_1)", t, fixed = TRUE) else t
@@ -134,9 +134,9 @@ solve_estimator_density <- function(f_expr, lo_txt, hi_txt, n_txt, est1, est2 = 
     v0 <- e2 - e1^2
     check$var_at <- v0
     th_tex <- val_tex(theta0)
-    r0 <- solve_estimator_sym(list(label = "ens fordelte", M = num_expr(snap(e1, 1e-8)), V = num_expr(snap(v0, 1e-8)), par = "theta"),
+    r0 <- solve_estimator_sym(list(label = "identically distributed", M = num_expr(snap(e1, 1e-8)), V = num_expr(snap(v0, 1e-8)), par = "theta"),
                               n_txt, est1, est2, target = rnum(theta0))
-    steps <- c(steps, list(step(sprintf("Indsæt \\(\\theta = %s\\). Integralerne regnes i R (se R-koden):", th_tex),
+    steps <- c(steps, list(step(sprintf("Insert \\(\\theta = %s\\). The integrals are computed in R (see the R code):", th_tex),
       sprintf("E[X_1] = %s, \\qquad E[X_1^2] = %s, \\qquad \\operatorname{Var}(X_1) = %s - %s^2 = %s", val_tex(snap(e1, 1e-8)), val_tex(snap(e2, 1e-8)),
               val_tex(snap(e2, 1e-8)), sprintf("\\left(%s\\right)", val_tex(snap(e1, 1e-8))), val_tex(snap(v0, 1e-8))))))
     at0 <- character()
@@ -146,12 +146,12 @@ solve_estimator_density <- function(f_expr, lo_txt, hi_txt, n_txt, est1, est2 = 
       answers <- c(answers, list(answer(lab, a$value)))
       at0 <- c(at0, sprintf("%s = %s", a$label, a$value))
     }
-    steps <- c(steps, list(step(sprintf("Bias og MSE for \\(\\theta = %s\\): samme regning som ovenfor med tallene indsat.", th_tex),
+    steps <- c(steps, list(step(sprintf("Bias and MSE for \\(\\theta = %s\\): the same calculation as above with the numbers inserted.", th_tex),
                                 paste(at0, collapse = ", \\qquad "))))
   }
   th_code <- if (is.na(theta0)) ths[2] else theta0
   rc <- function(line, comment) sprintf("%-66s# %s", line, comment)
-  code <- c(rc(sprintf("theta <- %s", rnum(th_code)), if (is.na(theta0)) "eksempelværdi til at tjekke formlerne" else "værdien fra opgaven"),
+  code <- c(rc(sprintf("theta <- %s", rnum(th_code)), if (is.na(theta0)) "example value to check the formulas" else "the value from the problem"),
             sprintf("f <- function(x) %s", deparse1(fl)),
             rc(sprintf("EX <- integrate(function(x) x * f(x), %s, %s)$value", deparse1(lo_e), deparse1(hi_e)), "E[X1]"),
             rc(sprintf("VX <- integrate(function(x) x^2 * f(x), %s, %s)$value - EX^2", deparse1(lo_e), deparse1(hi_e)), "Var(X1) = E[X1^2] - E[X1]^2"),

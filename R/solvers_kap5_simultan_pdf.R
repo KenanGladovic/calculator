@@ -39,15 +39,15 @@ ms_subst_num <- function(ms, v, t0) {
           e[["."]] <- (if ("." %in% names(e)) e[["."]] else 0) + e[[v]] * t0
           e <- e[names(e) != v]
         }
-        if (any(vapply(setdiff(names(e), "."), function(k) has_var(str2lang(k), v), logical(1)))) stop("ikke lineær")
+        if (any(vapply(setdiff(names(e), "."), function(k) has_var(str2lang(k), v), logical(1)))) stop("not linear")
         if (all(names(e) == ".") && abs(e[["."]]) < 1e-15) next
         fc[["e"]] <- e
         f2[[nm]] <- fc
       } else if (identical(fc$base, as.symbol(v))) {
-        if (!slin_is_const(fc[["e"]])) stop("ikke konstant")
+        if (!slin_is_const(fc[["e"]])) stop("not constant")
         m$k <- m$k * t0^slin_c(fc[["e"]])
       } else {
-        if (has_var(fc$base, v)) stop("ikke simpel")
+        if (has_var(fc$base, v)) stop("not simple")
         f2[[nm]] <- fc
       }
     }
@@ -85,10 +85,10 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
   atoms <- region_atoms(region_txt)
   P <- list(dydx = region_pieces(atoms, "y", "x"), dxdy = region_pieces(atoms, "x", "y"))
   if (is.null(P$dydx) && is.null(P$dxdy)) {
-    stop("Området kan ikke skrives med grænser. Skriv det som uligheder, hvor x eller y kun står ét sted, fx 0 <= y <= x <= 1 eller x^2 + y^2 <= 1, y >= 0.", call. = FALSE)
+    stop("The region cannot be written with limits. Write it as inequalities where x or y appears only once, e.g. 0 <= y <= x <= 1 or x^2 + y^2 <= 1, y >= 0.", call. = FALSE)
   }
   any_p <- if (!is.null(P$dydx)) P$dydx else P$dxdy
-  if (!length(any_p)) stop("Området er tomt: ingen punkter (x, y) opfylder alle ulighederne.", call. = FALSE)
+  if (!length(any_p)) stop("The region is empty: no points (x, y) satisfy all the inequalities.", call. = FALSE)
   inD <- region_test(atoms)
   Dtex <- atoms_tex(atoms)
   steps <- list()
@@ -103,12 +103,12 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
     f1 <- do.call(substitute, list(fl0, list(c = 1)))
     I1 <- iter_integral(call("*", quote(c), call("(", f1)), P[[ord1]], vw[["v"]], vw[["w"]], "\\iint_D f(x, y)\\,dA",
                         fxy = function(x, y) { r <- eval(f1, list2env(list(x = x, y = y), parent = baseenv())); if (length(r) == 1) rep(r, max(length(x), length(y))) else r })
-    if (!is.finite(I1$value) || I1$value <= 0) stop("Integralet af f uden c er ikke positivt og endeligt, så c kan ikke findes. Tjek f og området.", call. = FALSE)
+    if (!is.finite(I1$value) || I1$value <= 0) stop("The integral of f without c is not positive and finite, so c cannot be found. Check f and the region.", call. = FALSE)
     cval <- 1 / I1$value
     ctex <- recognize_constant(cval) %||% fmt(cval)
-    steps <- c(steps, list(step(sprintf("Find \\(c\\): en tæthed integrerer til 1 over hele planen, og \\(f = 0\\) uden for \\(D = \\{%s\\}\\)", Dtex), "\\iint_D f(x, y)\\,dA = 1")),
+    steps <- c(steps, list(step(sprintf("Find \\(c\\): a PDF integrates to 1 over the whole plane, and \\(f = 0\\) outside \\(D = \\{%s\\}\\)", Dtex), "\\iint_D f(x, y)\\,dA = 1")),
                I1$steps[-length(I1$steps)],
-               list(step("Sæt integralet lig med 1, og løs for \\(c\\):", sprintf("c \\cdot %s = 1 \\quad\\Rightarrow\\quad c = %s", recognize_constant(I1$value) %||% fmt(I1$value), ctex))))
+               list(step("Set the integral equal to 1, and solve for \\(c\\):", sprintf("c \\cdot %s = 1 \\quad\\Rightarrow\\quad c = %s", recognize_constant(I1$value) %||% fmt(I1$value), ctex))))
     cl <- if (!is.null(rat(snap(cval)))) num_lang(snap(cval)) else cval
     fl <- do.call(substitute, list(fl0, list(c = cl)))
     answers <- c(answers, list(answer("c", cval, exact_tex = if (is.null(frac_tex(cval))) ctex)))
@@ -123,16 +123,16 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
   if (!has_c) {
     tot <- sum(vapply(P[[ord1]], function(pc) piece_num(fxy, vw[["v"]], vw[["w"]], pc), numeric(1)))
     if (abs(tot - 1) > 1e-5) {
-      stop(sprintf("f integrerer til %s over området, ikke 1. Tjek f og området, eller skriv c i f (fx c*x*y), så c findes.", fmt_txt(tot)), call. = FALSE)
+      stop(sprintf("f integrates to %s over the region, not 1. Check f and the region, or write c in f (e.g. c*x*y) so that c is found.", fmt_txt(tot)), call. = FALSE)
     }
   }
   ftex <- show_tex(fl, "y")
-  steps <- c(list(step(sprintf("Tætheden er \\(f(x, y)\\) på området \\(D\\) og 0 udenfor %s:",
+  steps <- c(list(step(sprintf("The PDF is \\(f(x, y)\\) on the region \\(D\\) and 0 outside %s:",
                                book_ref("simultan_pdf")),
-                       sprintf("f_{X,Y}(x, y) = \\begin{cases} %s & %s \\\\ 0 & \\text{ellers} \\end{cases}",
+                       sprintf("f_{X,Y}(x, y) = \\begin{cases} %s & %s \\\\ 0 & \\text{otherwise} \\end{cases}",
                                ftex, Dtex))),
              steps)
-  if (!has_c) steps <- c(steps, list(step("Kontrol: tætheden integrerer til 1 over \\(D\\) (numerisk):", "\\iint_D f(x, y)\\,dA = 1")))
+  if (!has_c) steps <- c(steps, list(step("Check: the PDF integrates to 1 over \\(D\\) (numerically):", "\\iint_D f(x, y)\\,dA = 1")))
 
   # Marginaler: integrér den anden variabel ud
   marginal <- function(ord) {
@@ -171,7 +171,7 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
     E2 <- integ_or_inf(function(t) t^2 * fnum(t), lo, hi)
     tex <- if (ok) {
       body <- lapply(rows, function(r) c(r$tex, marg_cond(list(a = r$a, b = r$b), w)))
-      cases_tex(c(body, list(c("0", "\\text{ellers}"))))
+      cases_tex(c(body, list(c("0", "\\text{otherwise}"))))
     }
     list(ok = ok, tex = tex, rows = rows, sub = sub, f = fnum, lo = lo, hi = hi, E = EX, V = E2 - EX^2, pcs = pcs,
          v = v, w = w, W = W)
@@ -182,26 +182,26 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
     lab <- sprintf("f_%s(%s)", m$W, m$w)
     if (m$ok) {
       steps <- c(steps, list(
-        step(sprintf("Den marginale tæthed for \\(%s\\): integrér \\(%s\\) ud %s. For fast \\(%s\\) går \\(%s\\) mellem grænserne fra \\(D\\)%s:",
+        step(sprintf("The marginal PDF of \\(%s\\): integrate \\(%s\\) out %s. For fixed \\(%s\\), \\(%s\\) runs between the limits from \\(D\\)%s:",
                      m$W, m$v, book_ref("marginal_pdf"), m$w, m$v,
-                     if (length(m$pcs) > 1) sprintf(", som skifter, så der er %d stykker", length(m$pcs)) else ""),
+                     if (length(m$pcs) > 1) sprintf(", which change, so there are %d pieces", length(m$pcs)) else ""),
              paste0(sprintf("%s = \\int_{-\\infty}^{\\infty} f_{X,Y}(x, y)\\,d%s", lab, m$v), ",\\qquad ",
                     pieces_tex(m$pcs, m$v, m$w))),
-        step("Regn det indre integral for hvert stykke:", if (length(m$sub) == 1) m$sub[[1]] else
+        step("Compute the inner integral for each piece:", if (length(m$sub) == 1) m$sub[[1]] else
              sprintf("\\begin{aligned} %s \\end{aligned}",
                      paste(vapply(m$sub, function(t) sub(" = ", " &= ", t, fixed = TRUE), ""), collapse = " \\\\ "))),
-        step(sprintf("Den marginale tæthed for \\(%s\\), med 0 uden for \\(R_%s\\):", m$W, m$W),
+        step(sprintf("The marginal PDF of \\(%s\\), with 0 outside \\(R_%s\\):", m$W, m$W),
              paste(lab, "=", m$tex))))
       answers <- c(answers, list(answer(lab, m$tex)))
       if (length(m$rows) == 1) {
         rd <- tryCatch(recognize_density(m$f, m$lo, m$hi, m$E, m$V, m$w), error = function(e) NULL)
         if (!is.null(rd) && rd$key %in% c("uniform", "exponential", "normal", "gamma")) {
-          steps <- c(steps, list(step(paste(rd$why, sprintf("Altså er \\(%s\\) en standardfordeling %s:", m$W, book_ref(rd$key))), sprintf("%s \\sim %s", m$W, rd$name))))
+          steps <- c(steps, list(step(paste(rd$why, sprintf("So \\(%s\\) is a special distribution %s:", m$W, book_ref(rd$key))), sprintf("%s \\sim %s", m$W, rd$name))))
           answers <- c(answers, list(answer(m$W, rd$name, rel = "\\sim")))
         }
       }
     } else {
-      steps <- c(steps, list(step(sprintf("Den marginale tæthed for \\(%s\\) kunne ikke findes med reglerne. Den er regnet numerisk, når den bruges nedenfor.", m$W))))
+      steps <- c(steps, list(step(sprintf("The marginal PDF of \\(%s\\) could not be found with the rules. It is computed numerically when it is used below.", m$W))))
     }
   }
 
@@ -221,7 +221,7 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
                          paren_tex(mY$rows[[1]]$A, "y"),
                          with_var("y", ms_tex(ms_mul(mX$rows[[1]]$A, mY$rows[[1]]$A)))), error = function(e) NULL)
       }
-      steps <- c(steps, list(step(sprintf("Uafhængighed %s: \\(R_{XY}\\) er et rektangel, og tætheden kan skrives som et produkt \\(g(x)h(y)\\), her af marginalerne. Når \\(f_{X,Y}(x, y) = g(x)h(y)\\), er \\(X\\) og \\(Y\\) uafhængige %s.",
+      steps <- c(steps, list(step(sprintf("Independence %s: \\(R_{XY}\\) is a rectangle, and the PDF can be written as a product \\(g(x)h(y)\\), here of the marginals. When \\(f_{X,Y}(x, y) = g(x)h(y)\\), \\(X\\) and \\(Y\\) are independent %s.",
                                           book_ref("uafh_kont"), sheet_ref("uafh_generelt")),
                                   ptex %||% "f_{X,Y}(x, y) = f_X(x)\\,f_Y(y)")))
     } else {
@@ -236,16 +236,16 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
       x0 <- gx[k]; y0 <- gy[k]
       fx0 <- mX$f(x0); fy0 <- mY$f(y0); f0 <- if (inD(x0, y0)) fxy(x0, y0) else 0
       why <- if (!rect && !inD(x0, y0)) {
-        sprintf("\\(R_{XY}\\) er ikke et rektangel. Fx ligger \\((x, y) = (%s, %s)\\) uden for \\(D\\), så \\(f_{X,Y} = 0\\) dér, mens begge marginaler er positive:", val_tex(x0), val_tex(y0))
-      } else sprintf("Tætheden er ikke produktet af marginalerne. Fx i \\((x, y) = (%s, %s)\\):", val_tex(x0),
+        sprintf("\\(R_{XY}\\) is not a rectangle. E.g. \\((x, y) = (%s, %s)\\) lies outside \\(D\\), so \\(f_{X,Y} = 0\\) there, while both marginals are positive:", val_tex(x0), val_tex(y0))
+      } else sprintf("The PDF is not the product of the marginals. E.g. at \\((x, y) = (%s, %s)\\):", val_tex(x0),
                      val_tex(y0))
       ct <- function(v) recognize_constant(v) %||% fmt(v)
-      steps <- c(steps, list(step(paste(sprintf("Uafhængighed %s:", book_ref("uafh_kont")), why),
+      steps <- c(steps, list(step(paste(sprintf("Independence %s:", book_ref("uafh_kont")), why),
         tpl("f_X(`x`)\\,f_Y(`y`) = `a` \\cdot `b` = `p` \\ne `f` = f_{X,Y}(`x`, `y`)", x = val_tex(x0), y = val_tex(y0),
             a = ct(fx0), b = ct(fy0), p = ct(fx0 * fy0), f = val_tex(f0))),
-        step("Altså er \\(X\\) og \\(Y\\) ikke uafhængige.")))
+        step("So \\(X\\) and \\(Y\\) are not independent.")))
     }
-    answers <- c(answers, list(answer("X \\text{ og } Y \\text{ uafhængige}", if (same) "\\text{yes}" else "\\text{no}", rel = ":")))
+    answers <- c(answers, list(answer("X \\text{ and } Y \\text{ independent}", if (same) "\\text{yes}" else "\\text{no}", rel = ":")))
   }
 
   # Integral over D (eller D ∩ A) i den bedste rækkefølge
@@ -260,12 +260,12 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
       tries[[o]] <- r
       if (r$sym && length(pcs) <= 1) break
     }
-    if (!length(tries)) stop("Hændelsen kan ikke skrives med grænser. Skriv den som uligheder, hvor x eller y kun står ét sted.", call. = FALSE)
+    if (!length(tries)) stop("The event cannot be written with limits. Write it as inequalities where x or y appears only once.", call. = FALSE)
     score <- vapply(tries, function(r) (!r$sym) * 100 + length(r$pcs), numeric(1))
     r <- tries[[which.min(score)]]
     o <- JPDF_ORDERS[[r$order]]
-    r$steps <- c(list(step(sprintf("Integrationsområdet (se skitsen under Tegn plot), med \\(%s\\) yderst og \\(%s\\) inderst%s:", o[["w"]], o[["v"]],
-                                   if (length(r$pcs) > 1) ". Grænserne skifter, så området deles op" else ""),
+    r$steps <- c(list(step(sprintf("The region of integration (see the sketch under Draw plot), with \\(%s\\) outermost and \\(%s\\) innermost%s:", o[["w"]], o[["v"]],
+                                   if (length(r$pcs) > 1) ". The limits change, so the region is split up" else ""),
                            pieces_tex(r$pcs, o[["v"]], o[["w"]], "D"))), r$steps)
     r
   }
@@ -279,33 +279,33 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
     a <- qq$a %||% ""; b <- qq$b %||% ""
     if (empty(a)) next
     if (qq$type == "prob") {
-      A <- event_atoms(a, "Hændelsen")
+      A <- event_atoms(a, "The event")
       if (is.null(first_event)) first_event <- A
       lab <- sprintf("P(%s)", event_tex2(A))
       r <- best(c(atoms, A), fl, lab)
-      steps <- c(steps, list(step(sprintf("\\(%s\\): integrér tætheden over den del af \\(D\\), hvor hændelsen gælder %s:", lab, book_ref("simultan_pdf")),
+      steps <- c(steps, list(step(sprintf("\\(%s\\): integrate the PDF over the part of \\(D\\) where the event holds %s:", lab, book_ref("simultan_pdf")),
                                   sprintf("%s = \\iint_{D \\cap A} f(x, y)\\,dA", lab))), r$steps)
       answers <- c(answers, list(answer(lab, r$value, exact_tex = if (is.null(frac_tex(r$value))) r$exact)))
       code <- c(code, sprintf("dobbelt(function(x, y) %s)   # P(A)", atoms_r(A)))
     } else if (qq$type == "cond") {
       if (empty(b)) next
-      A <- event_atoms(a, "Hændelsen A"); B <- event_atoms(b, "Betingelsen B")
+      A <- event_atoms(a, "The event A"); B <- event_atoms(b, "The condition B")
       la <- event_tex2(A); lb <- event_tex2(B)
       rB <- best(c(atoms, B), fl, sprintf("P(%s)", lb))
       rAB <- best(c(atoms, A, B), fl, sprintf("P(%s,\\ %s)", la, lb))
-      if (rB$value <= 0) stop("P(B) = 0, så der kan ikke betinges på B.", call. = FALSE)
+      if (rB$value <= 0) stop("P(B) = 0, so one cannot condition on B.", call. = FALSE)
       val <- rAB$value / rB$value
-      steps <- c(steps, list(step(sprintf("Betinget sandsynlighed %s. Regn tæller og nævner hver for sig:", book_ref("betinget")),
+      steps <- c(steps, list(step(sprintf("Conditional probability %s. Compute the numerator and the denominator separately:", book_ref("betinget")),
                                   sprintf("P(%s \\mid %s) = \\frac{P(%s,\\ %s)}{P(%s)}", la, lb, la, lb, lb))),
                  rAB$steps, rB$steps,
-                 list(step("Del tælleren med nævneren:", sprintf("P(%s \\mid %s) = \\frac{%s}{%s} = %s", la, lb,
+                 list(step("Divide the numerator by the denominator:", sprintf("P(%s \\mid %s) = \\frac{%s}{%s} = %s", la, lb,
                                                                 rAB$exact %||% fmt(rAB$value), rB$exact %||% fmt(rB$value), recognize_constant(val) %||% fmt(val)))))
       answers <- c(answers, list(answer(sprintf("P(%s \\mid %s)", la, lb), val, exact_tex = if (is.null(frac_tex(val))) recognize_constant(val))))
     } else if (qq$type %in% c("expect", "var")) {
       g <- parse_safe(a, c("x", "y"))
       gt <- up_xy(to_tex(g))
       r <- Eof(g, sprintf("E[%s]", gt))
-      steps <- c(steps, list(step(sprintf("LOTUS for to variable %s: gang \\(g(x, y) = %s\\) med tætheden, og integrér over \\(D\\):", book_ref("lotus2"), to_tex(g)),
+      steps <- c(steps, list(step(sprintf("LOTUS for two variables %s: multiply \\(g(x, y) = %s\\) by the PDF, and integrate over \\(D\\):", book_ref("lotus2"), to_tex(g)),
                                   sprintf("E[%s] = \\iint_D %s \\cdot f(x, y)\\,dA", gt,
                                           if (is.call(g) && as.character(g[[1]]) %in% c("+", "-")) sprintf("\\left(%s\\right)", to_tex(g)) else to_tex(g)))), r$steps)
       if (qq$type == "expect") {
@@ -315,7 +315,7 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
       } else {
         r2 <- Eof(call("^", call("(", g), 2), sprintf("E[(%s)^2]", gt))
         vv <- r2$value - r$value^2
-        steps <- c(steps, r2$steps, list(step(sprintf("Variansen %s:", book_ref("varians")),
+        steps <- c(steps, r2$steps, list(step(sprintf("The variance %s:", book_ref("varians")),
           tpl("\\operatorname{Var}(`g`) = E[(`g`)^2] - (E[`g`])^2 = `a` - (`b`)^2 = `v`", g = gt,
               a = r2$exact %||% fmt(r2$value), b = r$exact %||% fmt(r$value), v = vv))))
         answers <- c(answers, list(answer(sprintf("\\operatorname{Var}(%s)", gt), vv)))
@@ -327,12 +327,12 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
       rUV <- Eof(call("*", call("(", U), call("(", V)), sprintf("E[%s \\cdot %s]", Ut, Vt))
       EU <- Eof(U, sprintf("E[%s]", Ut)); EV <- Eof(V, sprintf("E[%s]", Vt))
       cv <- rUV$value - EU$value * EV$value
-      steps <- c(steps, list(step(sprintf("Kovarians %s: \\(\\operatorname{Cov}(U, V) = E[UV] - E[U]E[V]\\). Først \\(E[UV]\\) med LOTUS:", book_ref("kovarians")))),
+      steps <- c(steps, list(step(sprintf("Covariance %s: \\(\\operatorname{Cov}(U, V) = E[UV] - E[U]E[V]\\). First \\(E[UV]\\) with LOTUS:", book_ref("kovarians")))),
                  rUV$steps,
-                 list(step("\\(E[U]\\) og \\(E[V]\\) på samme måde (her kun resultaterne):",
+                 list(step("\\(E[U]\\) and \\(E[V]\\) in the same way (only the results here):",
                            tpl("E[`u`] = `a`, \\qquad E[`v`] = `b`", u = Ut, v = Vt, a = EU$exact %||% fmt(EU$value),
                                b = EV$exact %||% fmt(EV$value))),
-                      step("Sæt ind:", tpl("\\operatorname{Cov}(`u`,\\ `v`) = `uv` - `a` \\cdot `b` = `r`", u = Ut, v = Vt, uv = rUV$exact %||% fmt(rUV$value),
+                      step("Insert:", tpl("\\operatorname{Cov}(`u`,\\ `v`) = `uv` - `a` \\cdot `b` = `r`", u = Ut, v = Vt, uv = rUV$exact %||% fmt(rUV$value),
                                            a = EU$exact %||% fmt(EU$value), b = fmtp(EV$value),
                                            r = recognize_constant(cv) %||% fmt(cv)))))
       if (qq$type == "cov") {
@@ -342,7 +342,7 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
         VV <- Eof(call("^", call("(", V), 2), "")$value - EV$value^2
         rho <- cv / sqrt(VU * VV)
         steps <- c(steps,
-                   list(step(sprintf("Korrelationen %s deler kovariansen med spredningerne:", book_ref("korrelation")),
+                   list(step(sprintf("The correlation %s divides the covariance by the standard deviations:", book_ref("korrelation")),
           tpl("\\rho(`u`, `v`) = \\frac{\\operatorname{Cov}(`u`, `v`)}{\\sqrt{\\operatorname{Var}(`u`)\\operatorname{Var}(`v`)}} = \\frac{`c`}{\\sqrt{`a` \\cdot `b`}} = `r`",
               u = Ut, v = Vt, c = cv, a = VU, b = VV, r = rho))))
         answers <- c(answers, list(answer(sprintf("\\rho(%s,\\ %s)", Ut, Vt), rho, exact = FALSE, exact_tex = recognize_constant(rho))))
@@ -352,11 +352,11 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
       free <- if (given == "y") "x" else "y"
       m <- if (given == "y") mY else mX
       ord <- if (given == "y") "dxdy" else "dydx"
-      if (is.null(m) || is.null(P[[ord]])) stop("Området kan ikke skrives med grænser i den rækkefølge, den betingede tæthed kræver.", call. = FALSE)
+      if (is.null(m) || is.null(P[[ord]])) stop("The region cannot be written with limits in the order the conditional PDF requires.", call. = FALSE)
       t0 <- parse_num(a, given)
       fm <- m$f(t0)
       G <- toupper(given); Fr <- toupper(free)
-      if (!(fm > 0)) stop(sprintf("f_%s(%s) = 0, så der kan ikke betinges på %s = %s. Vælg en værdi inde i R_%s.", G, fmt_txt(t0), G, fmt_txt(t0), G), call. = FALSE)
+      if (!(fm > 0)) stop(sprintf("f_%s(%s) = 0, so one cannot condition on %s = %s. Choose a value inside R_%s.", G, fmt_txt(t0), G, fmt_txt(t0), G), call. = FALSE)
       pc <- Filter(function(p) t0 >= p$a && t0 <= p$b, P[[ord]])[[1]]
       lo <- ev_at(pc$lo, given, t0); hi <- ev_at(pc$hi, given, t0)
       lo <- if (is.na(lo)) -Inf else snap(lo); hi <- if (is.na(hi)) Inf else snap(hi)
@@ -375,18 +375,18 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
       body <- ctex %||% sprintf("\\frac{%s}{%s}", show_tex(fsub, free), mtex)
       lab <- sprintf("f_{%s|%s}(%s \\mid %s)", Fr, G, free, val_tex(t0))
       cnd <- marg_cond(list(a = lo, b = hi), free)
-      steps <- c(steps, list(step(sprintf("Betinget tæthed %s: del den simultane tæthed med marginalen i \\(%s = %s\\). Først \\(f_%s(%s)\\) fra marginalen ovenfor:",
+      steps <- c(steps, list(step(sprintf("Conditional PDF %s: divide the joint PDF by the marginal at \\(%s = %s\\). First \\(f_%s(%s)\\) from the marginal above:",
                                           book_ref("betinget_pdf"), given, fmt(t0), G, fmt(t0)),
                                   sprintf("f_%s(%s) = %s", G, fmt(t0), mtex)),
-                             step(sprintf("Sæt \\(%s = %s\\) ind i \\(f(x, y)\\). Den er kun positiv for \\(%s\\):",
+                             step(sprintf("Insert \\(%s = %s\\) in \\(f(x, y)\\). It is only positive for \\(%s\\):",
                                           given, fmt(t0), cnd),
                                   sprintf("%s = \\frac{f_{X,Y}(%s)}{f_%s(%s)} = \\frac{%s}{%s} = %s", lab,
                                           if (given == "y") sprintf("x, %s", fmt(t0)) else sprintf("%s, y", fmt(t0)), G,
                                           fmt(t0), show_tex(fsub, free), mtex, body))))
-      answers <- c(answers, list(answer(lab, cases_tex(list(c(body, cnd), c("0", "\\text{ellers}"))))))
+      answers <- c(answers, list(answer(lab, cases_tex(list(c(body, cnd), c("0", "\\text{otherwise}"))))))
       condf <- function(s) (if (given == "y") fxy(s, rep(t0, length(s))) else fxy(rep(t0, length(s)), s)) / fm
       EC <- integ_or_inf(function(s) s * condf(s), lo, hi)
-      steps <- c(steps, list(step(sprintf("Betinget middelværdi: integrér \\(%s\\) gange den betingede tæthed:", free),
+      steps <- c(steps, list(step(sprintf("Conditional expectation: integrate \\(%s\\) times the conditional PDF:", free),
                                   tpl("E[`F` \\mid `G` = `t`] = \\int_{`lo`}^{`hi`} `f` \\, f_{`F`|`G`}(`f` \\mid `t`)\\,d`f` = `e`", F = Fr, G = G, t = t0, lo = bound_tex(lo), hi = bound_tex(hi), f = free, e = EC))))
       answers <- c(answers, list(answer(sprintf("E[%s \\mid %s = %s]", Fr, G, val_tex(t0)), EC, exact_tex = if (is.null(frac_tex(EC))) recognize_constant(EC))))
     }
@@ -395,11 +395,11 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
   bx <- if (!is.null(P$dydx)) c(min(vapply(P$dydx, `[[`, 0, "a")), max(vapply(P$dydx, `[[`, 0, "b"))) else c(-Inf, Inf)
   by <- if (!is.null(P$dxdy)) c(min(vapply(P$dxdy, `[[`, 0, "a")), max(vapply(P$dxdy, `[[`, 0, "b"))) else c(-Inf, Inf)
   code <- c(sprintf("f <- function(x, y) ifelse(%s, %s, 0)", atoms_r(atoms), deparse1(fl)),
-            "# Integral af g(x, y) f(x, y) over planen: integrate() to gange, indefra og ud",
+            "# Integral of g(x, y) f(x, y) over the plane: integrate() twice, from the inside out",
             sprintf("dobbelt <- function(g) integrate(Vectorize(function(x) integrate(function(y) g(x, y) * f(x, y), %s, %s)$value), %s, %s)$value",
                     rnum(by[1]), rnum(by[2]), rnum(bx[1]), rnum(bx[2])),
-            "dobbelt(function(x, y) 1)   # kontrol: 1",
-            sprintf("fX <- function(x) integrate(function(y) f(x, y), %s, %s)$value   # marginal i et punkt",
+            "dobbelt(function(x, y) 1)   # check: 1",
+            sprintf("fX <- function(x) integrate(function(y) f(x, y), %s, %s)$value   # marginal at a point",
                     rnum(by[1]), rnum(by[2])),
             code)
 
@@ -436,9 +436,9 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
   }
   res <- new_result(answers, steps, code = code, plot = plot_fn,
     plot_caption = c(
-      "<b>Området D</b> er det lyse område, hvor \\(f(x, y) > 0\\). Rammen er grænserne fra ulighederne.",
-      if (!is.null(first_event)) "<b>Hændelsen A</b> (den første \\(P(A)\\)) er skraveret. Det er integrationsområdet \\(D \\cap A\\), som skitsen på eksamen skal vise.",
-      "Stiplede lodrette linjer viser, hvor grænserne for \\(y\\) skifter, så integralet skal deles op."))
+      "<b>The region D</b> is the light area where \\(f(x, y) > 0\\). The frame is the limits from the inequalities.",
+      if (!is.null(first_event)) "<b>The event A</b> (the first \\(P(A)\\)) is shaded. It is the region of integration \\(D \\cap A\\), which the sketch in the exam must show.",
+      "Dashed vertical lines show where the limits for \\(y\\) change, so the integral must be split up."))
   res$main <- 0
   res
 }

@@ -24,7 +24,7 @@ monotone_pieces <- function(g, dgf, L, H) {
   d[d == 0] <- NA
   # fyld flade/ukendte punkter med nabofortegn
   for (i in seq_along(d)) if (is.na(d[i]) && i > 1) d[i] <- d[i - 1]
-  if (all(is.na(d))) stop("g er konstant på intervallet.", call. = FALSE)
+  if (all(is.na(d))) stop("g is constant on the interval.", call. = FALSE)
   d[is.na(d)] <- d[which(!is.na(d))[1]]
   turns <- which(diff(d) != 0)
   cuts <- vapply(turns, function(i) {
@@ -55,7 +55,7 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   EY2 <- integ_or_inf(function(x) g(x)^2 * f(x), lo, hi)
   VY <- if (is.finite(EY) && is.finite(EY2)) EY2 - EY^2 else Inf
   lotus_steps <- list(
-    step(paste("Valgfri kontrol med LOTUS (kræver ikke fordelingen af \\(Y\\))", book_ref("kont_forv")) |> paste0(":"),
+    step(paste("Optional check with LOTUS (does not require the distribution of \\(Y\\))", book_ref("kont_forv")) |> paste0(":"),
          tpl("E[Y] = \\int_{`lo`}^{`hi`} `g` \\cdot f_X(x)\\,dx = `v`", lo = B[1], hi = B[2], g = gtex_f,
              v = val_tex(EY))),
     step(NULL, tpl("E[Y^2] = \\int g(x)^2 f_X(x)\\,dx = `a`, \\quad \\operatorname{Var}(Y) = E[Y^2] - E[Y]^2 = `a` - \\left(`b`\\right)^2 = `v`",
@@ -63,7 +63,7 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   )
   answers <- list(answer("E[Y]", EY), answer("\\operatorname{Var}(Y)", VY))
   fdef <- if (is.null(dens$cval)) f_expr else sprintf("(function(c) %s)(%s)", f_expr, rnum(dens$cval))
-  code <- c(sprintf("f <- function(x) %s   # på [%s, %s]", fdef, rnum(lo), rnum(hi)),
+  code <- c(sprintf("f <- function(x) %s   # on [%s, %s]", fdef, rnum(lo), rnum(hi)),
             sprintf("g <- function(x) %s", g_expr),
             sprintf("integrate(function(x) g(x) * f(x), %s, %s)$value   # E[Y]", rnum(lo), rnum(hi)))
 
@@ -130,7 +130,7 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
 
   # 1. Værdimængden
   # Teksten i trinnene bruger \( \), så symbolerne vises som formler (KaTeX), ikke som x₁ og |g'(x₁)|
-  steps <- c(steps, list(step(sprintf("Værdimængden (range) \\(R_Y\\): \\(X\\) ligger i \\(R_X = %s\\), så \\(Y = g(X)\\) ligger i \\(R_Y = %s\\) %s.", supp_tex, ry_tex, ref),
+  steps <- c(steps, list(step(sprintf("The range \\(R_Y\\): \\(X\\) lies in \\(R_X = %s\\), so \\(Y = g(X)\\) lies in \\(R_Y = %s\\) %s.", supp_tex, ry_tex, ref),
                               sprintf("R_Y = g\\big(%s\\big) = %s", supp_tex, ry_tex))))
 
   # 2. g' og monotoni. Fortegnet af g' afgør, om g er voksende eller aftagende
@@ -138,13 +138,13 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   if (one) {
     incr <- pieces[[1]]$incr
     steps <- c(steps, list(step(sprintf(
-      "Tjek monotoni: for \\(x \\in R_X = %s\\) er \\(g'(x) %s 0\\), så \\(g\\) er strengt %s og differentiabel. Derfor gælder transformationssætningen %s %s:",
-      supp_tex, if (incr) ">" else "<", if (incr) "voksende" else "aftagende", sheet_ref("thm41"), ref),
-      paste0("\\begin{aligned} g'(x) &= ", if (!is.null(dg_tex)) dg_tex else "\\text{findes numerisk}",
-             " \\\\ f_Y(y) &= \\begin{cases} \\dfrac{f_X(x_1)}{\\left|g'(x_1)\\right|}, & \\text{hvor } g(x_1) = y \\\\ 0, & \\text{hvis } g(x) = y \\text{ ingen løsning har} \\end{cases} \\end{aligned}"))))
+      "Check monotonicity: for \\(x \\in R_X = %s\\), \\(g'(x) %s 0\\), so \\(g\\) is strictly %s and differentiable. Therefore the transformation theorem applies %s %s:",
+      supp_tex, if (incr) ">" else "<", if (incr) "increasing" else "decreasing", sheet_ref("thm41"), ref),
+      paste0("\\begin{aligned} g'(x) &= ", if (!is.null(dg_tex)) dg_tex else "\\text{found numerically}",
+             " \\\\ f_Y(y) &= \\begin{cases} \\dfrac{f_X(x_1)}{\\left|g'(x_1)\\right|}, & \\text{where } g(x_1) = y \\\\ 0, & \\text{if } g(x) = y \\text{ has no solution} \\end{cases} \\end{aligned}"))))
   } else {
     steps <- c(steps, list(step(sprintf(
-      "Tjek monotoni: \\(g'(x)\\) skifter fortegn på \\(R_X = %s\\), så \\(g\\) er ikke monoton. Del \\(R_X\\) op i %d stykker, hvor \\(g\\) er monoton: %s. Hvert stykke giver et led %s:",
+      "Check monotonicity: \\(g'(x)\\) changes sign on \\(R_X = %s\\), so \\(g\\) is not monotone. Split \\(R_X\\) into %d pieces where \\(g\\) is monotone: %s. Each piece gives a term %s:",
       supp_tex, length(pieces),
       paste(vapply(pieces, function(p) sprintf("\\((%s, %s)\\)", fmt(p$a), fmt(p$b)), ""), collapse = ", "), ref),
       paste0(if (!is.null(dg_tex)) paste0("g'(x) = ", dg_tex, ", \\qquad ") else "",
@@ -160,9 +160,9 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
     parse_safe(h_expr, c("y", names(consts)))
     xt <- seq(pieces[[1]]$a, pieces[[1]]$b, length.out = 6)[2:5]
     if (max(abs(h(g(xt)) - xt)) > 1e-6 * max(1, abs(xt))) {
-      stop("h(y) ser ikke ud til at være den inverse af g(x), når x er i R_X: h(g(x)) ≠ x.", call. = FALSE)
+      stop("h(y) does not seem to be the inverse of g(x) when x is in R_X: h(g(x)) ≠ x.", call. = FALSE)
     }
-    tryCatch(D(hl, "y"), error = function(e) stop("Kan ikke differentiere h(y) symbolsk. Brug kun +, -, *, /, ^, exp, log og sqrt.", call. = FALSE))
+    tryCatch(D(hl, "y"), error = function(e) stop("Cannot differentiate h(y) symbolically. Use only +, -, *, /, ^, exp, log and sqrt.", call. = FALSE))
     if (one) hs <- list(hl)
   } else {
     cands <- tryCatch(sym_inverse(do.call(substitute, list(gl, list(x = x1))), v = "x_1"), error = function(e) list())
@@ -186,12 +186,12 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
     h1 <- hs[[1]]
     h1_tex <- to_tex(h1)
     steps <- c(steps, list(step(
-      if (!is.null(inv_eqs)) "Find \\(x_1 = g^{-1}(y)\\): isolér \\(x_1\\) i \\(y = g(x_1)\\), ét trin ad gangen:" else "Den inverse, som du har skrevet den:",
+      if (!is.null(inv_eqs)) "Find \\(x_1 = g^{-1}(y)\\): isolate \\(x_1\\) in \\(y = g(x_1)\\), one step at a time:" else "The inverse, as you have written it:",
       if (!is.null(inv_eqs)) inverse_tex(inv_eqs) else paste0("x_1 = ", h1_tex))))
     f1 <- do.call(substitute, list(fl, c(list(x = x1), if (!is.null(cval)) list(c = cval))))
     sx1 <- sgn_at("x_1", y_pts(lo, hi))
     steps <- c(steps, list(step(sprintf(
-      "Tjek: \\(y \\in %s\\) giver \\(x_1 \\in %s = R_X\\), altså range af \\(X\\): de \\(x\\), hvor \\(f_X(x) > 0\\) ([IPSR] 4.1.1). Derfor bruges den del af \\(f_X\\), der ikke er 0:",
+      "Check: \\(y \\in %s\\) gives \\(x_1 \\in %s = R_X\\), i.e. the range of \\(X\\): the \\(x\\) where \\(f_X(x) > 0\\) ([IPSR] 4.1.1). Therefore the part of \\(f_X\\) that is not 0 is used:",
       ry_tex, supp_tex),
                                 paste0("f_X(x_1) = ", pretty_tex(f1, "x_1", sx1)))))
     code <- c(code, sprintf("h <- function(y) %s   # x_1 = g^{-1}(y)", paste(deparse(h1), collapse = "")),
@@ -220,10 +220,10 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
       })
       chain <- unique(c(sprintf("\\frac{%s}{%s}", fx_tex, abs_tex), mid, q_tex))
       steps <- c(steps, list(
-        step(sprintf("Sæt ind. Da \\(g'(x_1) %s 0\\), er \\(\\left|g'(x_1)\\right| = %sg'(x_1)\\):",
+        step(sprintf("Insert. Since \\(g'(x_1) %s 0\\), \\(\\left|g'(x_1)\\right| = %sg'(x_1)\\):",
                      if (q$s > 0) ">" else "<", if (q$s > 0) "" else "-"),
              paste0("\\left|g'(x_1)\\right| = ", abs_tex)),
-        step("Del med \\(\\left|g'(x_1)\\right|\\), og behold alt i \\(x_1\\) indtil videre:",
+        step("Divide by \\(\\left|g'(x_1)\\right|\\), and keep everything in \\(x_1\\) for now:",
              paste0("f_Y(y) = \\frac{f_X(x_1)}{\\left|g'(x_1)\\right|} = ", paste(chain, collapse = " = ")))))
 
       # 5. Udtryk i y: sæt x_1 = g^{-1}(y) ind og forenkl. Nævn kun de potensregler, der blev brugt
@@ -239,14 +239,14 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
         sub_tex <- gsub("x_1", paste0("\\left(", h1_tex, "\\right)"), q_tex, fixed = TRUE)
         rt <- rules_text(rules)
         steps <- c(steps, list(step(
-          paste0("Udtryk i y: sæt \\(x_1 = ", h1_tex, "\\) ind", if (nzchar(rt)) paste0(", og brug ", rt) else "", ":"),
+          paste0("Expressed in y: put \\(x_1 =", h1_tex, "\\)", if (nzchar(rt)) paste0(", and use", rt) else "", ":"),
           paste0("f_Y(y) = ", if (sub_tex != y_tex0) paste0(sub_tex, " = ") else "", chain_y))))
         sym <- list(tex = y_tex, expr = ms_expr(my))
       }
     }
   } else if (!is.null(hs)) {
     # Ikke monoton: ét led pr. stykke, med x_i = g^{-1}(y) på stykke i
-    steps <- c(steps, list(step("Find \\(x_i = g^{-1}(y)\\) på hvert stykke (isolér \\(x\\) i \\(y = g(x)\\)):",
+    steps <- c(steps, list(step("Find \\(x_i = g^{-1}(y)\\) on each piece (isolate \\(x\\) in \\(y = g(x)\\)):",
       paste(vapply(seq_along(hs), function(i) sprintf("x_{%d} = %s", i, to_tex(hs[[i]])), ""),
             collapse = ", \\quad "))))
     same_range <- all(vapply(pieces, function(p) isTRUE(all.equal(c(p$ylo, p$yhi), c(ylo, yhi))), logical(1)))
@@ -255,13 +255,13 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
       sym <- tryCatch(sym_fY(fl, hs, consts, ylo, yhi, fY, dens$cval), error = function(e) NULL)
       rt <- rules_text(SYMV$rules)
       if (!is.null(sym)) {
-        steps <- c(steps, list(step(paste0("Sæt ind i hvert led, og læg sammen", if (nzchar(rt)) paste0(" (brug ", rt, ")") else "", ":"),
+        steps <- c(steps, list(step(paste0("Insert in each term, and add", if (nzchar(rt)) paste0(" (use ", rt, ")") else "", ":"),
                                     paste0("f_Y(y) = ", sym$tex))))
       }
     }
-    code <- c(code, "# f_Y(y) = sum over stykkerne af f(x_i) / |g'(x_i)|, hvor g(x_i) = y")
+    code <- c(code, "# f_Y(y) = sum over the pieces of f(x_i) / |g'(x_i)|, where g(x_i) = y")
   } else {
-    code <- c(code, "# f_Y(y) = f(x_1) / |g'(x_1)|, hvor g(x_1) = y (x_1 findes numerisk med uniroot)")
+    code <- c(code, "# f_Y(y) = f(x_1) / |g'(x_1)|, where g(x_1) = y (x_1 is found numerically with uniroot)")
   }
 
   # 6. Resultat og standardfordeling
@@ -269,23 +269,23 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   rec <- if (!length(consts) && is.finite(VY)) tryCatch(recognize_density(fY, ylo, yhi, EY, VY, "y"), error = function(e) NULL)
   fY_tex <- if (!is.null(sym)) pdf_cases(sym$tex, ylo, yhi, "y") else if (!is.null(cf)) pdf_cases(cf$tex, ylo, yhi, "y")
   if (!is.null(fY_tex)) {
-    steps <- c(steps, list(step("Resultat. For \\(y \\notin R_Y\\) har \\(g(x) = y\\) ingen løsning, så \\(f_Y(y) = 0\\) der (Ugeseddel 6, Theorem 4.1′). Skriv \"0 ellers\" med:",
+    steps <- c(steps, list(step("Result. For \\(y \\notin R_Y\\), \\(g(x) = y\\) has no solution, so \\(f_Y(y) = 0\\) there (Ugeseddel 6, Theorem 4.1′). Write \"0 otherwise\":",
                                 paste0("f_Y(y) = ", fY_tex))))
-    if (!is.null(sym)) code <- c(code, sprintf("fY_formel <- function(y) %s   # samme som fY på R_Y", paste(deparse(sym$expr), collapse = "")))
+    if (!is.null(sym)) code <- c(code, sprintf("fY_formula <- function(y) %s   # same as fY on R_Y", paste(deparse(sym$expr), collapse = "")))
   } else {
-    steps <- c(steps, list(step("Udtrykket kunne ikke skrives på en simpel form automatisk. Forenkl det i hånden, og tjek med plottet og f_Y(y) i et punkt.")))
+    steps <- c(steps, list(step("The expression could not be written in a simple form automatically. Simplify it by hand, and check with the plot and f_Y(y) at a point.")))
   }
   FY_tex <- if (!is.null(rec)) rec$F_tex else if (!is.null(cf)) cf$F_tex
   if (!is.null(rec)) {
     br <- book_ref(rec$key)
-    steps <- c(steps, list(step(paste0("Sammenlign med standardfordelingerne", if (nzchar(br)) paste0(" ", br) else "", ". ", rec$why,
-                                       " (Standardfordelingens tæthed kaldes \\(f(y)\\) her, fordi \\(f_X\\) allerede er brugt.)"),
+    steps <- c(steps, list(step(paste0("Compare with the special distributions", if (nzchar(br)) paste0(" ", br) else "", ". ", rec$why,
+                                       " (The PDF of the special distribution is called \\(f(y)\\) here, because \\(f_X\\) is already used.)"),
                                 paste("Y \\sim", rec$name))))
   } else if (length(consts)) {
-    steps <- c(steps, list(step("Med parametre som symboler tjekkes kendte standardfordelinger ikke automatisk. Skriv et tal i stedet for parameteren for at tjekke det.")))
+    steps <- c(steps, list(step("With parameters as symbols, known special distributions are not checked automatically. Write a number instead of the parameter to check it.")))
   } else {
     steps <- c(steps,
-               list(step("Y ligner ikke nogen af standardfordelingerne (uniform, eksponential, normal, gamma).")))
+               list(step("Y does not look like any of the special distributions (uniform, exponential, normal, gamma).")))
   }
   if (!is.null(FY_tex)) steps <- c(steps, list(step("Fordelingsfunktionen for \\(Y\\):", paste0("F_Y(y) = ", FY_tex))))
 
@@ -301,7 +301,7 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   if (!is.na(y0)) {
     v <- fY(y0)
     FY <- if (y0 <= ylo) 0 else if (y0 >= yhi) 1 else min(1, max(0, integ(fY, ylo, y0)))
-    steps <- c(steps, list(step("I punktet \\(y\\):", tpl("f_Y(`y`) = `v`, \\quad F_Y(`y`) = P(Y \\le `y`) = `F`", y = y0, v = v, F = FY))))
+    steps <- c(steps, list(step("At the point \\(y\\):", tpl("f_Y(`y`) = `v`, \\quad F_Y(`y`) = P(Y \\le `y`) = `F`", y = y0, v = v, F = FY))))
     answers <- c(answers, list(answer(tpl("f_Y(`y`)", y = y0), v, exact = FALSE), answer(tpl("F_Y(`y`)", y = y0), FY)))
   }
   # LOTUS til sidst: et tjek af E[Y] og Var(Y), ikke en del af bogens metode
@@ -316,7 +316,7 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
   }
   ys <- seq(yplot[1], yplot[2], length.out = 300)
   res <- new_result(answers, steps, code = code,
-    plot_caption = "<b>Tætheden af \\(Y = g(X)\\)</b>, \\(f_Y(y)\\). Læg mærke til, at den ofte har en helt anden form end \\(f_X\\), og at \\(R_Y\\) er billedet af \\(R_X\\) under \\(g\\).",
+    plot_caption = "<b>The PDF of \\(Y = g(X)\\)</b>, \\(f_Y(y)\\). Note that it often has a completely different shape from \\(f_X\\), and that \\(R_Y\\) is the image of \\(R_X\\) under \\(g\\).",
     plot = function() {
       yy <- fY(ys); yy[!is.finite(yy)] <- NA
       top <- quantile(yy, 0.98, na.rm = TRUE) * 1.3
@@ -326,14 +326,14 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
     })
   if (length(auto)) {
     res$notes <- c(res$notes, list(sprintf(
-      "\\(%s\\) står som symbol i formlerne. Tallene (E[Y], plottet og tjekket af f_Y) er regnet med testværdien \\(%s\\). Du kan vælge en anden under \"Symbolske parametre\".",
+      "\\(%s\\) appears as a symbol in the formulas. The numbers (E[Y], the plot and the check of f_Y) are computed with the test value \\(%s\\). You can choose another under \"Symbolic parameters\".",
       paste(vapply(auto, function(a) to_tex(as.symbol(a)), ""), collapse = ", "),
       paste(sprintf("%s = %s", vapply(auto, function(a) to_tex(as.symbol(a)), ""), fmt_txt(unlist(consts[auto]))),
             collapse = ", "))))
   }
   if (length(consts)) {
     res$notes <- c(res$notes, list(
-      "E[Y] og Var(Y) er regnet med testværdierne og kan afhænge af parametrene. De kan være ∞ for nogle værdier og endelige for andre (fx er \\(E[e^{2X}] = \\infty\\) for \\(X \\sim \\text{Exponential}(\\lambda)\\), når \\(\\lambda \\le 2\\))."))
+      "E[Y] and Var(Y) are computed with the test values and may depend on the parameters. They may be ∞ for some values and finite for others (e.g. \\(E[e^{2X}] = \\infty\\) for \\(X \\sim \\text{Exponential}(\\lambda)\\) when \\(\\lambda \\le 2\\))."))
   }
   res$recognized <- rec$key
   res$fY <- fY
