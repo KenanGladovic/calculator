@@ -586,7 +586,7 @@ solve_mc <- function(scenario, claims_txt, N = 1e6, seed = 1) {
   }
   tab <- do.call(rbind, rows)
   attr(tab, "align") <- "left"
-  pick <- function(v) { nrs <- vapply(results, `[[`, "", "nr")[vapply(results, `[[`, "", "verdict") %in% v]; if (length(nrs)) paste(sprintf("(%s)", nrs), collapse = ", ") else "ingen" }
+  pick <- function(v) { nrs <- vapply(results, `[[`, "", "nr")[vapply(results, `[[`, "", "verdict") %in% v]; if (length(nrs)) paste(sprintf("(%s)", nrs), collapse = ", ") else "none" }
   answers <- list(answer("\\text{Certainly true}", sprintf("\\text{%s}", pick("sand")), rel = ":"))
   if (any(vapply(results, `[[`, "", "verdict") == "sand_alle")) answers <- c(answers,
       list(answer("\\text{True for all values tried}", sprintf("\\text{%s}", pick("sand_alle")), rel = ":")))

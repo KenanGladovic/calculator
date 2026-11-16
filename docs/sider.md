@@ -5,6 +5,9 @@ Flyttet fra CLAUDE.md 13.11.2026, så den ikke skal læses i hver session. Læs 
 ændrer den, og opdatér det bagefter. Hvilken fil en side ligger i, står i tabellen "Status: sider og filer"
 i CLAUDE.md.
 
+Siderne, noterne og vejledningerne er på engelsk fra 16.11.2026 (se sprogreglen i CLAUDE.md). Sidenavnene i
+tabellen nedenfor er de danske arbejdsnavne; de engelske står i `R/registry.R`.
+
 | Menu | Side | Dækker |
 |---|---|---|
 | Start | | Opgavetype → side (filter), inputregler, sådan læses resultatet. Øverst under søgningen en informationsboks om Pensum opgaver (`practice_info_box()`, Kenan 16.11.2026), skrevet til medstuderende, der kender kurset: Eksamenssæt og Ugesedler med link, og én sætning om, at man under hver opgave kan se, hvordan input skrives. Søgningen finder også "eksamen" og "ugeseddel" |
