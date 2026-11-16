@@ -96,37 +96,24 @@ start_results <- function() {
   tags$ul(class = "start-results", items)
 }
 
-# Informationsboksen om Pensum opgaver (Kenan, 16.11.2026). Antallet af sæt og opgaver tælles fra vejledningerne
+# Informationsboksen om Pensum opgaver (Kenan, 16.11.2026). Skrevet til medstuderende, der kender kurset og opgaverne
 practice_info_box <- function() {
-  n_saet <- length(EKSAMEN_VEJLEDNING)
-  n_eks <- sum(lengths(EKSAMEN_VEJLEDNING))
-  n_uge <- sum(vapply(UGESEDDEL_VEJLEDNING, function(u) length(u$opgaver), 1L))
-  kol <- function(ikon, side, titel, tekst, link) {
+  kol <- function(ikon, side, titel, link) {
     tags$div(class = "pi-col",
       tags$div(class = "chap-head", icon_for(ikon),
         tags$div(class = "chap-head-text",
           tags$h3(class = "chap-title", goto_link(side, titel, class = "chap-title-link")))),
-      tags$p(class = "chap-about", tekst),
       goto_link(side, link, class = "chap-link"))
   }
   tags$section(class = "pi-box",
-    tags$h2(class = "pi-title", "Øv dig på rigtige opgaver under Pensum opgaver"),
+    tags$h2(class = "pi-title", "Find alle tidligere stillede opgaver fra ugesedlerne og eksamenssættene"),
     tags$p(class = "pi-lead",
-           "I menuen Pensum opgaver ligger de gamle eksamenssæt og opgaverne fra ugesedlerne. Til hver opgave står der, hvilken side i værktøjet der løser den, og præcis hvad du skal skrive i felterne."),
+           "Under Pensum opgaver ligger alle opgaverne fra ugesedlerne 1–10 og alle de gamle eksamenssæt."),
     tags$div(class = "pi-cols",
-      kol("eksamen", "eksamen", "Eksamenssæt",
-          sprintf("%d sæt fra vinter 2017/18 til sommer 2026, i alt %d opgaver. Opgaven vises, som den står i sættet.",
-                  n_saet, n_eks),
-          "Åbn Eksamenssæt"),
-      kol("ugesedler", "ugesedler", "Ugesedler",
-          sprintf("%d opgaver fra ugesedlerne 1–10, skrevet pænt med formler. Ugens udfordring er ikke med.", n_uge),
-          "Åbn Ugesedler")),
-    tags$h3(class = "pi-sub", "Sådan bruger du vejledningen"),
-    tags$ol(class = "pi-steps",
-      tags$li("Vælg sæt eller uge og en opgave i venstre side. Forrige og Næste bladrer."),
-      tags$li("Prøv selv først. Under opgaven står \"Sådan løser du den med værktøjet\": hvilken side du skal bruge."),
-      tags$li("Tabellen Felt → Skriv eller vælg viser, hvad der skal stå i hvert felt. \"Udfyld siden for mig\" åbner siden og skriver det hele ind. \"Gå til siden\" åbner den, så du selv kan taste."),
-      tags$li("Facit står nederst. \"I hånden\" i opgavelisten betyder, at opgaven eller en del af den skal regnes i hånden; en boks forklarer hvorfor. \"Værktøjet indsætter en værdi\" betyder, at et bogstav fra opgaven (fx θ) er erstattet af et tal.")))
+      kol("eksamen", "eksamen", "Eksamenssæt", "Åbn Eksamenssæt"),
+      kol("ugesedler", "ugesedler", "Ugesedler", "Åbn Ugesedler")),
+    tags$p(class = "pi-lead",
+           "Under hver opgave kan du se, hvordan input til den opgavetype skrives i værktøjet, og hvilken side der løser den. \"Udfyld siden for mig\" skriver det hele ind for dig."))
 }
 
 chapter_card <- function(ch) {
