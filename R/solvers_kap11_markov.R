@@ -36,7 +36,7 @@ MARKOV_QUESTIONS <- list(
 parse_markov <- function(text, states_txt = "", consts = list()) {
   lines <- trimws(strsplit(gsub(";", "\n", norm_math(text %||% ""), fixed = TRUE), "\n", fixed = TRUE)[[1]])
   lines <- lines[nzchar(lines)]
-  if (!length(lines)) stop("Skriv overgangsmatricen P, én række pr. tilstand, eller pilene fra diagrammet.", call. = FALSE)
+  if (!length(lines)) stop("Write the transition matrix P, one row per state, or the arrows from the diagram.", call. = FALSE)
   num <- function(t, what) parse_num_c(t, what, consts)
   given <- trimws(strsplit(trimws(states_txt %||% ""), "[,;[:space:]]+")[[1]])
   given <- given[nzchar(given)]
@@ -44,13 +44,13 @@ parse_markov <- function(text, states_txt = "", consts = list()) {
   if (any(grepl("->", lines, fixed = TRUE))) {
     arrows <- lapply(seq_along(lines), function(i) {
       m <- regmatches(lines[i], regexec("^(\\S+)\\s*->\\s*(\\S+?)\\s*[:=,[:space:]]\\s*(.+)$", lines[i]))[[1]]
-      if (length(m) != 4) stop(sprintf("Linje %d kan ikke læses. Skriv en pil som 1 -> 2: 0.4.", i), call. = FALSE)
-      list(from = m[2], to = m[3], p = num(m[4], sprintf("Linje %d", i)))
+      if (length(m) != 4) stop(sprintf("Line %d cannot be read. Write an arrow as 1 -> 2: 0.4.", i), call. = FALSE)
+      list(from = m[2], to = m[3], p = num(m[4], sprintf("Line %d", i)))
     })
     seen <- unique(c(vapply(arrows, `[[`, "", "from"), vapply(arrows, `[[`, "", "to")))
     states <- if (length(given)) given else if (all(grepl("^-?[0-9.]+$", seen))) seen[order(as.numeric(seen))] else seen
     miss <- setdiff(seen, states)
-    if (length(miss)) stop(sprintf("Tilstanden %s står i en pil, men ikke i listen af tilstande.", miss[1]), call. = FALSE)
+    if (length(miss)) stop(sprintf("The state %s appears in an arrow, but not in the list of states.", miss[1]), call. = FALSE)
     P <- matrix(0, length(states), length(states))
     for (a in arrows) P[match(a$from, states), match(a$to, states)] <- P[match(a$from, states), match(a$to, states)] + a$p
   } else {
@@ -58,17 +58,17 @@ parse_markov <- function(text, states_txt = "", consts = list()) {
       ln <- lines[i]
       comma_dec <- grepl("[[:space:]]", ln) && !grepl(",[[:space:]]|[[:space:]],", ln) && grepl("[0-9],[0-9]", ln)
       parts <- if (comma_dec) strsplit(gsub(",", ".", ln, fixed = TRUE), "[[:space:]]+")[[1]] else strsplit(ln, "[,[:space:]]+")[[1]]
-      vapply(parts[nzchar(parts)], function(p) num(p, sprintf("Række %d", i)), numeric(1))
+      vapply(parts[nzchar(parts)], function(p) num(p, sprintf("Row %d", i)), numeric(1))
     })
     r <- length(rows)
     bad <- which(lengths(rows) != r)
     if (length(bad)) {
-      stop(sprintf("Matricen skal være kvadratisk: der er %d rækker, men række %d har %d tal.", r, bad[1], length(rows[[bad[1]]])),
+      stop(sprintf("The matrix must be square: there are %d rows, but row %d has %d numbers.", r, bad[1], length(rows[[bad[1]]])),
            call. = FALSE)
     }
     P <- matrix(unlist(rows), nrow = r, byrow = TRUE)
     states <- if (length(given)) given else as.character(seq_len(r))
-    if (length(states) != r) stop(sprintf("Der er %d tilstande, men matricen har %d rækker.", length(states), r), call. = FALSE)
+    if (length(states) != r) stop(sprintf("There are %d states, but the matrix has %d rows.", length(states), r), call. = FALSE)
   }
   if (anyDuplicated(states)) stop("To tilstande har samme navn.", call. = FALSE)
   list(P = P, states = states)
@@ -81,12 +81,12 @@ parse_markov_start <- function(text, states) {
   # "X0 = 2" eller bare "2": kæden starter i én bestemt tilstand
   one <- trimws(sub("^[Xx]_?0\\s*==?\\s*", "", text))
   if (one %in% states && !grepl("[,;[:space:]]", one) && length(states) > 1) return(as.numeric(states == one))
-  p <- parse_vec(text, "Startfordelingen")
+  p <- parse_vec(text, "The initial distribution")
   if (length(p) != length(states)) {
-    stop(sprintf("Startfordelingen skal have én sandsynlighed pr. tilstand (%d), eller være én tilstand, fx X0 = %s.",
+    stop(sprintf("The initial distribution must have one probability per state (%d), or be one state, e.g. X0 = %s.",
                  length(states), states[1]), call. = FALSE)
   }
-  if (any(p < -1e-12) || abs(sum(p) - 1) > 1e-8) stop(sprintf("Startfordelingen skal summere til 1 (summen er %s).", fmt_txt(sum(p))), call. = FALSE)
+  if (any(p < -1e-12) || abs(sum(p) - 1) > 1e-8) stop(sprintf("The initial distribution must sum to 1 (the sum is %s).", fmt_txt(sum(p))), call. = FALSE)
   pmax(p, 0)
 }
 
@@ -188,19 +188,19 @@ markov_hitting <- function(P, target, reach) {
 
 # "X2 = 3, X4 < 2" -> liste af list(t, set, tex): tidspunkt, de tilstande der opfylder betingelsen, TeX
 markov_atoms <- function(text, states) {
-  parts <- trimws(strsplit(gsub("\\b(og)\\b|&", ",", text, perl = TRUE), ",", fixed = TRUE)[[1]])
+  parts <- trimws(strsplit(gsub("\\b(og|and)\\b|&", ",", text, perl = TRUE), ",", fixed = TRUE)[[1]])
   parts <- parts[nzchar(parts)]
   numeric_states <- suppressWarnings(!anyNA(as.numeric(states)))
   lapply(parts, function(p) {
     m <- regmatches(p, regexec("^[Xx]_?\\{?([0-9]+)\\}?\\s*(==|!=|<=|>=|=|<|>)\\s*(.+)$", p))[[1]]
-    if (length(m) != 4) stop(sprintf("Kan ikke læse '%s'. Skriv fx X2 = 3, X5 < 3 eller X1 != 2.", p), call. = FALSE)
+    if (length(m) != 4) stop(sprintf("Cannot read '%s'. Write e.g. X2 = 3, X5 < 3 or X1 != 2.", p), call. = FALSE)
     t <- as.integer(m[2]); op <- if (m[3] == "=") "==" else m[3]; val <- trimws(m[4])
     if (op %in% c("==", "!=")) {
-      if (!val %in% states) stop(sprintf("'%s' er ikke en tilstand. Tilstandene er %s.", val, paste(states, collapse = ", ")), call. = FALSE)
+      if (!val %in% states) stop(sprintf("'%s' is not a state. The states are %s.", val, paste(states, collapse = ", ")), call. = FALSE)
       set <- if (op == "==") states == val else states != val
     } else {
-      if (!numeric_states) stop("< og > kræver, at tilstandene er tal.", call. = FALSE)
-      v <- parse_num(val, "Værdien i hændelsen")
+      if (!numeric_states) stop("< and > require the states to be numbers.", call. = FALSE)
+      v <- parse_num(val, "The value in the event")
       set <- get(op)(as.numeric(states), v)
     }
     optex <- c("==" = "=", "!=" = "\\ne", "<" = "<", "<=" = "\\le", ">" = ">", ">=" = "\\ge")[[op]]
@@ -230,14 +230,14 @@ pn_code <- function(n, r) {
 
 solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
   P <- as.matrix(P); r <- nrow(P)
-  if (r < 1 || ncol(P) != r) stop("Overgangsmatricen skal være kvadratisk.", call. = FALSE)
+  if (r < 1 || ncol(P) != r) stop("The transition matrix must be square.", call. = FALSE)
   if (is.null(states)) states <- as.character(seq_len(r))
   states <- as.character(states)
-  if (any(!is.finite(P)) || any(P < -1e-12) || any(P > 1 + 1e-12)) stop("Alle tal i P skal være sandsynligheder mellem 0 og 1.", call. = FALSE)
+  if (any(!is.finite(P)) || any(P < -1e-12) || any(P > 1 + 1e-12)) stop("All numbers in P must be probabilities between 0 and 1.", call. = FALSE)
   rs <- rowSums(P)
   bad <- which(abs(rs - 1) > 1e-8)
   if (length(bad)) {
-    stop(sprintf("Række %d (tilstand %s) summerer til %s, men hver række i P skal summere til 1.", bad[1], states[bad[1]], fmt_txt(rs[bad[1]])),
+    stop(sprintf("Row %d (state %s) sums to %s, but each row of P must sum to 1.", bad[1], states[bad[1]], fmt_txt(rs[bad[1]])),
          call. = FALSE)
   }
   P <- pmax(P, 0)
@@ -245,15 +245,15 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
   numeric_states <- suppressWarnings(!anyNA(as.numeric(states)))
   idx <- function(txt, what) {
     s <- trimws(sub("^[Xx]_?0\\s*==?\\s*", "", norm_math(txt %||% "")))
-    if (!s %in% states) stop(sprintf("%s: '%s' er ikke en tilstand. Tilstandene er %s.", what, s, paste(states, collapse = ", ")), call. = FALSE)
+    if (!s %in% states) stop(sprintf("%s: '%s' is not a state. The states are %s.", what, s, paste(states, collapse = ", ")), call. = FALSE)
     match(s, states)
   }
   set_tex <- function(m) sprintf("\\{%s\\}", paste(states[m], collapse = ", "))
   ref <- function(key) book_ref(key)
 
   code <- c(sprintf("P <- matrix(c(%s), nrow = %d, byrow = TRUE)", paste(apply(P, 1, function(row) paste(vapply(row, mk_code, ""), collapse = ", ")), collapse = ",  "), r),
-            if (!identical(states, as.character(seq_len(r)))) sprintf("# række og søjle 1, …, %d svarer til tilstandene %s", r, paste(states, collapse = ", ")))
-  steps <- list(step(sprintf("Overgangsmatricen %s: række = den tilstand, kæden er i, søjle = den tilstand, den går til. Tilstandsrummet er \\(S = %s\\), og hver række summerer til 1:",
+            if (!identical(states, as.character(seq_len(r)))) sprintf("# row and column 1, …, %d correspond to the states %s", r, paste(states, collapse = ", ")))
+  steps <- list(step(sprintf("The transition matrix %s: row = the state the chain is in, column = the state it goes to. The state space is \\(S = %s\\), and each row sums to 1:",
                              ref("mk_matrix"), set_tex(rep(TRUE, r))),
                      sprintf("P = %s", mat_tex(P))))
   answers <- list()
@@ -262,7 +262,7 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
   # Klasser, rekurrent/transient, periode ---------------------------------------------------------
   cls_members <- lapply(seq_len(st$n_cls), function(k) st$cls == k)
   cls_txt <- vapply(seq_len(st$n_cls), function(k) {
-    sprintf("%s \\text{ (%s)}", set_tex(cls_members[[k]]), if (st$closed[k]) "rekurrent" else "transient")
+    sprintf("%s \\text{ (%s)}", set_tex(cls_members[[k]]), if (st$closed[k]) "recurrent" else "transient")
   }, "")
   irreducible <- st$n_cls == 1
   per <- st$period
@@ -270,17 +270,17 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
   loops <- which(diag(P) > 1e-14)
   arrows_out <- vapply(seq_len(r), function(i) sprintf("%s \\to %s", states[i], set_tex(P[i, ] > 1e-14)), "")
   steps <- c(steps, list(
-    step(sprintf("Klasser %s: to tilstande er i samme klasse, når man kan komme fra den ene til den anden og tilbage igen. Fra hver tilstand kan kæden i ét skridt gå til:",
+    step(sprintf("Classes %s: two states are in the same class when one can get from one to the other and back again. From each state the chain can go in one step to:",
                  ref("mk_klasser")), paste(arrows_out, collapse = ", \\qquad ")),
-    step(if (irreducible) "Alle tilstande kommunikerer, så der er kun én klasse: kæden er irreducibel. I en endelig irreducibel kæde er alle tilstande rekurrente."
-         else "En klasse er rekurrent, når kæden ikke kan forlade den (ingen pile ud af klassen), og transient, når den kan. En endelig kæde har altid mindst én rekurrent klasse:",
+    step(if (irreducible) "All states communicate, so there is only one class: the chain is irreducible. In a finite irreducible chain all states are recurrent."
+         else "A class is recurrent when the chain cannot leave it (no arrows out of the class), and transient when it can. A finite chain always has at least one recurrent class:",
          paste(cls_txt, collapse = ", \\qquad "))))
   per_txt <- if (aperiodic) {
     if (length(loops) && irreducible) {
-      sprintf("Periode: tilstand %s har en pil til sig selv (\\(p_{%s%s} > 0\\)), så den er aperiodisk, og i en irreducibel kæde har alle tilstande samme periode. Kæden er aperiodisk.",
+      sprintf("Period: state %s has an arrow to itself (\\(p_{%s%s} > 0\\)), so it is aperiodic, and in an irreducible chain all states have the same period. The chain is aperiodic.",
               states[loops[1]], states[loops[1]], states[loops[1]])
-    } else "Periode: \\(d(i)\\) er den største fælles divisor for de antal skridt \\(n\\), hvor \\(p_{ii}^{(n)} > 0\\). Alle tilstande har \\(d(i) = 1\\), så kæden er aperiodisk."
-  } else "Periode: \\(d(i)\\) er den største fælles divisor for de antal skridt \\(n\\), hvor kæden kan være tilbage i \\(i\\) (\\(p_{ii}^{(n)} > 0\\)). En tilstand med \\(d(i) > 1\\) er periodisk:"
+    } else "Period: \\(d(i)\\) is the greatest common divisor of the numbers of steps \\(n\\) where \\(p_{ii}^{(n)} > 0\\). All states have \\(d(i) = 1\\), so the chain is aperiodic."
+  } else "Period: \\(d(i)\\) is the greatest common divisor of the numbers of steps \\(n\\) where the chain can be back in \\(i\\) (\\(p_{ii}^{(n)} > 0\\)). A state with \\(d(i) > 1\\) is periodic:"
   steps <- c(steps, list(step(per_txt, paste(vapply(seq_len(r), function(i) {
     sprintf("d(%s) = %s", states[i], if (is.na(per[i])) "\\text{–}" else fmt(per[i]))
   }, ""), collapse = ", \\quad "))))
@@ -288,18 +288,18 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
   # Flere klasser: ét svar for de rekurrente og ét for de transiente, så svarene er korte nok til gitteret
   cls_sets <- function(keep) paste(vapply(which(keep), function(k) set_tex(cls_members[[k]]), ""), collapse = ",\\ ")
   cls_answers <- if (irreducible) {
-    list(answer("\\text{Klasser}", cls_txt, rel = ":"))
+    list(answer("\\text{Classes}", cls_txt, rel = ":"))
   } else {
-    c(list(answer("\\text{Rekurrente klasser}", cls_sets(st$closed), rel = ":")),
-      if (any(!st$closed)) list(answer("\\text{Transiente klasser}", cls_sets(!st$closed), rel = ":")))
+    c(list(answer("\\text{Recurrent classes}", cls_sets(st$closed), rel = ":")),
+      if (any(!st$closed)) list(answer("\\text{Transient classes}", cls_sets(!st$closed), rel = ":")))
   }
   answers <- c(answers, cls_answers, list(
-    answer("\\text{Irreducibel}", ja(irreducible), rel = ":"),
-    answer("\\text{Aperiodisk}", if (aperiodic) "\\text{yes}" else sprintf("\\text{nej, } %s", paste(vapply(which(is.na(per) | per != 1), function(i) {
+    answer("\\text{Irreducible}", ja(irreducible), rel = ":"),
+    answer("\\text{Aperiodic}", if (aperiodic) "\\text{yes}" else sprintf("\\text{no, } %s", paste(vapply(which(is.na(per) | per != 1), function(i) {
       sprintf("d(%s) = %s", states[i], if (is.na(per[i])) "\\text{–}" else fmt(per[i]))
     }, ""), collapse = ",\\ ")), rel = ":")))
   if (length(st$absorbing)) {
-    answers <- c(answers, list(answer("\\text{Absorberende tilstande}", set_tex(seq_len(r) %in% st$absorbing), rel = ":")))
+    answers <- c(answers, list(answer("\\text{Absorbing states}", set_tex(seq_len(r) %in% st$absorbing), rel = ":")))
   }
 
   # Stationær fordeling og grænsefordeling -------------------------------------------------------
@@ -313,7 +313,7 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
     sprintf("\\pi_{%s} &= %s", states[j], rhs)
   }, "")
   steps <- c(steps, list(step(
-    sprintf("Stationær fordeling %s: en fordeling \\(\\pi\\) med \\(\\pi = \\pi P\\), dvs. \\(\\pi_j = \\sum_k \\pi_k p_{kj}\\) for alle \\(j\\), og \\(\\sum_j \\pi_j = 1\\). Ligningssystemet er:",
+    sprintf("Stationary distribution %s: a distribution \\(\\pi\\) with \\(\\pi = \\pi P\\), i.e. \\(\\pi_j = \\sum_k \\pi_k p_{kj}\\) for all \\(j\\), and \\(\\sum_j \\pi_j = 1\\). The system of equations is:",
             ref("mk_stationaer")),
     sprintf("\\begin{aligned} %s \\\\ %s &= 1 \\end{aligned}", paste(eqs, collapse = " \\\\ "),
             paste(sprintf("\\pi_{%s}", states), collapse = " + ")))))
@@ -321,42 +321,42 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
   if (length(rec) == 1) {
     pi <- stat[[1]]
     steps <- c(steps, list(step(
-      if (irreducible) "Kæden er endelig og irreducibel, så systemet har præcis én løsning: den stationære fordeling er entydig."
-      else "Der er præcis én rekurrent klasse, så systemet har præcis én løsning (de transiente tilstande får sandsynlighed 0): den stationære fordeling er entydig.",
+      if (irreducible) "The chain is finite and irreducible, so the system has exactly one solution: the stationary distribution is unique."
+      else "There is exactly one recurrent class, so the system has exactly one solution (the transient states get probability 0): the stationary distribution is unique.",
       sprintf("\\pi = %s = %s", pi_names, vec_exact_tex(pi)))))
     answers <- c(answers, list(answer(sprintf("\\pi = %s", pi_names), vec_exact_tex(pi)),
-                               answer("\\text{Stationær fordeling entydig}", "\\text{yes}", rel = ":")))
+                               answer("\\text{Stationary distribution unique}", "\\text{yes}", rel = ":")))
   } else {
     pi <- NULL
     steps <- c(steps, list(step(
-      sprintf("Der er %d rekurrente klasser, så den stationære fordeling er ikke entydig. Hver rekurrent klasse har sin egen, og enhver blanding \\(\\alpha\\pi^{(1)} + (1 - \\alpha)\\pi^{(2)}\\) med \\(0 \\le \\alpha \\le 1\\) er også stationær:",
+      sprintf("There are %d recurrent classes, so the stationary distribution is not unique. Each recurrent class has its own, and any mixture \\(\\alpha\\pi^{(1)} + (1 - \\alpha)\\pi^{(2)}\\) with \\(0 \\le \\alpha \\le 1\\) is also stationary:",
               length(rec)),
       paste(vapply(seq_along(stat), function(k) sprintf("\\pi^{(%d)} = %s", k, vec_exact_tex(stat[[k]])), ""), collapse = ", \\qquad "))))
     for (k in seq_along(stat)) answers <- c(answers, list(answer(sprintf("\\pi^{(%d)}", k), vec_exact_tex(stat[[k]]))))
-    answers <- c(answers, list(answer("\\text{Stationær fordeling entydig}", "\\text{no}", rel = ":")))
+    answers <- c(answers, list(answer("\\text{Stationary distribution unique}", "\\text{no}", rel = ":")))
   }
   rec_aperiodic <- length(rec) == 1 && all(per[cls_members[[rec[1]]]] == 1)
   if (rec_aperiodic) {
     steps <- c(steps, list(step(
-      if (irreducible) sprintf("Grænsefordeling %s: kæden er endelig, irreducibel og aperiodisk. Så er den stationære fordeling også grænsefordelingen, uanset hvor kæden starter:", ref("mk_graense"))
-      else sprintf("Grænsefordeling %s: kæden forlader de transiente tilstande og ender i den ene rekurrente klasse, som er aperiodisk. Derfor findes grænsefordelingen, og den er den stationære fordeling, uanset hvor kæden starter:", ref("mk_graense")),
-      sprintf("\\lim_{n \\to \\infty} P(X_n = j \\mid X_0 = i) = \\pi_j \\text{ for alle } i, \\qquad \\pi = %s", vec_exact_tex(pi))),
-      step("Kontrol: for et stort \\(n\\) er alle rækker i \\(P^n\\) (næsten) lig \\(\\pi\\).", sprintf("P^{100} = %s", mat_tex(mat_pow(P, 100))))))
-    answers <- c(answers, list(answer("\\text{Grænsefordeling}", sprintf("\\text{ja, } \\lim_{n \\to \\infty} P(X_n = j \\mid X_0 = i) = \\pi_j"), rel = ":")))
+      if (irreducible) sprintf("Limiting distribution %s: the chain is finite, irreducible and aperiodic. Then the stationary distribution is also the limiting distribution, regardless of where the chain starts:", ref("mk_graense"))
+      else sprintf("Limiting distribution %s: the chain leaves the transient states and ends in the one recurrent class, which is aperiodic. Therefore the limiting distribution exists, and it is the stationary distribution, regardless of where the chain starts:", ref("mk_graense")),
+      sprintf("\\lim_{n \\to \\infty} P(X_n = j \\mid X_0 = i) = \\pi_j \\text{ for all } i, \\qquad \\pi = %s", vec_exact_tex(pi))),
+      step("Check: for a large \\(n\\) all rows of \\(P^n\\) are (almost) equal to \\(\\pi\\).", sprintf("P^{100} = %s", mat_tex(mat_pow(P, 100))))))
+    answers <- c(answers, list(answer("\\text{Limiting distribution}", sprintf("\\text{yes, } \\lim_{n \\to \\infty} P(X_n = j \\mid X_0 = i) = \\pi_j"), rel = ":")))
   } else {
     why <- if (length(rec) > 1) {
-      "Der er flere rekurrente klasser, så hvor kæden ender i det lange løb, afhænger af, hvor den starter. Der findes derfor ingen grænsefordeling (en grænsefordeling må ikke afhænge af starttilstanden)."
+      "There are several recurrent classes, so where the chain ends up in the long run depends on where it starts. Therefore there is no limiting distribution (a limiting distribution must not depend on the initial state)."
     } else {
-      sprintf("Den rekurrente klasse er periodisk (periode %d), så \\(P(X_n = j \\mid X_0 = i)\\) svinger i takt med perioden og har ingen grænse. Der findes derfor ingen grænsefordeling, selvom der er en stationær fordeling.",
+      sprintf("The recurrent class is periodic (period %d), so \\(P(X_n = j \\mid X_0 = i)\\) oscillates with the period and has no limit. Therefore there is no limiting distribution, even though there is a stationary distribution.",
               per[which(cls_members[[rec[1]]])[1]])
     }
-    steps <- c(steps, list(step(sprintf("Grænsefordeling %s: %s", ref("mk_graense"), why))))
-    answers <- c(answers, list(answer("\\text{Grænsefordeling}", "\\text{no}", rel = ":")))
+    steps <- c(steps, list(step(sprintf("Limiting distribution %s: %s", ref("mk_graense"), why))))
+    answers <- c(answers, list(answer("\\text{Limiting distribution}", "\\text{no}", rel = ":")))
   }
-  code <- c(code, "# Stationær fordeling: løs pi = pi P sammen med sum(pi) = 1",
+  code <- c(code, "# Stationary distribution: solve pi = pi P together with sum(pi) = 1",
             sprintf("A <- rbind(t(P) - diag(%d), rep(1, %d)); b <- c(rep(0, %d), 1)", r, r, r),
-            if (length(rec) == 1) "qr.solve(A, b)" else "# flere rekurrente klasser: løsningen er ikke entydig",
-            sprintf("%s   # rækkerne nærmer sig grænsefordelingen, hvis den findes", pn_code(100, r)))
+            if (length(rec) == 1) "qr.solve(A, b)" else "# several recurrent classes: the solution is not unique",
+            sprintf("%s   # the rows approach the limiting distribution, if it exists", pn_code(100, r)))
 
   # Trin til en n-trins-sandsynlighed fra en fast tilstand ---------------------------------------
   nstep_steps <- function(i, n, target, lhs) {
@@ -365,19 +365,19 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
     val <- sum(Pn[i, js])
     out <- list()
     if (n == 1) {
-      out <- list(step("Ét skridt: sandsynligheden aflæses direkte i række \\(i\\) i \\(P\\).",
+      out <- list(step("One step: the probability is read directly in row \\(i\\) of \\(P\\).",
                        sprintf("%s = %s = %s", lhs, paste(sprintf("p_{%s%s}", states[i], states[js]), collapse = " + "),
                                if (length(js) > 1) sprintf("%s = %s", paste(vapply(P[i, js], mk_tex, ""), collapse = " + "), mk_tex(val)) else mk_tex(val))))
     } else {
-      out <- list(step(sprintf("\\(n\\)-trins-sandsynlighederne står i \\(P^{(n)} = P^n\\) %s. Her er \\(n = %d\\):", ref("mk_nstep"), n),
+      out <- list(step(sprintf("The \\(n\\)-step transition probabilities are in \\(P^{(n)} = P^n\\) %s. Here \\(n = %d\\):", ref("mk_nstep"), n),
                        sprintf("%s = %s", pn_tex(n), mat_tex(Pn))))
       if (n == 2 && length(js) == 1) {
         k <- which(P[i, ] > 1e-14)
-        out <- c(out, list(step("Elementet findes som række \\(i\\) i \\(P\\) gange søjle \\(j\\) i \\(P\\): summér over mellemtilstanden \\(k\\).",
+        out <- c(out, list(step("The element is found as row \\(i\\) of \\(P\\) times column \\(j\\) of \\(P\\): sum over the intermediate state \\(k\\).",
           sprintf("%s = \\sum_k p_{%sk}\\,p_{k%s} = %s = %s", lhs, states[i], states[js],
                   paste(vapply(k, function(m) sprintf("%s \\cdot %s", mk_tex(P[i, m]), mk_tex(P[m, js])), ""), collapse = " + "), mk_tex(val)))))
       } else {
-        out <- c(out, list(step(sprintf("Aflæs række %s (start i tilstand %s)%s:", states[i], states[i], if (length(js) > 1) " og læg søjlerne for de tilstande, hændelsen består af, sammen" else ""),
+        out <- c(out, list(step(sprintf("Read row %s (start in state %s)%s:", states[i], states[i], if (length(js) > 1) " and add the columns of the states that make up the event" else ""),
           sprintf("%s = %s = %s", lhs, paste(sprintf("p^{(%d)}_{%s%s}", n, states[i], states[js]), collapse = " + "),
                   if (length(js) > 1) sprintf("%s = %s", paste(vapply(Pn[i, js], mk_tex, ""), collapse = " + "), mk_tex(val)) else mk_tex(val)))))
       }
@@ -385,7 +385,7 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
     list(value = val, steps = out)
   }
   need_start <- function() {
-    if (is.null(pi0)) stop("Spørgsmålet kræver en startfordeling. Skriv den under Start, fx 1/2, 1/2, 0 eller X0 = 1.", call. = FALSE)
+    if (is.null(pi0)) stop("The question requires an initial distribution. Write it under Start, e.g. 1/2, 1/2, 0 or X0 = 1.", call. = FALSE)
     pi0
   }
   one_state <- function(a) sum(a$set) == 1
@@ -396,7 +396,7 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
     if (qq$type == "prob") {
       a <- sub("^P\\s*\\(", "", sub("\\)\\s*$", "", a))
       sides <- trimws(strsplit(a, "|", fixed = TRUE)[[1]])
-      if (length(sides) > 2 || !nzchar(sides[1])) stop("Skriv sandsynligheden som fx X2 = 3 | X0 = 1.", call. = FALSE)
+      if (length(sides) > 2 || !nzchar(sides[1])) stop("Write the probability as e.g. X2 = 3 | X0 = 1.", call. = FALSE)
       A <- markov_atoms(sides[1], states)
       B <- if (length(sides) == 2) markov_atoms(sides[2], states) else list()
       lhs <- sprintf("P(%s%s)", paste(vapply(A, `[[`, "", "tex"), collapse = ",\\ "),
@@ -405,10 +405,10 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
       if (length(B) == 1 && one_state(B[[1]]) && all(tA >= B[[1]]$t)) {
         # Betinget på en fast tilstand til et tidligere tidspunkt: Markovegenskaben og tidshomogenitet
         m <- B[[1]]$t; i <- which(B[[1]]$set)
-        if (any(tA == m)) stop("Hændelsen og betingelsen handler om samme tidspunkt.", call. = FALSE)
+        if (any(tA == m)) stop("The event and the condition concern the same time.", call. = FALSE)
         if (length(A) == 1) {
           n <- A[[1]]$t - m
-          if (m > 0) steps <- c(steps, list(step(sprintf("Kæden er tidshomogen %s: kun antallet af skridt tæller, ikke hvornår de tages. Fra tid %d til tid %d er der %d skridt:", ref("mk_kaede"), m, A[[1]]$t, n),
+          if (m > 0) steps <- c(steps, list(step(sprintf("The chain is time-homogeneous %s: only the number of steps counts, not when they are taken. From time %d to time %d there are %d steps:", ref("mk_kaede"), m, A[[1]]$t, n),
             sprintf("%s = P(%s \\mid X_{0} = %s)", lhs, sub(sprintf("X_{%d}", A[[1]]$t), sprintf("X_{%d}", n), A[[1]]$tex, fixed = TRUE), states[i]))))
           ns <- nstep_steps(i, n, A[[1]]$set, lhs)
           val <- ns$value; steps <- c(steps, ns$steps)
@@ -420,12 +420,12 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
           if (all(vapply(A, one_state, logical(1)))) {
             ord <- order(tA); path <- c(i, vapply(A[ord], function(x) which(x$set), 0L)); tt <- c(m, tA[ord])
             fac <- vapply(seq_along(ord), function(k) mat_pow(P, tt[k + 1] - tt[k])[path[k], path[k + 1]], 0)
-            steps <- c(steps, list(step(sprintf("En bestemt rute: gang overgangssandsynlighederne langs ruten sammen (Markovegenskaben %s).", ref("mk_kaede")),
+            steps <- c(steps, list(step(sprintf("A particular path: multiply the transition probabilities along the path (the Markov property %s).", ref("mk_kaede")),
               sprintf("%s = %s = %s = %s", lhs,
                       paste(vapply(seq_along(ord), function(k) sprintf("p%s_{%s%s}", if (tt[k + 1] - tt[k] == 1) "" else sprintf("^{(%d)}", tt[k + 1] - tt[k]), states[path[k]], states[path[k + 1]]), ""), collapse = " \\cdot "),
                       paste(vapply(fac, mk_tex, ""), collapse = " \\cdot "), mk_tex(val)))))
           } else {
-            steps <- c(steps, list(step("Flere tidspunkter: gå frem i tiden ét tidspunkt ad gangen, og behold kun de tilstande, hændelsen tillader (summér over de tilladte ruter).",
+            steps <- c(steps, list(step("Several times: go forward in time one time at a time, and keep only the states the event allows (sum over the allowed paths).",
                                         sprintf("%s = %s", lhs, mk_tex(val)))))
           }
         }
@@ -437,29 +437,29 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
           val <- pAB
           if (length(A) == 1) {
             n <- A[[1]]$t; pin <- as.numeric(p0 %*% mat_pow(P, n)); js <- which(A[[1]]$set)
-            steps <- c(steps, list(step(sprintf("Fordelingen til tid \\(n\\) er startfordelingen gange \\(P^n\\) %s:", ref("mk_fordeling")),
+            steps <- c(steps, list(step(sprintf("The distribution at time \\(n\\) is the initial distribution times \\(P^n\\) %s:", ref("mk_fordeling")),
               sprintf("\\pi^{(%d)} = \\pi^{(0)} %s = %s %s = %s", n, pn_tex(n), vec_tex(p0), if (n == 0) "" else mat_tex(mat_pow(P, n)), vec_tex(pin))),
-              step("Aflæs sandsynligheden for de tilstande, hændelsen består af:",
+              step("Read the probability of the states that make up the event:",
                    sprintf("%s = %s = %s", lhs, paste(sprintf("\\pi^{(%d)}_{%s}", n, states[js]), collapse = " + "), mk_tex(val)))))
             code <- c(code, sprintf("pi0 <- c(%s)", paste(vapply(p0, mk_code, ""), collapse = ", ")),
-                      sprintf("pi0 %%*%% %s   # fordelingen af X%d", pn_code(n, r), n))
+                      sprintf("pi0 %%*%% %s   # the distribution of X%d", pn_code(n, r), n))
           } else {
-            steps <- c(steps, list(step("Start i startfordelingen, gå frem i tiden ét tidspunkt ad gangen, og behold kun de tilstande, hændelsen tillader:",
+            steps <- c(steps, list(step("Start in the initial distribution, go forward in time one time at a time, and keep only the states the event allows:",
                                         sprintf("%s = %s", lhs, mk_tex(val)))))
           }
         } else {
           pB <- markov_path_prob(P, p0, 0, B)
-          if (pB <= 0) stop("Betingelsen har sandsynlighed 0 med den startfordeling.", call. = FALSE)
+          if (pB <= 0) stop("The condition has probability 0 with that initial distribution.", call. = FALSE)
           val <- pAB / pB
           bayes <- length(A) == 1 && length(B) == 1 && A[[1]]$t < B[[1]]$t && one_state(A[[1]]) && one_state(B[[1]])
           if (bayes) {
             i <- which(A[[1]]$set); j <- which(B[[1]]$set); n <- B[[1]]$t - A[[1]]$t
             pi_a <- as.numeric(p0 %*% mat_pow(P, A[[1]]$t))[i]; pn <- mat_pow(P, n)[i, j]
-            steps <- c(steps, list(step(sprintf("Betingelsen ligger senere end hændelsen, så brug Bayes' regel %s. Nævneren er loven om total sandsynlighed over starttilstandene:", ref("bayes")),
+            steps <- c(steps, list(step(sprintf("The condition is later than the event, so use Bayes' rule %s. The denominator is the law of total probability over the initial states:", ref("bayes")),
               sprintf("%s = \\frac{P(%s \\mid %s)\\,P(%s)}{P(%s)} = \\frac{p^{(%d)}_{%s%s} \\cdot %s}{%s} = \\frac{%s \\cdot %s}{%s} = %s", lhs,
                       B[[1]]$tex, A[[1]]$tex, A[[1]]$tex, B[[1]]$tex, n, states[i], states[j], mk_exact_tex(pi_a), mk_exact_tex(pB), mk_tex(pn), mk_exact_tex(pi_a), mk_exact_tex(pB), mk_exact_tex(val)))))
           } else {
-            steps <- c(steps, list(step(sprintf("Betinget sandsynlighed %s med startfordelingen: regn tæller og nævner hver for sig.", ref("betinget")),
+            steps <- c(steps, list(step(sprintf("Conditional probability %s with the initial distribution: compute the numerator and the denominator separately.", ref("betinget")),
               sprintf("%s = \\frac{P(%s)}{P(%s)} = \\frac{%s}{%s} = %s", lhs,
                       paste(vapply(c(A, B), `[[`, "", "tex"), collapse = ",\\ "), paste(vapply(B, `[[`, "", "tex"), collapse = ",\\ "),
                       mk_tex(pAB), mk_tex(pB), mk_tex(val)))))
@@ -470,22 +470,22 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
     } else if (qq$type == "dist") {
       n <- parse_int(a, "n", 0); p0 <- need_start()
       Pn <- mat_pow(P, n); pin <- as.numeric(p0 %*% Pn)
-      steps <- c(steps, list(step(sprintf("Fordelingen til tid \\(n\\) er startfordelingen gange \\(P^n\\) %s:", ref("mk_fordeling")),
+      steps <- c(steps, list(step(sprintf("The distribution at time \\(n\\) is the initial distribution times \\(P^n\\) %s:", ref("mk_fordeling")),
         sprintf("\\pi^{(%d)} = \\pi^{(0)} %s = %s %s = %s", n, pn_tex(n), vec_tex(p0), if (n == 0) "" else mat_tex(Pn), vec_tex(pin)))))
       answers <- c(answers, list(answer(sprintf("\\pi^{(%d)}", n), vec_tex(pin))))
-      code <- c(code, sprintf("pi0 <- c(%s)", paste(vapply(p0, mk_code, ""), collapse = ", ")), sprintf("pi0 %%*%% %s   # fordelingen af X%d", pn_code(n, r), n))
-      extra <- c(extra, list(list(title = sprintf("Fordelingen af X%d", n),
-                                  df = data.frame(check.names = FALSE, "Tilstand" = states, "Sandsynlighed" = vapply(pin, mk_txt, "")))))
+      code <- c(code, sprintf("pi0 <- c(%s)", paste(vapply(p0, mk_code, ""), collapse = ", ")), sprintf("pi0 %%*%% %s   # the distribution of X%d", pn_code(n, r), n))
+      extra <- c(extra, list(list(title = sprintf("Distribution of X%d", n),
+                                  df = data.frame(check.names = FALSE, "State" = states, "Probability" = vapply(pin, mk_txt, "")))))
     } else if (qq$type == "cdist") {
       B <- markov_atoms(a, states); p0 <- need_start()
-      if (length(B) != 1 || B[[1]]$t < 1) stop("Skriv betingelsen som fx X2 = 2 (et tidspunkt efter 0).", call. = FALSE)
+      if (length(B) != 1 || B[[1]]$t < 1) stop("Write the condition as e.g. X2 = 2 (a time after 0).", call. = FALSE)
       n <- B[[1]]$t; Pn <- mat_pow(P, n); js <- which(B[[1]]$set)
       joint <- p0 * rowSums(Pn[, js, drop = FALSE]); pB <- sum(joint)
-      if (pB <= 0) stop("Betingelsen har sandsynlighed 0 med den startfordeling.", call. = FALSE)
+      if (pB <= 0) stop("The condition has probability 0 with that initial distribution.", call. = FALSE)
       post <- joint / pB
       steps <- c(steps, list(
         step(sprintf("\\(n\\)-trins-sandsynlighederne %s for \\(n = %d\\):", ref("mk_nstep"), n), sprintf("%s = %s", pn_tex(n), mat_tex(Pn))),
-        step(sprintf("Loven om total sandsynlighed %s over starttilstandene giver nævneren:", ref("total")),
+        step(sprintf("The law of total probability %s over the initial states gives the denominator:", ref("total")),
              sprintf("P(%s) = \\sum_i P(%s \\mid X_0 = i)\\,P(X_0 = i) = %s = %s", B[[1]]$tex, B[[1]]$tex,
                      paste(vapply(which(p0 > 0), function(i) sprintf("%s \\cdot %s", mk_tex(sum(Pn[i, js])), mk_exact_tex(p0[i])), ""), collapse = " + "), mk_tex(pB))),
         step(sprintf("Bayes' regel %s for hver starttilstand \\(i\\):", ref("bayes")),
@@ -497,22 +497,22 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
       code <- c(code, sprintf("pi0 <- c(%s); P%d <- %s", paste(vapply(p0, mk_code, ""), collapse = ", "), n, pn_code(n, r)),
                 sprintf("pi0 * P%d[, %d] / sum(pi0 * P%d[, %d])   # P(X0 = i | X%d = %s)", n, js[1], n, js[1], n, states[js[1]]))
     } else if (qq$type == "mean") {
-      if (!numeric_states) stop("E[Xₙ] kræver, at tilstandene er tal.", call. = FALSE)
+      if (!numeric_states) stop("E[Xₙ] requires the states to be numbers.", call. = FALSE)
       n <- parse_int(a, "n", 0); sv <- as.numeric(states)
-      if (nzchar(b)) { i <- idx(b, "Starttilstanden"); v0 <- as.numeric(seq_len(r) == i); lhs <- sprintf("E[X_{%d} \\mid X_0 = %s]", n, states[i]) }
+      if (nzchar(b)) { i <- idx(b, "The initial state"); v0 <- as.numeric(seq_len(r) == i); lhs <- sprintf("E[X_{%d} \\mid X_0 = %s]", n, states[i]) }
       else { v0 <- need_start(); lhs <- sprintf("E[X_{%d}]", n) }
       pin <- as.numeric(v0 %*% mat_pow(P, n)); val <- sum(sv * pin)
       steps <- c(steps, list(
-        step(sprintf("Fordelingen af \\(X_{%d}\\) %s: %s.", n, ref("mk_fordeling"), if (nzchar(b)) sprintf("række %s i \\(%s\\)", states[i], pn_tex(n)) else sprintf("\\(\\pi^{(0)} %s\\)", pn_tex(n))),
+        step(sprintf("The distribution of \\(X_{%d}\\) %s: %s.", n, ref("mk_fordeling"), if (nzchar(b)) sprintf("row %s of \\(%s\\)", states[i], pn_tex(n)) else sprintf("\\(\\pi^{(0)} %s\\)", pn_tex(n))),
              sprintf("%s = %s, \\qquad P(X_{%d} = j) = %s", pn_tex(n), mat_tex(mat_pow(P, n)), n, vec_tex(pin))),
-        step(sprintf("Middelværdien %s: gang hver tilstand med dens sandsynlighed.", ref("forventning")),
+        step(sprintf("The expected value %s: multiply each state by its probability.", ref("forventning")),
              sprintf("%s = \\sum_j j \\cdot P(X_{%d} = j) = %s = %s", lhs, n,
                      paste(vapply(which(pin > 1e-14), function(j) sprintf("%s \\cdot %s", fmtp(sv[j]), mk_tex(pin[j])), ""), collapse = " + "), mk_tex(val)))))
       answers <- c(answers, list(answer(lhs, val, exact = FALSE, exact_tex = mk_exact(val))))
       code <- c(code, sprintf("sum(c(%s) * (c(%s) %%*%% %s))   # %s", paste(states, collapse = ", "), paste(vapply(v0, mk_code, ""), collapse = ", "), pn_code(max(n, 1), r), gsub("\\\\mid", "|", lhs)))
     } else if (qq$type %in% c("ret", "hit")) {
-      if (qq$type == "ret") { l <- idx(a, "Tilstanden"); from <- l } else { from <- idx(a, "Fra"); l <- idx(b, "Til") }
-      if (qq$type == "hit" && from == l) stop("Fra og til er samme tilstand. Vælg \"Middelventetid tilbage til en tilstand\".", call. = FALSE)
+      if (qq$type == "ret") { l <- idx(a, "The state"); from <- l } else { from <- idx(a, "From"); l <- idx(b, "To") }
+      if (qq$type == "hit" && from == l) stop("From and to are the same state. Choose \"Mean return time to a state\".", call. = FALSE)
       target <- seq_len(r) == l
       H <- markov_hitting(P, target, st$reach)
       others <- which(!target)
@@ -521,10 +521,10 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
         sprintf("t_{%s} &= 1%s", states[i], if (length(k)) paste0(" + ", paste(vapply(k, function(m) sprintf("%s\\,t_{%s}", mk_tex(P[i, m]), states[m]), ""), collapse = " + ")) else "")
       }, "")
       steps <- c(steps, list(step(
-        sprintf("Middelventetid til tilstand %s %s: lad \\(t_i\\) være det forventede antal skridt, til kæden første gang er i %s, når den starter i \\(i\\). Så er \\(t_{%s} = 0\\), og ét skridt frem (loven om total sandsynlighed) giver \\(t_i = 1 + \\sum_k p_{ik} t_k\\):",
+        sprintf("Mean hitting time of state %s %s: let \\(t_i\\) be the expected number of steps until the chain is in %s for the first time, when it starts in \\(i\\). Then \\(t_{%s} = 0\\), and one step forward (the law of total probability) gives \\(t_i = 1 + \\sum_k p_{ik} t_k\\):",
                 states[l], ref("mk_hit"), states[l], states[l]),
         sprintf("\\begin{aligned} %s \\end{aligned}", paste(eq, collapse = " \\\\ "))),
-        step("Løs ligningssystemet:", paste(vapply(others, function(i) sprintf("t_{%s} = %s", states[i], mk_exact_tex(H$t[i])), ""), collapse = ", \\quad "))))
+        step("Solve the system of equations:", paste(vapply(others, function(i) sprintf("t_{%s} = %s", states[i], mk_exact_tex(H$t[i])), ""), collapse = ", \\quad "))))
       if (qq$type == "hit") {
         val <- H$t[from]
         answers <- c(answers, list(answer(sprintf("t_{%s \\to %s}", states[from], states[l]), val, exact = FALSE,
@@ -533,20 +533,20 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
         k <- which(P[l, ] > 1e-14)
         val <- 1 + sum(P[l, k] * H$t[k])
         steps <- c(steps, list(step(
-          sprintf("Middelventetid tilbage til %s (mean return time) %s: tag ét skridt væk fra %s, og vent så på at komme tilbage, \\(r_l = 1 + \\sum_k p_{lk} t_k\\):", states[l], ref("mk_return"), states[l]),
+          sprintf("Mean return time to %s %s: take one step away from %s, and then wait to come back, \\(r_l = 1 + \\sum_k p_{lk} t_k\\):", states[l], ref("mk_return"), states[l]),
           sprintf("r_{%s} = 1 + %s = %s", states[l], paste(vapply(k, function(m) sprintf("%s \\cdot %s", mk_tex(P[l, m]), mk_exact_tex(H$t[m])), ""), collapse = " + "), mk_tex(val)))))
         if (!is.null(pi) && irreducible) {
-          steps <- c(steps, list(step(sprintf("Kontrol: i en endelig irreducibel kæde er \\(r_j = 1/\\pi_j\\) %s.", ref("mk_graense")),
+          steps <- c(steps, list(step(sprintf("Check: in a finite irreducible chain \\(r_j = 1/\\pi_j\\) %s.", ref("mk_graense")),
                                       sprintf("r_{%s} = \\frac{1}{\\pi_{%s}} = \\frac{1}{%s} = %s", states[l], states[l], mk_exact_tex(pi[l]), mk_exact_tex(1 / pi[l])))))
         }
         answers <- c(answers, list(answer(sprintf("r_{%s}", states[l]), val, exact = FALSE,
                                           exact_tex = mk_exact(val))))
       }
-      code <- c(code, sprintf("# Middelventetid til tilstand %s: (I - Q) t = 1, hvor Q er P uden række og søjle %d", states[l], l),
+      code <- c(code, sprintf("# Mean hitting time of state %s: (I - Q) t = 1, where Q is P without row and column %d", states[l], l),
                 sprintf("Q <- P[-%d, -%d]; t <- solve(diag(%d) - Q, rep(1, %d)); t", l, l, r - 1, r - 1),
                 if (qq$type == "ret") sprintf("1 + sum(P[%d, -%d] * t)   # r_%s", l, l, states[l]))
     } else if (qq$type == "absorb") {
-      l <- idx(a, "Tilstanden"); from <- if (nzchar(b)) idx(b, "Fra") else NA
+      l <- idx(a, "The state"); from <- if (nzchar(b)) idx(b, "From") else NA
       target <- seq_len(r) == l
       H <- markov_hitting(P, target, st$reach)
       unknown <- which(H$can)
@@ -556,22 +556,22 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
       }, "")
       zero <- which(!target & !H$can)
       steps <- c(steps, list(step(
-        sprintf("Sandsynligheden for at nå tilstand %s %s: lad \\(a_i\\) være sandsynligheden for nogensinde at komme til %s, når kæden starter i \\(i\\). Så er \\(a_{%s} = 1\\)%s, og ét skridt frem (loven om total sandsynlighed) giver \\(a_i = \\sum_k p_{ik} a_k\\):",
+        sprintf("The probability of reaching state %s %s: let \\(a_i\\) be the probability of ever getting to %s when the chain starts in \\(i\\). Then \\(a_{%s} = 1\\)%s, and one step forward (the law of total probability) gives \\(a_i = \\sum_k p_{ik} a_k\\):",
                 states[l], ref("mk_absorb"), states[l], states[l],
-                if (length(zero)) sprintf(", \\(a_i = 0\\) for \\(i \\in %s\\) (derfra kan %s ikke nås)", set_tex(seq_len(r) %in% zero), states[l]) else ""),
+                if (length(zero)) sprintf(", \\(a_i = 0\\) for \\(i \\in %s\\) (from there %s cannot be reached)", set_tex(seq_len(r) %in% zero), states[l]) else ""),
         if (length(eq)) sprintf("\\begin{aligned} %s \\end{aligned}", paste(eq, collapse = " \\\\ ")) else sprintf("a_{%s} = 1", states[l])),
-        if (length(unknown)) step("Løs ligningssystemet:", paste(vapply(unknown, function(i) sprintf("a_{%s} = %s", states[i], mk_exact_tex(H$h[i])), ""), collapse = ", \\quad "))))
+        if (length(unknown)) step("Solve the system of equations:", paste(vapply(unknown, function(i) sprintf("a_{%s} = %s", states[i], mk_exact_tex(H$h[i])), ""), collapse = ", \\quad "))))
       show <- if (is.na(from)) unknown else from
       for (i in show) answers <- c(answers, list(answer(sprintf("a_{%s \\to %s}", states[i], states[l]), H$h[i], exact = FALSE,
                                                         exact_tex = mk_exact(H$h[i]))))
       if (length(unknown)) {
-        code <- c(code, sprintf("# Sandsynligheden for at nå tilstand %s: (I - Q) a = R, Q = P mellem de tilstande, der kan nå %s", states[l], states[l]),
+        code <- c(code, sprintf("# The probability of reaching state %s: (I - Q) a = R, Q = P between the states that can reach %s", states[l], states[l]),
                   sprintf("u <- c(%s); a <- solve(diag(%d) - P[u, u], P[u, %d]); a", paste(unknown, collapse = ", "), length(unknown), l))
       }
     } else if (qq$type == "tabs") {
-      from <- idx(a, "Fra")
+      from <- idx(a, "From")
       target <- st$recurrent
-      if (all(target)) stop("Kæden har ingen transiente tilstande, så der er ingen absorption at vente på.", call. = FALSE)
+      if (all(target)) stop("The chain has no transient states, so there is no absorption to wait for.", call. = FALSE)
       H <- markov_hitting(P, target, st$reach)
       tr <- which(!target)
       eq <- vapply(tr, function(i) {
@@ -579,25 +579,25 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
         sprintf("t_{%s} &= 1%s", states[i], if (length(k)) paste0(" + ", paste(vapply(k, function(m) sprintf("%s\\,t_{%s}", mk_tex(P[i, m]), states[m]), ""), collapse = " + ")) else "")
       }, "")
       steps <- c(steps, list(step(
-        sprintf("Forventet tid til absorption %s: lad \\(t_i\\) være det forventede antal skridt, til kæden forlader de transiente tilstande \\(%s\\). For de rekurrente tilstande er \\(t_i = 0\\), og for de transiente er \\(t_i = 1 + \\sum_k p_{ik} t_k\\):",
+        sprintf("Expected time to absorption %s: let \\(t_i\\) be the expected number of steps until the chain leaves the transient states \\(%s\\). For the recurrent states \\(t_i = 0\\), and for the transient ones \\(t_i = 1 + \\sum_k p_{ik} t_k\\):",
                 ref("mk_hit"), set_tex(!target)),
         sprintf("\\begin{aligned} %s \\end{aligned}", paste(eq, collapse = " \\\\ "))),
-        step("Løs ligningssystemet. Tiden er endelig, så kæden bliver absorberet med sandsynlighed 1:",
+        step("Solve the system of equations. The time is finite, so the chain is absorbed with probability 1:",
              paste(vapply(tr, function(i) sprintf("t_{%s} = %s", states[i], mk_exact_tex(H$t[i])), ""), collapse = ", \\quad "))))
       answers <- c(answers, list(answer(sprintf("t_{%s}", states[from]), H$t[from], exact = FALSE,
                                         exact_tex = mk_exact(H$t[from]))))
-      code <- c(code, "# Forventet tid til absorption: (I - Q) t = 1, Q = P mellem de transiente tilstande",
+      code <- c(code, "# Expected time to absorption: (I - Q) t = 1, Q = P between the transient states",
                 sprintf("tr <- c(%s); solve(diag(%d) - P[tr, tr], rep(1, %d))", paste(tr, collapse = ", "), length(tr), length(tr)))
     } else if (qq$type == "power") {
       k <- parse_int(a, "k", 1); Pk <- mat_pow(P, k)
       ar <- which(Pk > 1e-14, arr.ind = TRUE); ar <- ar[order(ar[, 1], ar[, 2]), , drop = FALSE]
       steps <- c(steps, list(step(
-        sprintf("Kæden \\(Y_n = X_{%dn}\\) ser kun hvert %d. skridt af \\(X\\). Et skridt for \\(Y\\) er %d skridt for \\(X\\), så overgangsmatricen for \\(Y\\) er \\(%s\\) %s:", k, k, k, pn_tex(k), ref("mk_nstep")),
+        sprintf("The chain \\(Y_n = X_{%dn}\\) only sees every %d-th step of \\(X\\). One step for \\(Y\\) is %d steps for \\(X\\), so the transition matrix of \\(Y\\) is \\(%s\\) %s:", k, k, k, pn_tex(k), ref("mk_nstep")),
         sprintf("P_Y = %s = %s", pn_tex(k), mat_tex(Pk))),
-        step("Overgangsdiagrammet for \\(Y\\) har en pil \\(i \\to j\\) for hvert tal i \\(P_Y\\), der ikke er 0 (se tabellen).")))
+        step("The state transition diagram of \\(Y\\) has an arrow \\(i \\to j\\) for each number in \\(P_Y\\) that is not 0 (see the table).")))
       answers <- c(answers, list(answer(sprintf("P_Y = %s", pn_tex(k)), mat_tex(Pk))))
       extra <- c(extra, list(list(title = sprintf("Pilene i diagrammet for Y (matricen P^%d)", k),
-                                  df = data.frame(check.names = FALSE, "Fra" = states[ar[, 1]], "Til" = states[ar[, 2]], "Sandsynlighed" = vapply(Pk[ar], mk_txt, "")))))
+                                  df = data.frame(check.names = FALSE, "From" = states[ar[, 1]], "To" = states[ar[, 2]], "Probability" = vapply(Pk[ar], mk_txt, "")))))
       code <- c(code, sprintf("%s   # overgangsmatricen for Y", pn_code(k, r)))
     }
   }
@@ -607,10 +607,10 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
   tab <- cbind(data.frame(" " = paste("from", states), check.names = FALSE), tab)
   res <- new_result(answers, steps, code = code, table = tab,
     plot = function() markov_diagram(P, states, st),
-    plot_caption = "<b>Overgangsdiagrammet.</b> En pil \\(i \\to j\\) med tallet \\(p_{ij}\\) for hver overgang, der kan ske. Rekurrente tilstande er mørke, transiente er lyse.")
+    plot_caption = "<b>The state transition diagram.</b> An arrow \\(i \\to j\\) with the number \\(p_{ij}\\) for each transition that can happen. Recurrent states are dark, transient ones are light.")
   res$main <- 0
   res$extra <- extra
-  res$table_caption <- "Overgangsmatricen P: rækken er den tilstand, kæden er i, søjlen den tilstand, den går til. Hver række summerer til 1."
+  res$table_caption <- "The transition matrix P: the row is the state the chain is in, the column the state it goes to. Each row sums to 1."
   res$plot_height <- 360
   res
 }

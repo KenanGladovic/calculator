@@ -53,39 +53,39 @@ point_txt <- function(p) sprintf("(%s, %s)", ptxt(p[1]), ptxt(p[2]))
 # Punkterne findes ved at prøve alle heltal fra -30 til 30 (find_int_support), og for hver
 # værdi af x skrives de y'er op, der hører med. Tegningen viser punkterne som prikker.
 solve_draw_lattice <- function(D_txt, A_txt = "") {
-  atoms <- region_atoms(D_txt, "Mængden D")
+  atoms <- region_atoms(D_txt, "The set D")
   hasA <- nzchar(trimws(A_txt %||% ""))
-  atomsA <- if (hasA) region_atoms(A_txt, "Mængden A")
+  atomsA <- if (hasA) region_atoms(A_txt, "The set A")
   inD <- region_test(atoms)
   inA <- if (hasA) region_test(atomsA) else function(x, y) rep(FALSE, length(x))
-  sup <- find_int_support(inD, "Mængden D")
+  sup <- find_int_support(inD, "The set D")
   pts <- sup$pts[order(sup$pts$x, sup$pts$y), ]
   n <- nrow(pts)
   inDA <- inA(pts$x, pts$y)
   rows <- vapply(sup$x, function(x0) {
     ys <- pts$y[pts$x == x0]
     sprintf("x = %s: &\\quad y \\in \\{%s\\} &&(%d \\text{ punkt%s})", fmt(x0), paste(fmt(ys), collapse = ", "),
-            length(ys), if (length(ys) == 1) "" else "er")
+            length(ys), if (length(ys) == 1) "" else "is")
   }, "")
   steps <- list(
-    step("Mængden er de punkter \\((x, y)\\) med hele tal, der opfylder alle ulighederne:",
+    step("The set is the points \\((x, y)\\) with integer coordinates that satisfy all the inequalities:",
          sprintf("D = \\{(x, y) \\in \\mathbb{Z}^2 : %s\\}", atoms_tex(atoms))),
-    step(sprintf("Find først de mulige værdier af \\(x\\): prøv heltallene (her fra \\(-%d\\) til \\(%d\\)), og behold dem, hvor mindst ét \\(y\\) passer. For hver \\(x\\) skrives de \\(y\\), der passer:", sup$R, sup$R),
+    step(sprintf("First find the possible values of \\(x\\): try the integers (here from \\(-%d\\) to \\(%d\\)), and keep those where at least one \\(y\\) fits. For each \\(x\\) write the \\(y\\) that fit:", sup$R, sup$R),
          sprintf("\\begin{aligned} %s \\end{aligned}", paste(rows, collapse = " \\\\ "))),
-    step(sprintf("I alt %d punkter:", n),
+    step(sprintf("In total %d points:", n),
          sprintf("D = \\{%s\\}", paste(sprintf("(%s, %s)", fmt(pts$x), fmt(pts$y)), collapse = ",\\ "))),
-    step("Værdimængderne er de \\(x\\) og \\(y\\), der forekommer:",
+    step("The ranges are the \\(x\\) and \\(y\\) that occur:",
          sprintf("R_X = \\{%s\\}, \\qquad R_Y = \\{%s\\}", paste(fmt(sup$x), collapse = ", "),
                  paste(fmt(sup$y), collapse = ", "))))
   answers <- list(answer("|D|", n), answer("R_X", sprintf("\\{%s\\}", paste(fmt(sup$x), collapse = ", ")), rel = "="),
                   answer("R_Y", sprintf("\\{%s\\}", paste(fmt(sup$y), collapse = ", ")), rel = "="))
   if (hasA) {
     k <- sum(inDA)
-    steps <- c(steps, list(step(sprintf("Punkterne i \\(D\\), der også ligger i \\(A = \\{%s\\}\\) (firkanter på tegningen). Vælges et punkt helt tilfældigt, er sandsynligheden antal gunstige over antal mulige:", atoms_tex(atomsA)),
+    steps <- c(steps, list(step(sprintf("The points of \\(D\\) that also lie in \\(A = \\{%s\\}\\) (squares in the drawing). If a point is chosen completely at random, the probability is the number of favourable over the number of possible:", atoms_tex(atomsA)),
       sprintf("P(A) = \\frac{|D \\cap A|}{|D|} = \\frac{%d}{%d}", k, n))))
     answers <- c(answers, list(answer("|D \\cap A|", k), answer("P(A)", k / n)))
   }
-  steps <- c(steps, list(step("Vælges et punkt helt tilfældigt fra \\(D\\), har hvert punkt sandsynlighed \\(1/|D|\\). Den simultane PMF, marginalerne og E fås under 5 To variable \\(\\to\\) Simultan PMF \\(\\to\\) Punkt valgt tilfældigt fra en mængde.")))
+  steps <- c(steps, list(step("If a point is chosen completely at random from \\(D\\), each point has probability \\(1/|D|\\). The joint PMF, the marginals and E are found under 5 Two variables \\(\\to\\) Joint PMF \\(\\to\\) Point chosen at random from a set.")))
   xl <- range(sup$x) + c(-1, 1); yl <- range(sup$y) + c(-1, 1)
   plot_fn <- function() {
     par(mar = c(4, 4, 1, 1))
@@ -116,12 +116,12 @@ solve_draw_lattice <- function(D_txt, A_txt = "") {
   }
   code <- c(sprintf("g <- expand.grid(x = -%d:%d, y = -%d:%d)", sup$R, sup$R, sup$R, sup$R),
             sprintf("D <- subset(g, %s)   # punkterne i D", atoms_r(atoms)),
-            "nrow(D); sort(unique(D$x)); sort(unique(D$y))   # antal, R_X og R_Y",
+            "nrow(D); sort(unique(D$x)); sort(unique(D$y))   # count, R_X and R_Y",
             "plot(D$x, D$y, pch = 19, asp = 1)")
   res <- new_result(answers, steps, code = code, plot = plot_fn,
-    plot_caption = c(sprintf("<b>Punkterne i D</b> er de fyldte prikker%s. De små ringe er heltalspunkter uden for D.",
-                             if (hasA) ", og firkanterne er punkterne i D ∩ A" else ""),
-                     "Den stiplede kurve er randen (ulighederne med lighedstegn). Den viser, hvorfor netop disse punkter er med."))
+    plot_caption = c(sprintf("<b>The points of D</b> are the filled dots%s. The small circles are integer points outside D.",
+                             if (hasA) ", and the squares are the points of D ∩ A" else ""),
+                     "The dashed curve is the boundary (the inequalities with equals signs). It shows why exactly these points are included."))
   res$plot_height <- 420
   res$main <- 0
   res
@@ -129,20 +129,20 @@ solve_draw_lattice <- function(D_txt, A_txt = "") {
 
 solve_draw_region <- function(D_txt, A_txt = "", xlim_txt = "", ylim_txt = "", integers = FALSE) {
   if (isTRUE(integers)) return(solve_draw_lattice(D_txt, A_txt))
-  atoms <- region_atoms(D_txt, "Mængden D")
+  atoms <- region_atoms(D_txt, "The set D")
   hasA <- nzchar(trimws(A_txt %||% ""))
-  atomsA <- if (hasA) region_atoms(A_txt, "Mængden A")
+  atomsA <- if (hasA) region_atoms(A_txt, "The set A")
   inD <- region_test(atoms)
   inA <- if (hasA) region_test(atomsA)
   P <- list(dydx = region_pieces(atoms, "y", "x"), dxdy = region_pieces(atoms, "x", "y"))
   any_p <- if (!is.null(P$dydx)) P$dydx else P$dxdy
-  if (!is.null(any_p) && !length(any_p)) stop("Mængden er tom: ingen punkter (x, y) opfylder alle ulighederne. Tjek ulighedstegnene.", call. = FALSE)
+  if (!is.null(any_p) && !length(any_p)) stop("The set is empty: no points (x, y) satisfy all the inequalities. Check the inequality signs.", call. = FALSE)
 
   # Vinduet: fra brugeren, ellers fra mængdens grænser med lidt luft
   parse_lim <- function(txt, what) {
     if (!nzchar(trimws(txt %||% ""))) return(NULL)
     v <- parse_vec(txt, what)
-    if (length(v) != 2 || v[1] >= v[2]) stop(sprintf("%s skrives som fra, til, fx -1, 2.", what), call. = FALSE)
+    if (length(v) != 2 || v[1] >= v[2]) stop(sprintf("%s is written as from, to, e.g. -1, 2.", what), call. = FALSE)
     v
   }
   rng <- function(ord) {
@@ -159,15 +159,15 @@ solve_draw_region <- function(D_txt, A_txt = "", xlim_txt = "", ylim_txt = "", i
     w <- max(r[2] - r[1], 0.5)
     c(r[1] - 0.15 * w, r[2] + 0.15 * w)
   }
-  xl <- parse_lim(xlim_txt, "x-aksen") %||% pad(rng("dydx"), c(-1, 3))
-  yl <- parse_lim(ylim_txt, "y-aksen") %||% pad(rng("dxdy"), c(-1, 3))
+  xl <- parse_lim(xlim_txt, "the x axis") %||% pad(rng("dydx"), c(-1, 3))
+  yl <- parse_lim(ylim_txt, "the y axis") %||% pad(rng("dxdy"), c(-1, 3))
 
-  steps <- list(step("Mængden er de punkter \\((x, y)\\), der opfylder alle ulighederne (komma betyder og):",
+  steps <- list(step("The set is the points \\((x, y)\\) that satisfy all the inequalities (a comma means and):",
                      sprintf("D = \\{(x, y) : %s\\}", atoms_tex(atoms))))
   if (hasA) steps <- c(steps,
-                       list(step("Den anden mængde, fx hændelsen. Det mørke område på tegningen er \\(D \\cap A\\):",
+                       list(step("The other set, e.g. the event. The dark region in the drawing is \\(D \\cap A\\):",
                                         sprintf("A = \\{(x, y) : %s\\}", atoms_tex(atomsA)))))
-  steps <- c(steps, list(step("Tegn først randkurverne: erstat hvert ulighedstegn med lighedstegn. Prøv så et punkt for at se, hvilken side af kurven der hører med.",
+  steps <- c(steps, list(step("First draw the boundary curves: replace each inequality sign by an equals sign. Then try a point to see which side of the curve belongs to the set.",
                               paste(vapply(c(atoms, atomsA), function(a) sprintf("%s = %s", to_tex(a$l), to_tex(a$r)), ""), collapse = ",\\quad "))))
   answers <- list()
   corners <- matrix(numeric(), 0, 2)
@@ -175,12 +175,12 @@ solve_draw_region <- function(D_txt, A_txt = "", xlim_txt = "", ylim_txt = "", i
     pcs <- P[[ord]]
     v <- JPDF_ORDERS[[ord]][["v"]]; w <- JPDF_ORDERS[[ord]][["w"]]
     if (is.null(pcs)) {
-      steps <- c(steps, list(step(sprintf("Med \\(%s\\) yderst kan grænserne ikke isoleres (\\(%s\\) står flere steder i en ulighed). Brug tegningen.", w, v))))
+      steps <- c(steps, list(step(sprintf("With \\(%s\\) outermost the limits cannot be isolated (\\(%s\\) appears several times in an inequality). Use the drawing.", w, v))))
       next
     }
-    steps <- c(steps, list(step(sprintf("Beskrevet med \\(%s\\) yderst: for fast \\(%s\\) går \\(%s\\) fra den største nedre grænse til den mindste øvre%s:",
+    steps <- c(steps, list(step(sprintf("Described with \\(%s\\) outermost: for fixed \\(%s\\), \\(%s\\) runs from the largest lower limit to the smallest upper one%s:",
                                         w, w, v,
-                                        if (length(pcs) > 1) ". Grænserne skifter, så mængden deles op" else ""),
+                                        if (length(pcs) > 1) ". The limits change, so the set is split up" else ""),
                                 pieces_tex(pcs, v, w))))
     if (!nrow(corners)) corners <- region_corners(pcs, v, w)
   }
@@ -194,27 +194,27 @@ solve_draw_region <- function(D_txt, A_txt = "", xlim_txt = "", ylim_txt = "", i
     }
   }
   if (nrow(corners)) {
-    steps <- c(steps, list(step("Hjørnerne, hvor grænserne mødes (markeret på tegningen):",
+    steps <- c(steps, list(step("The corners, where the boundaries meet (marked in the drawing):",
                                 paste(apply(corners, 1, point_tex), collapse = ",\\quad "))))
   }
   # Arealet, når mængden er begrænset
   bounded <- !is.null(any_p) && all(vapply(any_p, function(p) is.finite(p$a) && is.finite(p$b) && !(is.numeric(p$lo) && is.infinite(p$lo)) && !(is.numeric(p$hi) && is.infinite(p$hi)), logical(1)))
   if (bounded) {
     ord <- if (!is.null(P$dydx)) "dydx" else "dxdy"
-    r <- iter_integral(1, P[[ord]], JPDF_ORDERS[[ord]][["v"]], JPDF_ORDERS[[ord]][["w"]], "\\text{Areal}(D)")
-    steps <- c(steps, list(step("Arealet er dobbeltintegralet af 1 over mængden. Er \\((X, Y)\\) uniformt fordelt på \\(D\\), er tætheden 1/arealet:",
-                                "\\text{Areal}(D) = \\iint_D 1\\,dA")), r$steps)
-    answers <- c(list(answer("\\text{Areal}(D)", r$value,
+    r <- iter_integral(1, P[[ord]], JPDF_ORDERS[[ord]][["v"]], JPDF_ORDERS[[ord]][["w"]], "\\text{Area}(D)")
+    steps <- c(steps, list(step("The area is the double integral of 1 over the set. If \\((X, Y)\\) is uniform on \\(D\\), the PDF is 1/area:",
+                                "\\text{Area}(D) = \\iint_D 1\\,dA")), r$steps)
+    answers <- c(list(answer("\\text{Area}(D)", r$value,
                              exact_tex = if (is.null(frac_tex(r$value))) r$exact)), answers)
     if (hasA) {
       pA <- tryCatch(region_pieces(c(atoms, atomsA), "y", "x"), error = function(e) NULL)
       if (!is.null(pA)) {
-        rA <- iter_integral(1, pA, "y", "x", "\\text{Areal}(D \\cap A)")
-        answers <- c(answers[1], list(answer("\\text{Areal}(D \\cap A)", rA$value, exact_tex = if (is.null(frac_tex(rA$value))) rA$exact)), answers[-1])
+        rA <- iter_integral(1, pA, "y", "x", "\\text{Area}(D \\cap A)")
+        answers <- c(answers[1], list(answer("\\text{Area}(D \\cap A)", rA$value, exact_tex = if (is.null(frac_tex(rA$value))) rA$exact)), answers[-1])
       }
     }
   } else if (!is.null(any_p)) {
-    steps <- c(steps, list(step("Mængden er ubegrænset (den går til \\(\\infty\\)), så tegningen viser kun et udsnit. Ret vinduet under Tegningen.")))
+    steps <- c(steps, list(step("The set is unbounded (it goes to \\(\\infty\\)), so the drawing shows only part of it. Adjust the window under The drawing.")))
   }
 
   plot_fn <- function() {
@@ -269,15 +269,15 @@ solve_draw_region <- function(D_txt, A_txt = "", xlim_txt = "", ylim_txt = "", i
   code <- c(sprintf("x <- seq(%s, %s, length.out = 400); y <- seq(%s, %s, length.out = 400)", rnum(xl[1]), rnum(xl[2]),
                     rnum(yl[1]), rnum(yl[2])),
             sprintf("inde <- outer(x, y, function(x, y) %s)", atoms_r(atoms)),
-            "image(x, y, inde, col = c(\"white\", \"lightblue\"), xlab = \"x\", ylab = \"y\")   # mængden D",
+            "image(x, y, inde, col = c(\"white\", \"lightblue\"), xlab = \"x\", ylab = \"y\")   # the set D",
             if (hasA) c(sprintf("A <- outer(x, y, function(x, y) %s)", atoms_r(atomsA)),
                         "image(x, y, inde & A, col = c(NA, \"steelblue\"), add = TRUE)   # D ∩ A"),
             "abline(h = 0, v = 0, col = \"grey\")")
   res <- new_result(answers, steps, code = code, plot = plot_fn,
     plot_caption = c(
-      sprintf("<b>Mængden D</b> er det lyse område%s. Kurverne er randen: hver ulighed med lighedstegn, og navnet står ved kurven.",
-              if (hasA) ", og <b>D ∩ A</b> er det mørke. A's rand er stiplet" else ""),
-      "De sorte prikker er hjørnerne, hvor grænserne mødes. Skal tegningen afleveres, så tegn akserne, randkurverne og hjørnerne af, og skravér området."))
+      sprintf("<b>The set D</b> is the light region%s. The curves are the boundary: each inequality with an equals sign, and the name is next to the curve.",
+              if (hasA) ", and <b>D ∩ A</b> is the dark one. The boundary of A is dashed" else ""),
+      "The black dots are the corners, where the boundaries meet. If the drawing is to be handed in, copy the axes, the boundary curves and the corners, and shade the region."))
   res$plot_height <- 420
   res$main <- 0
   res

@@ -50,8 +50,8 @@ test_that("felter: tegn kopieret fra PDF (−, ×, ≤, ², ∼) oversættes", {
   expect_identical(norm_math("X ∼ N(0, 1)"), "X ~ N(0, 1)")
   expect_equal(parse_num("2 × 3 − 1"), 5)
   r <- solve_mc("X ∼ N(0, 1)\nY ~ N(0, 1)\nuafhængige: X, Y", "1: Var(2*X − Y) == 5\n2: Var(2*X − Y) == 3", N = 1e4)
-  expect_match(ans(r, "Sikkert sande"), "(1)", fixed = TRUE)
-  expect_match(ans(r, "Sikkert falske"), "(2)", fixed = TRUE)
+  expect_match(ans(r, "Certainly true"), "(1)", fixed = TRUE)
+  expect_match(ans(r, "Certainly false"), "(2)", fixed = TRUE)
 })
 
 test_that("felter: χ²- og t-fraktiler må bruges (stats::qt, ikke registrets qt)", {

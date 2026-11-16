@@ -13,7 +13,7 @@ test_that("hurtige opslag: Φ, Φ⁻¹ og (n k)", {
   expect_equal(v(solve_phi_inv(0.975)), 1.959964, tolerance = 1e-6)
   expect_equal(v(solve_phi_inv(0.05)), -1.644854, tolerance = 1e-6)
   expect_equal(v(solve_phi_inv(0.975, 100, 225), 2), 100 + 15 * qnorm(0.975))  # x = μ + σz
-  expect_error(solve_phi_inv(1), "mellem")
+  expect_error(solve_phi_inv(1), "between")
 
   expect_equal(v(solve_komb("uordnet_uden", 52, 5)), 2598960)   # pokerhænder
 })
@@ -105,7 +105,7 @@ test_that("simulering i to trin (Vinter 2024/25, opg. 10) og R-kode under svaret
   expect_error(solve_mc_two_stage("exponential", list(lambda = 3), "normal", list(mu = "x", sigma2 = ""), N = 100), "sigma2")
   # Store tals lov står som en sætning i mellemregningerne
   r <- solve_mc_expect("exponential", list(lambda = 2), "sin(x)", N = 1000)
-  expect_true(any(grepl("store tals lov går gennemsnittet", vapply(r$steps, function(s) s$text %||% "", ""), fixed = TRUE)))
+  expect_true(any(grepl("the law of large numbers, the mean", vapply(r$steps, function(s) s$text %||% "", ""), fixed = TRUE)))
   expect_true(r$code_first)
 })
 
@@ -139,7 +139,7 @@ test_that("integraler: enkelt med plot og dobbelt i begge rækkefølger (Kiderle
   expect_equal(v(r3), 1 / 2, tolerance = 1e-8)
   pdf(NULL); r3$plot(); dev.off()
   # Fejl: nedre grænse over øvre
-  expect_error(solve_double_integral("1", "dydx", "0", "1", "1", "x"), "mindre end")
+  expect_error(solve_double_integral("1", "dydx", "0", "1", "1", "x"), "less than")
 })
 
 test_that("integraler: stamfunktion uden grænser og funktionen skrevet op først", {
@@ -151,7 +151,7 @@ test_that("integraler: stamfunktion uden grænser og funktionen skrevet op førs
   r2 <- solve_double_integral("x^2*y^2", "dydx", "-1", "1", "x^2", "1")
   expect_match(r2$steps[[1]]$tex, "f(x, y) = x^{2} y^{2}", fixed = TRUE)
   txt <- vapply(r2$steps, function(s) s$text %||% "", "")
-  expect_true(any(grepl("integrér \\(f(x, y) = x^{2} y^{2}\\) i \\(y\\)", txt, fixed = TRUE)))
+  expect_true(any(grepl("integrate \\(f(x, y) = x^{2} y^{2}\\) in \\(y\\)", txt, fixed = TRUE)))
 })
 
 test_that("integraler: plot med drejning og hældning", {
@@ -172,7 +172,7 @@ test_that("regn og forenkl: forenkl, gang ud, værdi, differentiér", {
   expect_equal(v(r), 1 / 2)
   expect_equal(r$answers[[1]]$exact_tex, "\\frac{1}{2}")
   expect_equal(v(solve_cas("choose(52,5)", "value")), 2598960)
-  expect_error(solve_cas("x + 1", "value"), "indeholder")
+  expect_error(solve_cas("x + 1", "value"), "contains")
   r <- solve_cas("x^2*exp(-x)", "diff")
   expect_match(r$answers[[1]]$value, "e^{-x}", fixed = TRUE)
   expect_match(r$answers[[1]]$label, "f'(x)", fixed = TRUE)
@@ -187,7 +187,7 @@ test_that("regn og forenkl: løs ligning, sum, grænseværdi, integrér, plot", 
   r <- solve_cas("x^2 = 4", "solve")
   roots <- vapply(r$answers, function(a) as.numeric(a$value), 0)
   expect_equal(sort(roots), c(-2, 2), tolerance = 1e-10)
-  expect_error(solve_cas("x^2 = -1", "solve"), "ingen løsning")
+  expect_error(solve_cas("x^2 = -1", "solve"), "no solution")
   expect_equal(v(solve_cas("1/2^k", "sum", a = "1", b = "Inf")), 1, tolerance = 1e-10)
   expect_equal(v(solve_cas("choose(5,k)*0.3^k*0.7^(5-k)", "sum", a = "0", b = "5")), 1, tolerance = 1e-12)
   r <- solve_cas("(1+1/n)^n", "limit", a = "Inf")
@@ -196,7 +196,7 @@ test_that("regn og forenkl: løs ligning, sum, grænseværdi, integrér, plot", 
   expect_equal(v(solve_cas("x*sin(x)", "integrate", a = "0", b = "pi/2")), 1, tolerance = 1e-10)
   r <- solve_cas("x^2 - 2", "plot", a = "-3", b = "3")
   pdf(NULL); expect_no_error(r$plot()); dev.off()
-  expect_error(solve_cas("x = 2", "simplify"), "Lighedstegn")
+  expect_error(solve_cas("x = 2", "simplify"), "equals sign")
 })
 
 test_that("regn og forenkl: eksakt svar ved ligning og plots i hver funktion", {
@@ -235,7 +235,7 @@ test_that("lommeregner: navnet på den afledte følger antal gange", {
 
 test_that("tegn mængde: grænser, hjørner og areal", {
   r <- solve_draw_region("0 <= y <= x <= 1", "y <= 2*x^2")
-  expect_equal(ans(r, "Areal}(D)"), 1 / 2, tolerance = 1e-9)
+  expect_equal(ans(r, "Area}(D)"), 1 / 2, tolerance = 1e-9)
   expect_equal(ans(r, "D \\cap A"), 1 / 2 - (1 / 8 - 1 / 12), tolerance = 1e-9)   # A dækker alt undtagen mellem 2x² og x for x < 1/2
   expect_true(any(vapply(r$steps, function(s) grepl("0 \\le y \\le x", s$tex %||% "", fixed = TRUE), TRUE)))
   expect_true(any(vapply(r$steps, function(s) grepl("(\\frac{1}{2}, \\frac{1}{2})", s$tex %||% "", fixed = TRUE), TRUE)))   # hvor y = 2x² skærer y = x
@@ -243,9 +243,9 @@ test_that("tegn mængde: grænser, hjørner og areal", {
   pdf(NULL); r$plot(); dev.off()
   # Kvartcirklen: areal π/4
   r <- solve_draw_region("x^2 + y^2 <= 1, x >= 0, y >= 0")
-  expect_equal(ans(r, "Areal"), pi / 4, tolerance = 1e-8)
+  expect_equal(ans(r, "Area"), pi / 4, tolerance = 1e-8)
   expect_identical(curve_label(region_atoms("y <= 2*x^2")[[1]]), "y = 2x²")
-  expect_error(solve_draw_region("x > 1, x < 0"), "tom")
+  expect_error(solve_draw_region("x > 1, x < 0"), "empty")
   # Hele tal ([IPSR] 5.1.6 Problem 9): 11 punkter, x ∈ {-1, 0, 1}
   r <- solve_draw_region("x^2 + abs(y) <= 2", integers = TRUE)
   expect_equal(ans(r, "|D|"), 11)

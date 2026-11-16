@@ -62,7 +62,7 @@ mc_check_dropped <- function(g, vs, sc) {
 
 # Tallene er for store eller for små til at regne præcist med (afrunding i R)
 mc_numfail <- function() stop(structure(class = c("mc_numfail", "error", "condition"),
-  list(message = "tallene er for store eller for små til at regne præcist med", call = NULL)))
+  list(message = "the numbers are too large or too small to compute precisely", call = NULL)))
 
 mc_rv_from_pmf <- function(name, xs, pr, family = NULL, par = NULL) {
   o <- order(xs); xs <- xs[o]; pr <- pr[o]
@@ -102,7 +102,7 @@ mc_gamma_mom <- function(a, l) function(k) if (k < 0 || k != round(k)) NA_real_ 
 # Egen tæthed eller CDF på [a, b]. Simulering med invers CDF på et fint gitter (approxfun)
 mc_custom_cont <- function(expr, a, b, is_cdf) {
   fl <- tryCatch(parse_safe(deparse1(expr), "x"),
-                 error = function(e) mc_stop(sprintf("Fordelingen: %s", conditionMessage(e))))
+                 error = function(e) mc_stop(sprintf("The distribution: %s", conditionMessage(e))))
   ev <- function(x) { r <- eval(fl, list2env(list(x = x), parent = baseenv())); if (length(r) == 1) rep(r, length(x)) else r }
   g <- seq(a, b, length.out = 4001)
   if (is_cdf) {
@@ -110,12 +110,12 @@ mc_custom_cont <- function(expr, a, b, is_cdf) {
     dens <- if (!is.null(dfl)) function(x) { r <- eval(dfl, list2env(list(x = x), parent = baseenv())); if (length(r) == 1) r <- rep(r, length(x)); ifelse(x >= a & x <= b, r, 0) }
             else function(x) { h <- 1e-6; ifelse(x >= a & x <= b, (ev(pmin(x + h, b)) - ev(pmax(x - h, a))) / (pmin(x + h, b) - pmax(x - h, a)), 0) }
     Fg <- ev(g)
-    if (abs(Fg[1]) > 1e-6 || abs(Fg[length(Fg)] - 1) > 1e-6) mc_stop(sprintf("CDF'en skal være 0 i %s og 1 i %s.",
+    if (abs(Fg[1]) > 1e-6 || abs(Fg[length(Fg)] - 1) > 1e-6) mc_stop(sprintf("The CDF must be 0 at %s and 1 at %s.",
         fmt_txt(a), fmt_txt(b)))
   } else {
     dens <- function(x) ifelse(x >= a & x <= b, ev(x), 0)
     tot <- integrate(dens, a, b)$value
-    if (abs(tot - 1) > 1e-6) mc_stop(sprintf("Tætheden integrerer til %s, ikke 1.", fmt_txt(tot)))
+    if (abs(tot - 1) > 1e-6) mc_stop(sprintf("The PDF integrates to %s, not 1.", fmt_txt(tot)))
     Fg <- c(0, cumsum(vapply(2:length(g), function(i) integrate(dens, g[i - 1], g[i])$value, 0)))
   }
   Fg <- pmin(pmax(Fg, 0), 1)
@@ -123,19 +123,19 @@ mc_custom_cont <- function(expr, a, b, is_cdf) {
   ok <- !duplicated(Fg)
   Qa <- approxfun(Fg[ok], g[ok], rule = 2, ties = mean)
   Fx <- if (is_cdf) function(x) ifelse(x < a, 0, ifelse(x > b, 1, ev(pmin(pmax(x, a), b)))) else Fa
-  mc_cont_rv(sprintf("\\text{tæthed på } [%s, %s]", fmt(a), fmt(b)), dens, Fx, Qa, function(n) Qa(runif(n)), a, b)
+  mc_cont_rv(sprintf("\\text{PDF on } [%s, %s]", fmt(a), fmt(b)), dens, Fx, Qa, function(n) Qa(runif(n)), a, b)
 }
 
 # Fordeling ud fra et kald som N(2, 9), Poisson(lambda) eller pmf(c(...), c(...)). env: parametre
 mc_build_rv <- function(call, env = list()) {
-  if (!is.call(call)) mc_stop("En fordeling skrives som et navn med parametre, fx Poisson(2) eller N(0, 1).")
+  if (!is.call(call)) mc_stop("A distribution is written as a name with parameters, e.g. Poisson(2) or N(0, 1).")
   nm <- tolower(as.character(call[[1]]))
   args <- as.list(call)[-1]
   num <- function(i, what) {
     if (length(args) < i) mc_stop(sprintf("%s mangler parameteren %s.", as.character(call[[1]]), what))
     v <- tryCatch(eval(args[[i]], list2env(env, parent = baseenv())),
-                  error = function(e) mc_stop(sprintf("Kan ikke læse parameteren %s i %s.", what, deparse1(call))))
-    if (!is.numeric(v)) mc_stop(sprintf("Parameteren %s i %s skal være et tal.", what, deparse1(call)))
+                  error = function(e) mc_stop(sprintf("Cannot read the parameter %s in %s.", what, deparse1(call))))
+    if (!is.numeric(v)) mc_stop(sprintf("The parameter %s in %s must be a number.", what, deparse1(call)))
     v
   }
   nt <- function(t) dist_name_tex2(t)
@@ -146,7 +146,7 @@ mc_build_rv <- function(call, env = list()) {
     pascal = { m <- num(1, "m"); p <- num(2, "p"); mc_disc_rv(sprintf("\\text{Pascal}(%s, %s)", nt(m), nt(p)), function(x) dnbinom(x - m, m, p), m) },
     hypergeometric = { b <- num(1, "b"); r <- num(2, "r"); k <- num(3, "k"); mc_disc_rv(sprintf("\\text{Hypergeometric}(%s, %s, %s)", b, r, k), function(x) dhyper(x, b, r, k), 0, k) },
     poisson = { l <- num(1, "λ"); mc_disc_rv(sprintf("\\text{Poisson}(%s)", nt(l)), function(x) dpois(x, l), 0, family = "poisson", par = list(lambda = l), center = l, spread = sqrt(l)) },
-    uniform = { a <- num(1, "a"); b <- num(2, "b"); if (a >= b) mc_stop("Uniform(a, b) kræver a < b.")
+    uniform = { a <- num(1, "a"); b <- num(2, "b"); if (a >= b) mc_stop("Uniform(a, b) requires a < b.")
       mc_cont_rv(sprintf("\\text{Uniform}(%s, %s)", nt(a), nt(b)), function(x) dunif(x, a, b),
                  function(x) punif(x, a, b), function(u) qunif(u, a, b), function(n) runif(n, a, b), a, b,
                  exact_mom = function(k) if (k == -1) NA else (b^(k + 1) - a^(k + 1)) / ((k + 1) * (b - a))) },
@@ -154,7 +154,7 @@ mc_build_rv <- function(call, env = list()) {
       mc_cont_rv(sprintf("\\text{Exponential}(%s)", nt(l)), function(x) dexp(x, l), function(x) pexp(x, l),
                  function(u) qexp(u, l), function(n) rexp(n, l), 0, Inf, "gamma", list(alpha = 1, lambda = l),
                  exact_mom = mc_gamma_mom(1, l)) },
-    n = , normal = { m <- num(1, "μ"); s2 <- num(2, "σ²"); if (s2 <= 0) mc_stop("Variansen i N(μ, σ²) skal være positiv.")
+    n = , normal = { m <- num(1, "μ"); s2 <- num(2, "σ²"); if (s2 <= 0) mc_stop("The variance in N(μ, σ²) must be positive.")
       mc_cont_rv(sprintf("N(%s, %s)", nt(m), nt(s2)), function(x) dnorm(x, m, sqrt(s2)),
                  function(x) pnorm(x, m, sqrt(s2)), function(u) qnorm(u, m, sqrt(s2)),
                  function(n) rnorm(n, m, sqrt(s2)), -Inf, Inf, "normal", list(mu = m, s2 = s2),
@@ -169,14 +169,14 @@ mc_build_rv <- function(call, env = list()) {
     t = { k <- num(1, "frihedsgrader")
       mc_cont_rv(sprintf("t(%s)", nt(k)), function(x) stats::dt(x, k), function(x) stats::pt(x, k),
                  function(u) stats::qt(u, k), function(n) stats::rt(n, k), -Inf, Inf, "t", list(k = k)) },
-    pmf = { x <- num(1, "værdierne"); p <- num(2, "sandsynlighederne")
-      if (length(x) != length(p) || any(p < 0) || abs(sum(p) - 1) > 1e-8) mc_stop("pmf(x, p): lige mange værdier og sandsynligheder, og de skal summere til 1.")
-      mc_rv_from_pmf("\\text{egen PMF}", x, p) },
+    pmf = { x <- num(1, "the values"); p <- num(2, "sandsynlighederne")
+      if (length(x) != length(p) || any(p < 0) || abs(sum(p) - 1) > 1e-8) mc_stop("pmf(x, p): as many values as probabilities, and they must sum to 1.")
+      mc_rv_from_pmf("\\text{own PMF}", x, p) },
     pdf = , cdf = { if (length(args) != 3) mc_stop(sprintf("%s(udtryk i x, a, b), fx pdf(3*x^2, 0, 1).", nm))
       # Parametre (fx theta) sættes ind i tætheden, før den læses
       fx <- if (length(env)) do.call(substitute, list(args[[1]], env)) else args[[1]]
       mc_custom_cont(fx, num(2, "a"), num(3, "b"), nm == "cdf") },
-    mc_stop(sprintf("Ukendt fordeling '%s'. Brug fx Bernoulli, Binomial, Geometric, Pascal, Hypergeometric, Poisson, Uniform, Exponential, N, Gamma, chisq, t, pmf, pdf eller cdf.", as.character(call[[1]]))))
+    mc_stop(sprintf("Unknown distribution '%s'. Use e.g. Bernoulli, Binomial, Geometric, Pascal, Hypergeometric, Poisson, Uniform, Exponential, N, Gamma, chisq, t, pmf, pdf or cdf.", as.character(call[[1]]))))
 }
 
 dist_name_tex2 <- function(v) if (is.numeric(v) && length(v) == 1) val_tex(v) else paste(v, collapse = ", ")
@@ -208,43 +208,45 @@ mc_parse_scenario <- function(text) {
   for (ln in mc_lines(text)) {
     if (grepl("^parameter\\s", ln)) {
       m <- regmatches(ln, regexec("^parameter\\s+([A-Za-z][A-Za-z0-9_]*)\\s*(.*)$", ln))[[1]]
-      if (!length(m)) mc_stop(sprintf("Kan ikke læse '%s'. Skriv fx parameter s > 0.", ln))
+      if (!length(m)) mc_stop(sprintf("Cannot read '%s'. Write e.g. parameter s > 0.", ln))
       rest <- gsub("\\s+", " ", trimws(m[3]))
-      kind <- if (grepl("^(>|>=|≥) ?0$", rest)) "pos" else if (grepl("^i \\(0, ?1\\)$", rest)) "unit"
-              else if (grepl("^heltal ?(>=|≥) ?1$", rest)) "int" else if (grepl("^stor$", rest)) "big"
-              else mc_stop(sprintf("Parameteren '%s': skriv '> 0', 'i (0, 1)', 'heltal >= 1' eller 'stor'.", m[2]))
+      # Engelske og danske nøgleord: in/i, integer/heltal, large/stor, independent/uafhængige, table/tabel
+      kind <- if (grepl("^(>|>=|≥) ?0$", rest)) "pos" else if (grepl("^(i|in) \\(0, ?1\\)$", rest)) "unit"
+              else if (grepl("^(heltal|integer) ?(>=|≥) ?1$", rest)) "int" else if (grepl("^(stor|large)$", rest)) "big"
+              else mc_stop(sprintf("The parameter '%s': write '> 0', 'in (0, 1)', 'integer >= 1' or 'large'.", m[2]))
       out$params[[m[2]]] <- kind
-    } else if (grepl("^uafh(æ|ae)ngige\\s*:", ln)) {
+    } else if (grepl("^(uafh(æ|ae)ngige|independent)\\s*:", ln)) {
       nms <- trimws(strsplit(sub("^[^:]*:", "", ln), ",", fixed = TRUE)[[1]])
       out$indep <- c(out$indep, list(nms[nzchar(nms)]))
     } else if (grepl("^\\(\\s*[A-Za-z]\\w*\\s*,\\s*[A-Za-z]\\w*\\s*\\)\\s*~", ln)) {
+      ln <- sub("~\\s*table\\(", "~ tabel(", ln)   # engelsk table(...) er det samme som tabel(...)
       m <- regmatches(ln, regexec("^\\(\\s*([A-Za-z]\\w*)\\s*,\\s*([A-Za-z]\\w*)\\s*\\)\\s*~\\s*tabel\\((.*)\\)\\s*$", ln))[[1]]
-      if (!length(m)) mc_stop(sprintf("Kan ikke læse '%s'. Skriv (X, Y) ~ tabel(x = c(...), y = c(...), p = c(...)).", ln))
+      if (!length(m)) mc_stop(sprintf("Cannot read '%s'. Write (X, Y) ~ table(x = c(...), y = c(...), p = c(...)).", ln))
       a <- tryCatch(eval(str2lang(sprintf("list(%s)", m[4])), baseenv()),
-                    error = function(e) mc_stop(sprintf("Kan ikke læse tabellen i '%s'.", ln)))
+                    error = function(e) mc_stop(sprintf("Cannot read the table in '%s'.", ln)))
       if (is.null(a$x) || is.null(a$y) || is.null(a$p) || length(a$p) != length(a$x) * length(a$y)) {
-        mc_stop("tabel(x = …, y = …, p = …): p skal have én værdi for hver celle, rækkevis (længde x gange længde y).")
+        mc_stop("table(x = …, y = …, p = …): p must have one value for each cell, row by row (length of x times length of y).")
       }
-      if (abs(sum(a$p) - 1) > 1e-8 || any(a$p < 0)) mc_stop("Sandsynlighederne i tabellen skal være ≥ 0 og summere til 1.")
+      if (abs(sum(a$p) - 1) > 1e-8 || any(a$p < 0)) mc_stop("The probabilities in the table must be ≥ 0 and sum to 1.")
       out$tables[[length(out$tables) + 1]] <- list(vars = c(m[2], m[3]), x = a$x, y = a$y, p = matrix(a$p, nrow = length(a$x), byrow = TRUE))
       out$order <- c(out$order, m[2], m[3])
     } else if (grepl("^[A-Za-z]\\w*\\s*~", ln)) {
       m <- regmatches(ln, regexec("^([A-Za-z]\\w*)\\s*~\\s*(.*)$", ln))[[1]]
-      e <- tryCatch(str2lang(m[3]), error = function(err) mc_stop(sprintf("Kan ikke læse fordelingen i '%s'.", ln)))
+      e <- tryCatch(str2lang(m[3]), error = function(err) mc_stop(sprintf("Cannot read the distribution in '%s'.", ln)))
       out$dists[[m[2]]] <- e
       out$order <- c(out$order, m[2])
     } else if (grepl("^[A-Za-z]\\w*\\s*=[^=]", ln)) {
       m <- regmatches(ln, regexec("^([A-Za-z]\\w*)\\s*=\\s*(.*)$", ln))[[1]]
-      e <- tryCatch(str2lang(m[3]), error = function(err) mc_stop(sprintf("Kan ikke læse '%s'.", ln)))
+      e <- tryCatch(str2lang(m[3]), error = function(err) mc_stop(sprintf("Cannot read '%s'.", ln)))
       out$derived[[m[2]]] <- e
       out$order <- c(out$order, m[2])
     } else {
-      mc_stop(sprintf("Kan ikke læse linjen '%s'. Se \"Sådan skrives scenariet\".", ln))
+      mc_stop(sprintf("Cannot read the line '%s'. See \"How to write the scenario\".", ln))
     }
   }
-  if (anyDuplicated(out$order)) mc_stop(sprintf("Variablen %s er defineret to gange.", out$order[duplicated(out$order)][1]))
+  if (anyDuplicated(out$order)) mc_stop(sprintf("The variable %s is defined twice.", out$order[duplicated(out$order)][1]))
   for (g in out$indep) for (v in g) if (!v %in% c(names(out$dists), unlist(lapply(out$tables, `[[`, "vars")))) {
-    mc_stop(sprintf("uafhængige: '%s' er ikke en variabel med en fordeling.", v))
+    mc_stop(sprintf("independent: '%s' is not a variable with a distribution.", v))
   }
   out
 }
@@ -274,7 +276,7 @@ mc_expand <- function(e, sc) {
     nm <- intersect(all.vars(e), names(der))
     if (!length(nm)) break
     e <- do.call(substitute, list(e, lapply(der[nm], function(d) call("(", d))))
-    if (i == 20) mc_stop("De afledte variable henviser til hinanden i ring.")
+    if (i == 20) mc_stop("The derived variables refer to each other in a circle.")
   }
   if (length(sc$pv)) e <- do.call(substitute, list(e, lapply(sc$pv, function(v) v)))
   e
@@ -292,8 +294,8 @@ mc_joint_ok <- function(vars, sc) {
 
 mc_need_joint <- function(vars, sc) {
   if (!mc_joint_ok(vars, sc)) {
-    mc_uncheck(sprintf("den fælles fordeling af %s er ikke givet. Skriv \"uafhængige: %s\", hvis de er uafhængige, eller regn i hånden (fx med Bayes).",
-                       paste(vars, collapse = " og "), paste(vars, collapse = ", ")))
+    mc_uncheck(sprintf("the joint distribution of %s is not given. Write \"independent: %s\" if they are independent, or compute by hand (e.g. with Bayes' rule).",
+                       paste(vars, collapse = " and"), paste(vars, collapse = ", ")))
   }
 }
 
@@ -367,7 +369,7 @@ mc_sim_world <- function(vars, sc, N, seed) {
 }
 
 # En størrelse: v = værdien, b = batch-estimater (NULL ved eksakt), basis = grundlag
-Q <- function(v, b = NULL, basis = "eksakt") list(v = v, b = b, basis = basis)
+Q <- function(v, b = NULL, basis = "exact") list(v = v, b = b, basis = basis)
 
 mc_q_combine <- function(f, qs) {
   v <- do.call(f, lapply(qs, `[[`, "v"))
@@ -379,11 +381,11 @@ mc_q_combine <- function(f, qs) {
 
 mc_basis_join <- function(bases) {
   bases <- bases[nzchar(bases)]
-  sim <- grep("^simulering", bases, value = TRUE)
+  sim <- grep("^simulation", bases, value = TRUE)
   if (length(sim)) return(sim[1])
-  num <- grep("numerisk", bases, value = TRUE)
+  num <- grep("numerical", bases, value = TRUE)
   if (length(num)) return(num[1])
-  if (!length(bases)) "eksakt" else bases[1]
+  if (!length(bases)) "exact" else bases[1]
 }
 
 # Analytiske motorer ------------------------------------------------------------------------------
@@ -434,7 +436,7 @@ mc_E_exact <- function(e, sc, depth = 0) {
         abs(m[[k]]) * prod(vapply(seq_along(p), function(i) if (p[i] == 0) 1 else abs(mom[[i]](p[i])), 0))
       }, 0)), error = function(err) NA)
       if (is.finite(r) && is.finite(scale) && scale * 1e-14 > 1e-10 * max(1, abs(r))) mc_numfail()
-      if (is.finite(r)) return(Q(r, NULL, "eksakt: momenter"))
+      if (is.finite(r)) return(Q(r, NULL, "exact: moments"))
     }
   }
   # Faktorisering over uafhængige grupper: E[f(X)g(Y)] = E[f(X)]E[g(Y)]
@@ -445,7 +447,7 @@ mc_E_exact <- function(e, sc, depth = 0) {
       parts <- lapply(gr, function(ix) mc_E_exact(mc_prod(fs[ix]), sc, depth + 1))
       if (any(vapply(parts, is.null, logical(1)))) return(NULL)
       return(Q(prod(vapply(parts, `[[`, 0, "v")), NULL,
-               mc_basis_join(c("eksakt: uafhængige faktorer", vapply(parts, `[[`, "", "basis")))))
+               mc_basis_join(c("exact: independent factors", vapply(parts, `[[`, "", "basis")))))
     }
   }
   # Lineær i normalfordelte: E er lineær
@@ -453,7 +455,7 @@ mc_E_exact <- function(e, sc, depth = 0) {
     lin <- mp_linear(m, length(vs))
     if (!is.null(lin)) {
       mus <- vapply(vs, function(v) sc$rvs[[v]]$mean, 0)
-      if (all(is.finite(mus))) return(Q(lin[1] + sum(lin[-1] * mus), NULL, "eksakt: linearitet"))
+      if (all(is.finite(mus))) return(Q(lin[1] + sum(lin[-1] * mus), NULL, "exact: linearity"))
     }
   }
   # Én variabel: sum eller integral
@@ -464,10 +466,10 @@ mc_E_exact <- function(e, sc, depth = 0) {
       if (length(rv$dropped)) { gd <- g(rv$dropped); if (any(!is.finite(gd) | abs(gd) > 1e200)) mc_numfail() }
       s <- sum(g(rv$vals) * rv$probs)
       if (!is.finite(s)) mc_numfail()
-      return(Q(s, NULL, "eksakt: opremsning"))
+      return(Q(s, NULL, "exact: enumeration"))
     }
     v <- tryCatch(integ_or_inf(function(x) { r <- g(x) * rv$d(x); r[!is.finite(r) & rv$d(x) == 0] <- 0; r }, rv$lo, rv$hi), error = function(err) NA)
-    if (is.finite(v)) return(Q(v, NULL, "eksakt (numerisk integration)"))
+    if (is.finite(v)) return(Q(v, NULL, "exact (numerical integration)"))
     return(NULL)
   }
   # To kontinuerte uafhængige variable: dobbeltintegral
@@ -475,7 +477,7 @@ mc_E_exact <- function(e, sc, depth = 0) {
     r1 <- sc$rvs[[vs[1]]]; r2 <- sc$rvs[[vs[2]]]
     inner <- function(y) vapply(y, function(t) integ_or_inf(function(x) { r <- mc_eval(e, setNames(list(x, rep(t, length(x))), vs)) * r1$d(x); r[r1$d(x) == 0] <- 0; r }, r1$lo, r1$hi), 0)
     v <- tryCatch(mc_integrate_split(function(y) inner(y) * r2$d(y), r2), error = function(err) NA)
-    if (is.finite(v)) return(Q(v, NULL, "eksakt (numerisk integration)"))
+    if (is.finite(v)) return(Q(v, NULL, "exact (numerical integration)"))
   }
   NULL
 }
@@ -541,7 +543,7 @@ mc_P_exact <- function(A, sc) {
       a <- mc_P_exact(A[[2]], sc); b <- mc_P_exact(A[[3]], sc)
       if (!is.null(a) && !is.null(b)) {
         v <- if (is_fn(A, "&") || is_fn(A, "&&")) a$v * b$v else a$v + b$v - a$v * b$v
-        return(Q(v, NULL, mc_basis_join(c("eksakt: uafhængige hændelser", a$basis, b$basis))))
+        return(Q(v, NULL, mc_basis_join(c("exact: independent events", a$basis, b$basis))))
       }
     }
   }
@@ -550,7 +552,7 @@ mc_P_exact <- function(A, sc) {
     nl <- mc_normal_lin(call("-", A[[2]], A[[3]]), sc)
     if (!is.null(nl)) {
       pl <- pnorm(0, nl$mu, sqrt(nl$s2))
-      return(Q(if (as.character(A[[1]]) %in% c("<", "<=")) pl else 1 - pl, NULL, "eksakt: normalfordelt"))
+      return(Q(if (as.character(A[[1]]) %in% c("<", "<=")) pl else 1 - pl, NULL, "exact: normal"))
     }
   }
   # Én kontinuert variabel: intervaller
@@ -559,7 +561,7 @@ mc_P_exact <- function(A, sc) {
     if (!is.null(rv$simonly)) return(NULL)
     v <- tryCatch(mc_iv_prob(rv, function(x) as.logical(mc_eval(A, setNames(list(x), vs)))), error = function(err) NA)
     if (!is.finite(v)) return(NULL)
-    return(Q(v, NULL, "eksakt: én variabel"))
+    return(Q(v, NULL, "exact: one variable"))
   }
   # To kontinuerte uafhængige variable
   if (length(vs) == 2 && all(vapply(vs, function(v) !sc$rvs[[v]]$disc, logical(1))) && length(unique(unname(sc$block_of[vs]))) == 2) {
@@ -567,7 +569,7 @@ mc_P_exact <- function(A, sc) {
     if (!is.null(r1$simonly) || !is.null(r2$simonly)) return(NULL)
     inner <- function(y) vapply(y, function(t) mc_iv_prob(r1, function(x) as.logical(mc_eval(A, setNames(list(x, rep(t, length(x))), vs))), m = 401), 0)
     v <- tryCatch(mc_integrate_split(function(y) inner(y) * r2$d(y), r2), error = function(err) NA)
-    if (is.finite(v)) return(Q(v, NULL, "eksakt (numerisk integration)"))
+    if (is.finite(v)) return(Q(v, NULL, "exact (numerical integration)"))
   }
   NULL
 }

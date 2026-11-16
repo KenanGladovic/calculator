@@ -24,7 +24,7 @@ solve_single_integral <- function(g_expr, a_txt = "", b_txt = "") {
   g <- make_fun(g_expr, "x")
   # Integranden skrevet op først, så man kan se, hvad der integreres
   ftex <- show_tex(str2lang(g_expr), "x")
-  res$steps <- c(list(step("Funktionen, der integreres:", paste0("f(x) = ", ftex))), res$steps)
+  res$steps <- c(list(step("The function to integrate:", paste0("f(x) = ", ftex))), res$steps)
 
   # Uden grænser: kun stamfunktionen. Plottet viser f og en stamfunktion F (med k = 0)
   if (is.na(a) && is.na(b)) {
@@ -39,10 +39,10 @@ solve_single_integral <- function(g_expr, a_txt = "", b_txt = "") {
       abline(h = 0, col = COL_GRID)
       lines(xs, fy, col = COL_INK, lwd = 2)
       lines(xs, Fy, col = COL_MARK, lwd = 2, lty = 2)
-      legend("topleft", c("f(x)", "F(x), stamfunktion med k = 0"), col = c(COL_INK, COL_MARK), lty = c(1, 2), lwd = 2,
+      legend("topleft", c("f(x)", "F(x), antiderivative with k = 0"), col = c(COL_INK, COL_MARK), lty = c(1, 2), lwd = 2,
              bty = "n", cex = 0.85)
     }
-    res$plot_caption <- "<b>Funktionen og en stamfunktion.</b> Hældningen af \\(F\\) i et punkt er lig med \\(f\\) i punktet, fordi \\(F'(x) = f(x)\\). Tilføj a og b for at se arealet."
+    res$plot_caption <- "<b>The function and an antiderivative.</b> The slope of \\(F\\) at a point equals \\(f\\) at the point, because \\(F'(x) = f(x)\\). Add a and b to see the area."
     return(res)
   }
   rng <- finite_range(a, b)
@@ -62,8 +62,8 @@ solve_single_integral <- function(g_expr, a_txt = "", b_txt = "") {
     text(mean(rng), mean(ya) / 2, "A", font = 3, col = COL_MARK)
   }
   res$plot_caption <- c(
-    "<b>Arealet under grafen.</b> Det skraverede område er \\(A = \\int_a^b f(x)\\,dx\\). Hvor \\(f\\) er negativ, tæller arealet med minus.",
-    if (!is.finite(a) || !is.finite(b)) "En uendelig grænse er skåret af i plottet. Integralet er stadig regnet til ∞.")
+    "<b>The area under the graph.</b> The shaded region is \\(A = \\int_a^b f(x)\\,dx\\). Where \\(f\\) is negative, the area counts with a minus.",
+    if (!is.finite(a) || !is.finite(b)) "An infinite limit is cut off in the plot. The integral is still computed to ∞.")
   res
 }
 
@@ -75,7 +75,7 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
   iv <- if (order == "dydx") "y" else "x"        # indre variabel
   a <- parse_num(a_txt, ov)
   b <- parse_num(b_txt, ov)
-  if (a >= b) stop(sprintf("Den nedre grænse for %s skal være mindre end den øvre.", ov), call. = FALSE)
+  if (a >= b) stop(sprintf("The lower limit for %s must be less than the upper one.", ov), call. = FALSE)
   f2 <- make_fun_vars(f_expr, c("x", "y"))
   lo_f <- make_fun(lo_txt, ov)
   hi_f <- make_fun(hi_txt, ov)
@@ -92,7 +92,7 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
   og <- seq(rng[1], rng[2], length.out = 201)
   lg <- lo_f(og); hg <- hi_f(og)
   if (any(lg > hg + 1e-12, na.rm = TRUE)) {
-    stop(sprintf("Den nedre grænse %s skal være mindre end den øvre %s for alle %s mellem %s og %s. Byt dem om, eller tjek området D.",
+    stop(sprintf("The lower limit %s must be less than the upper %s for all %s between %s and %s. Swap them, or check the region D.",
                  lo_txt, hi_txt, ov, fmt_txt(a), fmt_txt(b)), call. = FALSE)
   }
 
@@ -104,7 +104,7 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
     integrate(function(i) fval(rep(t, length(i)), i), l, h, rel.tol = 1e-10, subdivisions = 500L)$value
   }
   num <- tryCatch(integrate(function(o) vapply(o, inner_num, numeric(1)), a, b, rel.tol = 1e-10, subdivisions = 500L),
-                  error = function(e) stop(sprintf("Integralet kunne ikke beregnes numerisk (%s). Divergerer det?", conditionMessage(e)), call. = FALSE))
+                  error = function(e) stop(sprintf("The integral could not be computed numerically (%s). Does it diverge?", conditionMessage(e)), call. = FALSE))
   V <- num$value
 
   Dtex <- sprintf("D = \\{(x, y) : %s %s %s %s %s,\\; %s \\le %s \\le %s\\}", at, rel_a, ov, rel_b, btt, lot, iv, hit)
@@ -113,9 +113,9 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
   is_sum <- tryCatch(length(with_var(iv, ms_of(fl, function(z) NA))) > 1, error = function(e) FALSE)
   fint <- if (is_sum) paste0("\\left(", ftex, "\\right)") else ftex
   steps <- list(
-    step("Funktionen, der integreres:", paste0("f(x, y) = ", ftex)),
-    step("Tegn området \\(D\\) (se plottet). Den ydre variabel har faste grænser, den indre afhænger af den ydre:", Dtex),
-    step(sprintf("Regn indefra og ud, som på Kiderlens slides \"Rumfangberegning ved brug af integraler\". Rækkefølgen er lige meget, når \\(f\\) er kontinuert (Fubinis sætning):"),
+    step("The function to integrate:", paste0("f(x, y) = ", ftex)),
+    step("Draw the region \\(D\\) (see the plot). The outer variable has fixed limits, the inner one depends on the outer:", Dtex),
+    step(sprintf("Compute from the inside out, as on Kiderlen's slides \"Rumfangberegning ved brug af integraler\". The order does not matter when \\(f\\) is continuous (Fubini's theorem):"),
          sprintf("\\iint_D f(x, y)\\,dA = \\int_{%s}^{%s} \\left( \\int_{%s}^{%s} %s\\,d%s \\right) d%s = \\int_{%s}^{%s} %s\\,d%s",
                  at, btt, lot, hit, fint, iv, ov, at, btt, Atex, ov)))
 
@@ -133,7 +133,7 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
       Ftex <- with_var(iv, ms_tex(inner$F))
       A_tex <- with_var(ov, ms_tex(A))
       steps <- c(steps, list(step(
-        sprintf("Indre integral: integrér \\(f(x, y) = %s\\) i \\(%s\\), mens \\(%s\\) holdes fast. Brug %s, og sæt grænserne ind:",
+        sprintf("Inner integral: integrate \\(f(x, y) = %s\\) in \\(%s\\), while \\(%s\\) is held fixed. Use %s, and insert the limits:",
                 ftex, iv, ov, int_rules_text(inner$rules, iv)),
         sprintf("%s = \\int_{%s}^{%s} %s\\,d%s = \\Big[ %s \\Big]_{%s = %s}^{%s = %s} = %s",
                 Atex, lot, hit, fint, iv, Ftex, iv, lot, iv, hit, A_tex))))
@@ -149,7 +149,7 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
           exact <- val_tex(val)
           Gtex <- with_var(ov, ms_tex(G))
           steps <- c(steps, list(step(
-            sprintf("Ydre integral: integrér \\(%s = %s\\) i \\(%s\\) med %s, og sæt grænserne ind:", Atex, A_tex, ov,
+            sprintf("Outer integral: integrate \\(%s = %s\\) in \\(%s\\) with %s, and insert the limits:", Atex, A_tex, ov,
                     int_rules_text(outer$rules, ov)),
             sprintf("\\int_{%s}^{%s} %s\\,d%s = \\Big[ %s \\Big]_{%s}^{%s} = %s - \\left(%s\\right) = %s",
                     at, btt, if (length(A) > 1) paste0("\\left(", A_tex, "\\right)") else A_tex, ov, Gtex, at, btt,
@@ -160,18 +160,18 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
   }
   if (!sym_ok) {
     steps <- c(steps, list(step(sprintf(
-      "Reglerne (\\(\\int v^n\\,dv\\), \\(\\int e^{av}\\,dv\\) og konstanter) rækker ikke hele vejen her. Værdien er fundet numerisk; regn selv %s i hånden med partiel integration eller substitution.",
-      if (is.null(inner)) "det indre integral" else "det ydre integral"))))
+      "The rules (\\(\\int v^n\\,dv\\), \\(\\int e^{av}\\,dv\\) and constants) do not go all the way here. The value is found numerically; compute %s by hand with integration by parts or substitution.",
+      if (is.null(inner)) "the inner integral" else "the outer integral"))))
   }
   steps <- c(steps, list(step("Check with numerical integration (integrate() twice, from the inside out):",
-    tpl("\\iint_D f(x, y)\\,dA = `v` \\quad (\\text{numerisk usikkerhed højst } `e`)", v = V,
+    tpl("\\iint_D f(x, y)\\,dA = `v` \\quad (\\text{numerical uncertainty at most } `e`)", v = V,
         e = signif(num$abs.error, 2)))))
   if (is.null(exact)) exact <- recognize_constant(V)
 
   code <- c(
     sprintf("f <- function(x, y) %s", f_expr),
     sprintf("indre <- function(%s) integrate(function(%s) f(x, y), %s, %s)$value", ov, iv, lo_txt, hi_txt),
-    sprintf("integrate(Vectorize(indre), %s, %s)$value   # ydre integral", rnum(a), rnum(b)))
+    sprintf("integrate(Vectorize(indre), %s, %s)$value   # outer integral", rnum(a), rnum(b)))
 
   # Plot: området D til venstre (med én fast værdi af den ydre variabel), fladen f over D til højre
   # view: theta og phi drejer 3D-grafen (skyderne under Plot)
@@ -196,7 +196,7 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
     }
     cx <- mean(px[ok]); cy <- mean(py[ok])
     text(cx, cy, "D", font = 3, col = COL_MARK)
-    title(main = "Området D", font.main = 1, cex.main = 0.9, col.main = COL_MARK)
+    title(main = "The region D", font.main = 1, cex.main = 0.9, col.main = COL_MARK)
 
     # Fladen z = f(x, y) over D (NA uden for D, så kun D tegnes)
     xr <- range(px[ok]); yr <- range(py[ok])
@@ -221,16 +221,16 @@ solve_double_integral <- function(f_expr, order = c("dydx", "dxdy"), a_txt, b_tx
       p1 <- trans3d(bx[idx][okz], by[idx][okz], bz[okz], pm)
       segments(p0$x, p0$y, p1$x, p1$y, col = COL_MUTED, lwd = 0.8)
     }
-    title(main = "Grafen af f over D", font.main = 1, cex.main = 0.9, col.main = COL_MARK)
+    title(main = "The graph of f over D", font.main = 1, cex.main = 0.9, col.main = COL_MARK)
   }
 
   res <- new_result(
     list(answer("\\iint_D f(x, y)\\,dA", V, exact = FALSE, exact_tex = exact)),
     steps, code = code, plot = plot_fn,
     plot_caption = c(
-      sprintf("<b>Til venstre: området D.</b> Den stiplede linje er én fast værdi af \\(%s\\). Langs den regnes det indre integral fra \\(%s = %s\\) til \\(%s = %s\\).", ov, iv, lot, iv, hit),
-      "<b>Til højre: grafen af \\(f\\) over D.</b> Dobbeltintegralet er rumfanget mellem grafen og \\(xy\\)-planen (med fortegn, hvor \\(f < 0\\)). Drej grafen med skyderne.",
-      if (!is.finite(a) || !is.finite(b)) "En uendelig grænse er skåret af i plottet. Integralet er stadig regnet til ∞."))
+      sprintf("<b>On the left: the region D.</b> The dashed line is one fixed value of \\(%s\\). Along it the inner integral is computed from \\(%s = %s\\) to \\(%s = %s\\).", ov, iv, lot, iv, hit),
+      "<b>On the right: the graph of \\(f\\) over D.</b> The double integral is the volume between the graph and the \\(xy\\) plane (with a sign where \\(f < 0\\)). Rotate the graph with the sliders.",
+      if (!is.finite(a) || !is.finite(b)) "An infinite limit is cut off in the plot. The integral is still computed to ∞."))
   res$plot_height <- 380
   res
 }
@@ -243,31 +243,31 @@ solve_integral <- function(g_expr, a = NA, b = NA) {
   gtex <- to_tex(gl)
   sym <- antiderivative(gl)
   definite <- !is.na(a) || !is.na(b)
-  if (definite && (is.na(a) || is.na(b))) stop("Angiv både a og b, eller lad begge stå tomme for en stamfunktion.", call. = FALSE)
+  if (definite && (is.na(a) || is.na(b))) stop("Give both a and b, or leave both empty for an antiderivative.", call. = FALSE)
 
   steps <- list()
   if (!is.null(sym)) {
     steps <- c(steps,
-               list(step("Find en stamfunktion med reglerne fra overblikket over integrationsregler:")), sym$steps,
-      list(step("Stamfunktionen (plus en vilkårlig konstant k):", sprintf("F(x) = %s", to_tex(sym$F))),
-           step("Gør prøve: differentiér \\(F\\). Appen har tjekket, at \\(F\'(x) = f(x)\\) i flere punkter.",
+               list(step("Find an antiderivative with the rules from the overview of integration rules:")), sym$steps,
+      list(step("The antiderivative (plus an arbitrary constant k):", sprintf("F(x) = %s", to_tex(sym$F))),
+           step("Check: differentiate \\(F\\). The app has checked that \\(F'(x) = f(x)\\) at several points.",
                 sprintf("F'(x) = %s", to_tex(gl)))))
   } else {
-    steps <- c(steps, list(step(paste0("Reglerne fra noterne (de 5 grundregler, (a)–(d), partiel integration og substitution) finder ingen stamfunktion. ",
-                                       if (definite) "Værdien findes numerisk nedenfor." else "Angiv a og b for at få værdien numerisk."))))
+    steps <- c(steps, list(step(paste0("The rules from the notes (the 5 basic rules, (a)–(d), integration by parts and substitution) find no antiderivative.",
+                                       if (definite) "The value is found numerically below." else "Give a and b to get the value numerically."))))
   }
 
   if (!definite) {
-    if (is.null(sym)) stop("Reglerne fra noterne finder ingen stamfunktion til dette udtryk. Angiv a og b for at få integralets værdi numerisk.", call. = FALSE)
+    if (is.null(sym)) stop("The rules from the notes find no antiderivative for this expression. Give a and b to get the value of the integral numerically.", call. = FALSE)
     return(new_result(list(answer(sprintf("\\int %s\\,dx", gtex), paste(to_tex(sym$F), "+ k"))), steps,
                       code = c(sprintf("F <- function(x) %s", paste(deparse(sym$F), collapse = "")),
-                               sprintf("D(quote(%s), \"x\")   # prøve: skal give integranden",
+                               sprintf("D(quote(%s), \"x\")   # check: should give the integrand",
                                        paste(deparse(sym$F), collapse = "")))))
   }
 
-  if (a >= b) stop("a skal være mindre end b.", call. = FALSE)
+  if (a >= b) stop("a must be less than b.", call. = FALSE)
   r <- tryCatch(integrate(g, a, b, subdivisions = 2000L, rel.tol = 1e-12),
-                error = function(e) stop(sprintf("Integralet kunne ikke beregnes (%s). Divergerer det?", conditionMessage(e)), call. = FALSE))
+                error = function(e) stop(sprintf("The integral could not be computed (%s). Does it diverge?", conditionMessage(e)), call. = FALSE))
   v <- r$value
   closed <- recognize_constant(v)
   # Grænser som π/2 vises pænt i stedet for 1.5708
@@ -278,27 +278,27 @@ solve_integral <- function(g_expr, a = NA, b = NA) {
   if (!is.null(sym) && is.finite(a_num) && is.finite(b_num)) {
     Fv <- function(t) eval(sym$F, list2env(list(x = t), parent = baseenv()))
     Fa <- Fv(a_num); Fb <- Fv(b_num)
-    steps <- c(steps, list(step("Indsæt grænserne:",
+    steps <- c(steps, list(step("Insert the limits:",
       tpl("\\int_{`a`}^{`b`} `g`\\,dx = \\Big[F(x)\\Big]_{`a`}^{`b`} = F(`b`) - F(`a`) = `fb` - `fa` = `v`",
           a = a, b = b, g = gtex, fb = Fb, fa = Fa, v = Fb - Fa))))
   } else if (!is.null(sym)) {
     steps <- c(steps,
-               list(step("En grænse er uendelig: \\(F(x)\\) skal tages som grænseværdi. Værdien er fundet numerisk.")))
+               list(step("A limit is infinite: \\(F(x)\\) must be taken as a limit. The value is found numerically.")))
   }
   steps <- c(steps, list(
-    step("Kontrol med numerisk integration (integrate()):",
-         tpl("\\int_{`a`}^{`b`} `g` \\,dx = `v` \\quad (\\text{numerisk usikkerhed højst } `err`)", a = a, b = b,
+    step("Check with numerical integration (integrate()):",
+         tpl("\\int_{`a`}^{`b`} `g` \\,dx = `v` \\quad (\\text{numerical uncertainty at most } `err`)", a = a, b = b,
              g = gtex, v = v, err = signif(r$abs.error, 2)))))
   if (!is.null(closed) && closed != fmt(v)) {   # "1 = 1" giver ingen mening
-    steps <- c(steps, list(step("Tallet genkendes som en pæn konstant, det eksakte svar:", sprintf("%s = %s", closed, fmt(v)))))
+    steps <- c(steps, list(step("The number is recognized as a nice constant, the exact answer:", sprintf("%s = %s", closed, fmt(v)))))
   } else if (is.null(sym)) {
-    steps <- c(steps, list(step("Tallet ligner ikke en simpel brøk eller brøk gange \\(\\pi\\), \\(e\\), \\(\\ln 2\\) eller \\(\\sqrt{2}\\). Sammenlign med din egen eksakte værdi som decimaltal.")))
+    steps <- c(steps, list(step("The number does not look like a simple fraction or a fraction times \\(\\pi\\), \\(e\\), \\(\\ln 2\\) or \\(\\sqrt{2}\\). Compare with your own exact value as a decimal number.")))
   }
   answers <- list(answer(tpl("\\int_{`a`}^{`b`} `g`\\,dx", a = a, b = b, g = gtex), v, exact = FALSE,
                          exact_tex = closed))
   if (!is.null(sym)) answers <- c(answers, list(answer("F(x)", to_tex(sym$F))))
   new_result(answers, steps,
              code = c(sprintf("integrate(function(x) %s, %s, %s)$value", g_expr, rnum(a_num), rnum(b_num)),
-                                      if (!is.null(sym)) sprintf("D(quote(%s), \"x\")   # prøve af stamfunktionen",
+                                      if (!is.null(sym)) sprintf("D(quote(%s), \"x\")   # check of the antiderivative",
                                                                  paste(deparse(sym$F), collapse = ""))))
 }
