@@ -322,7 +322,7 @@ body.practice .next-step:not([hidden]) { display: inline-block; }
 /* Informationsboksen om Pensum opgaver: samme kort som kapitlerne, men over hele bredden, med de to sider i hver sin
    kolonne og en sætning om vejledningen under. Ingen ekstra rammer inde i boksen; luft adskiller delene */
 .pi-box { background: var(--paper); border: 1px solid var(--grid); border-radius: 12px; padding: var(--s6); margin-bottom: var(--s8); }
-.pi-title { font-size: var(--fs-md); font-weight: 700; margin: 0 0 var(--s2); }
+.pi-title { font-size: var(--fs-md); font-weight: 700; margin: 0 0 var(--s4); }
 .pi-lead { margin: 0 0 var(--s4); max-width: 80ch; }
 .pi-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: var(--s6); margin-bottom: var(--s4); }
 .pi-col .chap-head { align-items: center; }

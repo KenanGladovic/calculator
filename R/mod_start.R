@@ -106,9 +106,7 @@ practice_info_box <- function() {
       goto_link(side, link, class = "chap-link"))
   }
   tags$section(class = "pi-box",
-    tags$h2(class = "pi-title", "Find all previously set problems from the Ugesedler and the exam sets"),
-    tags$p(class = "pi-lead",
-           "Under Course problems you will find all the problems from Ugeseddel 1–10 and all the old exam sets."),
+    tags$h2(class = "pi-title", "Find all previous problems from 'Ugesedler' and exam sets"),
     tags$div(class = "pi-cols",
       kol("eksamen", "eksamen", "Exam sets", "Open Exam sets"),
       kol("ugesedler", "ugesedler", "Ugesedler", "Open Ugesedler")),
