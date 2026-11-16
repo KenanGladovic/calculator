@@ -1,120 +1,120 @@
-# Kapitel 11.2: Diskret-tids Markovkæder
+# Chapter 11.2: Discrete-time Markov chains
 
-## Markovkæde og overgangsmatrix {#mk-matrix}
+## Markov chain and transition matrix {#mk-matrix}
 
-*[IPSR] 11.2.1 Introduction og 11.2.2 State transition matrix and diagram.*
+*[IPSR] 11.2.1 Introduction and 11.2.2 State transition matrix and diagram.*
 
-En Markovkæde $X_0, X_1, X_2, \ldots$ med tilstandsrum $S$ opfylder Markov-egenskaben: fremtiden afhænger kun af den nuværende tilstand,
+A Markov chain $X_0, X_1, X_2, \ldots$ with state space $S$ satisfies the Markov property: the future depends only on the current state,
 
 $$P(X_{n+1} = j \mid X_n = i, X_{n-1} = i_{n-1}, \ldots, X_0 = i_0) = P(X_{n+1} = j \mid X_n = i) = p_{ij}.$$
 
-Overgangsmatricen $P$ har $p_{ij}$ i række $i$ (fra) og søjle $j$ (til). Hver række er en fordeling:
+The transition matrix $P$ has $p_{ij}$ in row $i$ (from) and column $j$ (to). Each row is a distribution:
 
-$$p_{ij} \ge 0, \qquad \sum_{j \in S} p_{ij} = 1 \text{ for alle } i.$$
+$$p_{ij} \ge 0, \qquad \sum_{j \in S} p_{ij} = 1 \text{ for all } i.$$
 
-I overgangsdiagrammet er der en pil fra $i$ til $j$ med tallet $p_{ij}$, når $p_{ij} > 0$. Tallene på pilene **ud** af en tilstand summerer til 1. Mangler en løkke $i \to i$ i diagrammet, er $p_{ii} = 1 - \sum_{j \ne i} p_{ij}$.
+In the state transition diagram there is an arrow from $i$ to $j$ with the number $p_{ij}$ when $p_{ij} > 0$. The numbers on the arrows **out** of a state sum to 1. If a loop $i \to i$ is missing in the diagram, $p_{ii} = 1 - \sum_{j \ne i} p_{ij}$.
 
-Sandsynligheden for en bestemt vej er produktet af pilene:
+The probability of a particular path is the product of the arrows:
 
 $$P(X_1 = j, X_2 = k \mid X_0 = i) = p_{ij}\, p_{jk}.$$
 
-## n-trins-sandsynligheder og fordelingen af Xₙ {#mk-nstep}
+## n-step transition probabilities and the distribution of Xₙ {#mk-nstep}
 
 *[IPSR] 11.2.3 Probability distributions (n-step transition probabilities, Chapman–Kolmogorov equation).*
 
-$n$-trins-sandsynlighederne står i matrixpotensen $P^n$:
+The $n$-step transition probabilities are in the matrix power $P^n$:
 
 $$p_{ij}^{(n)} = P(X_{m+n} = j \mid X_m = i) = (P^n)_{ij}, \qquad P^{m+n} = P^m P^n.$$
 
-For $n = 2$ er det loven om total sandsynlighed over mellemtilstanden:
+For $n = 2$ it is the law of total probability over the intermediate state:
 
 $$p_{ij}^{(2)} = \sum_{k \in S} p_{ik}\, p_{kj}.$$
 
-Kun tidsforskellen betyder noget: $P(X_5 = j \mid X_2 = i) = (P^3)_{ij}$.
+Only the time difference matters: $P(X_5 = j \mid X_2 = i) = (P^3)_{ij}$.
 
-Med startfordelingen $\pi^{(0)} = (P(X_0 = i))_{i \in S}$ skrevet som rækkevektor er
+With the initial distribution $\pi^{(0)} = (P(X_0 = i))_{i \in S}$ written as a row vector,
 
 $$\pi^{(n)} = \pi^{(0)} P^n, \qquad P(X_n = j) = \sum_{i \in S} P(X_0 = i)\, p_{ij}^{(n)}, \qquad E[X_n] = \sum_{j \in S} j\, P(X_n = j).$$
 
-Baglæns i tid bruges Bayes' formel:
+Backwards in time, use Bayes' rule:
 
 $$P(X_0 = i \mid X_n = j) = \frac{p_{ij}^{(n)}\, P(X_0 = i)}{P(X_n = j)}.$$
 
-Kæden $Y_n = X_{kn}$ (hvert $k$'te trin) er en Markovkæde med overgangsmatrix $P^k$.
+The chain $Y_n = X_{kn}$ (every $k$th step) is a Markov chain with transition matrix $P^k$.
 
-I R: `P %*% P` er $P^2$ (ikke `P * P`, som ganger element for element), og `pi0 %*% P %*% P` er $\pi^{(2)}$.
+In R: `P %*% P` is $P^2$ (not `P * P`, which multiplies element by element), and `pi0 %*% P %*% P` is $\pi^{(2)}$.
 
-## Klasser, rekurrens og periode {#mk-klasser}
+## Classes, recurrence and period {#mk-klasser}
 
 *[IPSR] 11.2.4 Classification of states.*
 
-| Begreb | Betydning |
+| Concept | Meaning |
 |---|---|
-| $j$ er tilgængelig fra $i$ ($i \to j$) | $p_{ij}^{(n)} > 0$ for et $n \ge 0$: der er en vej af pile fra $i$ til $j$ |
-| $i$ og $j$ kommunikerer ($i \leftrightarrow j$) | $i \to j$ og $j \to i$ |
-| Klasse | Tilstande, der kommunikerer indbyrdes. Klasserne deler $S$ op |
-| Irreducibel | Kun én klasse: alle tilstande kommunikerer |
-| Rekurrent tilstand | Starter kæden i $i$, vender den tilbage til $i$ med sandsynlighed 1 |
-| Transient tilstand | Der er positiv sandsynlighed for aldrig at vende tilbage |
-| Absorberende tilstand | $p_{ii} = 1$ |
-| Periode $d(i)$ | Største fælles divisor af $\{n \ge 1 : p_{ii}^{(n)} > 0\}$ |
-| Aperiodisk | $d(i) = 1$ |
+| $j$ is accessible from $i$ ($i \to j$) | $p_{ij}^{(n)} > 0$ for some $n \ge 0$: there is a path of arrows from $i$ to $j$ |
+| $i$ and $j$ communicate ($i \leftrightarrow j$) | $i \to j$ and $j \to i$ |
+| Class | States that communicate with each other. The classes partition $S$ |
+| Irreducible | Only one class: all states communicate |
+| Recurrent state | If the chain starts in $i$, it returns to $i$ with probability 1 |
+| Transient state | There is a positive probability of never returning |
+| Absorbing state | $p_{ii} = 1$ |
+| Period $d(i)$ | The greatest common divisor of $\{n \ge 1 : p_{ii}^{(n)} > 0\}$ |
+| Aperiodic | $d(i) = 1$ |
 
-Regler for en **endelig** kæde:
+Rules for a **finite** chain:
 
-- Rekurrens, transiens og periode er egenskaber ved klassen: alle tilstande i en klasse har samme type og samme periode.
-- En klasse er rekurrent, netop når den er **lukket** (ingen pil fører ud af klassen). En klasse med en pil ud er transient.
-- En endelig kæde har mindst én rekurrent klasse, og en endelig irreducibel kæde har kun rekurrente tilstande.
-- Har en tilstand en løkke ($p_{ii} > 0$), er dens klasse aperiodisk.
-- Kan man vende tilbage til $i$ i både $n$ og $n + 1$ trin, er perioden 1.
+- Recurrence, transience and period are class properties: all states in a class have the same type and the same period.
+- A class is recurrent exactly when it is **closed** (no arrow leads out of the class). A class with an arrow out is transient.
+- A finite chain has at least one recurrent class, and a finite irreducible chain has only recurrent states.
+- If a state has a loop ($p_{ii} > 0$), its class is aperiodic.
+- If you can return to $i$ in both $n$ and $n + 1$ steps, the period is 1.
 
-## Stationær fordeling og grænsefordeling {#mk-stationaer}
+## Stationary distribution and limiting distribution {#mk-stationaer}
 
 *[IPSR] 11.2.6 Stationary and limiting distributions.*
 
-En fordeling $\pi = (\pi_j)_{j \in S}$ er **stationær**, når
+A distribution $\pi = (\pi_j)_{j \in S}$ is **stationary** when
 
-$$\pi = \pi P, \qquad \sum_{j \in S} \pi_j = 1, \qquad \text{dvs. } \pi_j = \sum_{k \in S} \pi_k\, p_{kj} \text{ for alle } j.$$
+$$\pi = \pi P, \qquad \sum_{j \in S} \pi_j = 1, \qquad \text{i.e. } \pi_j = \sum_{k \in S} \pi_k\, p_{kj} \text{ for all } j.$$
 
-Starter kæden i $\pi$, har alle $X_n$ fordelingen $\pi$. Ligningerne læses **søjlevis** i $P$. Én af dem er overflødig og erstattes af $\sum_j \pi_j = 1$.
+If the chain starts in $\pi$, all $X_n$ have the distribution $\pi$. The equations are read **column by column** in $P$. One of them is redundant and is replaced by $\sum_j \pi_j = 1$.
 
-**Grænsefordelingen** er $\pi_j = \lim_{n \to \infty} P(X_n = j \mid X_0 = i)$, når grænsen findes og er den samme for alle $i$.
+**The limiting distribution** is $\pi_j = \lim_{n \to \infty} P(X_n = j \mid X_0 = i)$, when the limit exists and is the same for all $i$.
 
-Sætning for en endelig kæde, der er irreducibel og aperiodisk:
+Theorem for a finite chain that is irreducible and aperiodic:
 
-1. $\pi = \pi P$, $\sum_j \pi_j = 1$ har præcis én løsning.
-2. Løsningen er grænsefordelingen: $\pi_j = \lim_{n \to \infty} P(X_n = j \mid X_0 = i)$ for alle $i, j$.
-3. Middelventetiden tilbage til $j$ er $r_j = \dfrac{1}{\pi_j}$.
+1. $\pi = \pi P$, $\sum_j \pi_j = 1$ has exactly one solution.
+2. The solution is the limiting distribution: $\pi_j = \lim_{n \to \infty} P(X_n = j \mid X_0 = i)$ for all $i, j$.
+3. The mean return time to $j$ is $r_j = \dfrac{1}{\pi_j}$.
 
-| Kæden har | Stationær fordeling | Grænsefordeling |
+| The chain has | Stationary distribution | Limiting distribution |
 |---|---|---|
-| Én klasse, aperiodisk | Entydig | Ja, lig $\pi$ |
-| Én klasse, periode $d > 1$ | Entydig | Nej: $P^n$ skifter mellem $d$ matricer |
-| Én rekurrent klasse og transiente tilstande | Entydig, med $\pi_i = 0$ for de transiente | Ja, hvis den rekurrente klasse er aperiodisk |
-| To eller flere rekurrente klasser | Ikke entydig: $\pi = a\,\pi^{(1)} + (1 - a)\,\pi^{(2)}$ for $0 \le a \le 1$ | Nej: grænsen afhænger af starten |
+| One class, aperiodic | Unique | Yes, equal to $\pi$ |
+| One class, period $d > 1$ | Unique | No: $P^n$ alternates between $d$ matrices |
+| One recurrent class and transient states | Unique, with $\pi_i = 0$ for the transient ones | Yes, if the recurrent class is aperiodic |
+| Two or more recurrent classes | Not unique: $\pi = a\,\pi^{(1)} + (1 - a)\,\pi^{(2)}$ for $0 \le a \le 1$ | No: the limit depends on the start |
 
-Andelen af tiden, kæden i det lange løb er i tilstand $j$, er $\pi_j$.
+The fraction of time the chain spends in state $j$ in the long run is $\pi_j$.
 
-## Absorption og ventetider (første skridt-analyse) {#mk-absorption}
+## Absorption and waiting times (first-step analysis) {#mk-absorption}
 
 *[IPSR] 11.2.5 Using the law of total probability with recursion (absorption probabilities, mean hitting times, mean return times).*
 
-Idéen er at betinge med det første skridt (loven om total sandsynlighed).
+The idea is to condition on the first step (the law of total probability).
 
-**Absorptionssandsynlighed.** Lad $a_i = P(\text{kæden når } l \text{ før de andre lukkede klasser} \mid X_0 = i)$. Så er
+**Absorption probability.** Let $a_i = P(\text{the chain reaches } l \text{ before the other closed classes} \mid X_0 = i)$. Then
 
-$$a_l = 1, \qquad a_j = 0 \text{ for tilstande, hvorfra } l \text{ ikke kan nås}, \qquad a_i = \sum_{k \in S} p_{ik}\, a_k \text{ ellers}.$$
+$$a_l = 1, \qquad a_j = 0 \text{ for states from which } l \text{ cannot be reached}, \qquad a_i = \sum_{k \in S} p_{ik}\, a_k \text{ otherwise}.$$
 
-**Middelventetid.** Lad $t_i = E[\text{antal skridt, til kæden rammer } l \mid X_0 = i]$. Så er
+**Mean hitting time.** Let $t_i = E[\text{number of steps until the chain hits } l \mid X_0 = i]$. Then
 
 $$t_l = 0, \qquad t_i = 1 + \sum_{k \in S} p_{ik}\, t_k \text{ for } i \ne l.$$
 
-Tallet 1 er det skridt, der lige er taget. Kan kæden undgå $l$ for altid, er $t_i = \infty$.
+The number 1 is the step just taken. If the chain can avoid $l$ forever, $t_i = \infty$.
 
-**Forventet tid til absorption** er det samme med $t_i = 0$ for alle absorberende (rekurrente) tilstande.
+**Expected time to absorption** is the same with $t_i = 0$ for all absorbing (recurrent) states.
 
-**Middelventetid tilbage** (mean return time) til $l$:
+**Mean return time** to $l$:
 
-$$r_l = 1 + \sum_{k \in S} p_{lk}\, t_k, \qquad r_l = \frac{1}{\pi_l} \text{ for en endelig irreducibel kæde}.$$
+$$r_l = 1 + \sum_{k \in S} p_{lk}\, t_k, \qquad r_l = \frac{1}{\pi_l} \text{ for a finite irreducible chain}.$$
 
-På besvarelsen: skriv ligningssystemet op, og løs det i R med `solve(A, b)`.
+In the answer: write down the system of equations, and solve it in R with `solve(A, b)`.

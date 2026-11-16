@@ -67,7 +67,7 @@ note_section_tag <- function(s, show_chapter = FALSE) {
 formula_panel <- function(ids) {
   ids <- ids[ids %in% names(NOTES)]
   tags$details(class = "formulas",
-    tags$summary("Formler og definitioner"),
+    tags$summary("Formulas and definitions"),
     lapply(NOTES[ids], note_section_tag)
   )
 }

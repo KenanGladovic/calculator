@@ -1,78 +1,78 @@
-# Kapitel 3: Diskrete stokastiske variable
+# Chapter 3: Discrete random variables
 
-## Stokastisk variabel og sandsynlighedsfunktion {#pmf}
+## Random variable and probability mass function {#pmf}
 
 *[IPSR] 3.1.1 Random variables, 3.1.2 Discrete random variables, 3.1.3 Probability mass function (PMF).*
 
-En stokastisk variabel $X$ er en funktion fra udfaldsrummet til de reelle tal. Den er diskret, hvis værdimængden $R_X$ er endelig eller tællelig.
+A random variable $X$ is a function from the sample space to the real numbers. It is discrete if the range $R_X$ is finite or countable.
 
-Sandsynlighedsfunktionen (PMF): $P_X(x) = P(X = x)$.
+The probability mass function (PMF): $P_X(x) = P(X = x)$.
 
 - $0 \le P_X(x) \le 1$
-- $\sum_{x \in R_X} P_X(x) = 1$ (bruges til at finde en ukendt konstant $c$)
+- $\sum_{x \in R_X} P_X(x) = 1$ (used to find an unknown constant $c$)
 - $P(X \in A) = \sum_{x \in A} P_X(x)$
 
-## Uafhængige stokastiske variable {#uafh-sv}
+## Independent random variables {#uafh-sv}
 
 *[IPSR] 3.1.4 Independent random variables.*
 
-$X$ og $Y$ er uafhængige hvis $P(X = x, Y = y) = P(X = x)\,P(Y = y)$ for alle $x, y$.
+$X$ and $Y$ are independent if $P(X = x, Y = y) = P(X = x)\,P(Y = y)$ for all $x, y$.
 
-## Fordelingsfunktion (CDF) {#cdf}
+## Cumulative distribution function (CDF) {#cdf}
 
 *[IPSR] 3.2.1 Cumulative distribution function (CDF).*
 
 $$F_X(x) = P(X \le x)$$
 
-- Voksende, højrekontinuert, $F_X(-\infty) = 0$ og $F_X(\infty) = 1$
-- Diskret: trappefunktion med spring $P(X = x)$ i hvert $x \in R_X$
+- Non-decreasing, right-continuous, $F_X(-\infty) = 0$ and $F_X(\infty) = 1$
+- Discrete: a step function with jumps $P(X = x)$ at each $x \in R_X$
 - $P(a < X \le b) = F_X(b) - F_X(a)$
 
-For heltallig $X$ (vigtigt ved $<$ og $\ge$):
+For integer-valued $X$ (important with $<$ and $\ge$):
 
-| Hændelse | Omskrevet |
+| Event | Rewritten |
 |---|---|
 | $P(X < x)$ | $P(X \le x - 1) = F(x-1)$ |
 | $P(X \ge x)$ | $1 - F(x - 1)$ |
 | $P(X > x)$ | $1 - F(x)$ |
 | $P(a \le X \le b)$ | $F(b) - F(a - 1)$ |
 
-## Middelværdi og LOTUS {#middelvaerdi}
+## Expected value and LOTUS {#middelvaerdi}
 
-*[IPSR] 3.2.2 Expectation og 3.2.3 Functions of random variables (Law of the unconscious statistician, LOTUS).*
+*[IPSR] 3.2.2 Expectation and 3.2.3 Functions of random variables (Law of the unconscious statistician, LOTUS).*
 
 $$E[X] = \sum_{x \in R_X} x\,P_X(x)$$
 
-**LOTUS** (law of the unconscious statistician): $E[g(X)] = \sum_x g(x)\,P_X(x)$. Man behøver ikke først finde fordelingen af $g(X)$.
+**LOTUS** (law of the unconscious statistician): $E[g(X)] = \sum_x g(x)\,P_X(x)$. You do not need to find the distribution of $g(X)$ first.
 
-**Linearitet**: $E[aX + b] = aE[X] + b$ og $E[X + Y] = E[X] + E[Y]$, altid, også for afhængige variable.
+**Linearity**: $E[aX + b] = aE[X] + b$ and $E[X + Y] = E[X] + E[Y]$, always, also for dependent variables.
 
-Faldgrube: $E[g(X)] \ne g(E[X])$ generelt, fx $E[X^2] \ne (E[X])^2$ og $E[1/X] \ne 1/E[X]$.
+Pitfall: $E[g(X)] \ne g(E[X])$ in general, e.g. $E[X^2] \ne (E[X])^2$ and $E[1/X] \ne 1/E[X]$.
 
-## Funktioner af stokastiske variable {#funktion-sv}
+## Functions of random variables {#funktion-sv}
 
 *[IPSR] 3.2.3 Functions of random variables.*
 
-For $Y = g(X)$ er $R_Y = \{g(x) : x \in R_X\}$ og
+For $Y = g(X)$, $R_Y = \{g(x) : x \in R_X\}$ and
 $$P_Y(y) = \sum_{x:\, g(x) = y} P_X(x)$$
 
-Saml altså sandsynligheden fra alle $x$, der giver samme $y$.
+So collect the probability from all $x$ that give the same $y$.
 
-## Varians og spredning {#varians}
+## Variance and standard deviation {#varians}
 
 *[IPSR] 3.2.4 Variance.*
 
 $$\operatorname{Var}(X) = E\big[(X - \mu)^2\big] = E[X^2] - (E[X])^2, \qquad \sigma_X = \sqrt{\operatorname{Var}(X)}$$
 
-- $\operatorname{Var}(aX + b) = a^2 \operatorname{Var}(X)$ (konstanten $b$ forsvinder)
-- $\operatorname{Var}(X + Y) = \operatorname{Var}(X) + \operatorname{Var}(Y)$ **hvis** $X$ og $Y$ er uafhængige
-- $\operatorname{Var}(X) \ge 0$, og $= 0$ kun hvis $X$ er konstant
+- $\operatorname{Var}(aX + b) = a^2 \operatorname{Var}(X)$ (the constant $b$ disappears)
+- $\operatorname{Var}(X + Y) = \operatorname{Var}(X) + \operatorname{Var}(Y)$ **if** $X$ and $Y$ are independent
+- $\operatorname{Var}(X) \ge 0$, and $= 0$ only if $X$ is constant
 
-## Diskrete standardfordelinger {#diskrete-fordelinger}
+## Discrete special distributions {#diskrete-fordelinger}
 
 *[IPSR] 3.1.5 Special distributions.*
 
-| Fordeling | $P(X = x)$ | $R_X$ | $E[X]$ | $\operatorname{Var}(X)$ |
+| Distribution | $P(X = x)$ | $R_X$ | $E[X]$ | $\operatorname{Var}(X)$ |
 |---|---|---|---|---|
 | $\text{Bernoulli}(p)$ | $p^x(1-p)^{1-x}$ | $\{0, 1\}$ | $p$ | $p(1-p)$ |
 | $\text{Binomial}(n, p)$ | $\binom{n}{x}p^x(1-p)^{n-x}$ | $0, \ldots, n$ | $np$ | $np(1-p)$ |
@@ -81,24 +81,24 @@ $$\operatorname{Var}(X) = E\big[(X - \mu)^2\big] = E[X^2] - (E[X])^2, \qquad \si
 | $\text{Hypergeom}(b, r, k)$ | $\frac{\binom{b}{x}\binom{r}{k-x}}{\binom{b+r}{k}}$ | $\max(0,k-r), \ldots, \min(k,b)$ | $\frac{kb}{b+r}$ | $\frac{kbr(b+r-k)}{(b+r)^2(b+r-1)}$ |
 | $\text{Poisson}(\lambda)$ | $\frac{e^{-\lambda}\lambda^x}{x!}$ | $0, 1, 2, \ldots$ | $\lambda$ | $\lambda$ |
 
-Hvornår hvilken:
+When to use which:
 
-- **Bernoulli**: ét forsøg, succes eller ej.
-- **Binomial**: antal succeser i $n$ uafhængige forsøg med samme $p$. Summen af $n$ Bernoulli.
-- **Geometric**: antal forsøg indtil første succes. Hukommelsesløs.
-- **Pascal**: antal forsøg indtil $m$'te succes. Summen af $m$ uafhængige Geometric.
-- **Hypergeometric**: antal "blå" ved $k$ udtrækninger **uden** tilbagelægning fra $b$ blå og $r$ røde.
-- **Poisson**: antal hændelser i et tidsrum ved konstant rate. Approksimerer Binomial$(n, p)$ med $\lambda = np$, når $n$ er stor og $p$ lille.
+- **Bernoulli**: one trial, success or not.
+- **Binomial**: number of successes in $n$ independent trials with the same $p$. The sum of $n$ Bernoulli.
+- **Geometric**: number of trials until the first success. Memoryless.
+- **Pascal**: number of trials until the $m$th success. The sum of $m$ independent Geometric.
+- **Hypergeometric**: number of "blue" in $k$ draws **without** replacement from $b$ blue and $r$ red.
+- **Poisson**: number of events in a time period at a constant rate. Approximates Binomial$(n, p)$ with $\lambda = np$ when $n$ is large and $p$ small.
 
-Summer: Binomial$(n,p)$ + Binomial$(m,p)$ = Binomial$(n+m,p)$ og Poisson$(\lambda_1)$ + Poisson$(\lambda_2)$ = Poisson$(\lambda_1 + \lambda_2)$, når de er uafhængige.
+Sums: Binomial$(n,p)$ + Binomial$(m,p)$ = Binomial$(n+m,p)$ and Poisson$(\lambda_1)$ + Poisson$(\lambda_2)$ = Poisson$(\lambda_1 + \lambda_2)$, when they are independent.
 
-## R: diskrete fordelinger {#r-diskret}
+## R: discrete distributions {#r-diskret}
 
 *[IPSR] 3.1.5 Special distributions.*
 
-Hver fordeling har fire funktioner: `d` (PMF), `p` (CDF), `q` (fraktil), `r` (simulering).
+Each distribution has four functions: `d` (PMF), `p` (CDF), `q` (quantile), `r` (simulation).
 
-| [IPSR] | $P(X = x)$ i R | $P(X \le x)$ i R |
+| [IPSR] | $P(X = x)$ in R | $P(X \le x)$ in R |
 |---|---|---|
 | $\text{Binomial}(n, p)$ | `dbinom(x, n, p)` | `pbinom(x, n, p)` |
 | $\text{Geometric}(p)$ | `dgeom(x - 1, p)` | `pgeom(x - 1, p)` |
@@ -106,8 +106,8 @@ Hver fordeling har fire funktioner: `d` (PMF), `p` (CDF), `q` (fraktil), `r` (si
 | $\text{Hypergeom}(b, r, k)$ | `dhyper(x, b, r, k)` | `phyper(x, b, r, k)` |
 | $\text{Poisson}(\lambda)$ | `dpois(x, lambda)` | `ppois(x, lambda)` |
 
-**Faldgrube**: R's `dgeom` og `dnbinom` tæller fiaskoer, [IPSR] tæller forsøg. Derfor `x - 1` og `x - m`.
+**Pitfall**: R's `dgeom` and `dnbinom` count failures, [IPSR] counts trials. Hence `x - 1` and `x - m`.
 
-Øvre hale: `1 - pbinom(x, n, p)` eller `pbinom(x, n, p, lower.tail = FALSE)` giver $P(X > x)$.
+Upper tail: `1 - pbinom(x, n, p)` or `pbinom(x, n, p, lower.tail = FALSE)` gives $P(X > x)$.
 
-Simulering: `mean(rbinom(1e5, 10, 0.3) >= 3)` estimerer $P(X \ge 3)$.
+Simulation: `mean(rbinom(1e5, 10, 0.3) >= 3)` estimates $P(X \ge 3)$.

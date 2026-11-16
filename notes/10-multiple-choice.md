@@ -1,41 +1,41 @@
 # Multiple choice
 
-Ikke fra [IPSR]. Hjælp til opgaverne "List uden argumenter alle korrekte udsagn blandt de 10 nedenstående".
+Not from [IPSR]. Help for the problems "List without arguments all correct statements among the 10 below".
 
-## Sådan læses multiple choice-tjekket {#mc-tjek}
+## How to read the multiple choice check {#mc-tjek}
 
-Hvert udsagn får en af disse domme:
+Each statement gets one of these verdicts:
 
-| Dom | Betyder |
+| Verdict | Means |
 |---|---|
-| Sikkert sand | Eksakt regnet, eller simuleret så præcist, at hele usikkerhedsintervallet ligger inden for tolerancen |
-| Sikkert falsk | Eksakt forkert, eller hele usikkerhedsintervallet ligger uden for tolerancen |
-| I tvivl | Simuleringen kan ikke afgøre det. Regn det eksakt i hånden |
-| Sand for alle afprøvede værdier | Gælder for de parameterværdier, der er prøvet. Det er **ikke** et bevis |
-| Kan ikke tjekkes | Fx er den fælles fordeling af to variable ikke givet |
+| Certainly true | Computed exactly, or simulated so precisely that the whole uncertainty interval lies within the tolerance |
+| Certainly false | Exactly wrong, or the whole uncertainty interval lies outside the tolerance |
+| Uncertain | The simulation cannot decide it. Compute it exactly by hand |
+| True for all values tried | Holds for the parameter values tried. It is **not** a proof |
+| Cannot be checked | E.g. the joint distribution of two variables is not given |
 
-- **Eksakt først.** Diskrete variable opremses (den simultane PMF opstilles), polynomier regnes med momenter, produkter af funktioner af uafhængige variable faktoriseres ($E[f(X)g(Y)] = E[f(X)]E[g(Y)]$, Ugeseddel 8), lineære kombinationer af normalfordelte er normalfordelte, og én eller to kontinuerte variable integreres numerisk.
-- **Simulering kun til sidst.** Usikkerheden findes ved at dele simuleringen i 100 portioner. Dommen bruger $\pm 4$ standardfejl, fordi der er 10 udsagn: med $\pm 2$ ville et af dem ofte blive forkert ved et tilfælde.
-- **Tolerancen** afhænger af, hvordan tallet er skrevet. $0.57$ er afrundet til to decimaler, så forskelle under $0.005$ tæller som lighed. $2/3$ og $e^{-3}$ er eksakte.
-- Simulering kan aldrig vise, at to tal er præcis ens, eller skelne $<$ fra $\le$. Derfor står sådanne udsagn som "i tvivl", hvis der ikke findes en eksakt metode.
-- **Uafhængighed skal skrives** i scenariet. Er X og Z ikke erklæret uafhængige, tjekkes intet, der kræver deres fælles fordeling.
+- **Exact first.** Discrete variables are enumerated (the joint PMF is set up), polynomials are computed with moments, products of functions of independent variables are factorized ($E[f(X)g(Y)] = E[f(X)]E[g(Y)]$, Ugeseddel 8), linear combinations of normal variables are normal, and one or two continuous variables are integrated numerically.
+- **Simulation only as a last resort.** The uncertainty is found by splitting the simulation into 100 batches. The verdict uses $\pm 4$ standard errors, because there are 10 statements: with $\pm 2$ one of them would often be wrong by chance.
+- **The tolerance** depends on how the number is written. $0.57$ is rounded to two decimals, so differences below $0.005$ count as equality. $2/3$ and $e^{-3}$ are exact.
+- Simulation can never show that two numbers are exactly equal, or tell $<$ from $\le$. Therefore such statements are "uncertain" if there is no exact method.
+- **Independence must be written** in the scenario. If X and Z are not declared independent, nothing that requires their joint distribution is checked.
 
-## Multiple choice: typiske fælder {#mc-faelder}
+## Multiple choice: typical traps {#mc-faelder}
 
-| Udsagn | Rigtigt eller forkert |
+| Statement | Right or wrong |
 |---|---|
-| $X_1, \ldots, X_k$ uafhængige $N(0, 1)$ ⇒ $X_1^2 + \dots + X_k^2 \sim \chi^2(k)$ | Rigtigt. Kun **standard**normale: $\left(\frac{X - \mu}{\sigma}\right)^2 \sim \chi^2(1)$, ikke $X^2$ |
-| $\frac{\bar X - \mu}{S/\sqrt n} \sim t(n - 1)$ for normalfordelte | Rigtigt. Med kendt $\sigma$ i stedet for $S$ er den $N(0, 1)$ |
-| $aX + bY + c$ for uafhængige normalfordelte | $N(a\mu_X + b\mu_Y + c,\ a^2\sigma_X^2 + b^2\sigma_Y^2)$. Fortegnet på $b$ forsvinder i variansen: $\operatorname{Var}(X - Y) = \operatorname{Var}(X) + \operatorname{Var}(Y)$ |
-| Poisson$(\lambda_1)$ + Poisson$(\lambda_2)$ uafhængige | Poisson$(\lambda_1 + \lambda_2)$. Men $Y - X$ er **ikke** Poisson (kan være negativ), og $2X$ er ikke Poisson |
-| $P(A \cup B) = P(A)P(B)$ | Forkert. For uafhængige er $P(A \cup B) = P(A) + P(B) - P(A)P(B)$ |
-| $\operatorname{Cov}(X + 2, Y + 3)$ | $= \operatorname{Cov}(X, Y)$. Konstanter giver ingen ekstra led, og $\operatorname{Cov}(X, 3) = 0$ |
-| $\operatorname{Var}(aX + b)$ | $= a^2 \operatorname{Var}(X)$. Konstanten $b$ forsvinder, og $a$ kommer i anden |
-| $\operatorname{Cov}(X, Y) = 0$ ⇒ uafhængige | Forkert. Det omvendte gælder: uafhængige ⇒ $\operatorname{Cov} = 0$ |
-| $E[f(X)g(Y)] = E[f(X)]E[g(Y)]$ | Rigtigt, når $X$ og $Y$ er uafhængige (Ugeseddel 8). Men $E\left[\frac{f(X)}{g(Y)}\right] \ne \frac{E[f(X)]}{E[g(Y)]}$ |
-| 95 %-konfidensintervallet indeholder $\mu$ med sandsynlighed 95 % | Forkert formuleret. Intervallet er tilfældigt, $\mu$ er fast: 95 % af intervallerne, lavet på denne måde, indeholder $\mu$ |
-| p-værdien er sandsynligheden for, at $H_0$ er sand | Forkert. Den er sandsynligheden under $H_0$ for et resultat mindst lige så ekstremt som det observerede |
-| Signifikansniveau $\alpha$ | Sandsynligheden for type I-fejl: at forkaste $H_0$, når $H_0$ er sand. Type II-fejl: at acceptere $H_0$, når $H_1$ er sand |
-| $S^2 = \frac{1}{n-1}\sum (X_i - \bar X)^2$ | Unbiased for $\sigma^2$, men **ikke** MLE. MLE for normalfordelingen bruger $\frac1n$ og er biased |
-| Hukommelsesløshed | Gælder for Exponential ($P(X > s + t \mid X > s) = P(X > t)$) og Geometric, ikke for Poisson |
-| Medianen af en diskret variabel | Kan være ikke-entydig (Ugeseddel 4 og 7) |
+| $X_1, \ldots, X_k$ independent $N(0, 1)$ ⇒ $X_1^2 + \dots + X_k^2 \sim \chi^2(k)$ | Right. Only **standard** normal: $\left(\frac{X - \mu}{\sigma}\right)^2 \sim \chi^2(1)$, not $X^2$ |
+| $\frac{\bar X - \mu}{S/\sqrt n} \sim t(n - 1)$ for normal data | Right. With known $\sigma$ instead of $S$ it is $N(0, 1)$ |
+| $aX + bY + c$ for independent normal variables | $N(a\mu_X + b\mu_Y + c,\ a^2\sigma_X^2 + b^2\sigma_Y^2)$. The sign of $b$ disappears in the variance: $\operatorname{Var}(X - Y) = \operatorname{Var}(X) + \operatorname{Var}(Y)$ |
+| Poisson$(\lambda_1)$ + Poisson$(\lambda_2)$ independent | Poisson$(\lambda_1 + \lambda_2)$. But $Y - X$ is **not** Poisson (it can be negative), and $2X$ is not Poisson |
+| $P(A \cup B) = P(A)P(B)$ | Wrong. For independent events $P(A \cup B) = P(A) + P(B) - P(A)P(B)$ |
+| $\operatorname{Cov}(X + 2, Y + 3)$ | $= \operatorname{Cov}(X, Y)$. Constants give no extra terms, and $\operatorname{Cov}(X, 3) = 0$ |
+| $\operatorname{Var}(aX + b)$ | $= a^2 \operatorname{Var}(X)$. The constant $b$ disappears, and $a$ is squared |
+| $\operatorname{Cov}(X, Y) = 0$ ⇒ independent | Wrong. The converse holds: independent ⇒ $\operatorname{Cov} = 0$ |
+| $E[f(X)g(Y)] = E[f(X)]E[g(Y)]$ | Right when $X$ and $Y$ are independent (Ugeseddel 8). But $E\left[\frac{f(X)}{g(Y)}\right] \ne \frac{E[f(X)]}{E[g(Y)]}$ |
+| The 95 % confidence interval contains $\mu$ with probability 95 % | Wrongly phrased. The interval is random, $\mu$ is fixed: 95 % of the intervals made this way contain $\mu$ |
+| The P-value is the probability that $H_0$ is true | Wrong. It is the probability under $H_0$ of a result at least as extreme as the observed one |
+| Significance level $\alpha$ | The probability of a type I error: rejecting $H_0$ when $H_0$ is true. Type II error: accepting $H_0$ when $H_1$ is true |
+| $S^2 = \frac{1}{n-1}\sum (X_i - \bar X)^2$ | Unbiased for $\sigma^2$, but **not** the MLE. The MLE for the normal distribution uses $\frac1n$ and is biased |
+| Memoryless property | Holds for Exponential ($P(X > s + t \mid X > s) = P(X > t)$) and Geometric, not for Poisson |
+| The median of a discrete variable | Can be non-unique (Ugeseddel 4 and 7) |
