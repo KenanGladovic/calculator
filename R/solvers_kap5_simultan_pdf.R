@@ -245,7 +245,7 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
             a = ct(fx0), b = ct(fy0), p = ct(fx0 * fy0), f = val_tex(f0))),
         step("Altså er \\(X\\) og \\(Y\\) ikke uafhængige.")))
     }
-    answers <- c(answers, list(answer("X \\text{ og } Y \\text{ uafhængige}", if (same) "\\text{ja}" else "\\text{nej}", rel = ":")))
+    answers <- c(answers, list(answer("X \\text{ og } Y \\text{ uafhængige}", if (same) "\\text{yes}" else "\\text{no}", rel = ":")))
   }
 
   # Integral over D (eller D ∩ A) i den bedste rækkefølge

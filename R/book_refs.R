@@ -90,9 +90,9 @@ SHEET_REFS <- list(
   saetning_a2   = list(name = "Sætning A′", sheet = "9"),
   thm41         = list(name = "Theorem 4.1′", sheet = "6"),
   saetning_b    = list(name = "Sætning B", sheet = "8"),
-  uafh_generelt = list(name = "Uafhængighed generelt", sheet = "8"),
+  uafh_generelt = list(name = "Independence in general", sheet = "8"),
   saetning_c    = list(name = "Sætning C", sheet = "10"),
-  median        = list(name = "Median", sheet = "4 og 7"),
+  median        = list(name = "Median", sheet = "4 and 7"),
   gamma_fkt     = list(name = "Γ-funktionen", sheet = "7"),
   analyse       = list(name = "Analyse", sheet = "1")
 )

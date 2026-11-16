@@ -13,7 +13,7 @@ falling <- function(n, k) if (k == 0) 1 else prod(seq(n - k + 1, n))
 solve_komb <- function(type, n = NULL, k = NULL, counts = NULL) {
   if (type != "multinomial") {
     if (type %in% c("ordnet_uden", "uordnet_uden") && k > n) {
-      stop("Uden tilbagelægning kan k ikke være større end n.", call. = FALSE)
+      stop("Without replacement k cannot be larger than n.", call. = FALSE)
     }
   }
   switch(type,
@@ -22,7 +22,7 @@ solve_komb <- function(type, n = NULL, k = NULL, counts = NULL) {
       new_result(
         list(answer("\\text{antal}", val)),
         list(
-          step(paste("Rækkefølgen betyder noget, og hvert element kan vælges igen. Hver af de k pladser kan udfyldes på n måder (multiplikationsprincippet).", book_ref("komb_ordnet_med"))),
+          step(paste("The order matters, and each element can be chosen again. Each of the k places can be filled in n ways (the multiplication principle).", book_ref("komb_ordnet_med"))),
           step(NULL, tpl("n^k = `n`^{`k`} = `v`", n = n, k = k, v = val))
         ),
         code = sprintf("%s^%s", n, k)
@@ -35,7 +35,7 @@ solve_komb <- function(type, n = NULL, k = NULL, counts = NULL) {
       new_result(
         list(answer("P_{n,k}", val)),
         list(
-          step(paste("Rækkefølgen betyder noget, og et element kan ikke vælges igen. Første plads har n muligheder, næste n − 1 osv. (k-permutationer).", book_ref("komb_ordnet_uden"))),
+          step(paste("The order matters, and an element cannot be chosen again. The first place has n options, the next n − 1, etc. (k-permutations).", book_ref("komb_ordnet_uden"))),
           step(NULL, "P_{n,k} = \\frac{n!}{(n-k)!} = n(n-1)\\cdots(n-k+1)"),
           step(NULL, tpl("P_{`n`,`k`} = \\frac{`n`!}{`d`!} = `f` = `v`", n = n, k = k, d = n - k, f = factors, v = val))
         ),
@@ -47,7 +47,7 @@ solve_komb <- function(type, n = NULL, k = NULL, counts = NULL) {
       new_result(
         list(answer(sprintf("\\binom{%s}{%s}", n, k), val)),
         list(
-          step(paste("Rækkefølgen betyder ikke noget, og der er ingen tilbagelægning: antal delmængder med k elementer (binomialkoefficient).", book_ref("komb_uordnet_uden"))),
+          step(paste("The order does not matter, and there is no replacement: the number of subsets with k elements (binomial coefficient).", book_ref("komb_uordnet_uden"))),
           step(NULL, "\\binom{n}{k} = \\frac{n!}{k!\\,(n-k)!}"),
           step(NULL, tpl("\\binom{`n`}{`k`} = \\frac{`n`!}{`k`! \\cdot `d`!} = `v`", n = n, k = k, d = n - k, v = val))
         ),
@@ -59,7 +59,7 @@ solve_komb <- function(type, n = NULL, k = NULL, counts = NULL) {
       new_result(
         list(answer("\\text{antal}", val)),
         list(
-          step(paste("Rækkefølgen betyder ikke noget, og elementer kan vælges flere gange (kugler og streger: k kugler og n − 1 skillestreger).", book_ref("komb_uordnet_med"))),
+          step(paste("The order does not matter, and elements can be chosen several times (stars and bars: k stars and n − 1 bars).", book_ref("komb_uordnet_med"))),
           step(NULL, "\\binom{n+k-1}{k}"),
           step(NULL, tpl("\\binom{`n` + `k` - 1}{`k`} = \\binom{`m`}{`k`} = `v`", n = n, k = k, m = n + k - 1, v = val))
         ),
@@ -68,7 +68,7 @@ solve_komb <- function(type, n = NULL, k = NULL, counts = NULL) {
     },
     multinomial = {
       if (any(counts < 0) || any(abs(counts - round(counts)) > 1e-9)) {
-        stop("Antallene skal være ikke-negative heltal.", call. = FALSE)
+        stop("The counts must be non-negative integers.", call. = FALSE)
       }
       N <- sum(counts)
       val <- factorial(N) / prod(factorial(counts))
@@ -76,7 +76,7 @@ solve_komb <- function(type, n = NULL, k = NULL, counts = NULL) {
       new_result(
         list(answer("\\text{antal}", val)),
         list(
-          step(sprintf("I alt \\(n = %s\\) elementer fordelt på %d grupper med ens elementer inden for hver gruppe. Bytter man om på ens elementer, får man samme ordning, så der divideres med hver gruppes fakultet.", N, length(counts))),
+          step(sprintf("In total \\(n = %s\\) elements divided into %d groups with identical elements within each group. Swapping identical elements gives the same arrangement, so we divide by each group's factorial.", N, length(counts))),
           step(NULL, "\\frac{n!}{n_1!\\, n_2! \\cdots n_r!}"),
           step(NULL, tpl("\\frac{`N`!}{`den`} = `v`", N = N, den = den, v = val))
         ),

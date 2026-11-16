@@ -37,7 +37,7 @@ test_that("ugesedlernes sætninger: noter uden [IPSR]-linje og navngivet i melle
   r <- solve_transform("3*x^2", 0, 1, "-1/2*log(x)")
   expect_match(txt(r), "Ugeseddel 6, Theorem 4.1′", fixed = TRUE)
   r <- solve_joint_pdf("y", "0 <= x <= 2, 0 <= y <= 1")
-  expect_match(txt(r), "Uafhængighed generelt", fixed = TRUE)
+  expect_match(txt(r), "Independence in general", fixed = TRUE)
   d <- function(dist, ...) list(kind = "dist", dist = dist, P = list(...))
   r <- solve_cov("x - y^2", "x + y^2", "fordelinger", dists = list(x = d("exponential", lambda = 1), y = d("exponential", lambda = 2)))
   expect_match(txt(r), "Sætning A′", fixed = TRUE)

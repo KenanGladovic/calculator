@@ -15,7 +15,7 @@ test_that("kap. 11: n-trins-sandsynligheder (V17/18 Opg 5, S18 Opg 7, V18/19 Opg
   # Klasser: {1} transient, {2, 3} rekurrent
   expect_identical(ans(r, "Transiente klasser"), "\\{1\\}")
   expect_identical(ans(r, "Rekurrente klasser"), "\\{2, 3\\}")
-  expect_identical(ans(r, "Irreducibel"), "\\text{nej}")
+  expect_identical(ans(r, "Irreducibel"), "\\text{no}")
   # Sommer 2018 Opg 7: cyklen starter på Dokk1, P(X2 = 3) = 0.32
   P <- M(0.5, 0.2, 0.3,  0.4, 0.5, 0.1,  0.25, 0.25, 0.5)
   r <- solve_markov(P, pi0 = c(1, 0, 0), questions = list(mq("prob", "X2 = 3")))
@@ -42,8 +42,8 @@ test_that("kap. 11: stationær fordeling og grænsefordeling (V17/18 Opg 6, V18/
   # Vinter 2017/18 Opg 6: irreducibel og aperiodisk, π = (3/8, 19/64, 21/64)
   r <- solve_markov(M(0.3, 0.3, 0.4,  0, 0.4, 0.6,  0.8, 0.2, 0))
   expect_equal(val(r), c(3 / 8, 19 / 64, 21 / 64), tolerance = 1e-6)
-  expect_identical(ans(r, "Irreducibel"), "\\text{ja}")
-  expect_identical(ans(r, "Aperiodisk"), "\\text{ja}")
+  expect_identical(ans(r, "Irreducibel"), "\\text{yes}")
+  expect_identical(ans(r, "Aperiodisk"), "\\text{yes}")
   expect_match(ans(r, "Grænsefordeling"), "ja", fixed = TRUE)
   # Vinter 2018/19 Opg 5: lim P(Xn = 3 | X0 = 1) = π3 = 10/27, alle tilstande rekurrente
   r <- solve_markov(M(0, 1 / 2, 1 / 2,  1 / 3, 0, 2 / 3,  1 / 2, 1 / 2, 0))
@@ -52,7 +52,7 @@ test_that("kap. 11: stationær fordeling og grænsefordeling (V17/18 Opg 6, V18/
   # Sommer 2019 Opg 8: π = (3/8, 19/56, 2/7), entydig
   r <- solve_markov(M(0, 0.6, 0.4,  0.6, 0, 0.4,  0.6, 0.4, 0))
   expect_equal(val(r), c(3 / 8, 19 / 56, 2 / 7), tolerance = 1e-9)
-  expect_identical(ans(r, "entydig"), "\\text{ja}")
+  expect_identical(ans(r, "entydig"), "\\text{yes}")
   # Vinter 2021/22 Opg 7: Jylland og Øerne, 1/3 bor i Jylland i det lange løb
   r <- solve_markov(M(0.9, 0.1,  0.05, 0.95), states = c("J", "Ø"))
   expect_equal(val(r), c(1 / 3, 2 / 3), tolerance = 1e-9)
@@ -78,8 +78,8 @@ test_that("kap. 11: absorption og flere rekurrente klasser (V19/20 Opg 8, V21/22
   r <- solve_markov(P, questions = list(mq("prob", "X3 = 2 | X0 = 3"), mq("absorb", "1", "3")))
   expect_equal(ans(r, "P(X_{3} = 2"), mp(P, 3)[3, 2])
   expect_equal(ans(r, "a_{3 \\to 1}"), 20 / 47)
-  expect_identical(ans(r, "entydig"), "\\text{nej}")          # stationære fordelinger findes, men ikke entydigt
-  expect_identical(ans(r, "Grænsefordeling"), "\\text{nej}")  # afhænger af starten
+  expect_identical(ans(r, "entydig"), "\\text{no}")          # stationære fordelinger findes, men ikke entydigt
+  expect_identical(ans(r, "Grænsefordeling"), "\\text{no}")  # afhænger af starten
   expect_match(ans(r, "Absorberende"), "\\{1, 2\\}", fixed = TRUE)
   # Vinter 2021/22 Opg 8: sandsynligheden for at besøge tilstand 1 fra tilstand 4 er 32/57
   P <- M(1, 0, 0, 0,  0.2, 0.3, 0.2, 0.3,  0, 0, 1, 0,  0.4, 0.2, 0.3, 0.1)
@@ -124,8 +124,8 @@ test_that("kap. 11: periode, Y_n = X_2n og seks tilstande (S21 Opg 8, S23 Opg 7,
   # Sommer 2021 Opg 8: irreducibel og aperiodisk, start (0.7, 0.3, 0, 0), P(X8 = 3)
   P <- M(0, 1 / 3, 1 / 3, 1 / 3,  1 / 2, 0, 1 / 2, 0,  0, 1 / 2, 0, 1 / 2,  1 / 2, 0, 1 / 2, 0)
   r <- solve_markov(P, pi0 = c(0.7, 0.3, 0, 0), questions = list(mq("prob", "X8 = 3")))
-  expect_identical(ans(r, "Irreducibel"), "\\text{ja}")
-  expect_identical(ans(r, "Aperiodisk"), "\\text{ja}")
+  expect_identical(ans(r, "Irreducibel"), "\\text{yes}")
+  expect_identical(ans(r, "Aperiodisk"), "\\text{yes}")
   expect_equal(ans(r, "P(X_{8} = 3)"), as.numeric(c(0.7, 0.3, 0, 0) %*% mp(P, 8))[3])
   # Sommer 2023 Opg 7 (diagram): {1, 2} transient, {3, 4} rekurrent med periode 2
   P <- M(0.4, 0.3, 0.3, 0,  0.5, 0, 0, 0.5,  0, 0, 0, 1,  0, 0, 1, 0)
@@ -135,14 +135,14 @@ test_that("kap. 11: periode, Y_n = X_2n og seks tilstande (S21 Opg 8, S23 Opg 7,
   expect_identical(ans(r, "Rekurrente klasser"), "\\{3, 4\\}")
   expect_match(ans(r, "Aperiodisk"), "d(3) = 2", fixed = TRUE)
   expect_match(ans(r, "\\pi = "), "0,\\ 0,\\ 0.5,\\ 0.5", fixed = TRUE)   # stationær fordeling (0, 0, 1/2, 1/2)
-  expect_identical(ans(r, "Grænsefordeling"), "\\text{nej}")               # periode 2
+  expect_identical(ans(r, "Grænsefordeling"), "\\text{no}")               # periode 2
   expect_equal(nrow(r$extra[[1]]$df), sum(mp(P, 2) > 0))                   # pilene i diagrammet for Y
   # Sommer 2024 Opg 8 (multiple choice): korrekte udsagn er (4), (6), (8), (9), (10)
   P <- M(0, 1, 0, 0, 0, 0,   0, 0, 0.3, 0, 0.7, 0,   0.5, 0, 0, 0.5, 0, 0,
          0, 0, 0, 0.1, 0.9, 0,   0, 0, 0, 0.6, 0.4, 0,   0.15, 0, 0, 0, 0.8, 0.05)
   r <- solve_markov(P, pi0 = c(0, 0, 1, 0, 0, 0), questions = list(mq("prob", "X1 = 5 | X0 = 4"), mq("prob", "X10 <= 4 | X9 = 3"),
                                                                    mq("prob", "X0 = 3, X1 = 4, X2 = 4")))
-  expect_identical(ans(r, "Irreducibel"), "\\text{nej}")                   # (1) falsk
+  expect_identical(ans(r, "Irreducibel"), "\\text{no}")                   # (1) falsk
   expect_identical(ans(r, "Transiente klasser"), "\\{1, 2, 3\\},\\ \\{6\\}")     # (2) falsk: tre klasser
   expect_match(ans(r, "Aperiodisk"), "d(3) = 3", fixed = TRUE)             # (3) falsk
   expect_identical(ans(r, "Rekurrente klasser"), "\\{4, 5\\}")              # (4) sand

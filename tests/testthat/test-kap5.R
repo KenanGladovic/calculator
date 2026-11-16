@@ -20,12 +20,12 @@ test_that("kapitel 5: simultan tæthed (eksamenssæt)", {
   expect_match(ans(r, "f_Y(y)"), "3y^{2}", fixed = TRUE)
   expect_equal(ans(r, "E[Y]"), 5 / 12, tolerance = 1e-9)
   expect_equal(ans(r, "E[X \\cdot Y]"), 1 / 3, tolerance = 1e-9)
-  expect_identical(ans(r, "uafhængige"), "\\text{nej}")
+  expect_identical(ans(r, "uafhængige"), "\\text{no}")
   expect_identical(r$main, 0)
   # Sommer 2019: uniform på enhedskvadratet, P(X < Y/2) = 1/4
   r <- solve_joint_pdf("1", "0 < x < 1, 0 < y < 1", list(q5("prob", "x < y/2")))
   expect_equal(ans(r, "P("), 1 / 4, tolerance = 1e-9)
-  expect_identical(ans(r, "uafhængige"), "\\text{ja}")
+  expect_identical(ans(r, "uafhængige"), "\\text{yes}")
   # Vinter 2022/23: 21y² på 0 ≤ x ≤ 1, 0 ≤ y ≤ x²
   r <- solve_joint_pdf("21*y^2", "0 <= x <= 1, 0 <= y <= x^2", list(q5("prob", "y <= x^3"), q5("var", "1/x^3")))
   expect_match(ans(r, "f_X(x)"), "7x^{6}", fixed = TRUE)
@@ -40,7 +40,7 @@ test_that("kapitel 5: simultan tæthed (eksamenssæt)", {
   expect_equal(ans(r, "E[X \\mid Y"), 1 / (exp(1) - 1), tolerance = 1e-8)
   # Sommer 2026 (reeksamen): y på [0, 2] × [0, 1], uafhængige, P(X² ≤ Y) = 2/5
   r <- solve_joint_pdf("y", "0 <= x <= 2, 0 <= y <= 1", list(q5("prob", "x^2 <= y")))
-  expect_identical(ans(r, "uafhængige"), "\\text{ja}")
+  expect_identical(ans(r, "uafhængige"), "\\text{yes}")
   expect_match(Filter(function(a) identical(a$rel, "\\sim"), r$answers)[[1]]$value, "Uniform", fixed = TRUE)
   expect_equal(ans(r, "P("), 2 / 5, tolerance = 1e-9)
   # Sommer 2021: c·xy² på kvartcirklen giver c = 15 og E[XY] = 2/7
@@ -64,24 +64,24 @@ test_that("kapitel 5: simultan PMF (eksamenssæt)", {
   M <- parse_joint_table("0.05 0.10 0.15; 0.20 0.05 0.15; 0.05 0.15 0.10", 3, 3)
   r <- solve_joint_pmf(0:2, 0:2, M, questions = list(q5("condx", "1")))
   expect_equal(ans(r, "Cov}(X, Y)"), -0.05, tolerance = 1e-12)
-  expect_identical(ans(r, "uafhængige"), "\\text{nej}")
+  expect_identical(ans(r, "uafhængige"), "\\text{no}")
   expect_equal(ans(r, "E[X \\mid Y = 1]"), 0.35 / 0.3, tolerance = 1e-12)
   # Sommer 2026 (reeksamen): udfyld tabellen ud fra marginalerne
   M <- parse_joint_table("1/18 ? ?; ? ? 1/6", 2, 3)
   r <- solve_joint_pmf(0:1, 0:2, M, px = c(1/2, 1/2), py = c(1/9, 4/9, 4/9))
   expect_equal(r$table[["1"]][1:2], c("1/6", "5/18"))
-  expect_identical(ans(r, "uafhængige"), "\\text{nej}")
+  expect_identical(ans(r, "uafhængige"), "\\text{no}")
   expect_error(solve_joint_pmf(0:1, 0:2, M), "entydigt")
   # Vinter 2023/24: formel, P(X = -1, Y = 0) = 1/7 og P(|X| = Y) = 13/21
   r <- solve_joint_pmf(c(-1, 0, 1), 0:1, p_expr = "(2*x^2 + y^2 + 2*x^2*y + 1)/21",
                        questions = list(q5("prob", "x == -1 & y == 0"), q5("prob", "abs(x) == y")))
   expect_equal(v(r, 7), 1 / 7); expect_equal(v(r, 8), 13 / 21)
-  expect_identical(ans(r, "uafhængige"), "\\text{ja}")
+  expect_identical(ans(r, "uafhængige"), "\\text{yes}")
   # Sommer 2024: A = {X = 1} og B = {Y = 2} uafhængige, Z = |X| + Y som tabel med Y
   M <- parse_joint_table("0.03 0.05; 0.10 0.02; 0.25 0.25; 0.12 0.18", 4, 2)
   r <- solve_joint_pmf(c(-2, -1, 1, 2), 2:3, M, questions = list(q5("indep", "x == 1", "y == 2"), q5("joint", "abs(x) + y", "y")))
-  expect_identical(ans(r, "\\{X = 1\\}"), "\\text{ja}")
-  expect_identical(ans(r, "X \\text{ og } Y"), "\\text{nej}")
+  expect_identical(ans(r, "\\{X = 1\\}"), "\\text{yes}")
+  expect_identical(ans(r, "X \\text{ og } Y"), "\\text{no}")
   expect_equal(r$extra[[1]]$df[["2"]][1:3], c("0.35", "0.15", "0"))
   # Komma som decimaltegn
   M <- parse_joint_table("0,20 0,30 0,10\n0,15 0,10 0,15", 2, 3)
@@ -93,7 +93,7 @@ test_that("kapitel 5: punkt valgt tilfældigt fra en mængde ([IPSR] 5.1.6 Probl
   expect_equal(r$table[["P(X = x)"]], c("3/11", "5/11", "3/11", "1"))
   expect_equal(unname(unlist(r$table[4, 2:6])), c("1/11", "3/11", "3/11", "3/11", "1/11"))
   expect_equal(r$extra[[1]]$df[[2]], c("1/3", "1/3", "1/3"))
-  expect_identical(ans(r, "uafhængige"), "\\text{nej}")
+  expect_identical(ans(r, "uafhængige"), "\\text{no}")
   expect_equal(ans(r, "E[X \\cdot {Y}^{2}]"), 0)
   # Formel uden værdier: x og y findes selv, og c findes
   r <- solve_joint_pmf(p_expr = "c*(x^2 + abs(y) <= 2)")

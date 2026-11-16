@@ -80,7 +80,7 @@ joint_questions <- function(grid, pj, questions, ctx) {
       steps <- c(steps, list(step(sprintf("To hændelser er uafhængige, hvis \\(P(A \\cap B) = P(A)P(B)\\) %s:", book_ref("uafh")),
         sprintf("P(%s,\\ %s) = %s %s %s \\cdot %s = P(%s)P(%s)", At, Bt, ptex(pAB), if (same) "=" else "\\ne", ptex(pA),
                 ptex(pB), At, Bt))))
-      answers <- c(answers, list(answer(sprintf("\\{%s\\} \\text{ og } \\{%s\\} \\text{ uafhængige}", At, Bt), if (same) "\\text{ja}" else "\\text{nej}", rel = ":")))
+      answers <- c(answers, list(answer(sprintf("\\{%s\\} \\text{ og } \\{%s\\} \\text{ uafhængige}", At, Bt), if (same) "\\text{yes}" else "\\text{no}", rel = ":")))
     } else if (qq$type %in% c("expect", "var")) {
       g <- num_vals(a, "g")
       ok <- pj > 0 & is.finite(g)
@@ -445,7 +445,7 @@ solve_joint_pmf <- function(xv = NULL, yv = NULL, M = NULL, p_expr = NULL, px = 
   }
   answers <- c(answers, list(answer("E[X]", EX), answer("\\operatorname{Var}(X)", VX), answer("E[Y]", EY), answer("\\operatorname{Var}(Y)", VY),
                              answer("\\operatorname{Cov}(X, Y)", CXY),
-                             answer("X \\text{ og } Y \\text{ uafhængige}", if (indep) "\\text{ja}" else "\\text{nej}",
+                             answer("X \\text{ og } Y \\text{ uafhængige}", if (indep) "\\text{yes}" else "\\text{no}",
                                     rel = ":")))
   code <- c(sprintf("x <- c(%s); y <- c(%s)", paste(rnum(xv), collapse = ", "), paste(rnum(yv), collapse = ", ")),
             code_tab %||% sprintf("joint <- matrix(c(%s), nrow = %d, byrow = TRUE)   # rækker = x, søjler = y",

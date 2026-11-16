@@ -284,7 +284,7 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
   steps <- c(steps, list(step(per_txt, paste(vapply(seq_len(r), function(i) {
     sprintf("d(%s) = %s", states[i], if (is.na(per[i])) "\\text{–}" else fmt(per[i]))
   }, ""), collapse = ", \\quad "))))
-  ja <- function(b) if (b) "\\text{ja}" else "\\text{nej}"
+  ja <- function(b) if (b) "\\text{yes}" else "\\text{no}"
   # Flere klasser: ét svar for de rekurrente og ét for de transiente, så svarene er korte nok til gitteret
   cls_sets <- function(keep) paste(vapply(which(keep), function(k) set_tex(cls_members[[k]]), ""), collapse = ",\\ ")
   cls_answers <- if (irreducible) {
@@ -295,7 +295,7 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
   }
   answers <- c(answers, cls_answers, list(
     answer("\\text{Irreducibel}", ja(irreducible), rel = ":"),
-    answer("\\text{Aperiodisk}", if (aperiodic) "\\text{ja}" else sprintf("\\text{nej, } %s", paste(vapply(which(is.na(per) | per != 1), function(i) {
+    answer("\\text{Aperiodisk}", if (aperiodic) "\\text{yes}" else sprintf("\\text{nej, } %s", paste(vapply(which(is.na(per) | per != 1), function(i) {
       sprintf("d(%s) = %s", states[i], if (is.na(per[i])) "\\text{–}" else fmt(per[i]))
     }, ""), collapse = ",\\ ")), rel = ":")))
   if (length(st$absorbing)) {
@@ -325,7 +325,7 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
       else "Der er præcis én rekurrent klasse, så systemet har præcis én løsning (de transiente tilstande får sandsynlighed 0): den stationære fordeling er entydig.",
       sprintf("\\pi = %s = %s", pi_names, vec_exact_tex(pi)))))
     answers <- c(answers, list(answer(sprintf("\\pi = %s", pi_names), vec_exact_tex(pi)),
-                               answer("\\text{Stationær fordeling entydig}", "\\text{ja}", rel = ":")))
+                               answer("\\text{Stationær fordeling entydig}", "\\text{yes}", rel = ":")))
   } else {
     pi <- NULL
     steps <- c(steps, list(step(
@@ -333,7 +333,7 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
               length(rec)),
       paste(vapply(seq_along(stat), function(k) sprintf("\\pi^{(%d)} = %s", k, vec_exact_tex(stat[[k]])), ""), collapse = ", \\qquad "))))
     for (k in seq_along(stat)) answers <- c(answers, list(answer(sprintf("\\pi^{(%d)}", k), vec_exact_tex(stat[[k]]))))
-    answers <- c(answers, list(answer("\\text{Stationær fordeling entydig}", "\\text{nej}", rel = ":")))
+    answers <- c(answers, list(answer("\\text{Stationær fordeling entydig}", "\\text{no}", rel = ":")))
   }
   rec_aperiodic <- length(rec) == 1 && all(per[cls_members[[rec[1]]]] == 1)
   if (rec_aperiodic) {
@@ -351,7 +351,7 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
               per[which(cls_members[[rec[1]]])[1]])
     }
     steps <- c(steps, list(step(sprintf("Grænsefordeling %s: %s", ref("mk_graense"), why))))
-    answers <- c(answers, list(answer("\\text{Grænsefordeling}", "\\text{nej}", rel = ":")))
+    answers <- c(answers, list(answer("\\text{Grænsefordeling}", "\\text{no}", rel = ":")))
   }
   code <- c(code, "# Stationær fordeling: løs pi = pi P sammen med sum(pi) = 1",
             sprintf("A <- rbind(t(P) - diag(%d), rep(1, %d)); b <- c(rep(0, %d), 1)", r, r, r),

@@ -14,7 +14,7 @@ test_that("to hændelser og Bayes", {
   expect_equal(v(r, 1), 0.2)
   expect_equal(v(r, 3), 0.5)
   expect_true(abs(v(solve_two_events(0.5, 0.4, "uafh"), 1) - 0.2) < 1e-12)
-  expect_error(solve_two_events(0.3, 0.3, "snit", 0.5), "hænger ikke sammen")
+  expect_error(solve_two_events(0.3, 0.3, "snit", 0.5), "inconsistent")
   # afhængigt eksempel: P(A) = 0.5, P(B) = 0.4, P(A ∩ B) = 0.1. Alle oplysningstyper skal give samme snit
   for (k in list(list("snit", 0.1), list("forening", 0.8), list("a_givet_b", 0.25), list("b_givet_a", 0.2),
                  list("a_givet_bc", 2/3), list("b_givet_ac", 0.6), list("ingen", 0.2),
@@ -44,15 +44,15 @@ test_that("to hændelser og Bayes", {
   expect_equal(v(r4, 1), 0.2)
   # en ekstra oplysning, der passer, er fin; en der modsiger giver fejl
   expect_equal(v(solve_two_facts(list(f("pA", 0.5), f("pB", 0.4), f("snit", 0.1), f("ingen", 0.2))), 2), 0.8)
-  expect_error(solve_two_facts(list(f("pA", 0.5), f("pB", 0.4), f("snit", 0.1), f("ingen", 0.3))), "modsiger")
-  expect_error(solve_two_facts(list(f("pA", 0.5), f("pB", 0.4))), "mangler")
+  expect_error(solve_two_facts(list(f("pA", 0.5), f("pB", 0.4), f("snit", 0.1), f("ingen", 0.3))), "contradict")
+  expect_error(solve_two_facts(list(f("pA", 0.5), f("pB", 0.4))), "missing")
   # tomme felter springes over
   expect_equal(v(solve_two_facts(list(f("pA", 0.5), f("pB", 0.4), f("snit", 0.1), f("kun_a", NA))), 1), 0.1)
   # klassisk test: prævalens 1 %, sensitivitet 0.95, falsk positiv 0.05 (bogen 1.4.3-type)
   b <- solve_bayes(c(0.01, 0.99), c(0.95, 0.05))
   expect_equal(v(b, 1), 0.059)
   expect_equal(v(b, 2), 0.0095 / 0.059)
-  expect_error(solve_bayes(c(0.5, 0.4), c(0.1, 0.2)), "summere til 1")
+  expect_error(solve_bayes(c(0.5, 0.4), c(0.1, 0.2)), "sum to 1")
   t3 <- solve_three_events(.5, .5, .5, .25, .25, .25, .125)
   expect_equal(v(t3, 1), 0.875)
   # Kapitel 1 følger To hændelser: intet hovedsvar, alle typiske spørgsmål som svar
@@ -82,7 +82,7 @@ test_that("endeligt udfaldsrum: to terninger (2024)", {
   expect_equal(ans(r, "P(A)"), 1 / 2)
   expect_equal(ans(r, "P(B)"), 1 / 6)
   expect_equal(ans(r, "P(A \\mid B)"), 2 / 3)
-  expect_equal(ans(r, "A og B uafhængige"), "\\text{nej}")
-  expect_equal(ans(r, "givet C"), "\\text{ja}")
-  expect_error(solve_sample_space(1:6, 2, A = "x1 + 1"), "betingelse")
+  expect_equal(ans(r, "A and B independent"), "\\text{no}")
+  expect_equal(ans(r, "given C"), "\\text{yes}")
+  expect_error(solve_sample_space(1:6, 2, A = "x1 + 1"), "condition")
 })
