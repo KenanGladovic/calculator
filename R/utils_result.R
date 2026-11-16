@@ -68,9 +68,9 @@ table_tag <- function(df) {
 code_tag <- function(code, open = FALSE) {
   if (is.null(code)) return(NULL)
   tags$details(class = "r-code", open = if (open) NA,
-    tags$summary("R-kode"),
+    tags$summary("R code"),
     tags$div(class = "code-box",
-      tags$button(type = "button", class = "copy-code", "Kopiér"),
+      tags$button(type = "button", class = "copy-code", "Copy"),
       # Uden mellemrum mellem <pre> og <code>, ellers bliver første linje rykket ind
       HTML(sprintf("<pre><code>%s</code></pre>", htmltools::htmlEscape(paste(tidy_code(code), collapse = "\n"))))
     )
@@ -164,7 +164,7 @@ code_expand_braces <- function(s, ind = "") {
 
 render_calc <- function(res) {
   if (inherits(res, "calc_error")) {
-    return(tags$div(class = "result-error", tags$strong("Tjek input: "), res$message))
+    return(tags$div(class = "result-error", tags$strong("Check input:"), res$message))
   }
   tags$div(class = "result",
     # Svarene til venstre og kontakten til øvetilstanden i øverste højre hjørne, tæt på det, den styrer
@@ -181,18 +181,18 @@ render_calc <- function(res) {
     # res$code_first: R-koden er en del af svaret (fx "angiv R-koden"), så den står åben under svarene
     if (isTRUE(res$code_first)) code_tag(res$code, open = TRUE),
     if (length(res$notes)) tags$div(class = "calc-notes", lapply(res$notes, tags$p)),
-    tags$h3(class = "steps-title", "Mellemregninger"),
+    tags$h3(class = "steps-title", "Steps"),
     steps_tag(res$steps),
-    tags$button(type = "button", class = "btn btn-sm btn-outline-primary next-step", "Vis næste trin")
+    tags$button(type = "button", class = "btn btn-sm btn-outline-primary next-step", "Show next step")
   )
 }
 
 # Kontakten til øvetilstanden (Kenan, 16.11.2026: flyttet fra menulinjen til resultatet). Den er ikke et Shiny-input:
 # app.js holder tilstanden for hele appen (klassen "practice" på body) og sætter alle kontakter ens
 practice_toggle <- function() {
-  tags$label(class = "practice-toggle", title = "Vis ét trin ad gangen, og skjul svaret, til alle trin er vist",
+  tags$label(class = "practice-toggle", title = "Show one step at a time, and hide the answer until all steps are shown",
              tags$input(type = "checkbox", class = "form-check-input practice-cb"),
-             tags$span("Øvetilstand: ét trin ad gangen"))
+             tags$span("Practice mode: one step at a time"))
 }
 
 # Tabeller og R-kode vises under plottet
@@ -219,7 +219,7 @@ safe_solve <- function(expr) {
 bind_result <- function(output, res, view = NULL) {
   output$res <- renderUI(render_calc(res()))
   output$extra <- renderUI(render_extra(res()))
-  # Knappen "Tegn plot" vises kun, når resultatet har et plot (fx ikke for MLE uden data)
+  # Knappen "Draw plot" vises kun, når resultatet har et plot (fx ikke for MLE uden data)
   output$has_plot <- reactive({ r <- res(); !inherits(r, "calc_error") && is.function(r$plot) })
   outputOptions(output, "has_plot", suspendWhenHidden = FALSE)
   output$plot <- renderPlot({
@@ -255,7 +255,7 @@ result_area <- function(ns, plot = TRUE, plot_open = FALSE) {
   tags$div(class = "paper",
     uiOutput(ns("res")),
     if (plot) conditionalPanel("output.has_plot", ns = ns, tags$div(class = "plot-block",
-      actionButton(ns("show_plot"), "Tegn plot", class = "btn-sm btn-outline-primary plot-toggle"),
+      actionButton(ns("show_plot"), "Draw plot", class = "btn-sm btn-outline-primary plot-toggle"),
       conditionalPanel("input.show_plot % 2 == 1", ns = ns,
         plotOutput(ns("plot"), height = "auto"),
         uiOutput(ns("plot_caption"))

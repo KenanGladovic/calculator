@@ -18,15 +18,15 @@
 # trin viser først matricen eller ligningerne og derefter resultatet.
 
 MARKOV_QUESTIONS <- list(
-  prob   = list(label = "Sandsynlighed, fx P(X2 = 3 | X0 = 1)", a = c("P(", "fx X2 = 3 | X0 = 1")),
-  dist   = list(label = "Fordelingen af Xₙ (fra startfordelingen)", a = c("n =", "fx 3")),
-  cdist  = list(label = "Fordelingen af X₀ givet en senere tilstand", a = c("givet", "fx X2 = 2")),
-  mean   = list(label = "Middelværdi E[Xₙ]", a = c("n =", "fx 3"), b = c("givet X0 =", "tom: startfordelingen")),
-  ret    = list(label = "Middelventetid tilbage til en tilstand", a = c("tilstand", "fx 2")),
-  hit    = list(label = "Middelventetid fra i til j", a = c("fra", "fx 3"), b = c("til", "fx 2")),
-  absorb = list(label = "Sandsynlighed for at nå en tilstand (absorption)", a = c("tilstand", "fx 1"), b = c("fra", "fx 3")),
-  tabs   = list(label = "Forventet tid til absorption", a = c("fra", "fx 2")),
-  power  = list(label = "Kæden Yₙ = X_{kn} (matricen Pᵏ)", a = c("k =", "fx 2"))
+  prob   = list(label = "Probability, e.g. P(X2 = 3 | X0 = 1)", a = c("P(", "e.g. X2 = 3 | X0 = 1")),
+  dist   = list(label = "Distribution of Xₙ (from the initial distribution)", a = c("n =", "e.g. 3")),
+  cdist  = list(label = "Distribution of X₀ given a later state", a = c("given", "e.g. X2 = 2")),
+  mean   = list(label = "Expected value E[Xₙ]", a = c("n =", "e.g. 3"), b = c("given X0 =", "empty: the initial distribution")),
+  ret    = list(label = "Mean return time to a state", a = c("state", "e.g. 2")),
+  hit    = list(label = "Mean hitting time from i to j", a = c("from", "e.g. 3"), b = c("to", "e.g. 2")),
+  absorb = list(label = "Probability of reaching a state (absorption)", a = c("state", "e.g. 1"), b = c("from", "e.g. 3")),
+  tabs   = list(label = "Expected time to absorption", a = c("from", "e.g. 2")),
+  power  = list(label = "The chain Yₙ = X_{kn} (the matrix Pᵏ)", a = c("k =", "e.g. 2"))
 )
 
 # Indlæsning ------------------------------------------------------------------------------------
@@ -603,8 +603,8 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
   }
 
   tab <- as.data.frame(matrix(vapply(P, mk_txt, ""), nrow = r), stringsAsFactors = FALSE)
-  names(tab) <- paste("til", states)
-  tab <- cbind(data.frame(" " = paste("fra", states), check.names = FALSE), tab)
+  names(tab) <- paste("to", states)
+  tab <- cbind(data.frame(" " = paste("from", states), check.names = FALSE), tab)
   res <- new_result(answers, steps, code = code, table = tab,
     plot = function() markov_diagram(P, states, st),
     plot_caption = "<b>Overgangsdiagrammet.</b> En pil \\(i \\to j\\) med tallet \\(p_{ij}\\) for hver overgang, der kan ske. Rekurrente tilstande er mørke, transiente er lyse.")

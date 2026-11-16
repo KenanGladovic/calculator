@@ -9,7 +9,7 @@ mod_notes_ui <- function(id) {
   # Skift af kapitel og søgefilter styres i www/app.js.
   tags$div(class = "notes-layout", id = ns("all"),
     tags$aside(class = "notes-toc",
-      textInput(ns("q"), NULL, placeholder = "Søg, fx varians, bayes eller pnorm", width = "100%"),
+      textInput(ns("q"), NULL, placeholder = "Search, e.g. variance, bayes or pnorm", width = "100%"),
       uiOutput(ns("hits_info")),
       tags$nav(
         lapply(seq_along(chapters), function(i) {
@@ -41,7 +41,7 @@ mod_notes_server <- function(id) {
                                                      all = !nzchar(trimws(q() %||% ""))))
       output$hits_info <- renderUI(
         if (nzchar(trimws(q() %||% ""))) tags$p(class = "input-hint",
-          if (length(hits)) sprintf("%d afsnit matcher.", length(hits)) else "Ingen afsnit matcher. Prøv et kortere ord.")
+          if (length(hits)) sprintf("%d sections match.", length(hits)) else "No sections match. Try a shorter word.")
       )
     })
   })

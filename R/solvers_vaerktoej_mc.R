@@ -247,7 +247,7 @@ mc_dist_claim <- function(lhs, rhs, ctx) {
       if (all(is.finite(ph))) {
         dd <- max(abs(ph - C$d(pts)), 1 - sum(ph) - (1 - sum(C$d(pts))))
         return(out(if (dd < 1e-7) "sand" else "falsk", "eksakt: én variabel",
-                   if (dd < 1e-7) "sandsynlighederne passer i alle punkter" else sprintf("fx \\(P(= %s) = %s\\) mod %s", fmt(pts[which.max(abs(ph - C$d(pts)))]), fmt(ph[which.max(abs(ph - C$d(pts)))]), fmt(C$d(pts)[which.max(abs(ph - C$d(pts)))])), dd))
+                   if (dd < 1e-7) "sandsynlighederne passer i alle punkter" else sprintf("e.g. \\(P(= %s) = %s\\) mod %s", fmt(pts[which.max(abs(ph - C$d(pts)))]), fmt(ph[which.max(abs(ph - C$d(pts)))]), fmt(C$d(pts)[which.max(abs(ph - C$d(pts)))])), dd))
       }
     } else {
       pts <- C$q(c(0.05, 0.15, 0.3, 0.45, 0.5, 0.6, 0.75, 0.9, 0.97))
@@ -297,7 +297,7 @@ mc_predicate <- function(e, ctx, op = NULL, rhs = NULL) {
     pa <- tapply(W$w, a, sum); pb <- tapply(W$w, b, sum)
     for (x in names(pa)) for (y in names(pb)) {
       pj <- sum(W$w[a == as.numeric(x) & b == as.numeric(y)])
-      if (abs(pj - pa[[x]] * pb[[y]]) > 1e-10) return(out("falsk", "eksakt: opremsning", sprintf("fx \\(P(%s, %s) = %s \\ne %s \\cdot %s\\)", x, y, fmt(pj), fmt(pa[[x]]), fmt(pb[[y]]))))
+      if (abs(pj - pa[[x]] * pb[[y]]) > 1e-10) return(out("falsk", "eksakt: opremsning", sprintf("e.g. \\(P(%s, %s) = %s \\ne %s \\cdot %s\\)", x, y, fmt(pj), fmt(pa[[x]]), fmt(pb[[y]]))))
     }
     return(out("sand", "eksakt: opremsning", "den simultane PMF er produktet af marginalerne i alle celler"))
   }

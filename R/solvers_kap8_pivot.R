@@ -9,7 +9,7 @@
 
 PIVOT_MODELS <- list(
   norm_scale = list(label = "N(aθ, bθ²)"),
-  norm_loc = list(label = "N(aθ, σ²), kendt σ²"),
+  norm_loc = list(label = "N(aθ, σ²), known σ²"),
   exp = list(label = "Exponential(θ)")
 )
 

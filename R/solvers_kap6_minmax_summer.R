@@ -168,11 +168,11 @@ solve_minmax <- function(family, par_txt, op = c("min", "max"), n_txt = "") {
 SUM_FAMILIES <- list(
   poisson   = list(label = "Poisson(λ)", pars = "λ for hver", ex = "2, 3"),
   binomial  = list(label = "Binomial(n, p), samme p", pars = "n for hver", ex = "3, 5", extra = "p"),
-  bernoulli = list(label = "Bernoulli(p), samme p", pars = "antal n", ex = "10", extra = "p"),
+  bernoulli = list(label = "Bernoulli(p), same p", pars = "number n", ex = "10", extra = "p"),
   gamma     = list(label = "Gamma(α, λ), samme λ", pars = "α for hver", ex = "1, 2", extra = "λ"),
-  exponential = list(label = "Exponential(λ), samme λ", pars = "antal n", ex = "2", extra = "λ"),
+  exponential = list(label = "Exponential(λ), same λ", pars = "number n", ex = "2", extra = "λ"),
   normal    = list(label = "Normal N(μ, σ²)", pars = "μ for hver", ex = "1, 2", extra2 = "σ² for hver"),
-  geometric = list(label = "Geometric(p), samme p", pars = "antal n", ex = "3", extra = "p")
+  geometric = list(label = "Geometric(p), same p", pars = "number n", ex = "3", extra = "p")
 )
 
 solve_sum <- function(family, par_txt, extra_txt = "", extra2_txt = "") {

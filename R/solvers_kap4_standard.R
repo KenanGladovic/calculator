@@ -7,8 +7,8 @@ CONT_DISTS <- list(
   uniform = list(
     label = "Uniform(a, b)",
     about = "Alle værdier mellem a og b er lige sandsynlige, så tætheden er vandret. Fx et tilfældigt tidspunkt i et interval.",
-    params = list(a = list(label = "a (nedre grænse)", default = "0", type = "num"),
-                  b = list(label = "b (øvre grænse)", default = "10", type = "num")),
+    params = list(a = list(label = "a (lower limit)", default = "0", type = "num"),
+                  b = list(label = "b (upper limit)", default = "10", type = "num")),
     check = function(P) if (P$a >= P$b) stop("a skal være mindre end b.", call. = FALSE),
     range = function(P) c(P$a, P$b),
     d = function(x, P) dunif(x, P$a, P$b), p = function(x, P) punif(x, P$a, P$b),
@@ -55,8 +55,8 @@ CONT_DISTS <- list(
   normal = list(
     label = "Normal N(μ, σ²)",
     about = "Klokkeformet og symmetrisk om μ. Andet parameter er variansen σ², ikke spredningen σ. Bruges til målefejl, højder og summer af mange variable (CLT).",
-    params = list(mu = list(label = "μ (middelværdi)", default = "0", type = "num"),
-                  sigma2 = list(label = "σ² = Var(X) (variansen, ikke σ)", default = "1", type = "pos")),
+    params = list(mu = list(label = "μ (mean)", default = "0", type = "num"),
+                  sigma2 = list(label = "σ² = Var(X) (the variance, not σ)", default = "1", type = "pos")),
     check = function(P) NULL,
     range = function(P) P$mu + c(-4, 4) * sqrt(P$sigma2),
     d = function(x, P) dnorm(x, P$mu, sqrt(P$sigma2)), p = function(x, P) pnorm(x, P$mu, sqrt(P$sigma2)),
@@ -115,8 +115,8 @@ CONT_DISTS <- list(
 )
 
 CONT_QUERIES <- c(
-  "P(X ≤ x)" = "le", "P(X > x)" = "gt", "Interval, fx P(a < X < b)" = "between",
-  "Fraktil: find x med P(X ≤ x) = q" = "quantile",
+  "P(X ≤ x)" = "le", "P(X > x)" = "gt", "Interval, e.g. P(a < X < b)" = "between",
+  "Quantile: find x with P(X ≤ x) = q" = "quantile",
   "Betinget: P(X > s + t | X > s)" = "cond"
 )
 

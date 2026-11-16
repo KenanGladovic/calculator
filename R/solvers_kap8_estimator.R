@@ -8,10 +8,10 @@
 ESTIM_DISTS <- list(
   poisson = list(label = "Poisson(λ)", th = "\\lambda", k = 1, var_tex = "\\lambda", var = function(t) t),
   bernoulli = list(label = "Bernoulli(p)", th = "p", k = 1, var_tex = "p(1 - p)", var = function(t) t * (1 - t)),
-  binomial = list(label = "Binomial(m, p), m kendt", th = "p", k = "m", var_tex = "m p(1 - p)",
+  binomial = list(label = "Binomial(m, p), m known", th = "p", k = "m", var_tex = "m p(1 - p)",
                   var = function(t, m) m * t * (1 - t)),
   normal = list(label = "Normal N(μ, σ²)", th = "\\mu", k = 1, var_tex = "\\sigma^2", var = NULL),
-  exp_mean = list(label = "Exponential(λ), middelværdien θ = 1/λ", th = "\\theta", k = 1, var_tex = "\\theta^2",
+  exp_mean = list(label = "Exponential(λ), mean θ = 1/λ", th = "\\theta", k = 1, var_tex = "\\theta^2",
                   var = function(t) t^2),
   uniform = list(label = "Uniform(0, θ)", th = "\\theta", k = 1 / 2, var_tex = "\\frac{\\theta^2}{12}",
                  var = function(t) t^2 / 12)

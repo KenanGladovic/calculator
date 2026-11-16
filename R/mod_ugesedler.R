@@ -43,7 +43,7 @@ venn_svg <- function(navne, skraver = character(), tal = NULL) {
     sprintf('<text x="%d" y="%d" text-anchor="middle" class="venn-lab">%s</text>', lab_pos[[i]][1], lab_pos[[i]][2],
             navne[i])
   }, "")
-  paste0('<svg class="venn" viewBox="0 0 260 220" role="img" aria-label="Venn-diagram med ', paste(navne, collapse = ", "),
+  paste0('<svg class="venn" viewBox="0 0 260 220" role="img" aria-label="Venn diagram with ', paste(navne, collapse = ", "),
          '">', "<defs>", defs, "</defs>",
          '<rect x="1" y="1" width="258" height="218" fill="#fff" stroke="#5B6576"/>',
          paste(vapply(skraver, omraade, ""), collapse = ""),
@@ -73,7 +73,7 @@ ug_choices <- function(uge) {
 
 ug_label <- function(o) {
   g <- if (o$type == "eks") EKSAMEN_VEJLEDNING[[o$saet]][[o$opg]] else o
-  hand <- if (isTRUE(g$haand)) " · i hånden" else if (!is.null(g$graense)) " · delvist i hånden" else ""
+  hand <- if (isTRUE(g$haand)) " · by hand" else if (!is.null(g$graense)) " · partly by hand" else ""
   paste0(ug_kilde(o), if (!is.null(g$titel)) paste0(" · ", g$titel), hand)
 }
 
@@ -90,16 +90,16 @@ mod_ugesedler_ui <- function(id) {
     fillable = FALSE,
     sidebar = sidebar(width = 330, open = "always",
       input_section("Ugeseddel",
-        selectInput(ns("uge"), "Uge", setNames(as.character(uger),
+        selectInput(ns("uge"), "Week", setNames(as.character(uger),
                     sprintf("Ugeseddel %d · %s", uger, vapply(UGESEDDEL_VEJLEDNING, `[[`, "", "titel")))),
-        selectInput(ns("opg"), "Opgave", NULL),
+        selectInput(ns("opg"), "Problem", NULL),
         layout_columns(col_widths = c(6, 6),
-          actionButton(ns("prev"), "← Forrige", class = "btn-sm btn-outline-primary w-100"),
-          actionButton(ns("next"), "Næste →", class = "btn-sm btn-outline-primary w-100"))),
+          actionButton(ns("prev"), "← Previous", class = "btn-sm btn-outline-primary w-100"),
+          actionButton(ns("next"), "Next →", class = "btn-sm btn-outline-primary w-100"))),
       tags$p(class = "input-hint",
-             "Opgaverne står i den rækkefølge, ugesedlen stiller dem. Ugens udfordring er udeladt. Under opgaven står, hvilken side i værktøjet der løser den. \"Udfyld siden for mig\" åbner siden og skriver det hele ind.")),
+             "The problems are in the order the Ugeseddel gives them. Ugens udfordring is left out. Below each problem you can see which page of the tool solves it. \"Fill in the page for me\" opens the page and enters everything.")),
     tags$p(class = "page-intro",
-           "Øv dig på ugesedlernes opgaver: vælg en uge og en opgave. Prøv selv først, og brug vejledningen, når du sidder fast."),
+           "Practise on the problems from the Ugesedler: choose a week and a problem. Try it yourself first, and use the guide when you get stuck."),
     uiOutput(ns("main"))
   )
 }
@@ -126,7 +126,7 @@ mod_ugesedler_server <- function(id) {
       del <- if (isTRUE(o$aflevering)) "Afleveringsopgave" else paste("Del", o$del)
       # Ugesedlens egen bemærkning til opgaven (fx et hint) står lige under opgaven
       seddel <- if (!is.null(o$fra_seddel)) {
-        tags$p(class = "ug-sheet-note", tags$strong("Ugesedlen: "), HTML(o$fra_seddel))
+        tags$p(class = "ug-sheet-note", tags$strong("Ugeseddel:"), HTML(o$fra_seddel))
       }
       if (o$type == "eks") {
         s <- ex_sets()

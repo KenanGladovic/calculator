@@ -8,7 +8,7 @@ DISC_DISTS <- list(
   bernoulli = list(
     label = "Bernoulli(p)",
     about = "Ét forsøg, der enten lykkes (X = 1) eller mislykkes (X = 0). Fx om et kast med en terning giver en sekser.",
-    params = list(p = list(label = "p (sandsynlighed for succes)", default = "0.3", type = "prob")),
+    params = list(p = list(label = "p (probability of success)", default = "0.3", type = "prob")),
     support = function(P) c(0, 1),
     d = function(x, P) dbinom(x, 1, P$p),
     p = function(x, P) pbinom(x, 1, P$p),
@@ -24,8 +24,8 @@ DISC_DISTS <- list(
   binomial = list(
     label = "Binomial(n, p)",
     about = "X er antallet af succeser i n uafhængige forsøg, som hver lykkes med sandsynlighed p. Fx antal seksere i 10 kast.",
-    params = list(n = list(label = "n (antal forsøg)", default = "10", type = "int"),
-                  p = list(label = "p (sandsynlighed for succes)", default = "0.3", type = "prob")),
+    params = list(n = list(label = "n (number of trials)", default = "10", type = "int"),
+                  p = list(label = "p (probability of success)", default = "0.3", type = "prob")),
     support = function(P) c(0, P$n),
     d = function(x, P) dbinom(x, P$n, P$p),
     p = function(x, P) pbinom(x, P$n, P$p),
@@ -40,9 +40,9 @@ DISC_DISTS <- list(
     r_p = function(x, P) sprintf("pbinom(%s, size = %s, prob = %s)", x, P$n, rnum(P$p))
   ),
   geometric = list(
-    label = "Geometric(p) – antal forsøg til første succes",
+    label = "Geometric(p) – number of trials until the first success",
     about = "X er antallet af forsøg, til den første succes kommer (det lykkede forsøg tælles med), så X = 1, 2, 3, … Fx antal kast, til den første sekser.",
-    params = list(p = list(label = "p (sandsynlighed for succes)", default = "0.3", type = "prob")),
+    params = list(p = list(label = "p (probability of success)", default = "0.3", type = "prob")),
     support = function(P) c(1, Inf),
     d = function(x, P) dgeom(x - 1, P$p),
     p = function(x, P) pgeom(x - 1, P$p),
@@ -58,10 +58,10 @@ DISC_DISTS <- list(
     r_note = "R's dgeom() tæller antal fiaskoer før første succes. X i [IPSR] tæller forsøg, så der trækkes 1 fra: P(X = x) = dgeom(x - 1, p)."
   ),
   pascal = list(
-    label = "Pascal(m, p) – antal forsøg til m'te succes",
+    label = "Pascal(m, p) – number of trials until the m-th success",
     about = "X er antallet af forsøg, til den m'te succes kommer, så X = m, m + 1, … Geometric er tilfældet m = 1.",
-    params = list(m = list(label = "m (antal succeser)", default = "3", type = "int"),
-                  p = list(label = "p (sandsynlighed for succes)", default = "0.3", type = "prob")),
+    params = list(m = list(label = "m (number of successes)", default = "3", type = "int"),
+                  p = list(label = "p (probability of success)", default = "0.3", type = "prob")),
     support = function(P) c(P$m, Inf),
     d = function(x, P) dnbinom(x - P$m, P$m, P$p),
     p = function(x, P) pnbinom(x - P$m, P$m, P$p),
@@ -79,9 +79,9 @@ DISC_DISTS <- list(
   hypergeometric = list(
     label = "Hypergeometric(b, r, k)",
     about = "Træk k kugler uden tilbagelægning fra en urne med b blå og r røde. X er antallet af blå. Fx antal kvinder i et udvalg på 5 fra en gruppe.",
-    params = list(b = list(label = "b (antal blå / 'succes' i alt)", default = "10", type = "int"),
-                  r = list(label = "r (antal røde / øvrige)", default = "15", type = "int"),
-                  k = list(label = "k (antal udtrukne)", default = "5", type = "int")),
+    params = list(b = list(label = "b (number of blue / 'successes' in total)", default = "10", type = "int"),
+                  r = list(label = "r (number of red / others)", default = "15", type = "int"),
+                  k = list(label = "k (number drawn)", default = "5", type = "int")),
     support = function(P) c(max(0, P$k - P$r), min(P$k, P$b)),
     d = function(x, P) dhyper(x, P$b, P$r, P$k),
     p = function(x, P) phyper(x, P$b, P$r, P$k),
@@ -102,7 +102,7 @@ DISC_DISTS <- list(
   poisson = list(
     label = "Poisson(λ)",
     about = "X er antallet af hændelser i et fast tidsrum, når de sker uafhængigt med gennemsnittet λ. Fx antal opkald på en time. Tilnærmer også Binomial(n, p) med stort n og lille p, med λ = np.",
-    params = list(lambda = list(label = "λ (gennemsnitligt antal)", default = "3", type = "pos")),
+    params = list(lambda = list(label = "λ (average number)", default = "3", type = "pos")),
     support = function(P) c(0, Inf),
     d = function(x, P) dpois(x, P$lambda),
     p = function(x, P) ppois(x, P$lambda),
@@ -129,8 +129,8 @@ DISC_MODEL_WHY <- list(
 
 DISC_QUERIES <- c(
   "P(X = x)" = "eq", "P(X ≤ x)" = "le", "P(X < x)" = "lt",
-  "P(X ≥ x)" = "ge", "P(X > x)" = "gt", "Interval, fx P(a < X ≤ b)" = "between",
-  "Fraktil: mindste x med P(X ≤ x) ≥ q" = "quantile"
+  "P(X ≥ x)" = "ge", "P(X > x)" = "gt", "Interval, e.g. P(a < X ≤ b)" = "between",
+  "Quantile: smallest x with P(X ≤ x) ≥ q" = "quantile"
 )
 
 parse_params <- function(spec, raw) {

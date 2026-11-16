@@ -4,39 +4,39 @@ mod_cas_ui <- function(id) {
   when <- function(...) cond_js(ns, "mode", c(...))
   calc_page(ns,
     tagList(
-      textInput(ns("expr"), "Udtryk eller ligning", "exp(2*log(x))*x^3"),
-      radioButtons(ns("mode"), "Hvad skal der gøres?", CAS_MODES),
+      textInput(ns("expr"), "Expression or equation", "exp(2*log(x))*x^3"),
+      radioButtons(ns("mode"), "What should be done?", CAS_MODES),
       uiOutput(ns("example")),
-      actionButton(ns("next_ex"), "Vis et andet eksempel", class = "btn-sm btn-outline-primary fact-add"),
+      actionButton(ns("next_ex"), "Show another example", class = "btn-sm btn-outline-primary fact-add"),
       conditionalPanel(when("simplify", "expand", "diff", "solve", "limit", "plot"),
-        textInput(ns("var"), "Variabel", "", placeholder = "tom = x, eller den første")),
-      conditionalPanel(when("diff"), num_input(ns("n"), "Antal gange", "1"), uiOutput(ns("n_hint"))),
+        textInput(ns("var"), "Variable", "", placeholder = "empty = x, or the first one")),
+      conditionalPanel(when("diff"), num_input(ns("n"), "Number of times", "1"), uiOutput(ns("n_hint"))),
       conditionalPanel(when("integrate"),
-        layout_columns(col_widths = c(6, 6), num_input(ns("ia"), "x fra a =", "", placeholder = "tom"),
-                       num_input(ns("ib"), "til b =", "", placeholder = "tom"))),
+        layout_columns(col_widths = c(6, 6), num_input(ns("ia"), "x from a =", "", placeholder = "empty"),
+                       num_input(ns("ib"), "to b =", "", placeholder = "empty"))),
       conditionalPanel(when("solve"),
-        layout_columns(col_widths = c(6, 6), num_input(ns("qa"), "Søg fra", "-10"), num_input(ns("qb"), "til", "10"))),
+        layout_columns(col_widths = c(6, 6), num_input(ns("qa"), "Search from", "-10"), num_input(ns("qb"), "til", "10"))),
       conditionalPanel(when("sum"),
-        textInput(ns("idx"), "Indeks", "k"),
+        textInput(ns("idx"), "Index", "k"),
         layout_columns(col_widths = c(6, 6), num_input(ns("sa"), "fra", "1"), num_input(ns("sb"), "til", "Inf"))),
-      conditionalPanel(when("limit"), num_input(ns("la"), "Går mod", "0")),
+      conditionalPanel(when("limit"), num_input(ns("la"), "Tends to", "0")),
       conditionalPanel(when("plot"),
-        layout_columns(col_widths = c(6, 6), num_input(ns("pa"), "Fra", "-5"), num_input(ns("pb"), "til", "5"))),
+        layout_columns(col_widths = c(6, 6), num_input(ns("pa"), "From", "-5"), num_input(ns("pb"), "til", "5"))),
       input_hint
     ),
     note_ids = c("analyse", "stamfunktioner", "delvis-integration"),
-    intro = "Virker som en lille, lokal udgave af Wolfram Alpha, helt uden internet: forenkl, gang ud, beregn, differentiér, integrér, løs ligninger, summer og grænseværdier. Svarene tjekkes numerisk, og trinnene kan skrives af."
+    intro = "Works like a small, local version of Wolfram Alpha, entirely without internet: simplify, expand, compute, differentiate, integrate, solve equations, sums and limits. The answers are checked numerically, and the steps can be copied."
   )
 }
 
 mod_cas_server <- function(id) {
   moduleServer(id, function(input, output, session) {
-    # Under "Antal gange": hvilken afledt tallet giver (1 → f′(x), 2 → f″(x) …)
+    # Under "Number of times": hvilken afledt tallet giver (1 → f′(x), 2 → f″(x) …)
     output$n_hint <- renderUI({
       n <- suppressWarnings(as.integer(trimws(input$n %||% "")))
-      txt <- if (is.na(n) || n < 1) "Skriv et helt tal: 1 giver \\(f'(x)\\), 2 giver \\(f''(x)\\)." else
-        sprintf("Giver %s den %s afledte.", sprintf("\\(%s\\),", deriv_label(n, "x")),
-                c("første", "anden", "tredje", "fjerde", "femte", "sjette")[min(n, 6)])
+      txt <- if (is.na(n) || n < 1) "Write an integer: 1 gives \\(f'(x)\\), 2 gives \\(f''(x)\\)." else
+        sprintf("Gives %s the %s derivative.", sprintf("\\(%s\\),", deriv_label(n, "x")),
+                c("first", "anden", "tredje", "fjerde", "femte", "sjette")[min(n, 6)])
       tags$p(class = "input-hint", HTML(txt))
     })
 
@@ -67,7 +67,7 @@ mod_cas_server <- function(id) {
       m <- input$mode %||% "simplify"
       i <- ex_i()
       tags$p(class = "input-hint",
-             sprintf("Eksempel %d af %d: %s.", i, length(CAS_EXAMPLE_SETS[[m]]), CAS_EXAMPLE_ABOUT[[m]][i]))
+             sprintf("Example %d of %d: %s.", i, length(CAS_EXAMPLE_SETS[[m]]), CAS_EXAMPLE_ABOUT[[m]][i]))
     })
     res <- reactive({
       safe_solve({

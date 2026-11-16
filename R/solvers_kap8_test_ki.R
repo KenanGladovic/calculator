@@ -9,14 +9,14 @@
 # solve_var_ci(): konfidensinterval for σ² og σ med χ²-fordelingen.
 
 TEST_CASES <- list(
-  t = list(label = "Normalfordelt, ukendt varians (t-test)",
+  t = list(label = "Normal, unknown variance (t-test)",
            model = "X_1, \\dots, X_n \\text{ uafhængige } N(\\mu, \\sigma^2), \\text{ ukendt } \\sigma^2"),
-  z = list(label = "Normalfordelt, kendt varians σ² (z-test)",
+  z = list(label = "Normal, known variance σ² (z-test)",
            model = "X_1, \\dots, X_n \\text{ uafhængige } N(\\mu, \\sigma^2), \\text{ kendt } \\sigma^2"),
-  large = list(label = "Stor stikprøve, vilkårlig fordeling (z, CLT)",
+  large = list(label = "Large sample, any distribution (z, CLT)",
                model = "X_1, \\dots, X_n \\text{ uafhængige og ens fordelte}, \\ n \\text{ stor}"),
-  prop = list(label = "Andel p (Bernoulli, z, CLT)", model = "X_1, \\dots, X_n \\text{ uafhængige Bernoulli}(p)"),
-  var = list(label = "Varians σ² for normalfordelt (χ²)", model = "X_1, \\dots, X_n \\text{ uafhængige } N(\\mu, \\sigma^2), \\ \\mu \\text{ og } \\sigma^2 \\text{ ukendte}")
+  prop = list(label = "Proportion p (Bernoulli, z, CLT)", model = "X_1, \\dots, X_n \\text{ uafhængige Bernoulli}(p)"),
+  var = list(label = "Variance σ² of a normal distribution (χ²)", model = "X_1, \\dots, X_n \\text{ uafhængige } N(\\mu, \\sigma^2), \\ \\mu \\text{ og } \\sigma^2 \\text{ ukendte}")
 )
 
 solve_mean_test <- function(case = "t", x = NULL, xbar = NA, s2 = NA, n = NA, k = NA, sigma2 = NA,

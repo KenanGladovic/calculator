@@ -5,33 +5,33 @@
 
 # Inputregler samlet ét sted, så de ikke skal gentages på hver side
 INPUT_RULES <- list(
-  c("Brøker og udtryk", "1/3   0.2^2   choose(5,2)/32   exp(-2)   pi/2", "Alle talfelter regner udtrykket ud."),
-  c("Decimalkomma", "0,25", "Virker i felter med ét tal. I lister: brug semikolon, fx 0,5; 0,25; 0,25."),
-  c("Lister", "1, 2, 3   1:6", "Adskil med komma. 1:6 betyder 1, 2, …, 6."),
-  c("Uendelig", "Inf   -Inf", "Fx en tæthed fra 0 til Inf."),
-  c("Gange", "2*x   c*x^2", "Skriv altid *. 2x virker ikke."),
-  c("Potenser", "0.2^(-2*x)   x^(1/3)   exp(-3*x)",
-    "Sæt parentes om hele eksponenten. 0.2^-2*x betyder (0.2^-2)·x = 25x, ikke 0.2^(−2x). Tilsvarende er x^1/3 = x/3."),
-  c("e og exp", "exp(-4*x)   4*exp(-4*x)   exp(1)",
-    "e^(…) skrives exp(…), altså med eksponenten inde i parentesen. exp^(-4*x) og e^(-4*x) virker ikke. Tallet e er exp(1)."),
-  c("Funktioner", "sqrt exp log abs sin cos choose factorial", "log er den naturlige logaritme (ln)."),
-  c("Betingelser", "x > 1/2   x >= 3 & x <= 5   x == 1 | x == 4   x %% 2 == 0",
-    "& er og, | er eller, == er lig med, %% 2 == 0 er lige tal."),
-  c("Parametre", "lambda = 2, alpha = 3",
-    "Under Kontinuert variabel med given PDF og Transformation: parametre som navne med en testværdi."),
-  c("Valgfrie felter", "", "Lad feltet stå tomt for at springe det over.")
+  c("Fractions and expressions", "1/3   0.2^2   choose(5,2)/32   exp(-2)   pi/2", "Every number field evaluates the expression."),
+  c("Decimal comma", "0,25", "Works in fields with a single number. In lists: use semicolons, e.g. 0,5; 0,25; 0,25."),
+  c("Lists", "1, 2, 3   1:6", "Separate with commas. 1:6 means 1, 2, …, 6."),
+  c("Infinity", "Inf   -Inf", "E.g. a PDF from 0 to Inf."),
+  c("Multiplication", "2*x   c*x^2", "Always write *. 2x does not work."),
+  c("Powers", "0.2^(-2*x)   x^(1/3)   exp(-3*x)",
+    "Put brackets around the whole exponent. 0.2^-2*x means (0.2^-2)·x = 25x, not 0.2^(−2x). Likewise x^1/3 = x/3."),
+  c("e and exp", "exp(-4*x)   4*exp(-4*x)   exp(1)",
+    "e^(…) is written exp(…), with the exponent inside the brackets. exp^(-4*x) and e^(-4*x) do not work. The number e is exp(1)."),
+  c("Functions", "sqrt exp log abs sin cos choose factorial", "log is the natural logarithm (ln)."),
+  c("Conditions", "x > 1/2   x >= 3 & x <= 5   x == 1 | x == 4   x %% 2 == 0",
+    "& is and, | is or, == is equal to, %% 2 == 0 is an even number."),
+  c("Parameters", "lambda = 2, alpha = 3",
+    "Under Continuous variable with given PDF and Transformation: parameters as names with a test value."),
+  c("Optional fields", "", "Leave the field empty to skip it.")
 )
 
 HOWTO <- list(
-  c("Svaret",
-    "Hovedsvaret står øverst, stort og dobbeltunderstreget. Eksakte brøker vises før decimaltallet. Andre svar (fx E og Var) står under."),
-  c("Mellemregninger", "Ét trin pr. linje: formel, indsatte tal, resultat. Skrevet så de kan skrives af i hånden."),
-  c("Plot", "Tryk \"Tegn plot\" for PMF/PDF og CDF med en forklaring under. Plottet regnes kun, når det vises."),
-  c("Tabel og R-kode",
-    "Under plottet: en tabel og R-kode, der giver samme resultat. \"Kopiér\" kopierer koden, fx til statistiklaboratoriet."),
-  c("Formler", "Nederst på hver side: de relevante definitioner fra noterne. Alle noter kan søges under Noter."),
-  c("Øvetilstand", "Slå til øverst til højre i resultatet. Så vises ét trin ad gangen, og svaret skjules, til alle trin er vist. Den gælder for alle sider."),
-  c("Fejl", "Står der \"Tjek input:\", forklarer teksten, hvad der er galt, og hvordan det rettes.")
+  c("The answer",
+    "The main answer is at the top, large and double underlined. Exact fractions are shown before the decimal number. Other answers (e.g. E and Var) are below."),
+  c("Steps", "One step per line: formula, numbers inserted, result. Written so they can be copied by hand."),
+  c("Plot", "Press \"Draw plot\" for the PMF/PDF and CDF with an explanation below. The plot is only computed when it is shown."),
+  c("Table and R code",
+    "Below the plot: a table and R code that gives the same result. \"Copy\" copies the code, e.g. for the statistics lab."),
+  c("Formulas", "At the bottom of each page: the relevant definitions from the notes. All notes can be searched under Notes."),
+  c("Practice mode", "Switch it on in the top right corner of the result. Then one step is shown at a time, and the answer is hidden until all steps are shown. It applies to all pages."),
+  c("Errors", "If it says \"Check input:\", the text explains what is wrong and how to fix it.")
 )
 
 # Små ikoner som inline SVG (virker offline). Streg i currentColor, så de følger tekstfarven.
@@ -77,11 +77,11 @@ start_results <- function() {
   items <- list()
   for (pt in PARTS) for (ch in pt$chapters) {
     for (p in ch$pages) for (t in p$types) {
-      where <- paste0(sprintf("Kap. %s · %s", ch$nr, p$title), if (!is.null(t$hint)) paste(" →", t$hint) else "")
+      where <- paste0(sprintf("Ch. %s · %s", ch$nr, p$title), if (!is.null(t$hint)) paste(" →", t$hint) else "")
       items <- c(items, list(result_item(t$q, where, p$id, t$tab, extra = ch$title)))
     }
     for (pl in ch$planned) {
-      items <- c(items, list(result_item(pl, sprintf("Kap. %s · %s · kommer", ch$nr, ch$title), planned = TRUE)))
+      items <- c(items, list(result_item(pl, sprintf("Ch. %s · %s · coming", ch$nr, ch$title), planned = TRUE)))
     }
   }
   for (p in TOOLS) for (t in p$types) {
@@ -89,10 +89,10 @@ start_results <- function() {
     items <- c(items, list(result_item(t$q, where, p$id, t$tab)))
   }
   items <- c(items, list(
-    result_item("Gamle eksamenssæt: se opgaven, og hvordan den løses med værktøjet", "Pensum opgaver · Eksamenssæt",
-                "eksamen", extra = "eksamen eksamensopgave opgaver øv"),
-    result_item("Opgaverne fra ugesedlerne 1–10, og hvordan de løses med værktøjet", "Pensum opgaver · Ugesedler",
-                "ugesedler", extra = "ugeseddel uge opgaver øvelse aflevering afleveringsopgave øv")))
+    result_item("Old exam sets: see the problem and how to solve it with the tool", "Course problems · Exam sets",
+                "eksamen", extra = "exam exam problem problems practice eksamen eksamenssæt"),
+    result_item("The problems from Ugeseddel 1–10, and how to solve them with the tool", "Course problems · Ugesedler",
+                "ugesedler", extra = "ugeseddel weekly sheet exercise assignment practice øvelse afleveringsopgave")))
   tags$ul(class = "start-results", items)
 }
 
@@ -106,14 +106,14 @@ practice_info_box <- function() {
       goto_link(side, link, class = "chap-link"))
   }
   tags$section(class = "pi-box",
-    tags$h2(class = "pi-title", "Find alle tidligere stillede opgaver fra ugesedlerne og eksamenssættene"),
+    tags$h2(class = "pi-title", "Find all previously set problems from the Ugesedler and the exam sets"),
     tags$p(class = "pi-lead",
-           "Under Pensum opgaver ligger alle opgaverne fra ugesedlerne 1–10 og alle de gamle eksamenssæt."),
+           "Under Course problems you will find all the problems from Ugeseddel 1–10 and all the old exam sets."),
     tags$div(class = "pi-cols",
-      kol("eksamen", "eksamen", "Eksamenssæt", "Åbn Eksamenssæt"),
-      kol("ugesedler", "ugesedler", "Ugesedler", "Åbn Ugesedler")),
+      kol("eksamen", "eksamen", "Exam sets", "Open Exam sets"),
+      kol("ugesedler", "ugesedler", "Ugesedler", "Open Ugesedler")),
     tags$p(class = "pi-lead",
-           "Under hver opgave kan du se, hvordan input til den opgavetype skrives i værktøjet, og hvilken side der løser den. \"Udfyld siden for mig\" skriver det hele ind for dig."))
+           "Under each problem you can see how to enter the input for that type of problem, and which page solves it. \"Fill in the page for me\" enters everything for you."))
 }
 
 chapter_card <- function(ch) {
@@ -124,10 +124,10 @@ chapter_card <- function(ch) {
     tags$div(class = "chap-head",
       icon_for(ch$nr),
       tags$div(class = "chap-head-text",
-        tags$span(class = "chap-nr", paste("Kap.", ch$nr)),
+        tags$span(class = "chap-nr", paste("Ch.", ch$nr)),
         tags$h3(class = "chap-title",
                 if (single) goto_link(ch$pages[[1]]$id, ch$title, class = "chap-title-link") else ch$title)),
-      if (!ready) tags$span(class = "chap-status", "kommer")),
+      if (!ready) tags$span(class = "chap-status", "coming")),
     tags$p(class = "chap-about", ch$about),
     if (single) NULL else if (ready) {
       tags$ul(class = "chap-pages",
@@ -136,7 +136,7 @@ chapter_card <- function(ch) {
       n <- length(ch$planned)
       tags$ul(class = "chap-planned",
         lapply(ch$planned[seq_len(min(3, n))], tags$li),
-        if (n > 3) tags$li(class = "chap-more", sprintf("og %d mere", n - 3)))
+        if (n > 3) tags$li(class = "chap-more", sprintf("and %d more", n - 3)))
     }
   )
 }
@@ -145,23 +145,23 @@ mod_guide_ui <- function(id) {
   ns <- NS(id)
   find <- tags$div(class = "start-find",
     tags$div(class = "start-hero",
-      tags$h1("Hvad spørger opgaven om?"),
+      tags$h1("What does the problem ask?"),
       tags$label(class = "start-search", `for` = ns("q"),
         tags$span(class = "start-search-icon", svg_icon(ICONS$quick, 22)),
         tags$input(id = ns("q"), type = "search", class = "start-search-input", autocomplete = "off",
-                   placeholder = "Skriv fx betinget, median, terning, transformation eller simuler",
-                   `aria-label` = "Søg efter opgavetype")),
-      tags$p(class = "input-hint", "Enter åbner det første træf. Eller vælg et kapitel nedenfor.")),
+                   placeholder = "Type e.g. conditional, median, dice, transformation or simulate",
+                   `aria-label` = "Search for a problem type")),
+      tags$p(class = "input-hint", "Enter opens the first match. Or choose a chapter below.")),
     start_results(),
     tags$p(class = "start-empty", hidden = NA,
-           "Ingen opgavetyper matcher. Prøv et kortere ord, eller ryd feltet for at se kapitlerne."),
+           "No problem types match. Try a shorter word, or clear the field to see the chapters."),
     tags$div(class = "chapter-area",
       practice_info_box(),
       lapply(PARTS, function(pt) tags$div(class = "part",
         tags$h2(class = "part-title", pt$title),
         tags$div(class = "chap-grid", lapply(pt$chapters, chapter_card)))),
       tags$div(class = "part",
-        tags$h2(class = "part-title", "Værktøjer og noter"),
+        tags$h2(class = "part-title", "Tools and notes"),
         tags$div(class = "chap-grid",
           lapply(TOOLS, function(p) tags$section(class = "chap-card",
             tags$div(class = "chap-head", icon_for(p$id),
@@ -171,14 +171,14 @@ mod_guide_ui <- function(id) {
           tags$section(class = "chap-card",
             tags$div(class = "chap-head", icon_for("notes"),
               tags$div(class = "chap-head-text",
-                       tags$h3(class = "chap-title", goto_link("notes", "Noter", class = "chap-title-link")))),
-            tags$p(class = "chap-about", "Definitioner, formler og R-oversigter fra alle kapitler, med søgning.")))))
+                       tags$h3(class = "chap-title", goto_link("notes", "Notes", class = "chap-title-link")))),
+            tags$p(class = "chap-about", "Definitions, formulas and R overviews from all chapters, with search.")))))
   )
   tags$div(class = "start-page",
     navset_underline(id = ns("tab"),
-      nav_panel("Find beregner", find, value = "find"),
-      nav_panel("Sådan skriver du input", tags$div(class = "start-help", howto_input()), value = "input"),
-      nav_panel("Sådan læser du resultatet", tags$div(class = "start-help", howto_read()), value = "read")
+      nav_panel("Find a calculator", find, value = "find"),
+      nav_panel("How to enter input", tags$div(class = "start-help", howto_input()), value = "input"),
+      nav_panel("How to read the result", tags$div(class = "start-help", howto_read()), value = "read")
     )
   )
 }
@@ -186,9 +186,9 @@ mod_guide_ui <- function(id) {
 howto_input <- function() {
   tagList(
     tags$p(class = "page-intro",
-           "Alle talfelter er tekstfelter, så du kan skrive brøker og udtryk. Reglerne her gælder på alle sider."),
+           "All number fields are text fields, so you can type fractions and expressions. These rules apply on every page."),
     tags$table(class = "rules",
-      tags$thead(tags$tr(tags$th("Hvad"), tags$th("Eksempel"), tags$th("Bemærk"))),
+      tags$thead(tags$tr(tags$th("What"), tags$th("Example"), tags$th("Note"))),
       tags$tbody(lapply(INPUT_RULES, function(r) {
         ex <- trimws(strsplit(r[2], "   ", fixed = TRUE)[[1]])
         tags$tr(tags$td(class = "rules-what", r[1]),
@@ -201,7 +201,7 @@ howto_input <- function() {
 howto_read <- function() {
   tagList(
     tags$p(class = "page-intro",
-           "Alle sider er bygget ens: input til venstre, resultatet på papiret til højre, i den rækkefølge du skal bruge det."),
+           "All pages are built the same way: input on the left, the result on the paper on the right, in the order you need it."),
     tags$div(class = "howto", lapply(HOWTO, function(h) tags$div(tags$h3(h[1]), tags$p(h[2]))))
   )
 }

@@ -30,14 +30,14 @@ if (dir.exists("EksamensætOpdelt")) addResourcePath("eksamenssaet", normalizePa
 
 # Menuen bygges ud fra registret i R/registry.R. Nye sider og kapitler tilføjes dér.
 ui <- do.call(page_navbar, c(
-  list(title = "Eksamensberegner", window_title = "Sandsynlighedsteori og statistik", id = "nav", theme = theme,
+  list(title = "Exam calculator", window_title = "Probability theory and statistics", id = "nav", theme = theme,
        header = head_tags, fillable = FALSE,
        nav_panel("Start", mod_guide_ui("guide"), value = "guide"),
-       nav_menu("Pensum opgaver",
-         nav_panel("Eksamenssæt", mod_eksamen_ui("eksamen"), value = "eksamen"),
+       nav_menu("Course problems",
+         nav_panel("Exam sets", mod_eksamen_ui("eksamen"), value = "eksamen"),
          nav_panel("Ugesedler", mod_ugesedler_ui("ugesedler"), value = "ugesedler"))),
   registry_nav(),
-  list(nav_panel("Noter", mod_notes_ui("notes"), value = "notes"))
+  list(nav_panel("Notes", mod_notes_ui("notes"), value = "notes"))
 ))
 
 server <- function(input, output, session) {

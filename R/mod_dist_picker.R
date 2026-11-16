@@ -6,11 +6,11 @@
 #   list(kind = "liste", x = c(...), p = c(...))  hvis egen liste er tilladt.
 # Fejl i felterne kastes først, når værdien læses inde i safe_solve().
 
-dist_picker_ui <- function(id, label = "Fordeling", selected = "binomial", disc = TRUE, cont = TRUE,
+dist_picker_ui <- function(id, label = "Distribution", selected = "binomial", disc = TRUE, cont = TRUE,
                            allow_list = FALSE, list_x = "0, 1, 2", list_p = "1/4, 1/2, 1/4", var = "X") {
   ns <- NS(id)
   choices <- dist_choices(disc, cont)
-  if (allow_list) choices <- c(list("Egen" = c("Tabel: værdier og sandsynligheder" = "liste")), choices)
+  if (allow_list) choices <- c(list("Own" = c("Table: values and probabilities" = "liste")), choices)
   tagList(
     selectInput(ns("dist"), label, choices, selected = selected),
     conditionalPanel(cond_js(ns, "dist", "liste"),
@@ -43,7 +43,7 @@ dist_picker_server <- function(id, defaults = list(), selected = NULL) {
     reactive({
       req(input$dist)
       if (input$dist == "liste") {
-        return(list(kind = "liste", x = parse_vec(input$lx, "Værdier"), p = parse_vec(input$lp, "Sandsynligheder")))
+        return(list(kind = "liste", x = parse_vec(input$lx, "Values"), p = parse_vec(input$lp, "Probabilities")))
       }
       spec <- spec_with_defaults(input$dist)
       raw <- read_dist_params(input, spec)

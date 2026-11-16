@@ -1,6 +1,6 @@
 # Kapitel 3 og 4: moduler --------------------------------------------------------
 
-# Forklaringer i almindeligt sprog af fordelingen og af det valgte "Beregn" ------------------
+# Forklaringer i almindeligt sprog af fordelingen og af det valgte "Compute" ------------------
 
 # Tal fra et inputfelt til brug i forklaringen. Kan feltet ikke læses, bruges symbolet.
 help_num <- function(txt, symbol, shift = 0) {
@@ -20,7 +20,7 @@ query_help_tag <- function(txt) {
 
 # Påmindelse om fiaskoer/forsøg for Geometric og Pascal
 fail_note <- function(dist) {
-  if (isTRUE(R_FUNS[[dist]]$star)) " Husk: R tæller antal fiaskoer, [IPSR] tæller antal forsøg." else ""
+  if (isTRUE(R_FUNS[[dist]]$star)) " Remember: R counts the number of failures, [IPSR] counts the number of trials." else ""
 }
 
 disc_query_help <- function(query, x, a, b, dist = "binomial", q = "", a_strict = FALSE, b_strict = FALSE) {
@@ -29,27 +29,27 @@ disc_query_help <- function(query, x, a, b, dist = "binomial", q = "", a_strict 
     lo <- if (a_strict) help_num(a, "a", 1) else A          # mindste heltal med i intervallet
     hi <- if (b_strict) help_num(b, "b", -1) else B
     lo1 <- if (a_strict) A else help_num(a, "a", -1)         # tallet lige under
-    return(sprintf("<b>%s %s X %s %s.</b> X tager kun heltal, så det er værdierne %s, …, %s. Beregnes som \\(F(%s) - F(%s)\\): alt til og med %s minus alt til og med %s. Tjek grænserne i opgaven: &lt; betyder, at tallet ikke er med. I R: <code>%s - %s</code>.%s",
+    return(sprintf("<b>%s %s X %s %s.</b> X only takes integer values, so these are the values %s, …, %s. Computed as \\(F(%s) - F(%s)\\): everything up to and including %s minus everything up to and including %s. Check the limits in the problem: &lt; means that the number is not included. In R: <code>%s - %s</code>.%s",
                    A, if (a_strict) "&lt;" else "≤", if (b_strict) "&lt;" else "≤", B, lo, hi, hi, lo1, hi, lo1,
                    r_call(dist, "cdf", hi), r_call(dist, "cdf", lo1), fail_note(dist)))
   }
   if (query == "quantile") {
-    return(sprintf("<b>Diskret fraktil.</b> Den mindste værdi x, hvor P(X ≤ x) når op på mindst %s. Bruges fx til \"hvor mange kast skal der til, før sandsynligheden er mindst 1/2?\". Da F springer, rammer man sjældent q præcist, så man tager første værdi over. I R: <code>%s</code>.%s",
+    return(sprintf("<b>Discrete quantile.</b> The smallest value x where P(X ≤ x) reaches at least %s. Used e.g. for \"how many throws are needed before the probability is at least 1/2?\". Since F jumps, you rarely hit q exactly, so you take the first value above. In R: <code>%s</code>.%s",
                    help_num(q, "q"), r_call(dist, "q"), fail_note(dist)))
   }
   X <- help_num(x, "x"); Xm <- help_num(x, "x", -1); Xp <- help_num(x, "x", 1)
   A <- help_num(a, "a"); Am <- help_num(a, "a", -1); B <- help_num(b, "b")
   switch(query,
-    eq = sprintf("<b>Præcis %s.</b> Sandsynligheden for, at X bliver præcis %s. Det er sandsynlighedsfunktionen (PMF) i %s, dvs. højden af én stolpe. I R: <code>%s</code>.%s",
+    eq = sprintf("<b>Exactly %s.</b> The probability that X is exactly %s. This is the probability mass function (PMF) at %s, i.e. the height of one bar. In R: <code>%s</code>.%s",
                  X, X, X, r_call(dist, "pdf"), fail_note(dist)),
-    le = sprintf("<b>Højst %s</b> (%s eller mindre). Det er fordelingsfunktionen (CDF) i %s: \\(F(%s) = P(X \\le %s)\\), summen af alle stolper til og med %s. I R: <code>%s</code>.%s",
+    le = sprintf("<b>At most %s</b> (%s or less). This is the cumulative distribution function (CDF) at %s: \\(F(%s) = P(X \\le %s)\\), the sum of all bars up to and including %s. In R: <code>%s</code>.%s",
                  X, X, X, X, X, X, r_call(dist, "cdf"), fail_note(dist)),
-    lt = sprintf("<b>Mindre end %s</b> (%s tæller ikke med). X tager kun heltal, så det er det samme som højst %s, altså \\(F(%s)\\). Forskellen til \\(P(X \\le %s)\\) er netop \\(P(X = %s)\\).",
+    lt = sprintf("<b>Less than %s</b> (%s does not count). X only takes integer values, so this is the same as at most %s, i.e. \\(F(%s)\\). The difference from \\(P(X \\le %s)\\) is exactly \\(P(X = %s)\\).",
                  X, X, Xm, Xm, X, X),
-    ge = sprintf("<b>Mindst %s</b> (%s eller mere). Beregnes med komplementet: alt minus det, der er højst %s, altså \\(1 - F(%s)\\).",
+    ge = sprintf("<b>At least %s</b> (%s or more). Computed with the complement: everything minus what is at most %s, i.e. \\(1 - F(%s)\\).",
                  X, X, Xm, Xm),
-    gt = sprintf("<b>Mere end %s</b> (%s tæller ikke med), dvs. mindst %s. Beregnes som \\(1 - F(%s)\\).", X, X, Xp, X),
-    between = sprintf("<b>Fra %s til og med %s.</b> Summen af stolperne %s, …, %s. Beregnes som \\(F(%s) - F(%s)\\): alt til og med %s minus alt til og med %s.",
+    gt = sprintf("<b>More than %s</b> (%s does not count), i.e. at least %s. Computed as \\(1 - F(%s)\\).", X, X, Xp, X),
+    between = sprintf("<b>From %s up to and including %s.</b> The sum of the bars %s, …, %s. Computed as \\(F(%s) - F(%s)\\): everything up to and including %s minus everything up to and including %s.",
                       A, B, A, B, B, Am, B, Am)
   )
 }
@@ -58,17 +58,17 @@ cont_query_help <- function(query, x, a, b, q, s, t, dist = "normal") {
   X <- help_num(x, "x"); A <- help_num(a, "a"); B <- help_num(b, "b"); Q <- help_num(q, "q")
   S <- help_num(s, "s"); Tt <- help_num(t, "t")
   ST <- tryCatch(fmt_txt(parse_num(s, "s") + parse_num(t, "t")), error = function(e) "s + t")
-  sd_note <- if (dist == "normal") " R vil have spredningen σ, ikke variansen σ²." else ""
+  sd_note <- if (dist == "normal") " R wants the standard deviation σ, not the variance σ²." else ""
   switch(query,
-    le = sprintf("<b>Højst %s.</b> Arealet under tætheden til venstre for %s. Det er fordelingsfunktionen (CDF) \\(F(%s)\\). For kontinuerte variable er \\(P(X = %s) = 0\\), så \\(P(X < %s)\\) giver det samme. I R: <code>%s</code>.%s",
+    le = sprintf("<b>At most %s.</b> The area under the PDF to the left of %s. This is the cumulative distribution function (CDF) \\(F(%s)\\). For continuous variables \\(P(X = %s) = 0\\), so \\(P(X < %s)\\) gives the same. In R: <code>%s</code>.%s",
                  X, X, X, X, X, r_call(dist, "cdf"), sd_note),
-    gt = sprintf("<b>Mere end %s.</b> Arealet til højre for %s, altså \\(1 - F(%s)\\). I R: <code>1 - %s</code>.%s", X,
+    gt = sprintf("<b>More than %s.</b> The area to the right of %s, i.e. \\(1 - F(%s)\\). In R: <code>1 - %s</code>.%s", X,
                  X, X, r_call(dist, "cdf"), sd_note),
-    between = sprintf("<b>Mellem %s og %s.</b> Arealet under tætheden mellem de to grænser: \\(F(%s) - F(%s)\\). Om grænserne er med eller ej, er ligegyldigt for kontinuerte variable.",
+    between = sprintf("<b>Between %s and %s.</b> The area under the PDF between the two limits: \\(F(%s) - F(%s)\\). Whether the limits are included does not matter for continuous variables.",
                       A, B, B, A),
-    quantile = sprintf("<b>Fraktil, den omvendte vej.</b> Her kender man sandsynligheden og søger x: den værdi, hvor en andel %s af fordelingen ligger under. Fx er q = 0.5 medianen, og q = 0.975 er den værdi, som kun 2,5 %% ligger over. I R: <code>%s</code>.%s",
+    quantile = sprintf("<b>Quantile, the other way round.</b> Here you know the probability and look for x: the value below which a proportion %s of the distribution lies. E.g. q = 0.5 is the median, and q = 0.975 is the value that only 2.5 %% lies above. In R: <code>%s</code>.%s",
                        Q, r_call(dist, "q"), sd_note),
-    cond = sprintf("<b>Betinget: givet at X > %s.</b> Man ved allerede, at X er større end %s, og spørger, hvor sandsynligt det er, at X også er større end %s. Fx: en pære virker stadig til tiden %s. Hvad er chancen for, at den også virker til tiden %s, altså holder %s mere? For eksponentialfordelingen er svaret det samme som \\(P(X > %s)\\) (hukommelsesløshed).",
+    cond = sprintf("<b>Conditional: given that X > %s.</b> You already know that X is greater than %s, and ask how likely it is that X is also greater than %s. E.g.: a light bulb still works at time %s. What is the chance that it also works at time %s, i.e. lasts %s more? For the exponential distribution the answer is the same as \\(P(X > %s)\\) (the memoryless property).",
                    S, S, ST, S, ST, Tt, Tt)
   )
 }
@@ -79,10 +79,10 @@ mod_disc_ui <- function(id) {
   choices <- setNames(names(DISC_DISTS), vapply(DISC_DISTS, `[[`, "", "label"))
   calc_page(ns,
     tagList(
-      selectInput(ns("dist"), "Fordeling", choices, selected = "binomial"),
+      selectInput(ns("dist"), "Distribution", choices, selected = "binomial"),
       uiOutput(ns("about")),
       uiOutput(ns("params")),
-      selectInput(ns("query"), "Beregn", DISC_QUERIES, selected = "ge"),
+      selectInput(ns("query"), "Compute", DISC_QUERIES, selected = "ge"),
       conditionalPanel(cond_js(ns, "query", c("eq", "le", "lt", "ge", "gt")), num_input(ns("x"), "x", "3")),
       # Intervallet skrives som i opgaven: a < X ≤ b, med < eller ≤ ved hver grænse
       conditionalPanel(cond_js(ns, "query", "between"), interval_row_ui(ns, "2", "4")),
@@ -91,7 +91,7 @@ mod_disc_ui <- function(id) {
       input_hint
     ),
     note_ids = c("diskrete-fordelinger", "cdf", "r-diskret"),
-    intro = "Binomial, Poisson, Geometric og de andre diskrete standardfordelinger: sandsynligheder, fraktiler, middelværdi og varians. Vælg fordeling og hvad der skal beregnes."
+    intro = "Binomial, Poisson, Geometric and the other discrete special distributions: probabilities, quantiles, expected value and variance. Choose the distribution and what to compute."
   )
 }
 
@@ -127,41 +127,41 @@ mod_custom_disc_ui <- function(id) {
   ns <- NS(id)
   calc_page(ns,
     tagList(
-      input_section("Fordelingen",
+      input_section("The distribution",
         radioButtons(ns("mode"), NULL,
-                     c("Tabel: x og P(X = x)" = "liste", "Formel med c" = "formel", "Trappe-CDF: x og F(x)" = "cdf"),
+                     c("Table: x and P(X = x)" = "liste", "Formula with c" = "formel", "Step CDF: x and F(x)" = "cdf"),
                      selected = "liste"),
         # Hver måde har sine egne felter, så feltnavnene altid siger præcis, hvad der tastes
         conditionalPanel(cond_js(ns, "mode", "liste"),
           layout_columns(col_widths = c(5, 7),
             textInput(ns("xs_l"), "x", "-1, 0, 1"),
             textInput(ns("probs"), "P(X = x)", "0.2, 0.3, 0.5")),
-          tags$p(class = "input-hint", "Skriv værdierne i samme rækkefølge i begge felter.")),
+          tags$p(class = "input-hint", "Write the values in the same order in both fields.")),
         conditionalPanel(cond_js(ns, "mode", "formel"),
           textInput(ns("xs_f"), "x", "1:4"),
           textInput(ns("p_expr"), "P(X = x) =", "c*x"),
-          tags$p(class = "input-hint", "c findes, så sandsynlighederne summerer til 1. 1:4 betyder 1, 2, 3, 4.")),
+          tags$p(class = "input-hint", "c is found so that the probabilities sum to 1. 1:4 means 1, 2, 3, 4.")),
         conditionalPanel(cond_js(ns, "mode", "cdf"),
           layout_columns(col_widths = c(5, 7),
             textInput(ns("xs_c"), "x (spring)", "0, 1, 2"),
             textInput(ns("Fv"), "F(x)", "0.2, 0.7, 1")),
-          tags$p(class = "input-hint", "Aflæs F lige efter hvert spring. P(X = x) er springets højde."))
+          tags$p(class = "input-hint", "Read F just after each jump. P(X = x) is the height of the jump."))
       ),
-      input_section("Spørgsmål",
+      input_section("Questions",
         question_rows_ui(ns, CDISC_QUESTIONS,
-          hint = "E[X], Var(X) og σ gives altid. Tilføj kun det, opgaven spørger om. Skriv i x, fx x > 0, x == 1 | x == 4 eller x^2.")),
+          hint = "E[X], Var(X) and σ are always given. Add only what the problem asks. Write in x, e.g. x > 0, x == 1 | x == 4 or x^2.")),
       input_hint
     ),
     note_ids = c("pmf", "cdf", "middelvaerdi", "varians", "funktion-sv", "betinget"),
-    intro = "Til opgaver, hvor \\(X\\) har en given PMF, fx en tabel som \\(P(X = -1) = 0.2\\), \\(P(X = 0) = 0.3\\), \\(P(X = 1) = 0.5\\), eller \\(P(X = x) = cx\\). Giver \\(E[X]\\) og \\(\\operatorname{Var}(X)\\), og det, du tilføjer under Spørgsmål."
+    intro = "For problems where \\(X\\) has a given PMF, e.g. a table such as \\(P(X = -1) = 0.2\\), \\(P(X = 0) = 0.3\\), \\(P(X = 1) = 0.5\\), or \\(P(X = x) = cx\\). Gives \\(E[X]\\) and \\(\\operatorname{Var}(X)\\), and what you add under Questions."
   )
 }
 
 CDISC_QUESTIONS <- list(
-  prob = list(label = "Sandsynlighed P(A)", a = c("A:", "fx x > 0")),
-  cond = list(label = "Betinget P(A | B)", a = c("A:", "fx x == 1"), b = c("givet B:", "fx x > 0")),
-  eg   = list(label = "E[g(X)] og Var(g(X))", a = c("g(x) =", "fx x^2 eller x + 8")),
-  dist = list(label = "Fordelingen af Y = g(X)", a = c("g(x) =", "fx abs(x)"))
+  prob = list(label = "Probability P(A)", a = c("A:", "e.g. x > 0")),
+  cond = list(label = "Conditional P(A | B)", a = c("A:", "e.g. x == 1"), b = c("given B:", "e.g. x > 0")),
+  eg   = list(label = "E[g(X)] and Var(g(X))", a = c("g(x) =", "e.g. x^2 or x + 8")),
+  dist = list(label = "Distribution of Y = g(X)", a = c("g(x) =", "e.g. abs(x)"))
 )
 
 mod_custom_disc_server <- function(id) {
@@ -187,10 +187,10 @@ mod_cont_ui <- function(id) {
   choices <- setNames(names(CONT_DISTS), vapply(CONT_DISTS, `[[`, "", "label"))
   calc_page(ns,
     tagList(
-      selectInput(ns("dist"), "Fordeling", choices, selected = "normal"),
+      selectInput(ns("dist"), "Distribution", choices, selected = "normal"),
       uiOutput(ns("about")),
       uiOutput(ns("params")),
-      selectInput(ns("query"), "Beregn", CONT_QUERIES),
+      selectInput(ns("query"), "Compute", CONT_QUERIES),
       conditionalPanel(cond_js(ns, "query", c("le", "gt")), num_input(ns("x"), "x", "1.5")),
       conditionalPanel(cond_js(ns, "query", "between"), interval_row_ui(ns, "-1", "1", "lt", "lt")),
       conditionalPanel(cond_js(ns, "query", "quantile"), num_input(ns("q"), "q (sandsynlighed)", "0.975")),
@@ -200,7 +200,7 @@ mod_cont_ui <- function(id) {
       input_hint
     ),
     note_ids = c("uniform", "eksponential", "normal", "gamma", "gamma-funktion", "r-kontinuert"),
-    intro = "Uniform, eksponential, normal og gamma: \\(P(X \\le x)\\), halesandsynligheder, intervaller, fraktiler og hukommelsesløshed."
+    intro = "Uniform, exponential, normal and gamma: \\(P(X \\le x)\\), tail probabilities, intervals, quantiles and the memoryless property."
   )
 }
 
@@ -235,53 +235,53 @@ mod_cont_server <- function(id) {
 # Kontinuert variabel med given PDF -----------------------------------------------------------------------------
 density_inputs <- function(ns, f = "c*x^2", lo = "0", hi = "1") {
   tagList(
-    textInput(ns("f"), "Tæthed f(x) (c findes automatisk)", f),
+    textInput(ns("f"), "PDF f(x) (c is found automatically)", f),
     layout_columns(col_widths = c(6, 6),
-      num_input(ns("lo"), "Fra", lo), num_input(ns("hi"), "Til", hi)),
-    tags$p(class = "input-hint", "Uendelig: skriv Inf eller -Inf. Uden for intervallet er f(x) = 0.")
+      num_input(ns("lo"), "From", lo), num_input(ns("hi"), "To", hi)),
+    tags$p(class = "input-hint", "Infinity: write Inf or -Inf. Outside the interval f(x) = 0.")
   )
 }
 
 params_section <- function(ns, check = TRUE) {
-  input_section("Symbolske parametre", open = FALSE, hint = "λ, α, θ …",
-    textInput(ns("consts"), "Parametre med testværdier", "", placeholder = "fx lambda = 2, alpha = 3"),
-    if (check) textInput(ns("check"), "Tjek dit symbolske svar (valgfrit)", "", placeholder = "fx 1/lambda"),
+  input_section("Symbolic parameters", open = FALSE, hint = "λ, α, θ …",
+    textInput(ns("consts"), "Parameters with test values", "", placeholder = "e.g. lambda = 2, alpha = 3"),
+    if (check) textInput(ns("check"), "Check your symbolic answer (optional)", "", placeholder = "e.g. 1/lambda"),
     tags$p(class = "input-hint",
-           "Skriv parametrene som navne i f(x), fx lambda*exp(-lambda*x). Formlerne vises med symbolet, og tallene regnes med testværdien. Skriv dit eget svar som udtryk i parametrene, så tjekker appen, om det giver samme tal. Prøv gerne to forskellige testværdier."))
+           "Write the parameters as names in f(x), e.g. lambda*exp(-lambda*x). The formulas are shown with the symbol, and the numbers are computed with the test value. Write your own answer as an expression in the parameters, and the app checks whether it gives the same number. Try two different test values."))
 }
 
 mod_custom_cont_ui <- function(id) {
   ns <- NS(id)
   calc_page(ns,
     tagList(
-      input_section("Fordelingen",
-        radioButtons(ns("mode"), NULL, c("Tæthed f(x)" = "pdf", "Fordelingsfunktion F(x)" = "cdf"), inline = TRUE),
+      input_section("The distribution",
+        radioButtons(ns("mode"), NULL, c("PDF f(x)" = "pdf", "CDF F(x)" = "cdf"), inline = TRUE),
         conditionalPanel(cond_js(ns, "mode", "pdf"),
-          textInput(ns("f"), "Tæthed f(x) (c findes automatisk)", "c*x^2")),
+          textInput(ns("f"), "PDF f(x) (c is found automatically)", "c*x^2")),
         conditionalPanel(cond_js(ns, "mode", "cdf"),
-          textInput(ns("Fx"), "Fordelingsfunktion F(x) for x i R_X", "x^3"),
-          tags$p(class = "input-hint", "Tætheden findes som f(x) = F'(x) ved symbolsk differentiation.")),
-        layout_columns(col_widths = c(6, 6), num_input(ns("lo"), "Fra", "0"), num_input(ns("hi"), "Til", "1")),
-        tags$p(class = "input-hint", "Uendelig: skriv Inf eller -Inf. Uden for intervallet er f(x) = 0.")
+          textInput(ns("Fx"), "CDF F(x) for x in R_X", "x^3"),
+          tags$p(class = "input-hint", "The PDF is found as f(x) = F'(x) by symbolic differentiation.")),
+        layout_columns(col_widths = c(6, 6), num_input(ns("lo"), "From", "0"), num_input(ns("hi"), "To", "1")),
+        tags$p(class = "input-hint", "Infinity: write Inf or -Inf. Outside the interval f(x) = 0.")
       ),
-      input_section("Spørgsmål",
+      input_section("Questions",
         question_rows_ui(ns, CCONT_QUESTIONS,
-          hint = "c, E[X], Var(X), σ og F(x) som formel gives altid. Tilføj kun det, opgaven spørger om. Skriv i x, fx x > 1/2 eller x^2.")),
+          hint = "c, E[X], Var(X), σ and F(x) as a formula are always given. Add only what the problem asks. Write in x, e.g. x > 1/2 or x^2.")),
       params_section(ns),
       input_hint
     ),
     note_ids = c("pdf", "kont-middel", "median", "betinget", "delvis-integration"),
-    intro = "Til opgaver af typen \\(f(x) = cx^2\\) på \\((0, 1)\\) eller \\(F(x) = x^3\\). Giver \\(c\\), \\(E[X]\\), \\(\\operatorname{Var}(X)\\) og \\(F(x)\\) som formel, og det, du tilføjer under Spørgsmål: sandsynligheder, median, \\(E[g(X)]\\) og betingede sandsynligheder."
+    intro = "For problems of the type \\(f(x) = cx^2\\) on \\((0, 1)\\) or \\(F(x) = x^3\\). Gives \\(c\\), \\(E[X]\\), \\(\\operatorname{Var}(X)\\) and \\(F(x)\\) as a formula, and what you add under Questions: probabilities, median, \\(E[g(X)]\\) and conditional probabilities."
   )
 }
 
 CCONT_QUESTIONS <- list(
-  interval = list(label = "Sandsynlighed P(a < X < b)", a = c("a:", "fx 1/2"), b = c("b:", "fx 1")),
-  point    = list(label = "F(x) i et punkt", a = c("x =", "fx 0.5")),
-  quantile = list(label = "Fraktil eller median", a = c("q =", "0.5 = median")),
-  eg       = list(label = "E[g(X)] og Var(g(X))", a = c("g(x) =", "fx 1/x eller x^2")),
-  prob     = list(label = "Sandsynlighed for en hændelse P(A)", a = c("A:", "fx x > 1/2")),
-  cond     = list(label = "Betinget P(A | B)", a = c("A:", "fx x > 3/4"), b = c("givet B:", "fx x > 1/2"))
+  interval = list(label = "Probability P(a < X < b)", a = c("a:", "e.g. 1/2"), b = c("b:", "e.g. 1")),
+  point    = list(label = "F(x) at a point", a = c("x =", "e.g. 0.5")),
+  quantile = list(label = "Quantile or median", a = c("q =", "0.5 = median")),
+  eg       = list(label = "E[g(X)] and Var(g(X))", a = c("g(x) =", "e.g. 1/x or x^2")),
+  prob     = list(label = "Probability of an event P(A)", a = c("A:", "e.g. x > 1/2")),
+  cond     = list(label = "Conditional P(A | B)", a = c("A:", "e.g. x > 3/4"), b = c("given B:", "e.g. x > 1/2"))
 )
 
 mod_custom_cont_server <- function(id) {
@@ -290,7 +290,7 @@ mod_custom_cont_server <- function(id) {
     res <- reactive({
       safe_solve({
         K <- parse_consts(input$consts)
-        lo <- parse_num_c(input$lo, "Fra", K); hi <- parse_num_c(input$hi, "Til", K)
+        lo <- parse_num_c(input$lo, "From", K); hi <- parse_num_c(input$hi, "To", K)
         args <- list(questions = qs(), consts = K, check_expr = input$check)
         if (input$mode == "cdf") do.call(solve_custom_cont_cdf, c(list(input$Fx, lo, hi), args))
         else do.call(solve_custom_cont, c(list(input$f, lo, hi), args))
@@ -306,33 +306,33 @@ mod_transform_ui <- function(id) {
   calc_page(ns,
     tagList(
       input_section("X",
-        selectInput(ns("xdist"), "X følger",
+        selectInput(ns("xdist"), "X follows",
                     c(setNames(names(CONT_DISTS), vapply(CONT_DISTS, `[[`, "", "label")), "Given PDF f_X(x)" = "egen"),
                     selected = "exponential"),
         uiOutput(ns("xparams")),
         conditionalPanel(cond_js(ns, "xdist", "egen", negate = TRUE),
           tags$p(class = "input-hint",
-                 "Står parameteren som et bogstav i opgaven, fx Exponential(λ), så skriv navnet: lambda.")),
+                 "If the parameter is a letter in the problem, e.g. Exponential(λ), write its name: lambda.")),
         conditionalPanel(cond_js(ns, "xdist", "egen"), density_inputs(ns, "4*x^3", "0", "1"))),
-      input_section("Transformationen",
+      input_section("The transformation",
         textInput(ns("g"), "Y = g(x)", "exp(2*x)"),
-        textInput(ns("h"), "Invers x = h(y) (valgfri)", "", placeholder = "fx log(y)/2"),
+        textInput(ns("h"), "Inverse x = h(y) (optional)", "", placeholder = "e.g. log(y)/2"),
         tags$p(class = "input-hint",
-               "Den inverse findes automatisk, når x kun står ét sted i g(x). Ellers kan du skrive den her. Rundes der op til et helt tal, så skriv ceiling(x) (eller indsæt ⌈x⌉): så er Y diskret, og siden giver PMF'en.")),
-      input_section("Spørgsmål",
+               "The inverse is found automatically when x appears only once in g(x). Otherwise you can write it here. If it rounds up to an integer, write ceiling(x) (or paste ⌈x⌉): then Y is discrete, and the page gives the PMF.")),
+      input_section("Questions",
         question_rows_ui(ns, TRANS_QUESTIONS,
-          hint = "f_Y(y), værdimængden, F_Y(y), kendt fordeling og E[Y], Var(Y) gives altid.")),
+          hint = "f_Y(y), the range, F_Y(y), a known distribution and E[Y], Var(Y) are always given.")),
       params_section(ns, check = FALSE),
       input_hint
     ),
     note_ids = c("transformation", "kont-middel"),
-    intro = "Til opgaver af typen \"Lad \\(X \\sim \\text{Exponential}(3)\\) og \\(Y = e^{2X}\\). Find \\(f_Y(y)\\)\". Giver \\(f_Y(y)\\) som færdigt udtryk med \"0 ellers\", værdimængden, \\(F_Y(y)\\) og om \\(Y\\) har en kendt standardfordeling. Ikke-monotone g, som x² og |x|, deles automatisk op. Rundes der op (ceiling(x)), er Y diskret: så vises PMF'en, og om Y er geometrisk fordelt."
+    intro = "For problems of the type \"Let \\(X \\sim \\text{Exponential}(3)\\) and \\(Y = e^{2X}\\). Find \\(f_Y(y)\\)\". Gives \\(f_Y(y)\\) as a final expression with \"0 otherwise\", the range, \\(F_Y(y)\\), and whether \\(Y\\) has a known special distribution. Non-monotone g, such as x² and |x|, are split up automatically. If it rounds up (ceiling(x)), Y is discrete: then the PMF is shown, and whether Y is geometric."
   )
 }
 
 TRANS_QUESTIONS <- list(
-  point = list(label = "f_Y og F_Y i et punkt", a = c("y =", "fx 2")),
-  prob  = list(label = "Sandsynlighed P(A) eller P(A | B)", a = c("A:", "fx y > 7"), b = c("givet B:", "valgfri, fx x > 6"))
+  point = list(label = "f_Y and F_Y at a point", a = c("y =", "e.g. 2")),
+  prob  = list(label = "Probability P(A) or P(A | B)", a = c("A:", "e.g. y > 7"), b = c("given B:", "optional, e.g. x > 6"))
 )
 
 # Startværdier for X's parametre, så eksemplet er opgaven fra 17/18: X ~ Exponential(3)
@@ -357,7 +357,7 @@ mod_transform_server <- function(id) {
         K <- parse_consts(input$consts)
         if (input$xdist == "egen") {
           K <- auto_consts(c(input$f, input$lo, input$hi), K)
-          f <- input$f; lo <- parse_num_c(input$lo, "Fra", K); hi <- parse_num_c(input$hi, "Til", K)
+          f <- input$f; lo <- parse_num_c(input$lo, "From", K); hi <- parse_num_c(input$hi, "To", K)
         } else {
           # En parameter må være et navn, fx lambda. Så står den som symbol i svaret
           spec <- spec_for(input$xdist)
@@ -385,24 +385,24 @@ mod_twoindep_ui <- function(id) {
     tagList(
       input_section("X", dist_picker_ui(ns("X"), NULL, selected = "liste", cont = FALSE, allow_list = TRUE,
                                         list_x = "0, 1, 2", list_p = "0.2, 0.3, 0.5", var = "X")),
-      input_section("Y (uafhængig af X)",
+      input_section("Y (independent of X)",
                     dist_picker_ui(ns("Y"), NULL, selected = "liste", cont = FALSE, allow_list = TRUE,
                                                          list_x = "0, 1, 2", list_p = "0.4, 0.3, 0.3", var = "Y")),
-      input_section("Spørgsmål",
+      input_section("Questions",
         question_rows_ui(ns, TWOINDEP_QUESTIONS,
-          hint = "E[X], Var(X), E[Y], Var(Y) og den simultane tabel gives altid. Tilføj kun det, opgaven spørger om. Skriv i x og y: & er og, | er eller.")),
+          hint = "E[X], Var(X), E[Y], Var(Y) and the joint table are always given. Add only what the problem asks. Write in x and y: & is and, | is or.")),
       input_hint
     ),
     note_ids = c("uafh-sv", "saetning-a2", "betinget", "funktion-sv"), plot = FALSE,
-    intro = "Til opgaver, hvor \\(X\\) og \\(Y\\) er uafhængige og har hver sin PMF. Så er \\(P(X = x, Y = y) = P(X = x)P(Y = y)\\). Tilføj spørgsmål om hændelser i \\(x\\) og \\(y\\), betingede sandsynligheder, fordelingen af \\(Z = g(X, Y)\\) eller en kovarians."
+    intro = "For problems where \\(X\\) and \\(Y\\) are independent and each has its own PMF. Then \\(P(X = x, Y = y) = P(X = x)P(Y = y)\\). Add questions about events in \\(x\\) and \\(y\\), conditional probabilities, the distribution of \\(Z = g(X, Y)\\) or a covariance."
   )
 }
 
 TWOINDEP_QUESTIONS <- list(
-  prob = list(label = "Sandsynlighed P(A)", a = c("A:", "fx x < 2 & y > 1")),
-  cond = list(label = "Betinget P(A | B)", a = c("A:", "fx x == 1"), b = c("givet B:", "fx x + y >= 0")),
-  dist = list(label = "Fordelingen af Z = g(X, Y)", a = c("Z =", "fx x + y eller y / x")),
-  cov  = list(label = "Kovarians Cov(U, V)", a = c("U =", "fx 2*x - 5*y"), b = c("V =", "fx 7*x + 4*y + 1"))
+  prob = list(label = "Probability P(A)", a = c("A:", "e.g. x < 2 & y > 1")),
+  cond = list(label = "Conditional P(A | B)", a = c("A:", "e.g. x == 1"), b = c("given B:", "e.g. x + y >= 0")),
+  dist = list(label = "Distribution of Z = g(X, Y)", a = c("Z =", "e.g. x + y or y / x")),
+  cov  = list(label = "Covariance Cov(U, V)", a = c("U =", "e.g. 2*x - 5*y"), b = c("V =", "e.g. 7*x + 4*y + 1"))
 )
 
 mod_twoindep_server <- function(id) {

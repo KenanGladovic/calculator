@@ -1,11 +1,11 @@
 # Kapitel 2: Kombinatorik ---------------------------------------------------------
 
 KOMB_TYPES <- c(
-  "Ordnet, med tilbagelægning" = "ordnet_med",
-  "Ordnet, uden tilbagelægning" = "ordnet_uden",
-  "Uordnet, uden tilbagelægning" = "uordnet_uden",
-  "Uordnet, med tilbagelægning" = "uordnet_med",
-  "Ordninger med gentagelser (multinomial)" = "multinomial"
+  "Ordered, with replacement" = "ordnet_med",
+  "Ordered, without replacement" = "ordnet_uden",
+  "Unordered, without replacement" = "uordnet_uden",
+  "Unordered, with replacement" = "uordnet_med",
+  "Arrangements with repetition (multinomial)" = "multinomial"
 )
 
 falling <- function(n, k) if (k == 0) 1 else prod(seq(n - k + 1, n))

@@ -62,7 +62,7 @@ test_that("Fordelinger i R: tabellen giver bogens tal (forsøg, ikke fiaskoer)",
   set.seed(1); expect_gte(min(run(R_FUNS$pascal$r, env)), 3)
   # Hjælpeteksten viser hele kaldet med x - 1 og en påmindelse
   expect_match(disc_query_help("eq", "3", "", "", "geometric"), "dgeom(x - 1, p)", fixed = TRUE)
-  expect_match(disc_query_help("eq", "3", "", "", "geometric"), "fiaskoer", fixed = TRUE)
+  expect_match(disc_query_help("eq", "3", "", "", "geometric"), "failures", fixed = TRUE)
 })
 
 test_that("stamfunktioner med reglerne fra Kiderlens overblik over integrationsregler", {

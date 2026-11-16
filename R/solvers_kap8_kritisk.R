@@ -11,10 +11,10 @@
 # Familier: normal (X eller X̄ af n, kendt σ²), exponential, chisq og en egen tæthed f(x) på (lo, hi).
 
 CRIT_FAMILIES <- list(
-  normal      = list(label = "Normal N(μ, σ²): X eller gennemsnittet X̄", par = "\\mu"),
-  exponential = list(label = "Exponential(λ): én observation X", par = "\\lambda"),
-  chisq       = list(label = "χ²(k): én observation X", par = "k"),
-  custom      = list(label = "Egen tæthed f(x): én observation X", par = "\\theta")
+  normal      = list(label = "Normal N(μ, σ²): X or the sample mean X̄", par = "\\mu"),
+  exponential = list(label = "Exponential(λ): one observation X", par = "\\lambda"),
+  chisq       = list(label = "χ²(k): one observation X", par = "k"),
+  custom      = list(label = "Own PDF f(x): one observation X", par = "\\theta")
 )
 
 # Teststørrelsens fordeling for én parameterværdi. Giver en liste med

@@ -38,7 +38,7 @@ ex_problem_choices <- function(saet) {
     g <- EKSAMEN_VEJLEDNING[[saet]][[as.character(k)]]
     if (is.null(g)) return("")
     # Begrænsningen står også i listen, så man kan se den, før opgaven åbnes
-    paste0(g$titel %||% "", if (isTRUE(g$haand)) " · i hånden" else if (!is.null(g$graense)) " · delvist i hånden" else "")
+    paste0(g$titel %||% "", if (isTRUE(g$haand)) " · by hand" else if (!is.null(g$graense)) " · partly by hand" else "")
   }, "")
   setNames(as.character(n), ifelse(nzchar(titles), sprintf("Opgave %d · %s", n, titles), sprintf("Opgave %d", n)))
 }
@@ -111,12 +111,12 @@ ex_page_name <- function(page) {
   for (pt in PARTS) for (ch in pt$chapters) for (p in ch$pages) {
     if (p$id == page) return(if (length(ch$pages) == 1) ch$menu else paste(ch$menu, "→", p$title))
   }
-  for (p in TOOLS) if (p$id == page) return(paste("Værktøjer →", p$title))
-  if (page == "notes") return("Noter")
+  for (p in TOOLS) if (p$id == page) return(paste("Tools →", p$title))
+  if (page == "notes") return("Notes")
   page
 }
 
-# Opskriften til knappen "Udfyld siden for mig" (læses af app.js)
+# Opskriften til knappen "Fill in the page for me" (læses af app.js)
 ex_fill_spec <- function(d) {
   page <- d$side
   rows <- NULL
@@ -138,7 +138,7 @@ ex_del_ui <- function(d, k, n_dele) {
   rows <- lapply(names(d$felter), function(id) {
     f <- ex_field(page, id, as.character(d$felter[[id]]), d$felter)
     tags$tr(tags$td(f$label), tags$td(if (f$choice) tags$strong(f$value) else tags$code(f$value),
-                                      if (id %in% d$eksempel) tags$span(class = "ex-example", "indsat værdi, ikke fra opgaven")))
+                                      if (id %in% d$eksempel) tags$span(class = "ex-example", "inserted value, not from the problem")))
   })
   qt_types <- EX_QUESTIONS(page)
   qrows <- lapply(d$spm, function(q) {
@@ -153,22 +153,22 @@ ex_del_ui <- function(d, k, n_dele) {
   })
   spec <- jsonlite_lite(ex_fill_spec(d))
   tags$div(class = "ex-del",
-    if (n_dele > 1) tags$h3(class = "ex-del-title", d$del %||% sprintf("Del %d", k)),
+    if (n_dele > 1) tags$h3(class = "ex-del-title", d$del %||% sprintf("Part %d", k)),
     tags$div(class = "ex-page-line",
-      tags$span("Brug siden ", tags$strong(ex_page_name(page))),
-      tags$button(type = "button", class = "btn btn-sm btn-outline-primary", onclick = sprintf("exGoto('%s')", page), "Gå til siden"),
+      tags$span("Use the page", tags$strong(ex_page_name(page))),
+      tags$button(type = "button", class = "btn btn-sm btn-outline-primary", onclick = sprintf("exGoto('%s')", page), "Go to the page"),
       if (length(d$felter) || length(d$spm) || length(d$fakta))
         tags$button(type = "button", class = "btn btn-sm btn-primary", `data-spec` = spec, onclick = "exFill(this)",
-                    "Udfyld siden for mig")),
+                    "Fill in the page for me")),
     # Værktøjet regner med et tal i stedet for et bogstav fra opgaven: sig det, før felterne vises
-    if (!is.null(d$indsat)) tags$p(class = "ex-limit", tags$strong("Værktøjet indsætter en værdi: "), HTML(d$indsat)),
+    if (!is.null(d$indsat)) tags$p(class = "ex-limit", tags$strong("The tool inserts a value:"), HTML(d$indsat)),
     if (length(rows)) tags$div(class = "table-wrap",
-      tags$table(class = "calc-table cells-left ex-fields", tags$thead(tags$tr(tags$th("Felt"), tags$th("Skriv eller vælg"))),
+      tags$table(class = "calc-table cells-left ex-fields", tags$thead(tags$tr(tags$th("Field"), tags$th("Type or choose"))),
                  tags$tbody(rows))),
-    if (length(qrows)) tagList(tags$p(class = "ex-sub", "Tilføj spørgsmål med \"+ Tilføj spørgsmål\":"), tags$ul(class = "ex-list", qrows)),
-    if (length(frows)) tagList(tags$p(class = "ex-sub", "Oplysninger (\"+ Tilføj oplysning\"):"), tags$ul(class = "ex-list", frows)),
+    if (length(qrows)) tagList(tags$p(class = "ex-sub", "Add questions with \"+ Add question\":"), tags$ul(class = "ex-list", qrows)),
+    if (length(frows)) tagList(tags$p(class = "ex-sub", "Facts (\"+ Add fact\"):"), tags$ul(class = "ex-list", frows)),
     if (!is.null(d$tip)) tags$p(class = "ex-tip", HTML(d$tip)),
-    if (!is.null(d$svar)) tags$p(class = "ex-answer", tags$strong("Facit: "), HTML(d$svar))
+    if (!is.null(d$svar)) tags$p(class = "ex-answer", tags$strong("Answer:"), HTML(d$svar))
   )
 }
 
@@ -193,18 +193,18 @@ mod_eksamen_ui <- function(id) {
   layout_sidebar(
     fillable = FALSE,
     sidebar = sidebar(width = 330, open = "always",
-      input_section("Eksamenssæt",
+      input_section("Exam sets",
         radioButtons(ns("termin"), NULL, c("Vinter", "Sommer"), inline = TRUE),
-        selectInput(ns("aar"), "År", NULL),
-        selectInput(ns("opg"), "Opgave", NULL),
+        selectInput(ns("aar"), "Year", NULL),
+        selectInput(ns("opg"), "Problem", NULL),
         layout_columns(col_widths = c(6, 6),
-          actionButton(ns("prev"), "← Forrige", class = "btn-sm btn-outline-primary w-100"),
-          actionButton(ns("next"), "Næste →", class = "btn-sm btn-outline-primary w-100"))),
+          actionButton(ns("prev"), "← Previous", class = "btn-sm btn-outline-primary w-100"),
+          actionButton(ns("next"), "Next →", class = "btn-sm btn-outline-primary w-100"))),
       tags$p(class = "input-hint",
-             "Opgaven vises, som den står i PDF'en. Under den står, hvilken side i værktøjet der løser den, og hvad der skal skrives i felterne. \"Udfyld siden for mig\" åbner siden og skriver det hele ind."),
+             "The problem is shown as it appears in the PDF. Below it you can see which page of the tool solves it, and what to type in the fields. \"Fill in the page for me\" opens the page and enters everything."),
       uiOutput(ns("pdf_link"))),
     tags$p(class = "page-intro",
-           "Øv dig på de gamle eksamenssæt: vælg et sæt og en opgave. Prøv selv først, og brug vejledningen, når du sidder fast."),
+           "Practise on the old exam sets: choose a set and a problem. Try it yourself first, and use the guide when you get stuck."),
     uiOutput(ns("main"))
   )
 }
@@ -232,7 +232,7 @@ mod_eksamen_server <- function(id) {
       req(nzchar(input$aar %||% ""))
       if (!file.exists(file.path(EX_PDF_DIR, paste0(input$aar, ".pdf")))) return(NULL)
       tags$p(class = "input-hint", tags$a(href = paste0("eksamenssaet/", input$aar, ".pdf"), target = "_blank",
-                                          "Åbn hele sættet som PDF"))
+                                          "Open the whole set as PDF"))
     })
 
     output$main <- renderUI({
@@ -253,11 +253,11 @@ mod_eksamen_server <- function(id) {
 ex_image_ui <- function(saet, n, lab) {
   img <- paste0(saet, "_", n, ".png")
   if (file.exists(file.path(EX_IMG_DIR, img))) {
-    tags$img(src = paste0("opgaver/", img), class = "ex-img", alt = sprintf("Opgave %s fra %s", n, lab))
+    tags$img(src = paste0("opgaver/", img), class = "ex-img", alt = sprintf("Opgave %s from %s", n, lab))
   } else {
     # Billederne laves lokalt med python -X utf8 tools/klip_opgaver.py. Online (shinyapps.io) er de ikke med
-    tags$p(class = "ex-tip", tags$strong("Opgaveteksten vises ikke her. "),
-           sprintf("Find Opgave %s i eksamenssættet %s på Brightspace (Gamle eksamensopgaver). Vejledningen står herunder.",
+    tags$p(class = "ex-tip", tags$strong("The problem text is not shown here."),
+           sprintf("Find Opgave %s in the exam set %s on Brightspace (Gamle eksamensopgaver). The guide is below.",
                    n, lab))
   }
 }
@@ -266,18 +266,18 @@ ex_image_ui <- function(saet, n, lab) {
 ex_guide_ui <- function(g) {
   dele <- g$dele %||% list()
   tagList(
-    tags$h3(class = "steps-title", "Sådan løser du den med værktøjet"),
+    tags$h3(class = "steps-title", "How to solve it with the tool"),
     if (isTRUE(g$haand) || !is.null(g$graense)) {
       tags$p(class = "ex-limit",
-             tags$strong(if (isTRUE(g$haand)) "Kan ikke løses med værktøjet. " else "Skal delvist regnes i hånden. "),
+             tags$strong(if (isTRUE(g$haand)) "Cannot be solved with the tool." else "Partly by hand."),
              HTML(g$graense %||% ""))
     },
     if (!length(dele)) {
-      if (!isTRUE(g$haand)) tags$p(class = "ex-tip", "Der er endnu ingen vejledning til denne opgave.")
+      if (!isTRUE(g$haand)) tags$p(class = "ex-tip", "There is no guide for this problem yet.")
     } else {
       lapply(seq_along(dele), function(k) ex_del_ui(dele[[k]], k, length(dele)))
     },
     if (!is.null(g$note)) tags$div(class = "ex-tip", HTML(g$note)),
-    if (!is.null(g$svar)) tags$p(class = "ex-answer", tags$strong("Facit: "), HTML(g$svar))
+    if (!is.null(g$svar)) tags$p(class = "ex-answer", tags$strong("Answer:"), HTML(g$svar))
   )
 }

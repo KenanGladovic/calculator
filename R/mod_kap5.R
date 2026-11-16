@@ -2,65 +2,65 @@
 
 # Simultan PMF --------------------------------------------------------------------------------
 JPMF_QUESTIONS <- list(
-  prob   = list(label = "Sandsynlighed P(A)", a = c("A:", "fx x == 1 | y == 2")),
-  cond   = list(label = "Betinget P(A | B)", a = c("A:", "fx x + y == 2"), b = c("givet B:", "fx y == 1")),
-  condx  = list(label = "Betinget PMF af X givet Y = y", a = c("y =", "fx 1")),
-  condy  = list(label = "Betinget PMF af Y givet X = x", a = c("x =", "fx 0")),
-  expect = list(label = "Middelværdi E[g(X, Y)]", a = c("g =", "fx (1 + x)^2 eller x*y")),
-  var    = list(label = "Varians Var(g(X, Y))", a = c("g =", "fx 2*x + 1")),
-  cov    = list(label = "Kovarians Cov(U, V)", a = c("U =", "fx x^2"), b = c("V =", "fx y^2")),
-  corr   = list(label = "Korrelation ρ(U, V)", a = c("U =", "fx x"), b = c("V =", "fx y")),
-  dist   = list(label = "Fordelingen af Z = g(X, Y)", a = c("Z =", "fx abs(x) + y")),
-  joint  = list(label = "Simultan PMF for (Z, W)", a = c("Z =", "fx abs(x)"), b = c("W =", "fx y")),
-  indep  = list(label = "Er hændelserne A og B uafhængige?", a = c("A:", "fx x == 1"), b = c("B:", "fx y == 2"))
+  prob   = list(label = "Probability P(A)", a = c("A:", "e.g. x == 1 | y == 2")),
+  cond   = list(label = "Conditional P(A | B)", a = c("A:", "e.g. x + y == 2"), b = c("given B:", "e.g. y == 1")),
+  condx  = list(label = "Conditional PMF of X given Y = y", a = c("y =", "e.g. 1")),
+  condy  = list(label = "Conditional PMF of Y given X = x", a = c("x =", "e.g. 0")),
+  expect = list(label = "Expected value E[g(X, Y)]", a = c("g =", "e.g. (1 + x)^2 or x*y")),
+  var    = list(label = "Variance Var(g(X, Y))", a = c("g =", "e.g. 2*x + 1")),
+  cov    = list(label = "Covariance Cov(U, V)", a = c("U =", "e.g. x^2"), b = c("V =", "e.g. y^2")),
+  corr   = list(label = "Korrelation ρ(U, V)", a = c("U =", "e.g. x"), b = c("V =", "e.g. y")),
+  dist   = list(label = "Distribution of Z = g(X, Y)", a = c("Z =", "e.g. abs(x) + y")),
+  joint  = list(label = "Joint PMF of (Z, W)", a = c("Z =", "e.g. abs(x)"), b = c("W =", "e.g. y")),
+  indep  = list(label = "Are the events A and B independent?", a = c("A:", "e.g. x == 1"), b = c("B:", "e.g. y == 2"))
 )
 
 mod_jpmf_ui <- function(id) {
   ns <- NS(id)
   calc_page(ns,
     tagList(
-      input_section("Den simultane PMF",
-        radioButtons(ns("mode"), NULL, c("Tabel" = "tabel", "Formel i x og y" = "formel",
-                                         "Punkt valgt tilfældigt fra en mængde C" = "maengde")),
+      input_section("The joint PMF",
+        radioButtons(ns("mode"), NULL, c("Table" = "tabel", "Formula in x and y" = "formel",
+                                         "Point chosen at random from a set C" = "maengde")),
         conditionalPanel(cond_js(ns, "mode", "tabel"),
           layout_columns(col_widths = c(6, 6),
-            textInput(ns("xv"), "Værdier af x (rækker)", "0, 1, 2"),
-            textInput(ns("yv"), "Værdier af y (søjler)", "0, 1, 2")),
-          textAreaInput(ns("tab"), "Tabel: én række pr. x", "0.05 0.10 0.15\n0.20 0.05 0.15\n0.05 0.15 0.10", rows = 4,
+            textInput(ns("xv"), "Values of x (rows)", "0, 1, 2"),
+            textInput(ns("yv"), "Values of y (columns)", "0, 1, 2")),
+          textAreaInput(ns("tab"), "Table: one row per x", "0.05 0.10 0.15\n0.20 0.05 0.15\n0.05 0.15 0.10", rows = 4,
                         resize = "vertical"),
           tags$p(class = "input-hint",
-                 "Tal adskilt med mellemrum. Skriv ? for en celle, der mangler, og giv marginalerne nedenfor.")),
+                 "Numbers separated by spaces. Write ? for a missing cell, and give the marginals below.")),
         conditionalPanel(cond_js(ns, "mode", "formel"),
           textInput(ns("pexpr"), "p(x, y) =", "(2*x^2 + y^2 + 2*x^2*y + 1)/21"),
           layout_columns(col_widths = c(6, 6),
-            textInput(ns("fxv"), "Værdier af x", "-1, 0, 1", placeholder = "tom: findes selv"),
-            textInput(ns("fyv"), "Værdier af y", "0, 1", placeholder = "tom: findes selv")),
+            textInput(ns("fxv"), "Values of x", "-1, 0, 1", placeholder = "empty: found automatically"),
+            textInput(ns("fyv"), "Values of y", "0, 1", placeholder = "empty: found automatically")),
           tags$p(class = "input-hint",
-                 "Ukendt konstant: skriv c, fx c*(x + y). Den findes ud fra, at summen er 1. Lad værdierne stå tomme, så findes de heltal, hvor p ikke er 0.")),
+                 "Unknown constant: write c, e.g. c*(x + y). It is found from the sum being 1. Leave the values empty to find the integers where p is not 0.")),
         conditionalPanel(cond_js(ns, "mode", "maengde"),
           textInput(ns("setc"), "C = {(x, y) heltal :", "x^2 + abs(y) <= 2"),
           tags$p(class = "input-hint",
-                 "Skriv betingelsen for C. Siden finder selv punkterne, og hvert punkt har sandsynlighed 1/(antal punkter).")),
+                 "Write the condition for C. The page finds the points itself, and each point has probability 1/(number of points).")),
         tags$div(class = "input-hint cond-help",
-          tags$strong("Sådan skrives en betingelse"),
+          tags$strong("How to write a condition"),
           tags$table(class = "cond-table",
             tags$tr(tags$td("x² + |y| ≤ 2"), tags$td(tags$code("x^2 + abs(y) <= 2"))),
             tags$tr(tags$td("x = 1"), tags$td(tags$code("x == 1"))),
             tags$tr(tags$td("x ≠ y"), tags$td(tags$code("x != y"))),
             tags$tr(tags$td("og"), tags$td(tags$code("x >= 0 & y >= 0"))),
             tags$tr(tags$td("eller"), tags$td(tags$code("x == 1 | y == 2"))),
-            tags$tr(tags$td("c på mængden"), tags$td(tags$code("c*(x^2 + abs(y) <= 2)")))),
-          "En betingelse i parentes er 1, når den er sand, og 0 ellers. Brug == for lig med (ét = virker ikke).")),
-      input_section("Kendte marginaler", open = FALSE, hint = "til celler med ?",
-        textInput(ns("px"), "P(X = x) for hver x", "", placeholder = "fx 1/2, 1/2"),
-        textInput(ns("py"), "P(Y = y) for hver y", "", placeholder = "fx 1/9, 4/9, 4/9")),
-      input_section("Spørgsmål",
+            tags$tr(tags$td("c on the set"), tags$td(tags$code("c*(x^2 + abs(y) <= 2)")))),
+          "A condition in brackets is 1 when it is true, and 0 otherwise. Use == for equal to (a single = does not work).")),
+      input_section("Known marginals", open = FALSE, hint = "for cells with ?",
+        textInput(ns("px"), "P(X = x) for each x", "", placeholder = "e.g. 1/2, 1/2"),
+        textInput(ns("py"), "P(Y = y) for each y", "", placeholder = "e.g. 1/9, 4/9, 4/9")),
+      input_section("Questions",
         question_rows_ui(ns, JPMF_QUESTIONS,
-          hint = "Marginalerne, E, Var, Cov(X, Y) og uafhængighed gives altid. Tilføj kun det, opgaven spørger om. Skriv i x og y: == er lig med, & er og, | er eller.")),
+          hint = "The marginals, E, Var, Cov(X, Y) and independence are always given. Add only what the problem asks. Write in x and y: == is equal to, & is and, | is or.")),
       input_hint
     ),
     note_ids = c("simultan-pmf", "betinget-pmf", "uafh-to", "lotus-to", "kovarians"), plot = FALSE,
-    intro = "Til opgaver med en simultan PMF \\(p_{X,Y}(x, y)\\) givet som tabel, formel eller et punkt valgt tilfældigt fra en mængde. Giver marginalerne, \\(E\\), \\(\\operatorname{Var}\\), \\(\\operatorname{Cov}(X, Y)\\) og uafhængighed. Manglende celler (?) udfyldes ud fra marginalerne."
+    intro = "For problems with a joint PMF \\(p_{X,Y}(x, y)\\) given as a table, a formula or a point chosen at random from a set. Gives the marginals, \\(E\\), \\(\\operatorname{Var}\\), \\(\\operatorname{Cov}(X, Y)\\) and independence. Missing cells (?) are filled in from the marginals."
   )
 }
 
@@ -71,10 +71,10 @@ mod_jpmf_server <- function(id) {
       if (identical(input$mode, "maengde")) {
         solve_joint_pmf(set_cond = input$setc, questions = qs())
       } else if (identical(input$mode, "formel")) {
-        solve_joint_pmf(opt_vec(input$fxv, "Værdier af x"), opt_vec(input$fyv, "Værdier af y"), p_expr = input$pexpr,
+        solve_joint_pmf(opt_vec(input$fxv, "Values of x"), opt_vec(input$fyv, "Values of y"), p_expr = input$pexpr,
                         questions = qs())
       } else {
-        xv <- parse_vec(input$xv, "Værdier af x"); yv <- parse_vec(input$yv, "Værdier af y")
+        xv <- parse_vec(input$xv, "Values of x"); yv <- parse_vec(input$yv, "Values of y")
         M <- parse_joint_table(input$tab, length(xv), length(yv))
         solve_joint_pmf(xv, yv, M, px = opt_vec(input$px, "P(X = x)"), py = opt_vec(input$py, "P(Y = y)"),
                         questions = qs())
@@ -86,34 +86,34 @@ mod_jpmf_server <- function(id) {
 
 # Simultan tæthed -----------------------------------------------------------------------------
 JPDF_QUESTIONS <- list(
-  prob   = list(label = "Sandsynlighed P(A)", a = c("A:", "fx y <= 2*x^2 eller x < y/2")),
-  cond   = list(label = "Betinget P(A | B)", a = c("A:", "fx x > 3/4"), b = c("givet B:", "fx y < 1/2")),
-  expect = list(label = "Middelværdi E[g(X, Y)]", a = c("g =", "fx x*y eller x/y")),
-  var    = list(label = "Varians Var(g(X, Y))", a = c("g =", "fx 1/x^3")),
-  cov    = list(label = "Kovarians Cov(U, V)", a = c("U =", "fx x"), b = c("V =", "fx y")),
-  corr   = list(label = "Korrelation ρ(U, V)", a = c("U =", "fx x"), b = c("V =", "fx y")),
-  condx  = list(label = "Betinget tæthed af X givet Y = y", a = c("y =", "fx 1")),
-  condy  = list(label = "Betinget tæthed af Y givet X = x", a = c("x =", "fx 1/2"))
+  prob   = list(label = "Probability P(A)", a = c("A:", "e.g. y <= 2*x^2 or x < y/2")),
+  cond   = list(label = "Conditional P(A | B)", a = c("A:", "e.g. x > 3/4"), b = c("given B:", "e.g. y < 1/2")),
+  expect = list(label = "Expected value E[g(X, Y)]", a = c("g =", "e.g. x*y or x/y")),
+  var    = list(label = "Variance Var(g(X, Y))", a = c("g =", "e.g. 1/x^3")),
+  cov    = list(label = "Covariance Cov(U, V)", a = c("U =", "e.g. x"), b = c("V =", "e.g. y")),
+  corr   = list(label = "Korrelation ρ(U, V)", a = c("U =", "e.g. x"), b = c("V =", "e.g. y")),
+  condx  = list(label = "Conditional PDF of X given Y = y", a = c("y =", "e.g. 1")),
+  condy  = list(label = "Conditional PDF of Y given X = x", a = c("x =", "e.g. 1/2"))
 )
 
 mod_jpdf_ui <- function(id) {
   ns <- NS(id)
   calc_page(ns,
     tagList(
-      input_section("Den simultane tæthed",
+      input_section("The joint PDF",
         textInput(ns("f"), "f(x, y) =", "2*(x + y)"),
-        textInput(ns("D"), "på området", "0 < y < x < 1"),
+        textInput(ns("D"), "on the region", "0 < y < x < 1"),
         tags$p(class = "input-hint",
-               "Skriv området som på eksamen, fx 0 <= y <= x^2, 0 <= x <= 1 eller x^2 + y^2 <= 1, x >= 0. Komma betyder og. Ukendt konstant: skriv c."),
-        selectInput(ns("order"), "Integrationsrækkefølge",
-                    c("Automatisk" = "auto", "dy dx (x yderst)" = "dydx", "dx dy (y yderst)" = "dxdy"))),
-      input_section("Spørgsmål",
+               "Write the region as in the exam, e.g. 0 <= y <= x^2, 0 <= x <= 1 or x^2 + y^2 <= 1, x >= 0. A comma means and. Unknown constant: write c."),
+        selectInput(ns("order"), "Order of integration",
+                    c("Automatic" = "auto", "dy dx (x outermost)" = "dydx", "dx dy (y outermost)" = "dxdy"))),
+      input_section("Questions",
         question_rows_ui(ns, JPDF_QUESTIONS, defaults = list(list(type = "expect", a = "x*y")),
-          hint = "Marginalerne og uafhængighed gives altid. Hændelser skrives som uligheder i x og y, fx y <= 2*x^2.")),
+          hint = "The marginals and independence are always given. Events are written as inequalities in x and y, e.g. y <= 2*x^2.")),
       input_hint
     ),
     note_ids = c("simultan-pdf", "omraade", "betinget-pdf", "uafh-to", "uafh-generelt", "lotus-to", "kovarians"),
-    intro = "Til opgaver med en simultan tæthed \\(f_{X,Y}(x, y)\\) på et område. Finder \\(c\\), de marginale tætheder og uafhængighed, og regner \\(P(A)\\), \\(E[g(X, Y)]\\) og betingede tætheder som dobbeltintegraler med grænser og en skitse af integrationsområdet."
+    intro = "For problems with a joint PDF \\(f_{X,Y}(x, y)\\) on a region. Finds \\(c\\), the marginal PDFs and independence, and computes \\(P(A)\\), \\(E[g(X, Y)]\\) and conditional PDFs as double integrals with limits and a sketch of the region of integration."
   )
 }
 
@@ -130,31 +130,31 @@ mod_cov_ui <- function(id) {
   ns <- NS(id)
   calc_page(ns,
     tagList(
-      input_section("Udtrykkene",
+      input_section("The expressions",
         layout_columns(col_widths = c(6, 6), textInput(ns("U"), "U =", "x + y"), textInput(ns("V"), "V =", "x - y")),
-        tags$p(class = "input-hint", "Skriv i x og y (og z), fx 2*x - 5*y + 1 eller x - y^2.")),
-      input_section("Hvad kendes?",
+        tags$p(class = "input-hint", "Write in x and y (and z), e.g. 2*x - 5*y + 1 or x - y^2.")),
+      input_section("What is known?",
         radioButtons(ns("mode"), NULL,
-                     c("X og Y er uafhængige med kendte fordelinger" = "fordelinger",
-                       "Var(X), Var(Y) og Cov(X, Y) er givet" = "tal")),
+                     c("X and Y are independent with known distributions" = "fordelinger",
+                       "Var(X), Var(Y) and Cov(X, Y) are given" = "tal")),
         conditionalPanel(cond_js(ns, "mode", "tal"),
           layout_columns(col_widths = c(6, 6), num_input(ns("vx"), "Var(X)", "0.61"),
                          num_input(ns("vy"), "Var(Y)", "0.69")),
           num_input(ns("cxy"), "Cov(X, Y)", "0"),
-          tags$p(class = "input-hint", "Cov(X, Y) = 0, når X og Y er uafhængige."),
-          layout_columns(col_widths = c(6, 6), num_input(ns("ex"), "E[X] (valgfri)", "", placeholder = "fx 1.3"),
-                         num_input(ns("ey"), "E[Y] (valgfri)", "", placeholder = "fx 1"))),
+          tags$p(class = "input-hint", "Cov(X, Y) = 0 when X and Y are independent."),
+          layout_columns(col_widths = c(6, 6), num_input(ns("ex"), "E[X] (optional)", "", placeholder = "e.g. 1.3"),
+                         num_input(ns("ey"), "E[Y] (optional)", "", placeholder = "e.g. 1"))),
         conditionalPanel(cond_js(ns, "mode", "fordelinger"),
-          dist_picker_ui(ns("X"), "X følger", selected = "exponential", allow_list = TRUE, var = "X"),
-          dist_picker_ui(ns("Y"), "Y følger (uafhængig af X)", selected = "exponential", allow_list = TRUE, var = "Y"),
-          checkboxInput(ns("use_z"), "Også en tredje variabel Z", FALSE),
+          dist_picker_ui(ns("X"), "X follows", selected = "exponential", allow_list = TRUE, var = "X"),
+          dist_picker_ui(ns("Y"), "Y follows (independent of X)", selected = "exponential", allow_list = TRUE, var = "Y"),
+          checkboxInput(ns("use_z"), "Also a third variable Z", FALSE),
           conditionalPanel(sprintf("input['%s']", ns("use_z")),
-            dist_picker_ui(ns("Z"), "Z følger (uafhængig af X og Y)", selected = "exponential", allow_list = TRUE,
+            dist_picker_ui(ns("Z"), "Z follows (independent of X and Y)", selected = "exponential", allow_list = TRUE,
                            var = "Z")))),
       input_hint
     ),
     note_ids = c("kovarians", "uafh-generelt", "saetning-a2", "gamma-funktion"), plot = FALSE,
-    intro = "Til opgaver som \\(\\operatorname{Cov}(X + Y, X - Y)\\), \\(\\operatorname{Var}(2X - Y)\\) og \\(\\rho(U, V)\\). Bruger regnereglerne for kovarians, eller momenterne \\(E[X^k]\\), når \\(U\\) og \\(V\\) har kvadrater og \\(X\\) og \\(Y\\) er uafhængige."
+    intro = "For problems such as \\(\\operatorname{Cov}(X + Y, X - Y)\\), \\(\\operatorname{Var}(2X - Y)\\) and \\(\\rho(U, V)\\). Uses the rules for covariance, or the moments \\(E[X^k]\\) when \\(U\\) and \\(V\\) contain squares and \\(X\\) and \\(Y\\) are independent."
   )
 }
 
@@ -183,16 +183,16 @@ mod_totvar_ui <- function(id) {
   ns <- NS(id)
   calc_page(ns,
     tagList(
-      input_section("Modellen i to trin",
-        dist_picker_ui(ns("X"), "X følger", selected = "exponential"),
-        selectInput(ns("ydist"), "Givet X = x følger Y",
+      input_section("The model in two stages",
+        dist_picker_ui(ns("X"), "X follows", selected = "exponential"),
+        selectInput(ns("ydist"), "Given X = x, Y follows",
                     setNames(names(Y_GIVEN_X), vapply(Y_GIVEN_X, `[[`, "", "label")), selected = "normal"),
         uiOutput(ns("yparams")),
-        tags$p(class = "input-hint", "Skriv Y's parametre som udtryk i x, fx middelværdi x og varians 1.")),
+        tags$p(class = "input-hint", "Write Y's parameters as expressions in x, e.g. mean x and variance 1.")),
       input_hint
     ),
     note_ids = c("total-varians"), plot = FALSE,
-    intro = "Til opgaver, hvor \\(Y\\) afhænger af \\(X\\) i to trin, fx \\(Y \\mid X = x \\sim N(x, 1)\\). Giver \\(E[Y \\mid X]\\), \\(\\operatorname{Var}(Y \\mid X)\\), og \\(E[Y]\\) og \\(\\operatorname{Var}(Y)\\) med loven om total forventning og total varians."
+    intro = "For problems where \\(Y\\) depends on \\(X\\) in two stages, e.g. \\(Y \\mid X = x \\sim N(x, 1)\\). Gives \\(E[Y \\mid X]\\), \\(\\operatorname{Var}(Y \\mid X)\\), and \\(E[Y]\\) and \\(\\operatorname{Var}(Y)\\) by the law of total expectation and total variance."
   )
 }
 
@@ -206,7 +206,7 @@ mod_totvar_server <- function(id) {
     res <- reactive(safe_solve({
       req(input$ydist)
       x <- X()
-      if (x$kind != "dist") stop("Vælg en standardfordeling for X.", call. = FALSE)
+      if (x$kind != "dist") stop("Choose a special distribution for X.", call. = FALSE)
       solve_total_var(x$dist, x$P, input$ydist, read_y_given_x(input, input$ydist))
     })) |> debounce(400)
     bind_result(output, res)

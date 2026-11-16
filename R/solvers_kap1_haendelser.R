@@ -8,12 +8,12 @@ TWO_KNOWN <- c(
   "P(B | A)" = "b_givet_a",
   "P(A | Bᶜ)" = "a_givet_bc",
   "P(B | Aᶜ)" = "b_givet_ac",
-  "P(Aᶜ ∩ Bᶜ), ingen af dem" = "ingen",
-  "P(A ∩ Bᶜ), kun A" = "kun_a",
-  "P(Aᶜ ∩ B), kun B" = "kun_b",
-  "P(præcis én af dem)" = "praecis_en",
-  "A og B er uafhængige" = "uafh",
-  "A og B er disjunkte" = "disjunkt"
+  "P(Aᶜ ∩ Bᶜ), neither of them" = "ingen",
+  "P(A ∩ Bᶜ), only A" = "kun_a",
+  "P(Aᶜ ∩ B), only B" = "kun_b",
+  "P(exactly one of them)" = "praecis_en",
+  "A and B are independent" = "uafh",
+  "A and B are disjoint" = "disjunkt"
 )
 
 TOL <- 1e-9

@@ -99,7 +99,7 @@ dynamic_rows <- function(input, session, container, add, row_prefix, rm_prefix, 
 }
 
 # Spørgsmål som rækker ----------------------------------------------------------------
-# Brugeren tilføjer kun de spørgsmål, opgaven stiller ("+ Tilføj spørgsmål"), og fjerner
+# Brugeren tilføjer kun de spørgsmål, opgaven stiller ("+ Add question"), og fjerner
 # dem med ×. types er en navngiven liste: værdi -> list(label, a = c(forled, eksempel),
 # b = c(forled, eksempel) eller NULL). Forled og eksempel skifter med typen (www/app.js).
 # En type uden a (fx "Coefficient of determination r²") har ingen felter: rækken er kun valget.
@@ -122,9 +122,9 @@ q_row <- function(ns, i, types, type = names(types)[1], a = "", b = "") {
   }
   tags$div(id = ns(paste0("qrow", i)), class = "q-row",
     tags$div(class = "q-top",
-      tags$select(id = sel, class = "form-select q-type", `aria-label` = sprintf("Spørgsmål %d", i), opts),
+      tags$select(id = sel, class = "form-select q-type", `aria-label` = sprintf("Question %d", i), opts),
       tags$button(id = ns(paste0("qrm", i)), type = "button", class = "btn action-button fact-rm",
-                  `aria-label` = sprintf("Fjern spørgsmål %d", i), title = "Fjern", "×")),
+                  `aria-label` = sprintf("Remove question %d", i), title = "Remove", "×")),
     field("a", pre_ph(t0$a)[1], pre_ph(t0$a)[2], a, hidden = is.null(t0$a)),
     field("b", pre_ph(t0$b)[1], pre_ph(t0$b)[2], b, hidden = is.null(t0$b)))
 }
@@ -134,7 +134,7 @@ question_rows_ui <- function(ns, types, defaults = list(), hint = NULL) {
     tags$div(id = ns("questions"), class = "q-rows",
       lapply(seq_along(defaults),
              function(i) q_row(ns, i, types, defaults[[i]]$type, defaults[[i]]$a %||% "", defaults[[i]]$b %||% ""))),
-    actionButton(ns("qadd"), "+ Tilføj spørgsmål", class = "btn-sm btn-outline-primary fact-add"),
+    actionButton(ns("qadd"), "+ Add question", class = "btn-sm btn-outline-primary fact-add"),
     if (!is.null(hint)) tags$p(class = "input-hint", hint))
 }
 
@@ -150,7 +150,7 @@ question_rows_server <- function(input, session, types, n_default = 0) {
 }
 
 # Kort påmindelse. Alle inputregler står samlet på startsiden.
-input_hint <- tags$p(class = "input-hint", "Brøker og udtryk virker, fx 1/3. Alle inputregler står under Start.")
+input_hint <- tags$p(class = "input-hint", "Fractions and expressions work, e.g. 1/3. All input rules are under Start.")
 
 # Sektion i sidepanelet, der kan foldes sammen. Valgfrie felter ligger i lukkede sektioner,
 # så siden ikke virker rodet, men de er ét klik væk.

@@ -11,11 +11,11 @@
 #   resid  fittede værdier ŷᵢ og residualer eᵢ = yᵢ − ŷᵢ
 
 REGR_QUESTIONS <- list(
-  pred  = list(label = "Forudsigelse ŷ for et givet x", a = c("x =", "fx 2")),
-  mse1  = list(label = "Bias og MSE for hældningen β̂₁", a = c("σ² =", "tom: svar med σ²")),
-  mse0  = list(label = "Bias og MSE for afskæringen β̂₀", a = c("σ² =", "tom: svar med σ²")),
+  pred  = list(label = "Prediction ŷ for a given x", a = c("x =", "e.g. 2")),
+  mse1  = list(label = "Bias and MSE of the slope β̂₁", a = c("σ² =", "empty: answer with σ²")),
+  mse0  = list(label = "Bias and MSE of the intercept β̂₀", a = c("σ² =", "empty: answer with σ²")),
   r2    = list(label = "Coefficient of determination r²"),
-  resid = list(label = "Fittede værdier og residualer")
+  resid = list(label = "Fitted values and residuals")
 )
 
 # Data skrevet som par, fx "(1.1, 4.5) (0.0, -0.1)", som i eksamensopgaverne. Giver list(x, y).
@@ -170,7 +170,7 @@ solve_regression <- function(x, y, questions = list()) {
       e <- y - fit
       steps <- c(steps, list(step(sprintf("Fittede værdier og residualer %s står i tabellen. Residualerne summerer altid til 0:", book_ref("regr_est")),
         sprintf("\\hat y_i = %s, \\qquad e_i = y_i - \\hat y_i, \\qquad \\sum_{i=1}^{n} e_i = %s", regr_line_tex(b0, b1, "x_i"), fmt(snap(sum(e)))))))
-      extra <- c(extra, list(list(title = "Fittede værdier og residualer",
+      extra <- c(extra, list(list(title = "Fitted values and residuals",
                                   df = data.frame(i = seq_len(n), `xᵢ` = x, `yᵢ` = y, `ŷᵢ` = sn(fit), `eᵢ = yᵢ − ŷᵢ` = sn(e), check.names = FALSE))))
       code <- c(code, rc("fit <- b0 + b1 * x", "fittede værdier"), rc("y - fit", "residualer, samme som resid(lm(y ~ x))"))
     }

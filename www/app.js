@@ -166,7 +166,7 @@
   $(document).on("click", ".copy-code", function () {
     var btn = this;
     var text = btn.parentNode.querySelector("pre").innerText;
-    var done = function () { btn.textContent = "Kopieret"; setTimeout(function () { btn.textContent = "Kopiér"; }, 1200); };
+    var done = function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy"; }, 1200); };
     if (navigator.clipboard) navigator.clipboard.writeText(text).then(done);
   });
 
@@ -307,8 +307,8 @@
 })();
 
 // Menulinjen tilpasses skærmens bredde (Kenan, 16.11.2026). Er der ikke plads til alt på én linje, gøres menuen
-// tættere i trin, indtil den passer: 1 mindre luft, 2 "Pensum opgaver" → "Opgaver", 3 forkortede kapitelnavne
-// ("1 Sands."), 4 kapitlerne kun med nummer. Det fulde navn står som tooltip.
+// tættere i trin, indtil den passer: 1 mindre luft, 2 "Course problems" → "Problems", 3 forkortede kapitelnavne
+// ("1 Prob."), 4 kapitlerne kun med nummer. Det fulde navn står som tooltip.
 // I hamburger-menuen (smal skærm) bruges trin 0.
 (function () {
   var MAX = 4;
@@ -322,7 +322,7 @@
     el.appendChild(a); el.appendChild(b);
   }
 
-  // "Sandsynlighed" → "Sands.", "To variable" → "To var."; navne på højst 7 tegn bliver stående
+  // "Probability" → "Proba.", "Two variables" → "Two var."; navne på højst 7 tegn bliver stående
   function abbrev(s) {
     if (s.length <= 7) return s;
     var w = s.split(" ");
@@ -346,11 +346,11 @@
         shorten(name, " " + m[2], " " + abbrev(m[2]), 3);
         a.replaceChild(document.createTextNode(m[1]), t);
         a.insertBefore(name, a.childNodes[1] || null);
-      } else if (txt === "Pensum opgaver") {
+      } else if (txt === "Course problems") {
         a.title = txt;
         var s = document.createElement("span");
         a.replaceChild(s, t);
-        shorten(s, "Pensum opgaver", "Opgaver", 2);
+        shorten(s, "Course problems", "Problems", 2);
       }
     });
     return true;

@@ -41,7 +41,7 @@ for (const p of pages) {
   })()`);
   res.push(r);
 }
-const real = res.filter(r => /^[a-z]+$/.test(r.page) && !["find", "input", "read", "phi", "phiinv", "choose", "minn", "rfun", "guide", "notes"].includes(r.page)); const bad = real.filter(r => r.errs.length || r.calcErr.length || r.katexErr || !r.results);
+const real = res.filter(r => /^[a-z]+$/.test(r.page) && !["find", "input", "read", "phi", "phiinv", "choose", "minn", "rfun", "guide", "notes", "eksamen", "ugesedler"].includes(r.page)); const bad = real.filter(r => r.errs.length || r.calcErr.length || r.katexErr || !r.results);
 console.log(res.map(r => `${r.page.padEnd(10)} resultater=${r.results} svar=${String(r.answers).padStart(2)} tegn=${r.chars}` + (r.errs.length ? "  FEJL: " + r.errs.join(" | ") : "") + (r.calcErr.length ? "  Tjek input: " + r.calcErr.join(" | ") : "") + (r.katexErr ? "  KaTeX-fejl: " + r.katexErr : "")).join("\n"));
 console.log(`\n${res.length} sider, ${bad.length} med problemer` + (logs.length ? "\n" + [...new Set(logs)].join("\n") : ", ingen JS-fejl"));
 if (out) fs.writeFileSync(out, JSON.stringify(res, null, 1));

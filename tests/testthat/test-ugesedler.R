@@ -28,7 +28,7 @@ test_that("opgavelisten er grupperet i Del 1, Del 2 og afleveringsopgaven", {
   ch <- ug_choices(1)
   expect_equal(names(ch), c("Del 1", "Del 2", "Afleveringsopgave"))
   expect_match(names(ch[["Afleveringsopgave"]]), "1.5 Øvelse 14")
-  expect_match(ug_label(UGESEDDEL_VEJLEDNING[[1]]$opgaver[[2]]), "i hånden$")
+  expect_match(ug_label(UGESEDDEL_VEJLEDNING[[1]]$opgaver[[2]]), "by hand$")
 })
 
 test_that("Venn-diagrammet skraverer de rigtige områder", {

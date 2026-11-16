@@ -4,9 +4,9 @@
 # symbolske trin, hvor det er muligt. Alt tjekkes numerisk, før det vises.
 
 CAS_MODES <- c(
-  "Forenkl" = "simplify", "Gang ud" = "expand", "Beregn værdi" = "value",
-  "Differentiér" = "diff", "Integrér" = "integrate", "Løs ligning" = "solve",
-  "Sum Σ" = "sum", "Grænseværdi" = "limit", "Plot" = "plot")
+  "Simplify" = "simplify", "Expand" = "expand", "Compute value" = "value",
+  "Differentiate" = "diff", "Integrate" = "integrate", "Solve equation" = "solve",
+  "Sum Σ" = "sum", "Limit" = "limit", "Plot" = "plot")
 
 # Tre eksempler pr. kategori. Det første vises, når kategorien vælges; knappen skifter til de næste.
 # Felterne svarer til inputs på siden: expr, var, a, b, n (antal gange), idx (indeks i summen).

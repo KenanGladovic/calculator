@@ -5,32 +5,32 @@ mod_sim_ui <- function(id) {
   ns <- NS(id)
   calc_page(ns,
     tagList(
-      input_section("Hvad skal simuleres?",
-        radioButtons(ns("mode"), NULL, c("E[g(X)] for en fordeling" = "expect", "I to trin: Y givet X" = "two",
-                                         "Et integral ∫ g(x) dx" = "integral")),
+      input_section("What should be simulated?",
+        radioButtons(ns("mode"), NULL, c("E[g(X)] for a distribution" = "expect", "In two stages: Y given X" = "two",
+                                         "An integral ∫ g(x) dx" = "integral")),
         conditionalPanel(cond_js(ns, "mode", "expect"),
-          dist_picker_ui(ns("X"), "X følger", selected = "exponential"),
+          dist_picker_ui(ns("X"), "X follows", selected = "exponential"),
           textInput(ns("g"), "g(x)", "sin(x)")),
         conditionalPanel(cond_js(ns, "mode", "two"),
-          dist_picker_ui(ns("X2"), "X følger", selected = "exponential"),
-          selectInput(ns("ydist"), "Givet X = x følger Y",
+          dist_picker_ui(ns("X2"), "X follows", selected = "exponential"),
+          selectInput(ns("ydist"), "Given X = x, Y follows",
                       setNames(names(Y_GIVEN_X), vapply(Y_GIVEN_X, `[[`, "", "label")),
                       selected = "normal"),
           uiOutput(ns("yparams")),
-          tags$p(class = "input-hint", "Skriv Y's parametre som udtryk i x, fx middelværdi x og varians 1.")),
+          tags$p(class = "input-hint", "Write Y's parameters as expressions in x, e.g. mean x and variance 1.")),
         conditionalPanel(cond_js(ns, "mode", "integral"),
           textInput(ns("gi"), "g(x)", "x*sqrt(x + 2)"),
-          layout_columns(col_widths = c(6, 6), num_input(ns("a"), "Fra a", "-2"), num_input(ns("b"), "Til b", "3")))
+          layout_columns(col_widths = c(6, 6), num_input(ns("a"), "From a", "-2"), num_input(ns("b"), "To b", "3")))
       ),
-      input_section("Simulationen",
+      input_section("The simulation",
         layout_columns(col_widths = c(6, 6),
-          num_input(ns("N"), "Antal N", "100000"), num_input(ns("seed"), "Seed", "1")),
-        tags$p(class = "input-hint", "Brug det N, opgaven nævner. Samme seed giver samme tal.")
+          num_input(ns("N"), "Number N", "100000"), num_input(ns("seed"), "Seed", "1")),
+        tags$p(class = "input-hint", "Use the N the problem mentions. The same seed gives the same numbers.")
       ),
       input_hint
     ),
     note_ids = c("simulering", "middelvaerdi", "kont-middel"),
-    intro = "Til opgaver af typen \"Bestem \\(E[g(X)]\\) ved simulering i R, og angiv R-koden\". Giver R-koden, estimatet med usikkerhed, en sætning om store tals lov og den eksakte værdi til sammenligning."
+    intro = "For problems of the type \"Find \\(E[g(X)]\\) by simulation in R, and give the R code\". Gives the R code, the estimate with its uncertainty, a statement of the law of large numbers and the exact value for comparison."
   )
 }
 

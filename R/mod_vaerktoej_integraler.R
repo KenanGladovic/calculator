@@ -6,38 +6,38 @@ mod_integ_ui <- function(id) {
   calc_page(ns,
     tagList(
       radioButtons(ns("kind"), "Integral", c(
-        "Enkelt: ∫ f(x) dx (stamfunktion eller areal)" = "single",
-        "Dobbelt: ∬ f(x, y) dA over D (rumfang)" = "double"), selected = "double"),
+        "Single: ∫ f(x) dx (antiderivative or area)" = "single",
+        "Double: ∬ f(x, y) dA over D (volume)" = "double"), selected = "double"),
       conditionalPanel(cond_js(ns, "kind", "single"),
         textInput(ns("g"), "f(x) =", "x*sin(x)"),
-        layout_columns(col_widths = c(6, 6), num_input(ns("a1"), "x fra a =", "0"),
-                       num_input(ns("b1"), "til b =", "pi/2")),
+        layout_columns(col_widths = c(6, 6), num_input(ns("a1"), "x from a =", "0"),
+                       num_input(ns("b1"), "to b =", "pi/2")),
         tags$p(class = "input-hint",
-               "Lad a og b stå tomme for kun at få stamfunktionen. Grænser må være udtryk som pi/2, exp(1) og Inf.")),
+               "Leave a and b empty to get only the antiderivative. Limits may be expressions such as pi/2, exp(1) and Inf.")),
       conditionalPanel(cond_js(ns, "kind", "double"),
         textInput(ns("f2"), "f(x, y) =", "x^2*y^2"),
-        radioButtons(ns("order"), "Rækkefølge", c("dy dx (x yderst)" = "dydx", "dx dy (y yderst)" = "dxdy"),
+        radioButtons(ns("order"), "Order", c("dy dx (x outermost)" = "dydx", "dx dy (y outermost)" = "dxdy"),
                      inline = TRUE)),
       conditionalPanel(dydx,
-        layout_columns(col_widths = c(6, 6), num_input(ns("xa"), "x fra a =", "-1"),
-                       num_input(ns("xb"), "til b =", "1")),
-        layout_columns(col_widths = c(6, 6), textInput(ns("ylo"), "y fra φ(x) =", "x^2"),
+        layout_columns(col_widths = c(6, 6), num_input(ns("xa"), "x from a =", "-1"),
+                       num_input(ns("xb"), "to b =", "1")),
+        layout_columns(col_widths = c(6, 6), textInput(ns("ylo"), "y from φ(x) =", "x^2"),
                        textInput(ns("yhi"), "til ψ(x) =", "1"))),
       conditionalPanel(dxdy,
-        layout_columns(col_widths = c(6, 6), num_input(ns("yc"), "y fra c =", "0"),
-                       num_input(ns("yd"), "til d =", "1")),
-        layout_columns(col_widths = c(6, 6), textInput(ns("xlo"), "x fra u(y) =", "-sqrt(y)"),
-                       textInput(ns("xhi"), "til v(y) =", "sqrt(y)"))),
+        layout_columns(col_widths = c(6, 6), num_input(ns("yc"), "y from c =", "0"),
+                       num_input(ns("yd"), "to d =", "1")),
+        layout_columns(col_widths = c(6, 6), textInput(ns("xlo"), "x from u(y) =", "-sqrt(y)"),
+                       textInput(ns("xhi"), "to v(y) =", "sqrt(y)"))),
       conditionalPanel(cond_js(ns, "kind", "double"),
         tags$p(class = "input-hint",
-               "Uendelig: skriv Inf. Grænserne i det indre integral må afhænge af den ydre variabel, fx 0 til x."),
-        input_section("Plot", hint = "efter \"Tegn plot\"",
-          sliderInput(ns("theta"), "Drej grafen (vinkel)", min = -180, max = 180, value = -35, step = 5, ticks = FALSE),
-          sliderInput(ns("phi"), "Hæld grafen (set oppefra)", min = 0, max = 90, value = 25, step = 5, ticks = FALSE))),
+               "Infinity: write Inf. The limits of the inner integral may depend on the outer variable, e.g. 0 to x."),
+        input_section("Plot", hint = "after \"Draw plot\"",
+          sliderInput(ns("theta"), "Rotate the graph (angle)", min = -180, max = 180, value = -35, step = 5, ticks = FALSE),
+          sliderInput(ns("phi"), "Tilt the graph (seen from above)", min = 0, max = 90, value = 25, step = 5, ticks = FALSE))),
       input_hint
     ),
     note_ids = c("dobbeltintegral", "stamfunktioner", "delvis-integration"),
-    intro = "Alt om integration samlet: stamfunktion med reglerne fra overblikket over integrationsregler, areal under en graf og rumfang under en flade over et område D som på Kiderlens slides. Med mellemregninger og plot."
+    intro = "All about integration in one place: antiderivatives with the rules from the overview of integration rules, the area under a graph and the volume under a surface over a region D as on Kiderlen's slides. With steps and a plot."
   )
 }
 
@@ -65,23 +65,23 @@ mod_draw_ui <- function(id) {
   ns <- NS(id)
   calc_page(ns,
     tagList(
-      input_section("Mængden",
-        textInput(ns("D"), "D: uligheder i x og y", "0 <= y <= x <= 1"),
-        textInput(ns("A"), "A (valgfri), fx hændelsen", "y <= 2*x^2"),
+      input_section("The set",
+        textInput(ns("D"), "D: inequalities in x and y", "0 <= y <= x <= 1"),
+        textInput(ns("A"), "A (optional), e.g. the event", "y <= 2*x^2"),
         tags$p(class = "input-hint",
-               "Skriv som på eksamen, fx 0 <= x <= 1, x^2 <= y <= 1 eller x^2 + y^2 <= 1. Komma betyder og. Lad A stå tom for kun at tegne D."),
-        radioButtons(ns("kind"), "x og y er",
-                     c("reelle tal (et område)" = "real", "hele tal (punkter, fx et tilfældigt punkt fra C)" = "int"))),
+               "Write as in the exam, e.g. 0 <= x <= 1, x^2 <= y <= 1 or x^2 + y^2 <= 1. A comma means and. Leave A empty to draw only D."),
+        radioButtons(ns("kind"), "x and y are",
+                     c("real numbers (a region)" = "real", "integers (points, e.g. a random point from C)" = "int"))),
       conditionalPanel(cond_js(ns, "kind", "real"),
-        input_section("Tegningen", open = TRUE, hint = "vinduet",
+        input_section("The drawing", open = TRUE, hint = "vinduet",
           layout_columns(col_widths = c(6, 6),
-            textInput(ns("xl"), "x fra, til", "", placeholder = "fx -1, 2"),
-            textInput(ns("yl"), "y fra, til", "", placeholder = "fx 0, 3")),
-          tags$p(class = "input-hint", "Tomt: vinduet vælges ud fra mængden."))),
+            textInput(ns("xl"), "x from, to", "", placeholder = "e.g. -1, 2"),
+            textInput(ns("yl"), "y from, to", "", placeholder = "e.g. 0, 3")),
+          tags$p(class = "input-hint", "Empty: the window is chosen from the set."))),
       input_hint
     ),
     note_ids = c("omraade", "dobbeltintegral"), plot_open = TRUE,
-    intro = "Tegner en mængde i planen ud fra uligheder, fx integrationsområdet til \\(P(Y \\le 2X^2)\\), eller punkterne i en mængde af heltal. Viser randkurverne, hjørnerne, grænserne i begge rækkefølger og arealet (eller punkterne og værdierne af \\(x\\) og \\(y\\))."
+    intro = "Draws a set in the plane from inequalities, e.g. the region of integration for \\(P(Y \\le 2X^2)\\), or the points of a set of integers. Shows the boundary curves, the corners, the limits in both orders and the area (or the points and the values of \\(x\\) and \\(y\\))."
   )
 }
 

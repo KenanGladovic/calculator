@@ -4,23 +4,23 @@ mod_markov_ui <- function(id) {
   ns <- NS(id)
   calc_page(ns,
     tagList(
-      input_section("Overgangsmatricen",
-        textAreaInput(ns("P"), "P: én række pr. tilstand", "0 0.5 0.5\n0.1 0 0.9\n0.8 0.2 0", rows = 4,
+      input_section("The transition matrix",
+        textAreaInput(ns("P"), "P: one row per state", "0 0.5 0.5\n0.1 0 0.9\n0.8 0.2 0", rows = 4,
                       resize = "vertical"),
         tags$p(class = "input-hint",
-               "Tal adskilt med mellemrum, brøker som 1/3. Fra et diagram: skriv én pil pr. linje, fx 1 -> 2: 0.4."),
+               "Numbers separated by spaces, fractions as 1/3. From a diagram: write one arrow per line, e.g. 1 -> 2: 0.4."),
         layout_columns(col_widths = c(6, 6),
-          textInput(ns("states"), "Tilstande", "", placeholder = "tom: 1, 2, 3 …"),
-          textInput(ns("consts"), "Parameter", "", placeholder = "fx p = 0.5")),
-        textInput(ns("start"), "Start", "", placeholder = "fx X0 = 1 eller 1/3, 1/3, 1/3"),
+          textInput(ns("states"), "States", "", placeholder = "empty: 1, 2, 3 …"),
+          textInput(ns("consts"), "Parameter", "", placeholder = "e.g. p = 0.5")),
+        textInput(ns("start"), "Start", "", placeholder = "e.g. X0 = 1 or 1/3, 1/3, 1/3"),
         tags$p(class = "input-hint",
-               "Start er enten en tilstand eller startfordelingen med én sandsynlighed pr. tilstand.")),
-      input_section("Spørgsmål",
+               "Start is either a state or the initial distribution with one probability per state.")),
+      input_section("Questions",
         question_rows_ui(ns, MARKOV_QUESTIONS, defaults = list(list(type = "prob", a = "X2 = 2 | X0 = 1")),
-          hint = "Klasser, periode, stationær fordeling og grænsefordeling gives altid. Tilføj kun det, opgaven spørger om.")),
+          hint = "Classes, period, stationary distribution and limiting distribution are always given. Add only what the problem asks.")),
       input_hint),
     note_ids = c("mk-matrix", "mk-nstep", "mk-klasser", "mk-stationaer", "mk-absorption"),
-    intro = "Til opgaver om en Markovkæde med overgangsmatrix \\(P\\) eller et overgangsdiagram: \\(P(X_2 = 3 \\mid X_0 = 1)\\), klasser, periode, stationær fordeling, grænsefordeling, middelventetider og absorption. Ligningssystemerne står opstillet før løsningen."
+    intro = "For problems on a Markov chain with transition matrix \\(P\\) or a state transition diagram: \\(P(X_2 = 3 \\mid X_0 = 1)\\), classes, period, stationary distribution, limiting distribution, mean return and hitting times and absorption. The systems of equations are set up before the solution."
   )
 }
 

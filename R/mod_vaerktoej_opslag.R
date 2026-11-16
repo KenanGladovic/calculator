@@ -16,7 +16,7 @@ normal_param_inputs <- function(ns) {
       num_input(ns("mu"), "μ", "0"),
       num_input(ns("sigma2"), "σ² = Var(X)", "1")),
     tags$p(class = "input-hint",
-           "Lad μ = 0 og σ² = 1 stå for standardnormalfordelingen Z. Andre værdier standardiseres automatisk.")
+           "Leave μ = 0 and σ² = 1 for the standard normal distribution Z. Other values are standardized automatically.")
   )
 }
 
@@ -37,27 +37,27 @@ r_table_ui <- function() {
   }
   tags$div(class = "start-help r-table-page",
     tags$p(class = "page-intro",
-           "R-funktionerne for kursets fordelinger, skrevet med parametrene fra [IPSR]. Første bogstav fortæller, hvad funktionen giver: p = CDF, d = PMF/PDF, q = fraktil, r = simulering."),
+           "The R functions for the course's distributions, written with the parameters from [IPSR]. The first letter tells what the function gives: p = CDF, d = PMF/PDF, q = quantile, r = simulation."),
     tags$div(class = "table-wrap",
       tags$table(class = "rules r-table",
-        tags$thead(tags$tr(tags$th("Fordeling"), tags$th("CDF  P(X ≤ x)"), tags$th("PMF/PDF"), tags$th("Fraktil"),
-                           tags$th("Simulering"))),
+        tags$thead(tags$tr(tags$th("Distribution"), tags$th("CDF  P(X ≤ x)"), tags$th("PMF/PDF"), tags$th("Quantile"),
+                           tags$th("Simulation"))),
         tags$tbody(
-          group("Diskrete", c("bernoulli", "binomial", "geometric", "pascal", "hypergeometric", "poisson")),
-          group("Kontinuerte", c("uniform", "exponential", "normal", "gamma", "chisq", "t"))))),
-    tags$h3("Bemærkninger"),
+          group("Discrete", c("bernoulli", "binomial", "geometric", "pascal", "hypergeometric", "poisson")),
+          group("Continuous", c("uniform", "exponential", "normal", "gamma", "chisq", "t"))))),
+    tags$h3("Remarks"),
     tags$ul(class = "r-notes",
-      tags$li(tags$b("* Geometric og Pascal: R tæller antal fiaskoer, [IPSR] tæller antal forsøg."),
-              " Derfor trækkes 1 (eller m) fra x i p- og d-funktionen, og der lægges 1 (eller m) til i q- og r-funktionen. Alle beregnere i appen gør det automatisk."),
-      tags$li(tags$code("x"), ": værdien du sætter ind. ", tags$code("q"), ": sandsynligheden i fraktilen. ",
-              tags$code("N"), ": antal gentagelser ved simulering."),
-      tags$li(tags$code("fg"), ": frihedsgrader. Det er bare parameteren, se fordelingens definition."),
-      tags$li("Normal: R vil have spredningen σ, ikke variansen σ². Kender du σ², så skriv ",
+      tags$li(tags$b("* Geometric and Pascal: R counts the number of failures, [IPSR] counts the number of trials."),
+              " Therefore 1 (or m) is subtracted from x in the p and d functions, and 1 (or m) is added in the q and r functions. All calculators in the app do this automatically."),
+      tags$li(tags$code("x"), ": the value you insert.", tags$code("q"), ": the probability of the quantile.",
+              tags$code("N"), ": the number of repetitions in a simulation."),
+      tags$li(tags$code("fg"), ": degrees of freedom. It is just the parameter, see the definition of the distribution."),
+      tags$li("Normal: R wants the standard deviation σ, not the variance σ². If you know σ², write",
               tags$code("sqrt(σ²)"), "."),
-      tags$li("Gamma og Exponential bruger raten λ, som i [IPSR]. Skriv gerne ", tags$code("rate = λ"),
-              " for at være sikker."),
-      tags$li("Hypergeometric: b, r, k i [IPSR] svarer til R's m, n, k."),
-      tags$li("Halesandsynlighed P(X > x): ", tags$code("1 - pnorm(x, μ, σ)"), " eller ",
+      tags$li("Gamma and Exponential use the rate λ, as in [IPSR]. Feel free to write", tags$code("rate = λ"),
+              " to be safe."),
+      tags$li("Hypergeometric: b, r, k in [IPSR] correspond to R's m, n, k."),
+      tags$li("Tail probability P(X > x):", tags$code("1 - pnorm(x, μ, σ)"), " or ",
               tags$code("pnorm(x, μ, σ, lower.tail = FALSE)"), "."))
   )
 }
@@ -68,38 +68,38 @@ mod_quick_ui <- function(id) {
   n_mn <- NS(ns("minn"))
   tags$div(class = "quick-page",
     navset_underline(id = ns("tab"),
-      nav_panel(quick_tab_title("Φ(x)", "sandsynlighed ud fra x"), value = "phi",
+      nav_panel(quick_tab_title("Φ(x)", "probability from x"), value = "phi",
         calc_page(n_phi,
           tagList(num_input(n_phi("x"), "x", "1.96"), normal_param_inputs(n_phi), input_hint),
           note_ids = "normal", plot = FALSE,
-          intro = "\\(\\Phi(x)\\) er arealet under standardnormalfordelingen til venstre for \\(x\\), altså \\(P(Z \\le x)\\). Kapitel 4, og igen i kapitel 7–8 ved CLT, konfidensintervaller og test.")
+          intro = "\\(\\Phi(x)\\) is the area under the standard normal distribution to the left of \\(x\\), i.e. \\(P(Z \\le x)\\). Chapter 4, and again in chapters 7–8 for the CLT, confidence intervals and tests.")
       ),
-      nav_panel(quick_tab_title("Φ⁻¹(p)", "x ud fra sandsynlighed"), value = "phiinv",
+      nav_panel(quick_tab_title("Φ⁻¹(p)", "x from probability"), value = "phiinv",
         calc_page(n_inv,
-          tagList(num_input(n_inv("p"), "p (arealet til venstre)", "0.975"), normal_param_inputs(n_inv), input_hint),
+          tagList(num_input(n_inv("p"), "p (the area to the left)", "0.975"), normal_param_inputs(n_inv), input_hint),
           note_ids = "normal", plot = FALSE,
-          intro = "Den omvendte vej: kend arealet \\(p\\) til venstre, og find \\(z\\). Bruges til fraktiler og til kritiske værdier i kapitel 8, fx 1,96.")
+          intro = "The other way round: know the area \\(p\\) to the left, and find \\(z\\). Used for quantiles and for critical values in chapter 8, e.g. 1.96.")
       ),
       nav_panel(quick_tab_title("(n k)", "binomialkoefficient"), value = "choose",
         calc_page(n_ch,
           tagList(layout_columns(col_widths = c(6, 6), num_input(n_ch("n"), "n", "10"), num_input(n_ch("k"), "k", "3")),
                   input_hint),
           note_ids = "binomial-koef", plot = FALSE,
-          intro = "Antal måder at vælge \\(k\\) ud af \\(n\\) på, når rækkefølgen er ligegyldig. Kapitel 2, og i kapitel 3 i binomial- og hypergeometrisk fordeling.")
+          intro = "The number of ways to choose \\(k\\) out of \\(n\\) when the order does not matter. Chapter 2, and in chapter 3 in the binomial and hypergeometric distributions.")
       ),
-      nav_panel(quick_tab_title("Mindste n", "første n der opfylder"), value = "minn",
+      nav_panel(quick_tab_title("Smallest n", "first n that satisfies"), value = "minn",
         calc_page(n_mn,
-          tagList(textInput(n_mn("expr"), "Udtryk i n", "1 - (5/6)^n"),
+          tagList(textInput(n_mn("expr"), "Expression in n", "1 - (5/6)^n"),
                   layout_columns(col_widths = c(5, 7),
-                    selectInput(n_mn("rel"), "Skal være", MIN_N_RELS),
-                    num_input(n_mn("target"), "Grænse", "1/2")),
+                    selectInput(n_mn("rel"), "Must be", MIN_N_RELS),
+                    num_input(n_mn("target"), "Limit", "1/2")),
                   tags$p(class = "input-hint",
-                         "Fx P(mindst én sekser i n kast) = 1 - (5/6)^n ≥ 1/2, eller exp(n*(exp(1) - 1)) > 100."),
+                         "E.g. P(at least one six in n throws) = 1 - (5/6)^n ≥ 1/2, or exp(n*(exp(1) - 1)) > 100."),
                   input_hint),
           note_ids = character(), plot = FALSE,
-          intro = "Find det mindste heltal \\(n\\), så et udtryk i \\(n\\) opfylder en ulighed. Typisk: hvor mange forsøg skal der til, før sandsynligheden er stor nok?")
+          intro = "Find the smallest integer \\(n\\) so that an expression in \\(n\\) satisfies an inequality. Typically: how many trials are needed before the probability is large enough?")
       ),
-      nav_panel(quick_tab_title("Fordelinger i R", "p, d, q og r"), value = "rfun", r_table_ui())
+      nav_panel(quick_tab_title("Distributions in R", "p, d, q and r"), value = "rfun", r_table_ui())
     )
   )
 }
@@ -122,7 +122,7 @@ mod_quick_server <- function(id) {
       bind_result(output, res)
     })
     moduleServer("minn", function(input, output, session) {
-      res <- reactive(safe_solve(solve_min_n(input$expr, input$rel, parse_num(input$target, "Grænse")))) |> debounce(400)
+      res <- reactive(safe_solve(solve_min_n(input$expr, input$rel, parse_num(input$target, "Limit")))) |> debounce(400)
       bind_result(output, res)
     })
   })
