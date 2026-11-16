@@ -319,6 +319,18 @@ body.practice .next-step:not([hidden]) { display: inline-block; }
 .chap-planned li::before { content: "· "; }
 .chap-planned .chap-more::before { content: ""; }
 
+/* Informationsboksen om Pensum opgaver: samme kort som kapitlerne, men over hele bredden, med de to sider i hver sin
+   kolonne og trinene under. Ingen ekstra rammer inde i boksen; luft adskiller delene */
+.pi-box { background: var(--paper); border: 1px solid var(--grid); border-radius: 12px; padding: var(--s6); margin-bottom: var(--s8); }
+.pi-title { font-size: var(--fs-md); font-weight: 700; margin: 0 0 var(--s2); }
+.pi-lead { margin: 0 0 var(--s4); max-width: 80ch; }
+.pi-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: var(--s6); margin-bottom: var(--s4); }
+.pi-col .chap-head { align-items: center; }
+.pi-col .chap-link { display: inline-block; margin: 0; padding: var(--s1) 0; font-weight: 600; }
+.pi-col .chap-link::after { content: " →"; }
+.pi-sub { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); margin: 0 0 var(--s2); }
+.pi-steps { margin: 0; padding-left: var(--s6); max-width: 90ch; }
+.pi-steps li { margin-bottom: var(--s1); }
 .start-help { max-width: 1000px; }
 .start-page, .start-page * { box-sizing: border-box; }
 .start-page { overflow-wrap: anywhere; }
@@ -327,7 +339,7 @@ body.practice .next-step:not([hidden]) { display: inline-block; }
 @media (max-width: 576px) {
   .start-page { padding-left: 0; padding-right: 0; }
   .start-hero { padding: var(--s4); border-radius: 8px; }
-  .chap-card { padding: var(--s4); }
+  .chap-card, .pi-box { padding: var(--s4); }
   .guide-link, .guide-static { flex-direction: column; gap: var(--s1); }
   .guide-to { text-align: left; white-space: normal; }
 }

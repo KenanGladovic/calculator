@@ -50,6 +50,8 @@ ICONS <- list(
   "7" = '<path d="M4 6l8 6-8 6M12 12h8"/><circle cx="20" cy="12" r="1.2" fill="currentColor"/>',
   "8" = '<path d="M4 12h16M4 9v6M20 9v6"/><circle cx="12" cy="12" r="2" fill="currentColor"/>',
   "11.2" = '<circle cx="6.5" cy="7.5" r="3"/><circle cx="17.5" cy="7.5" r="3"/><circle cx="12" cy="18" r="3"/><path d="M9.5 7.5h5M16 10.2l-2.6 5M10.6 15.2L8 10.2"/>',
+  eksamen = '<path d="M7 3.5h7l4 4v13H7a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M14 3.5v4h4M9 13l2 2 4-4"/>',
+  ugesedler = '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9.5h16M8.5 3v4M15.5 3v4M8 13.5h3M8 16.5h6"/>',
   sim = '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>',
   quick = '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.4-4.4"/>',
   notes = '<path d="M6 3.5h11.5a1.5 1.5 0 0 1 1.5 1.5v15.5H7.5A2.5 2.5 0 0 1 5 18V4.5a1 1 0 0 1 1-1z"/><path d="M5 18a2.5 2.5 0 0 1 2.5-2.5H19M9 8h6"/>'
@@ -86,7 +88,45 @@ start_results <- function() {
     where <- paste0(p$title, if (!is.null(t$hint)) paste(" →", t$hint) else "")
     items <- c(items, list(result_item(t$q, where, p$id, t$tab)))
   }
+  items <- c(items, list(
+    result_item("Gamle eksamenssæt: se opgaven, og hvordan den løses med værktøjet", "Pensum opgaver · Eksamenssæt",
+                "eksamen", extra = "eksamen eksamensopgave opgaver øv"),
+    result_item("Opgaverne fra ugesedlerne 1–10, og hvordan de løses med værktøjet", "Pensum opgaver · Ugesedler",
+                "ugesedler", extra = "ugeseddel uge opgaver øvelse aflevering afleveringsopgave øv")))
   tags$ul(class = "start-results", items)
+}
+
+# Informationsboksen om Pensum opgaver (Kenan, 16.11.2026). Antallet af sæt og opgaver tælles fra vejledningerne
+practice_info_box <- function() {
+  n_saet <- length(EKSAMEN_VEJLEDNING)
+  n_eks <- sum(lengths(EKSAMEN_VEJLEDNING))
+  n_uge <- sum(vapply(UGESEDDEL_VEJLEDNING, function(u) length(u$opgaver), 1L))
+  kol <- function(ikon, side, titel, tekst, link) {
+    tags$div(class = "pi-col",
+      tags$div(class = "chap-head", icon_for(ikon),
+        tags$div(class = "chap-head-text",
+          tags$h3(class = "chap-title", goto_link(side, titel, class = "chap-title-link")))),
+      tags$p(class = "chap-about", tekst),
+      goto_link(side, link, class = "chap-link"))
+  }
+  tags$section(class = "pi-box",
+    tags$h2(class = "pi-title", "Øv dig på rigtige opgaver under Pensum opgaver"),
+    tags$p(class = "pi-lead",
+           "I menuen Pensum opgaver ligger de gamle eksamenssæt og opgaverne fra ugesedlerne. Til hver opgave står der, hvilken side i værktøjet der løser den, og præcis hvad du skal skrive i felterne."),
+    tags$div(class = "pi-cols",
+      kol("eksamen", "eksamen", "Eksamenssæt",
+          sprintf("%d sæt fra vinter 2017/18 til sommer 2026, i alt %d opgaver. Opgaven vises, som den står i sættet.",
+                  n_saet, n_eks),
+          "Åbn Eksamenssæt"),
+      kol("ugesedler", "ugesedler", "Ugesedler",
+          sprintf("%d opgaver fra ugesedlerne 1–10, skrevet pænt med formler. Ugens udfordring er ikke med.", n_uge),
+          "Åbn Ugesedler")),
+    tags$h3(class = "pi-sub", "Sådan bruger du vejledningen"),
+    tags$ol(class = "pi-steps",
+      tags$li("Vælg sæt eller uge og en opgave i venstre side. Forrige og Næste bladrer."),
+      tags$li("Prøv selv først. Under opgaven står \"Sådan løser du den med værktøjet\": hvilken side du skal bruge."),
+      tags$li("Tabellen Felt → Skriv eller vælg viser, hvad der skal stå i hvert felt. \"Udfyld siden for mig\" åbner siden og skriver det hele ind. \"Gå til siden\" åbner den, så du selv kan taste."),
+      tags$li("Facit står nederst. \"I hånden\" i opgavelisten betyder, at opgaven eller en del af den skal regnes i hånden; en boks forklarer hvorfor. \"Værktøjet indsætter en værdi\" betyder, at et bogstav fra opgaven (fx θ) er erstattet af et tal.")))
 }
 
 chapter_card <- function(ch) {
@@ -129,6 +169,7 @@ mod_guide_ui <- function(id) {
     tags$p(class = "start-empty", hidden = NA,
            "Ingen opgavetyper matcher. Prøv et kortere ord, eller ryd feltet for at se kapitlerne."),
     tags$div(class = "chapter-area",
+      practice_info_box(),
       lapply(PARTS, function(pt) tags$div(class = "part",
         tags$h2(class = "part-title", pt$title),
         tags$div(class = "chap-grid", lapply(pt$chapters, chapter_card)))),
