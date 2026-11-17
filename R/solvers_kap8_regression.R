@@ -162,9 +162,13 @@ solve_regression <- function(x, y, questions = list()) {
                      fmt_txt(round(100 * r2, 1)),
                      if (r2 >= 0.8) ", so the linear model fits the data well." else if (r2 >= 0.5) ", so the model fits reasonably, but some variation is unexplained." else ", so the model fits the data poorly."),
              sprintf("r^2 = \\frac{s_{xy}^2}{s_{xx}\\, s_{yy}} = \\frac{%s^2}{%s \\cdot %s} = %s", fmtp(sxy), fmt(sxx), fmt(syy), fmt(r2)))))
+      steps <- c(steps, list(step("The same number is the sample correlation \\(r\\) squared (in R: cor(x, y)^2):",
+                                  sprintf("r = \\frac{s_{xy}}{\\sqrt{s_{xx}\\, s_{yy}}} = %s, \\qquad r^2 = %s",
+                                          fmt(sxy / sqrt(sxx * syy)), fmt(r2)))))
       answers <- c(answers, list(answer("r^2", r2)))
-      code <- c(code, rc("syy <- sum((y - mean(y))^2)", "s_yy"),
-                rc("sxy^2 / (sxx * syy)", "r^2, same as summary(lm(y ~ x))$r.squared"))
+      code <- c(code, rc("cor(x, y)^2", "r^2: the sample correlation squared"),
+                rc("syy <- sum((y - mean(y))^2)", "s_yy"),
+                rc("sxy^2 / (sxx * syy)", "check: the formula from [IPSR] gives the same"))
     } else {
       fit <- b0 + b1 * x
       e <- y - fit
