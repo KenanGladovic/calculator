@@ -1,4 +1,4 @@
-# Ugesedler: opgaverne fra ugesedlerne 1–10, skrevet pænt med KaTeX, og hvordan de løses med værktøjet
+# Ugesedler: opgaverne fra ugesedlerne 1–14, skrevet pænt med KaTeX, og hvordan de løses med værktøjet
 #
 # Opgaverne og vejledningen står i R/ugeseddel_vejledning.R (UGESEDDEL_VEJLEDNING). Vejledningen bruger de samme
 # byggeklodser som siden Eksamenssæt (ex_del, ex_q og ex_guide_ui i R/mod_eksamen.R). Opgaver fra de gamle
@@ -131,6 +131,7 @@ mod_ugesedler_server <- function(id) {
       if (o$type == "eks") {
         s <- ex_sets()
         g <- EKSAMEN_VEJLEDNING[[o$saet]][[o$opg]]
+        if (length(o$ekstra)) g$dele <- c(g$dele, o$ekstra)
         return(tags$div(class = "paper ex-paper",
           tags$h2(class = "ex-title", sprintf("Ugeseddel %d · %s", uge, ug_kilde(o)),
                   tags$span(class = "ex-topic", paste0(del, if (!is.null(g$titel)) paste0(" · ", g$titel)))),

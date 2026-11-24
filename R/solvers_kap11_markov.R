@@ -272,8 +272,11 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
   steps <- c(steps, list(
     step(sprintf("Classes %s: two states are in the same class when one can get from one to the other and back again. From each state the chain can go in one step to:",
                  ref("mk_klasser")), paste(arrows_out, collapse = ", \\qquad ")),
-    step(if (irreducible) "All states communicate, so there is only one class: the chain is irreducible. In a finite irreducible chain all states are recurrent."
-         else "A class is recurrent when the chain cannot leave it (no arrows out of the class), and transient when it can. A finite chain always has at least one recurrent class:",
+    step(if (irreducible) {
+      sprintf("All states communicate, so there is only one class: the chain is irreducible. In a finite irreducible chain all states are recurrent %s.", sheet_ref("saetning_f"))
+    } else {
+      sprintf("A class is recurrent when the chain cannot leave it (no arrows out of the class), and transient when it can %s: \\(i\\) is transient exactly when there is a \\(j\\) with \\(i \\to j\\) but not \\(j \\to i\\). A finite chain always has at least one recurrent class:", sheet_ref("saetning_f"))
+    },
          paste(cls_txt, collapse = ", \\qquad "))))
   per_txt <- if (aperiodic) {
     if (length(loops) && irreducible) {
@@ -420,7 +423,7 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
           if (all(vapply(A, one_state, logical(1)))) {
             ord <- order(tA); path <- c(i, vapply(A[ord], function(x) which(x$set), 0L)); tt <- c(m, tA[ord])
             fac <- vapply(seq_along(ord), function(k) mat_pow(P, tt[k + 1] - tt[k])[path[k], path[k + 1]], 0)
-            steps <- c(steps, list(step(sprintf("A particular path: multiply the transition probabilities along the path (the Markov property %s).", ref("mk_kaede")),
+            steps <- c(steps, list(step(sprintf("A particular path: multiply the transition probabilities along the path (the Markov property %s, %s).", ref("mk_kaede"), sheet_ref("saetning_e")),
               sprintf("%s = %s = %s = %s", lhs,
                       paste(vapply(seq_along(ord), function(k) sprintf("p%s_{%s%s}", if (tt[k + 1] - tt[k] == 1) "" else sprintf("^{(%d)}", tt[k + 1] - tt[k]), states[path[k]], states[path[k + 1]]), ""), collapse = " \\cdot "),
                       paste(vapply(fac, mk_tex, ""), collapse = " \\cdot "), mk_tex(val)))))
@@ -444,7 +447,7 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
             code <- c(code, sprintf("pi0 <- c(%s)", paste(vapply(p0, mk_code, ""), collapse = ", ")),
                       sprintf("pi0 %%*%% %s   # the distribution of X%d", pn_code(n, r), n))
           } else {
-            steps <- c(steps, list(step("Start in the initial distribution, go forward in time one time at a time, and keep only the states the event allows:",
+            steps <- c(steps, list(step(sprintf("Start in the initial distribution, go forward in time one time at a time, and keep only the states the event allows. For a single path this is \\(P(X_0 = i_0)\\, p_{i_0 i_1} \\cdots p_{i_{n-1} i_n}\\) %s:", sheet_ref("saetning_e")),
                                         sprintf("%s = %s", lhs, mk_tex(val)))))
           }
         } else {

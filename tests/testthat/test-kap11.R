@@ -190,3 +190,11 @@ test_that("kap. 11: indlæsning af matrix og pile, og fejl på dansk", {
   expect_error(solve_markov(M(0, 1,  1, 0), questions = list(mq("prob", "X2 = 1"))), "initial distribution")
   expect_error(solve_markov(M(0, 1,  1, 0), questions = list(mq("prob", "X2 = 7 | X0 = 1"))), "is not a state")
 })
+
+test_that("Sætning E og F fra Ugeseddel 13 nævnes i mellemregningerne", {
+  P <- matrix(c(1/4, 0, 3/4, 1/2, 0, 1/2, 1/2, 1/4, 1/4), 3, byrow = TRUE)
+  r <- solve_markov(P, c("1", "2", "3"), c(1/2, 1/4, 1/4), list(list(type = "prob", a = "X0 = 3, X1 = 2, X2 = 1")))
+  txt <- paste(vapply(r$steps, function(s) s$text %||% "", ""), collapse = " ")
+  expect_match(txt, "Ugeseddel 13, Sætning E", fixed = TRUE)
+  expect_match(txt, "Ugeseddel 13, Sætning F", fixed = TRUE)
+})

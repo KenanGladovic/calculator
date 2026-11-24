@@ -82,7 +82,7 @@ solve_mean_test <- function(case = "t", x = NULL, xbar = NA, s2 = NA, n = NA, k 
     step("Insert:", tpl("\\left[`m` - `q` \\cdot `se`,\\ `m` + `q` \\cdot `se`\\right] = [`lo`,\\ `hi`]", m = xbar, q = round(q, 4), se = se, lo = lo, hi = hi)),
     step(sprintf("Interpretation: if the experiment is repeated many times, about %s %% of the intervals made this way will contain the true \\(%s\\). The interval is random, \\(%s\\) is fixed.", fmt(100 * conf), par, par))))
   answers <- c(answers,
-               list(answer(sprintf("\\text{KI}_{%s\\%%}", fmt(100 * conf)), sprintf("[%s,\\ %s]", fmt(lo), fmt(hi)))))
+               list(answer(sprintf("\\text{CI}_{%s\\%%}", fmt(100 * conf)), sprintf("[%s,\\ %s]", fmt(lo), fmt(hi)))))
   code <- c(code, sprintf("se <- %s", if (case == "z") sprintf("sqrt(%s / n)", rnum(sigma2)) else if (case == "prop") "sqrt(xbar * (1 - xbar) / n)" else "s / sqrt(n)"),
             sprintf("xbar + c(-1, 1) * %s * se   # %s %% confidence interval", qcode(1 - ca / 2), fmt_txt(100 * conf)))
 
@@ -178,9 +178,9 @@ solve_var_ci <- function(x = NULL, s2 = NA, n = NA, conf = 0.95) {
     step(sprintf("The interval is not symmetric about \\(s^2 = %s\\), because the \\(\\chi^2\\) distribution is skewed. Interpretation: if the experiment is repeated many times, about %s %% of the intervals will contain the true \\(\\sigma^2\\).",
                  fmt(s2), fmt(100 * conf)))))
   answers <- list(answer("s^2", s2),
-                  answer(sprintf("\\text{KI}_{%s\\%%}(\\sigma^2)", fmt(100 * conf)),
+                  answer(sprintf("\\text{CI}_{%s\\%%}(\\sigma^2)", fmt(100 * conf)),
                          sprintf("[%s,\\ %s]", fmt(lo), fmt(hi))),
-                  answer(sprintf("\\text{KI}_{%s\\%%}(\\sigma)", fmt(100 * conf)),
+                  answer(sprintf("\\text{CI}_{%s\\%%}(\\sigma)", fmt(100 * conf)),
                          sprintf("[%s,\\ %s]", fmt(sqrt(lo)), fmt(sqrt(hi)))))
   code <- c(code, sprintf("a <- %s", rnum(a)),
             "(n - 1) * s2 / qchisq(c(1 - a/2, a/2), df = n - 1)   # konfidensinterval for sigma^2")

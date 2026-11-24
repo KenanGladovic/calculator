@@ -18,6 +18,16 @@ The probability of a particular path is the product of the arrows:
 
 $$P(X_1 = j, X_2 = k \mid X_0 = i) = p_{ij}\, p_{jk}.$$
 
+## Probability of a path (Sætning E) {#saetning-e}
+
+*Ugeseddel 13, Sætning E.*
+
+For a Markov chain with state space $S$ and transition matrix $P = [p_{ij}]$, for all $n \ge 1$ and $i_0, \ldots, i_n \in S$:
+
+$$P(X_0 = i_0, X_1 = i_1, \ldots, X_n = i_n) = P(X_0 = i_0)\, p_{i_0 i_1}\, p_{i_1 i_2} \cdots p_{i_{n-1} i_n}.$$
+
+The chain is time-homogeneous, so the same holds from any starting time: e.g. $P(X_1 = 3, X_2 = 2, X_3 = 1) = P(X_1 = 3)\, p_{32}\, p_{21}$. If an intermediate time is missing, use $P^m$ for that stretch: $P(X_1 = 3, X_3 = 1) = P(X_1 = 3)\, (P^2)_{31}$.
+
 ## n-step transition probabilities and the distribution of Xₙ {#mk-nstep}
 
 *[IPSR] 11.2.3 Probability distributions (n-step transition probabilities, Chapman–Kolmogorov equation).*
@@ -68,6 +78,18 @@ Rules for a **finite** chain:
 - If a state has a loop ($p_{ii} > 0$), its class is aperiodic.
 - If you can return to $i$ in both $n$ and $n + 1$ steps, the period is 1.
 
+## Recurrent or transient: the algorithm (Sætning F) {#saetning-f}
+
+*Ugeseddel 13, Sætning F.*
+
+For a Markov chain with a **finite** state space $S$ and a state $i \in S$:
+
+1. $i$ is transient $\iff$ there is a $j \in S$ with $i \to j$ but not $j \to i$.
+2. $i$ is recurrent $\iff$ for all $j \in S$: $i \to j$ implies $j \to i$.
+3. If the chain is irreducible, all states are recurrent.
+
+In the diagram: $i$ is transient if you can walk from $i$ to a state from which there is no way back to $i$.
+
 ## Stationary distribution and limiting distribution {#mk-stationaer}
 
 *[IPSR] 11.2.6 Stationary and limiting distributions.*
@@ -77,6 +99,10 @@ A distribution $\pi = (\pi_j)_{j \in S}$ is **stationary** when
 $$\pi = \pi P, \qquad \sum_{j \in S} \pi_j = 1, \qquad \text{i.e. } \pi_j = \sum_{k \in S} \pi_k\, p_{kj} \text{ for all } j.$$
 
 If the chain starts in $\pi$, all $X_n$ have the distribution $\pi$. The equations are read **column by column** in $P$. One of them is redundant and is replaced by $\sum_j \pi_j = 1$.
+
+As a system of equations (Ugeseddel 14): let $A$ be the $r \times r$ matrix whose first $r - 1$ rows are the first $r - 1$ columns of $P$ with 1 subtracted on the diagonal, and whose last row is all 1s, and let $b = (0, \ldots, 0, 1)$. Then $\pi$ solves $A\pi = b$, in R `solve(A, b)`:
+
+$$A = \begin{pmatrix} p_{11} - 1 & p_{21} & \cdots & p_{r1} \\ \vdots & & \ddots & \vdots \\ p_{1(r-1)} & p_{2(r-1)} & \cdots & p_{r(r-1)} \\ 1 & 1 & \cdots & 1 \end{pmatrix}, \qquad b = \begin{pmatrix} 0 \\ \vdots \\ 0 \\ 1 \end{pmatrix}.$$
 
 **The limiting distribution** is $\pi_j = \lim_{n \to \infty} P(X_n = j \mid X_0 = i)$, when the limit exists and is the same for all $i$.
 

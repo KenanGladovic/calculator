@@ -123,11 +123,11 @@ solve_regression <- function(x, y, questions = list()) {
                   fmt(x0), fmt(x0), fmt(b0), fmtp(b1), fmtp(x0), fmt(yhat)))))
       }
       answers <- c(answers, list(answer(sprintf("\\hat y(%s)", fmt(x0)), yhat, exact = FALSE)))
-      code <- c(code, rc(sprintf("b0 + b1 * %s", rnum(x0)), sprintf("forudsigelsen for x = %s", rnum(x0))))
+      code <- c(code, rc(sprintf("b0 + b1 * %s", rnum(x0)), sprintf("the prediction at x = %s", rnum(x0))))
     } else if (type == "mse1") {
       V <- with_sigma2(q$a, 1 / sxx, function(s) sprintf("\\frac{%s}{%s}", s, fmt(sxx)))
       steps <- c(steps, list(
-        step("The slope as an estimator ([IPSR] chapter 8, Problem 23): because \\(\\sum (x_i - \\bar x) = 0\\), \\(s_{xy} = \\sum (x_i - \\bar x) Y_i\\). So \\(\\hat\\beta_1\\) is a linear combination of the independent normal \\(Y_i\\):",
+        step(sprintf("The slope as an estimator ([IPSR] chapter 8, Problem 23, summed up in %s): because \\(\\sum (x_i - \\bar x) = 0\\), \\(s_{xy} = \\sum (x_i - \\bar x) Y_i\\). So \\(\\hat\\beta_1\\) is a linear combination of the independent normal \\(Y_i\\):", sheet_ref("saetning_d")),
              "\\hat\\beta_1 = \\frac{s_{xy}}{s_{xx}} = \\frac{1}{s_{xx}} \\sum_{i=1}^{n} (x_i - \\bar x)\\, Y_i"),
         step(sprintf("The expected value %s: \\(E[Y_i] = \\beta_0 + \\beta_1 x_i\\), and \\(\\sum (x_i - \\bar x) = 0\\) and \\(\\sum (x_i - \\bar x) x_i = s_{xx}\\):", book_ref("linearitet")),
              "E[\\hat\\beta_1] = \\frac{1}{s_{xx}} \\sum_{i=1}^{n} (x_i - \\bar x)(\\beta_0 + \\beta_1 x_i) = \\frac{\\beta_1 s_{xx}}{s_{xx}} = \\beta_1"),
@@ -143,7 +143,7 @@ solve_regression <- function(x, y, questions = list()) {
       f0 <- sum(x^2) / (n * sxx)
       V <- with_sigma2(q$a, f0, function(s) sprintf("%s \\left(\\frac{1}{%d} + \\frac{%s^2}{%s}\\right)", s, n, fmtp(xbar), fmt(sxx)))
       steps <- c(steps, list(
-        step("The intercept as an estimator ([IPSR] chapter 8, Problem 24): \\(\\hat\\beta_0 = \\bar Y - \\hat\\beta_1 \\bar x\\), where \\(E[\\bar Y] = \\beta_0 + \\beta_1 \\bar x\\) and \\(E[\\hat\\beta_1] = \\beta_1\\). The bias is 0, so \\(\\hat\\beta_0\\) is unbiased:",
+        step(sprintf("The intercept as an estimator ([IPSR] chapter 8, Problem 24, summed up in %s): \\(\\hat\\beta_0 = \\bar Y - \\hat\\beta_1 \\bar x\\), where \\(E[\\bar Y] = \\beta_0 + \\beta_1 \\bar x\\) and \\(E[\\hat\\beta_1] = \\beta_1\\). The bias is 0, so \\(\\hat\\beta_0\\) is unbiased:", sheet_ref("saetning_d")),
              "E[\\hat\\beta_0] = E[\\bar Y] - \\bar x\\, E[\\hat\\beta_1] = \\beta_0 + \\beta_1 \\bar x - \\beta_1 \\bar x = \\beta_0, \\qquad B(\\hat\\beta_0) = 0"),
         step(sprintf("The variance %s: \\(\\text{Var}(\\bar Y) = \\sigma^2/n\\), \\(\\text{Var}(\\hat\\beta_1) = \\sigma^2/s_{xx}\\) and \\(\\text{Cov}(\\bar Y, \\hat\\beta_1) = \\frac{\\sigma^2}{n\\, s_{xx}} \\sum (x_i - \\bar x) = 0\\):", book_ref("varians_sum")),
              "\\text{Var}(\\hat\\beta_0) = \\text{Var}(\\bar Y) + \\bar x^2\\, \\text{Var}(\\hat\\beta_1) - 2 \\bar x\\, \\text{Cov}(\\bar Y, \\hat\\beta_1) = \\sigma^2 \\left(\\frac{1}{n} + \\frac{\\bar x^2}{s_{xx}}\\right)"),

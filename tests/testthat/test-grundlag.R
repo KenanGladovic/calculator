@@ -29,7 +29,8 @@ test_that("noterne indlæses, og matematik overlever markdown", {
 })
 
 test_that("ugesedlernes sætninger: noter uden [IPSR]-linje og navngivet i mellemregningerne", {
-  for (id in c("distributiv", "saetning-a", "saetning-a2", "uafh-generelt", "saetning-b", "saetning-c", "median", "gamma-funktion", "analyse")) {
+  for (id in c("distributiv", "saetning-a", "saetning-a2", "uafh-generelt", "saetning-b", "saetning-c", "median", "gamma-funktion", "analyse",
+              "saetning-d", "saetning-e", "saetning-f")) {
     expect_false(is.null(NOTES[[id]]), info = id)
     expect_match(NOTES[[id]]$html, "Ugeseddel", fixed = TRUE, info = id)
   }

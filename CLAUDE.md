@@ -27,7 +27,7 @@ Den bruges som **lommeregner og opslagsværk til eksamen**, og til at øve under
 
 ## Kursets pensum
 
-Kilde: den foreløbige pensumliste på Ugeseddel 7, ugesedlerne 1–10 og de gamle eksamenssæt. **Den endelige pensumliste kommer i slutningen af kurset**, og så skal tabellen opdateres.
+Kilde: den foreløbige pensumliste på Ugeseddel 7, ugesedlerne 1–14 og de gamle eksamenssæt. **Den endelige pensumliste kommer i slutningen af kurset**, og så skal tabellen opdateres.
 
 **Arbejdsregel indtil da:** et afsnit, der bruges i en opgave på en ugeseddel eller i et gammelt eksamenssæt, antages at være pensum. Alle ugesedler (inkl. opgaverne) og alle gamle eksamenssæt er pensum.
 
@@ -54,7 +54,7 @@ Kilde: den foreløbige pensumliste på Ugeseddel 7, ugesedlerne 1–10 og de gam
 
 Disse er pensum og skal stå i noterne (`notes/*.md`) uden [IPSR]-linje, men med henvisning til ugesedlen, fx "*Ugeseddel 2, Sætning A.*". Mellemregninger, der bruger dem, skal nævne dem ved navn.
 
-Lavet 3.11.2026: alle ti har et noteafsnit (Sætning 1.2′ og A i kap. 1, Theorem 4.1′, Γ-funktionen og Median i kap. 4, Uafhængighed generelt og Sætning A′ i kap. 5, Sætning B og C i den nye `notes/06-summer-og-graenser.md`, Analyse i værktøjerne). I koden nævnes de med `sheet_ref(key)` fra `R/book_refs.R` (`SHEET_REFS`), fx "(Ugeseddel 6, Theorem 4.1′)". Bruges i Transformation (Theorem 4.1′), medianen under Egen tæthed, uafhængighed under Simultan tæthed (f = g(x)h(y)) og kovarians med fordelinger (Sætning A′, E[f(X)g(Y)] = E[f(X)]E[g(Y)], E[Xⁿ] = n!/λⁿ). Nye beregnere, der bruger en af sætningerne, skal også kalde `sheet_ref`. Theorem 5.1 (Jacobi-metoden) og 5.3.2 findes ikke i koden eller noterne.
+Sætning D (Ugeseddel 12) og Sætning E og F (Ugeseddel 13) kom til 24.11.2026 med noteafsnit (`saetning-d` i kap. 8, `saetning-e` og `saetning-f` i kap. 11) og `sheet_ref` i regression (D) og Markovkæder (E ved vejens sandsynlighed, F ved klasserne). Lavet 3.11.2026: alle ti har et noteafsnit (Sætning 1.2′ og A i kap. 1, Theorem 4.1′, Γ-funktionen og Median i kap. 4, Uafhængighed generelt og Sætning A′ i kap. 5, Sætning B og C i den nye `notes/06-summer-og-graenser.md`, Analyse i værktøjerne). I koden nævnes de med `sheet_ref(key)` fra `R/book_refs.R` (`SHEET_REFS`), fx "(Ugeseddel 6, Theorem 4.1′)". Bruges i Transformation (Theorem 4.1′), medianen under Egen tæthed, uafhængighed under Simultan tæthed (f = g(x)h(y)) og kovarians med fordelinger (Sætning A′, E[f(X)g(Y)] = E[f(X)]E[g(Y)], E[Xⁿ] = n!/λⁿ). Nye beregnere, der bruger en af sætningerne, skal også kalde `sheet_ref`. Theorem 5.1 (Jacobi-metoden) og 5.3.2 findes ikke i koden eller noterne.
 
 | Sætning | Ugeseddel | Indhold |
 |---|---|---|
@@ -68,6 +68,9 @@ Lavet 3.11.2026: alle ti har et noteafsnit (Sætning 1.2′ og A i kap. 1, Theor
 | Median | 4 og 7 | m med P(X ≥ m) ≥ ½ og P(X ≤ m) ≥ ½. Kan være ikke-entydig (fx Geometric) |
 | Γ-funktionen | 7 | Γ(α + 1) = αΓ(α), Γ(n) = (n − 1)!, E[Xⁿ] = n!/λⁿ for X ~ Exp(λ) |
 | Analyse | 1 | Geometrisk række (endelig og uendelig), eˣ = Σ xⁱ/i!, (1 + a/n)ⁿ → eᵃ, Σ i = n(n + 1)/2, eksponentialfunktionen vinder over potenser, log = naturlig logaritme |
+| Sætning D | 12 | Simpel lineær regression: β̂₁ og β̂₀ er normalfordelte og unbiased med Var(β̂₁) = σ²/Σ(xᵢ − x̄)² og Var(β̂₀) = Σxᵢ² σ²/(n Σ(xᵢ − x̄)²) |
+| Sætning E | 13 | P(X₀ = i₀, …, Xₙ = iₙ) = P(X₀ = i₀) p_{i₀i₁} ⋯ p_{iₙ₋₁iₙ} |
+| Sætning F | 13 | Endeligt tilstandsrum: i transient ⇔ der findes j med i → j men ikke j → i; i rekurrent ⇔ i → j medfører j → i; irreducibel ⇒ alle rekurrente |
 
 ## Kør og test
 
@@ -296,10 +299,10 @@ Fra oktober 2026 gennemgås værktøjet én side ad gangen, så det passer til K
 ### Bogen og henvisninger
 
 - **De gamle eksamenssæt ligger også opdelt i `EksamensætOpdelt/`** (én PDF pr. sæt, fx `Vinter_2023_2024.pdf`, `Sommer_2026_reeksamen.pdf`), som siden Eksamenssæt bygger på.
-- **Bogen ligger i mappen `Dokumenter/`** som `[IPSR] Probability, Statistics and Random Processes.pdf`, sammen med `Gamle-eksamens-opgaver_2017_til_nu.pdf` og `Ugesedler 1-10.pdf`, kun lokalt (`*.pdf` står i `.gitignore`, så de kommer ikke på GitHub). PDF-teksten kan være forvansket i formler (fx blev 2θ⁻²x til "2θ−2x"), så tjek en opgaves formel på selve siden, før den bliver til en test. Lokalt kan teksten trækkes ud med `pdftotext -layout` (følger med Git for Windows) og søges i, fx efter "Theorem 4.1" eller "Example 4.9". I cloud-miljøet er probabilitycourse.com blokeret.
+- **Bogen ligger i mappen `Dokumenter/`** som `[IPSR] Probability, Statistics and Random Processes.pdf`, sammen med `Gamle-eksamens-opgaver_2017_til_nu.pdf`, `Ugesedler 1-10.pdf` og `Ugesedler 11-14.pdf`, kun lokalt (`*.pdf` står i `.gitignore`, så de kommer ikke på GitHub). PDF-teksten kan være forvansket i formler (fx blev 2θ⁻²x til "2θ−2x"), så tjek en opgaves formel på selve siden, før den bliver til en test. Lokalt kan teksten trækkes ud med `pdftotext -layout` (følger med Git for Windows) og søges i, fx efter "Theorem 4.1" eller "Example 4.9". I cloud-miljøet er probabilitycourse.com blokeret.
 - **Bogens ord bruges i teksten**: "range" \(R_X = \{x \mid f_X(x) > 0\}\) ([IPSR] 4.1.1), ikke "støtte". "Continuous random variable with PDF …", "random variable with the following PMF".
 - Bogen kaldes **[IPSR]** i al tekst, Kenan ser.
-- **Pensum står i afsnittet "Kursets pensum" øverst** (opdateret 3.11.2026 ud fra Ugeseddel 7's foreløbige liste og ugesedlerne 1–10). Kapitel 6 og 7 er kun delvist pensum, og den endelige liste kommer i slutningen af kurset.
+- **Pensum står i afsnittet "Kursets pensum" øverst** (opdateret 3.11.2026 ud fra Ugeseddel 7's foreløbige liste og ugesedlerne 1–10; ugesedlerne 11–14 bruger kun afsnit, der allerede står som pensum). Kapitel 6 og 7 er kun delvist pensum, og den endelige liste kommer i slutningen af kurset.
 - Henvisningerne bruger bogens afsnitsnumre og engelske navne, fx "[IPSR] 1.4.2 Law of total probability" og "[IPSR] 2.1.3 Unordered sampling without replacement: combinations". Numrene følger bogens afsnitsinddeling som i onlineudgaven (1.2 Review of set theory, 1.3 Random experiments and probabilities, 1.4 Conditional probability, 2.1 Counting, 3.1 Basic concepts, 3.2 More about discrete random variables, 4.1 Continuous random variables, 4.2 Special distributions). Definitionsnumre (fx "Definition 3.2") bruges ikke, fordi Claude ikke kan se dem.
 - De står samlet i `R/book_refs.R` (`name` + `nr`, bruges af `book_ref()` i mellemregningerne for kapitel 1 og 2) og som "*[IPSR] …*"-linjen øverst i hvert noteafsnit i `notes/*.md`. Noteafsnit, der ikke er fra bogen (Kiderlens integrationsregler, simulering), har ingen [IPSR]-linje.
 - Afviger Kenans udgave, rettes numrene i `R/book_refs.R` og i noternes "*[IPSR] …*"-linjer.

@@ -152,7 +152,7 @@ crit_normal_symbolic <- function(p0, p1, sigma2, upper, alpha) {
            sprintf("\\text{power} = P(\\bar X %s c \\mid H_1) = %s = %s", rule[2],
                    sprintf(if (upper) "1 - \\Phi\\left(%s\\right)" else "\\Phi\\left(%s\\right)", zn(p1)), pow))))
     answers <- c(answers, list(answer("\\text{Power}", pow)))
-    code <- c(code, rc(sprintf("%spnorm(crit, mean = %s, sd = sqrt(%s / n))", if (upper) "1 - " else "", rnum(p1), rnum(sigma2)), "styrken"))
+    code <- c(code, rc(sprintf("%spnorm(crit, mean = %s, sd = sqrt(%s / n))", if (upper) "1 - " else "", rnum(p1), rnum(sigma2)), "the power"))
   }
   res <- new_result(answers = answers, steps = steps, code = code)
   res$main <- 0

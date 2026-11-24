@@ -65,7 +65,7 @@ solve_round_transform <- function(f_expr, lo, hi, g_expr, consts = list()) {
   rc <- function(line, comment) sprintf("%-44s# %s", line, comment)
   code <- c(if (length(consts)) sprintf("%s <- %s   # example value of the parameter", names(consts), rnum(unlist(consts))),
             sprintf("f <- function(x) %s", f_expr),
-            rc(sprintf("FX <- function(t) integrate(f, %s, t)$value", rnum(lo)), "fordelingsfunktionen for X"),
+            rc(sprintf("FX <- function(t) integrate(f, %s, t)$value", rnum(lo)), "the CDF of X"),
             rc(sprintf("k <- %s:%s", rnum(ks[1]), rnum(ks[min(length(ks), 8)])), "the first values of Y"),
             rc(if (up) "sapply(k, FX) - sapply(k - 1, FX)" else "sapply(k + 1, FX) - sapply(k, FX)", sprintf("P(Y = k) = %s", if (up) "F(k) - F(k - 1)" else "F(k + 1) - F(k)")))
 

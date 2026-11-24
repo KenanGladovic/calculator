@@ -327,7 +327,7 @@ mod_regr_ui <- function(id) {
         question_rows_ui(ns, REGR_QUESTIONS, defaults = list(list(type = "pred", a = "2.5")),
           hint = "The estimates of the intercept and the slope and the regression line are always given. Add only what the problem asks.")),
       input_hint),
-    note_ids = c("regression", "regression-estimator", "r2"),
+    note_ids = c("regression", "regression-estimator", "saetning-d", "r2"),
     intro = "For problems with data pairs \\((x_i, y_i)\\) and the model \\(Y_i = \\beta_0 + \\beta_1 x_i + \\varepsilon_i\\): the estimates \\(\\hat\\beta_0\\) and \\(\\hat\\beta_1\\) (least squares = maximum likelihood), the prediction \\(\\hat y\\) for a given \\(x\\), the bias and MSE of \\(\\hat\\beta_1\\) and the coefficient of determination \\(r^2\\)."
   )
 }
@@ -393,7 +393,7 @@ mod_crit_server <- function(id) {
       fam <- input$family
       by_alpha <- identical(input$given, "alpha")
       args <- list(family = fam, accept = input$accept,
-                   alpha = if (by_alpha) parse_prob(input$alpha, "Signifikansniveauet α") else NA,
+                   alpha = if (by_alpha) parse_prob(input$alpha, "The significance level α") else NA,
                    crit = if (by_alpha) NA else parse_num(input$crit, "c"),
                    obs = read_obs(input$obs))
       if (fam == "custom") {

@@ -1,4 +1,4 @@
-# Vejledning til ugesedlerne 1–10 (siden Ugesedler, R/mod_ugesedler.R)
+# Vejledning til ugesedlerne 1–14 (siden Ugesedler, R/mod_ugesedler.R)
 #
 # UGESEDDEL_VEJLEDNING[[uge]] = ug_seddel(titel, opgave, opgave, ...). En opgave er enten
 #   ug_opg(kilde, titel, tekst, ex_del(...), ..., del, aflevering, fra_seddel, note, svar, graense, haand)
@@ -7,7 +7,8 @@
 #     ex_del vejledningen, som på siden Eksamenssæt (se R/eksamen_vejledning.R)
 #     note   fremgangsmåde (HTML), svar facit, graense/haand som på siden Eksamenssæt
 #   ug_eks(saet, opg, ...): en opgave fra et gammelt eksamenssæt. Billedet og vejledningen hentes fra
-#     EKSAMEN_VEJLEDNING, så de kun står ét sted
+#     EKSAMEN_VEJLEDNING, så de kun står ét sted. Ekstra dele (ex_del(...) i ...) føjes til eksamensvejledningen,
+#     når ugesedlen spørger om mere end eksamensopgaven (fx styrken for et bestemt n)
 # fra_seddel: ugesedlens egen bemærkning til opgaven (fx et hint). Ugens udfordring er udeladt.
 # Tekster med KaTeX skrives som rå strenge r"(...)", så en backslash ikke skal fordobles.
 
@@ -16,8 +17,9 @@ ug_opg <- function(kilde, titel, tekst, ..., del = 1, aflevering = FALSE, fra_se
   list(type = "opg", kilde = kilde, titel = titel, tekst = tekst, dele = list(...), del = del,
        aflevering = aflevering, fra_seddel = fra_seddel, note = note, svar = svar, graense = graense, haand = haand)
 }
-ug_eks <- function(saet, opg, del = 1, aflevering = FALSE, spm = NULL, fra_seddel = NULL) {
-  list(type = "eks", saet = saet, opg = opg, del = del, aflevering = aflevering, spm = spm, fra_seddel = fra_seddel)
+ug_eks <- function(saet, opg, ..., del = 1, aflevering = FALSE, spm = NULL, fra_seddel = NULL) {
+  list(type = "eks", saet = saet, opg = opg, ekstra = list(...), del = del, aflevering = aflevering, spm = spm,
+       fra_seddel = fra_seddel)
 }
 ug_seddel <- function(titel, ...) list(titel = titel, opgaver = list(...))
 
@@ -668,5 +670,184 @@ where \(\theta \in [-2, 2]\) is an unknown parameter. We define the estimator \(
              indsat = r"(The problem has no data, and n and \(\bar x\) are letters. The tool computes with \(n = 10\) and \(\bar x = 2.5\). The formula \(\hat\theta = \bar x\) and the log-likelihood hold in general; the number 2.5 only for the example.)",
              eksempel = c("mn", "mx")),
       svar = r"(\(l(\theta) = -n\theta + \log(\theta)\sum x_i - \sum \log(x_i!)\), \(\hat\Theta_{ML} = \bar X\): the MLE is the sample mean.)")
+  ),
+
+  ug_seddel("Confidence intervals",
+    ug_opg("8.6 Øvelse 11", "Approximate CI with known variance",
+      ug_tekst(r"(A random sample \(X_1, X_2, X_3, \dots, X_{100}\) is given from a distribution with known variance \(\text{Var}(X_i) = 81\). For the observed sample, the sample mean is \(\bar X = 50.1\). Find an approximate 95% confidence interval for \(\theta = EX_i\).)"),
+      ex_del("ttest", case = "large", dmode = "sum", xbar = "50.1", s2 = "81", n = "100", mu0 = "", conf = "0.95",
+             tip = r"(The distribution is unknown, but \(n = 100\) is large, so the CLT gives the interval \(\bar X \pm z_{\alpha/2}\,\sigma/\sqrt n\). The known variance 81 is written in the s² field; the formula is the same.)"),
+      svar = r"(\(50.1 \pm 1.96 \cdot \frac{9}{10} = [48.336,\ 51.864]\))"),
+    ug_opg("8.6 Øvelse 13", "Approximate CI with unknown variance",
+      ug_tekst(r"(Let \(X_1, X_2, X_3, \dots, X_{100}\) be a random sample from a distribution with unknown variance \(\text{Var}(X_i) = \sigma^2 < \infty\). For the observed sample, the sample mean is \(\bar X = 110.5\), and the sample variance is \(S^2 = 45.6\). Find a 95% confidence interval for \(\theta = EX_i\).)"),
+      ex_del("ttest", case = "large", dmode = "sum", xbar = "110.5", s2 = "45.6", n = "100", mu0 = "", conf = "0.95",
+             tip = r"(\(n = 100\) is large, so the CLT gives \(\bar X \pm z_{\alpha/2}\,S/\sqrt n\), with \(S\) in place of the unknown \(\sigma\).)"),
+      svar = r"(\(110.5 \pm 1.96 \cdot \frac{\sqrt{45.6}}{10} = [109.176,\ 111.824]\))"),
+    ug_opg("8.6 Øvelse 14", "Normal sample: CIs for μ and σ² at 90, 95 and 99 %",
+      ug_tekst(r"(A random sample \(X_1, X_2, X_3, \dots, X_{36}\) is given from a normal distribution with unknown mean \(\mu = EX_i\) and unknown variance \(\text{Var}(X_i) = \sigma^2\). For the observed sample, the sample mean is \(\bar X = 35.8\), and the sample variance is \(S^2 = 12.5\).)",
+               dele = c(r"(Find and compare 90%, 95%, and 99% confidence intervals for \(\mu\).)",
+                        r"(Find and compare 90%, 95%, and 99% confidence intervals for \(\sigma^2\).)")),
+      ex_del("ttest", case = "t", dmode = "sum", xbar = "35.8", s2 = "12.5", n = "36", mu0 = "", conf = "0.9",
+             del = "a: intervals for μ",
+             tip = "Change the confidence level to 0.95 and 0.99 for the other two intervals. The higher the confidence level, the wider the interval."),
+      ex_del("ttest", case = "var", dmode = "sum", s2 = "12.5", n = "36", conf = "0.9", del = "b: intervals for σ²",
+             tip = r"(Change the confidence level to 0.95 and 0.99. The interval uses \(\chi^2(35)\) and is not symmetric about \(s^2\).)"),
+      svar = r"(a: \([34.804,\ 36.796]\), \([34.604,\ 36.996]\), \([34.195,\ 37.405]\). b: \([8.785,\ 19.475]\), \([8.223,\ 21.270]\), \([7.258,\ 25.448]\).)"),
+    ug_eks("Vinter_2024_2025", "7", del = 2, fra_seddel = "Multiple Choice; diskuter kun udsagn (3), (4), (5), (6), (7)."),
+    ug_eks("Vinter_2022_2023", "5", del = 2, spm = ", spørgsmål 5.1 og 5.2"),
+    ug_opg("Øvelse A", "Pivot for Exponential(λ) with Gamma(n, n)", del = 2,
+      ug_tekst(r"(Lad \(X_1, \dots, X_n\) betegne en stikprøve hvor \(X_i \sim \text{Exponential}(\lambda)\) og \(\lambda > 0\) er en ukendt parameter. Som sædvanligt betegner \(\bar X = \frac1n(X_1 + \dots + X_n)\) stikprøvegennemsnittet. I denne opgave vil vi vise at et \((1 - \alpha)100\%\) konfidensinterval for \(\lambda\) er givet ved
+\[\left[\frac{g_{1-\alpha/2,n}}{\bar X},\ \frac{g_{\alpha/2,n}}{\bar X}\right] \qquad (1)\]
+hvor \(g_{p,n}\) betegner \((1 - p)\)-fraktilen for en \(\text{Gamma}(n, n)\) fordeling. Med andre ord er \(g_{p,n} = F_X^{-1}(1 - p)\), hvor \(F_X^{-1}\) angiver den inverse fordelingsfunktion for \(X \sim \text{Gamma}(n, n)\).)",
+               dele = c(r"(Find fordelingen for \(\bar X\). <em>Hint: Sætning B, ugeseddel 8.</em>)",
+                        r"(Lad \(Q = \lambda\bar X\) og vis at \(Q\) er en pivot.)",
+                        r"(Vis at \(P(g_{1-\alpha/2,n} \le Q \le g_{\alpha/2,n}) = 1 - \alpha\).)",
+                        r"(Vis at (1) er et \((1 - \alpha)100\%\) konfidensinterval for \(\lambda\).)")),
+      ex_del("pivot", model = "exp", dmode = "n", n = "10", conf = "0.95", theta0 = "",
+             indsat = r"(The problem holds for all n. The tool computes with \(n = 10\) as an example. It uses the pivot \(\theta(X_1 + \dots + X_n) = n\lambda\bar X \sim \text{Gamma}(n, 1)\) with θ = λ; dividing by n gives the sheet's \(Q = \lambda\bar X \sim \text{Gamma}(n, n)\) and the same interval.)",
+             eksempel = "n",
+             tip = r"(a: \(X_1 + \dots + X_n \sim \text{Gamma}(n, \lambda)\), and \(bX \sim \text{Gamma}(\alpha, \lambda/b)\) with \(b = 1/n\) (Ugeseddel 8, Sætning B), so \(\bar X \sim \text{Gamma}(n, n\lambda)\). b: then \(Q = \lambda\bar X \sim \text{Gamma}(n, n)\), whose distribution does not depend on λ.)"),
+      graense = "The proofs are written by hand. The page shows the pivotal method and the interval for one n at a time.",
+      svar = r"(a: \(\bar X \sim \text{Gamma}(n, n\lambda)\). b: \(Q = \lambda\bar X \sim \text{Gamma}(n, n)\) does not depend on λ. c: by the definition of the quantiles, \(P(Q \le g_{\alpha/2,n}) = 1 - \alpha/2\) and \(P(Q < g_{1-\alpha/2,n}) = \alpha/2\). d: isolate λ in \(g_{1-\alpha/2,n} \le \lambda\bar X \le g_{\alpha/2,n}\).)"),
+    ug_opg("Øvelse B", "Asymptotic CI for a Bernoulli p", del = 2,
+      ug_tekst(r"(Lad \(X_1, \dots, X_{1000}\) betegne en stikprøve hvor \(X_i \sim \text{Bernoulli}(p)\), \(i = 1, \dots, 1000\), og med ukendt succesparameter \(p \in (0, 1)\). Det oplyses at gennemsnit af \(x_i\)'erne er \(\bar x = 0.54\) og stikprøvevariansen er \(s^2 = 0.25\).
+<p>Find et asymptotisk 90% konfidensinterval for \(p\).</p>)"),
+      ex_del("ttest", case = "large", dmode = "sum", xbar = "0.54", s2 = "0.25", n = "1000", mu0 = "", conf = "0.9",
+             tip = r"(\(n\) is large, so the CLT gives \(\bar x \pm z_{0.05}\,s/\sqrt n\) with the given \(s^2\). The model “Proportion p” with \(k = 540\) uses \(\hat p(1 - \hat p) = 0.2484\) instead of \(s^2\) and gives almost the same interval.)"),
+      svar = r"(\(0.54 \pm 1.645 \cdot \frac{0.5}{\sqrt{1000}} = [0.514,\ 0.566]\))"),
+    ug_opg("8.6 Øvelse 16", "Test with known variance and a 90 % CI", del = 2,
+      ug_tekst(r"(Let \(X_1, \dots, X_9\) be a random sample from a \(N(\mu, 1)\) distribution, where \(\mu\) is unknown. Suppose that we have observed the following values
+\[16.34,\ 18.57,\ 18.22,\ 16.94,\ 15.98,\ 15.23,\ 17.22,\ 16.54,\ 17.54\]
+We would like to decide between \(H_0: \mu = \mu_0 = 16\) and \(H_1: \mu \neq 16\).)",
+               dele = c(r"(Find a 90% confidence interval around \(\bar X\). Is \(\mu_0\) included in the interval? How does this relate to our hypothesis test?)",
+                        r"(Define a test statistic to test the hypotheses and draw a conclusion assuming \(\alpha = 0.1\).)")),
+      ex_del("ttest", case = "z", dmode = "data", x = "16.34 18.57 18.22 16.94 15.98 15.23 17.22 16.54 17.54", sigma2 = "1",
+             mu0 = "16", alt = "ne", alpha = "0.1", conf = "0.9",
+             tip = r"(A two-sided test at level α rejects \(H_0\) exactly when \(\mu_0\) lies outside the \((1 - \alpha)\) confidence interval.)"),
+      fra_seddel = "Alternativ til Del 2.2 hvis TØ er efter tirsdag 10. nov.",
+      svar = r"(a: \([16.405,\ 17.502]\), and \(\mu_0 = 16\) is not in it. b: \(W = \frac{16.953 - 16}{1/3} = 2.86 > z_{0.05} = 1.645\), so \(H_0\) is rejected.)"),
+    ug_opg("Afleveringsopgave 11", "The Hubble constant: CIs for μ and σ", aflevering = TRUE,
+      ug_tekst(r"(Hubblekonstanten \(\mu\) beskriver hvor hurtigt universet ekspanderer. En astronom tager en stikprøve \(X_1, X_2, \dots, X_{11}\) af 11 målinger af Hubblekonstanten, hvor \(X_k\) kan antages at være \(N(\mu, \sigma^2)\)-fordelt, \(k = 1, 2, \dots, 11\). Målingerne er
+\[79.6 \quad 75.3 \quad 66.7 \quad 76.7 \quad 71.7 \quad 66.3 \quad 72.3 \quad 68.5 \quad 66.2 \quad 80.1 \quad 70.1\])",
+               dele = c("Angiv et 90% konfidensinterval for Hubblekonstanten.",
+                        r"(Den ukendte standardafvigelse \(\sigma\) beskriver hvor meget målingerne afviger fra \(\mu\) og dermed, hvor gode de 11 målinger er. Find et 90% konfidensinterval for <em>standardafvigelsen</em>.)")),
+      ex_del("ttest", case = "t", dmode = "data", x = "79.6 75.3 66.7 76.7 71.7 66.3 72.3 68.5 66.2 80.1 70.1", mu0 = "",
+             conf = "0.9", del = "a: interval for μ"),
+      ex_del("ttest", case = "var", dmode = "data", x = "79.6 75.3 66.7 76.7 71.7 66.3 72.3 68.5 66.2 80.1 70.1",
+             conf = "0.9", del = "b: interval for σ",
+             tip = r"(The page gives the interval for \(\sigma^2\) with \(\chi^2(10)\), and the interval for \(\sigma\) by taking the square root of both limits.)"),
+      fra_seddel = r"(Hint: Du kan starte med et 90% konfidensinterval for variansen \(\sigma^2\).)",
+      svar = r"(a: \([69.316,\ 74.957]\). b: \(\sigma^2 \in [14.552,\ 67.611]\), so \(\sigma \in [3.815,\ 8.223]\).)")
+  ),
+
+  ug_seddel("Hypothesis tests and power",
+    ug_opg("8.6 Øvelse 17", "One-sided test with a large sample",
+      ug_tekst(r"(Let \(X_1, X_2, \dots, X_{150}\) be a random sample from an unknown distribution. After observing this sample, the sample mean and the sample variance are calculated to be
+\[\bar X = 52.28, \qquad S^2 = 30.9\]
+Design a level 0.05 test to choose between \(H_0: \mu = 50\) and \(H_1: \mu > 50\). Do you accept or reject \(H_0\)?)"),
+      ex_del("ttest", case = "large", dmode = "sum", xbar = "52.28", s2 = "30.9", n = "150", mu0 = "50", alt = "gt",
+             alpha = "0.05",
+             tip = r"(\(n = 150\) is large, so \(W = \frac{\bar X - 50}{S/\sqrt n}\) is approximately \(N(0, 1)\) under \(H_0\). Reject when \(W > z_{0.05} = 1.645\).)"),
+      svar = r"(\(W = \frac{2.28}{\sqrt{30.9/150}} = 5.02 > 1.645\), so \(H_0\) is rejected.)"),
+    ug_eks("Sommer_2019_reeksamen", "6"),
+    ug_eks("Vinter_2018_2019", "7"),
+    ug_eks("Vinter_2019_2020", "5",
+      ex_del("crit", family = "normal", p0 = "0", p1 = "1", sigma2 = "2", n = "13", accept = "le", given = "alpha",
+             alpha = "0.1", del = "Ugeseddel 12: the power π for n = 13",
+             tip = r"(The power is the probability of rejecting \(H_0\) when \(H_1\) is true: \(\pi = 1 - \beta\). The page's \(\beta\) is the probability of a type II error.)",
+             svar = r"(\(c = 0.503\) and the power \(\pi = 0.898\): if \(\mu = 1\), the test rejects the false \(H_0\) in about 90 % of the samples.)"),
+      del = 2, fra_seddel = r"(Bestem også styrken \(\pi\) for testet i (2) for \(n = 13\) og forklar hvad denne værdi siger.)"),
+    ug_eks("Sommer_2018_reeksamen", "5", del = 2),
+    ug_opg("Afleveringsopgave 12", "Allergy: asymptotic test of a proportion", aflevering = TRUE,
+      ug_tekst(r"(Vi vil gerne teste nulhypotesen at mindst 10% af studerende lider af allergi. Vi har indsamlet data på 225 studerende hvor 21 af dem lider af allergi. Betragt følgende statistiske model for vores data: Lad \(X_1, \dots, X_{225}\) betegne stikprøven hvor \(X_i \sim \text{Bernoulli}(\theta)\) hvor \(\theta \in (0, 1)\) er en ukendt parameter. Betragt følgende hypoteser:
+\[H_0: \theta \ge 0.1, \qquad H_1: \theta < 0.1.\])",
+               dele = c(r"(Argumenter for at ovenstående model svarer til en stikprøve med ukendt middelværdi og varians og argumenter ligeledes for at \(H_0\) svarer til udsagnet at mindst 10% af de studerende lider af allergi.)",
+                        r"(Lav et asymptotisk hypotesetest med signifikansniveau \(\alpha = 0.05\) for nulhypotesen.)",
+                        "Udregn den tilhørende P-værdi.")),
+      ex_del("ttest", case = "prop", dmode = "sum", k = "21", pn = "225", mu0 = "0.1", alt = "lt", alpha = "0.05",
+             conf = "0.95",
+             tip = r"(a: \(E[X_i] = \theta\) and \(\text{Var}(X_i) = \theta(1 - \theta)\) are both unknown, and \(\theta\) is the proportion with allergy. The test uses \(\theta = 0.1\), the boundary of \(H_0\).)"),
+      fra_seddel = "Denne opgave er tæt tilknyttet til Exercise 20 i Afsnit 8.6.",
+      svar = r"(\(W = \frac{21/225 - 0.1}{\sqrt{0.1 \cdot 0.9/225}} = -0.333 > -1.645\), so \(H_0\) is not rejected. P-value \(\Phi(-0.333) = 0.369\).)")
+  ),
+
+  ug_seddel("Markov chains",
+    ug_eks("Vinter_2023_2024", "8"),
+    ug_opg("11.5 Øvelse 13", "A path in a chain from a diagram",
+      ug_tekst(r"(Consider the Markov chain with three states \(S = \{1, 2, 3\}\), that has the state transition diagram shown in Figure 11.31:
+<ul><li>from 1: to 1 with \(\frac14\), to 3 with \(\frac34\)</li><li>from 2: to 1 with \(\frac12\), to 3 with \(\frac12\)</li><li>from 3: to 1 with \(\frac12\), to 2 with \(\frac14\), to 3 with \(\frac14\)</li></ul>
+Suppose \(P(X_1 = 1) = \frac12\) and \(P(X_1 = 2) = \frac14\).)",
+               dele = c("Find the state transition matrix for this chain.", r"(Find \(P(X_1 = 3, X_2 = 2, X_3 = 1)\).)",
+                        r"(Find \(P(X_1 = 3, X_3 = 1)\).)")),
+      ex_del("markov", P = "1/4 0 3/4\n1/2 0 1/2\n1/2 1/4 1/4", start = "1/2, 1/4, 1/4",
+             spm = list(ex_q("prob", "X0 = 3, X1 = 2, X2 = 1"), ex_q("prob", "X0 = 3, X2 = 1")),
+             tip = r"(The distribution is given for \(X_1\), so \(P(X_1 = 3) = 1 - \frac12 - \frac14 = \frac14\). The chain is time-homogeneous, so the page uses it as the initial distribution and counts time from 0: \(X_0, X_1, X_2\) on the page are \(X_1, X_2, X_3\) in the problem (Ugeseddel 13, Sætning E).)"),
+      svar = r"(a: rows \((\frac14, 0, \frac34)\), \((\frac12, 0, \frac12)\), \((\frac12, \frac14, \frac14)\). b: \(\frac14 \cdot \frac14 \cdot \frac12 = \frac{1}{32}\). c: \(\frac14 (P^2)_{31} = \frac14 \cdot \frac38 = \frac{3}{32}\).)"),
+    ug_eks("Vinter_2018_2019", "4"),
+    ug_eks("Sommer_2019_reeksamen", "8", spm = ", spørgsmål (1)"),
+    ug_eks("Sommer_2025", "8", del = 2),
+    ug_opg("Øvelse A", "Taxi between the airport and two hotels", del = 2,
+      ug_tekst(r"(En taxachauffør kører mellem lufthavnen A og to hoteller B og C i henhold til følgende regler. Hvis han er i lufthavnen, kører han hen til et af de to hoteller; der er lige stor sandsynlighed for at han besøger hver af hotellerne. Hvis han er på et af hotellerne vender han tilbage til lufthavnen med sandsynlighed 3/4 og kører til det andet hotel med sandsynlighed 1/4.)",
+               dele = c("Argumenter udfra ovenstående beskrivelse at taxachaufførens placering kan beskrives ved brug af en Markovkæde.",
+                        "Bestem overgangsdiagrammet og overgangsmatricen for Markovkæden.",
+                        "Antag, at taxachaufføren begynder i lufthavnen til tidspunkt 0. Find sandsynligheden for at taxachaufføren er på hver af de tre placeringer A, B eller C til tidspunkt 2, samt sandsynligheden for at han er på hotel B til tidspunkt 3.")),
+      ex_del("markov", P = "0 1/2 1/2\n3/4 0 1/4\n3/4 1/4 0", states = "A, B, C", start = "X0 = A",
+             spm = list(ex_q("dist", "2"), ex_q("prob", "X3 = B | X0 = A")),
+             tip = "a: the next place depends only on where the driver is now, not on where he has been. Press “Draw plot” to see the state transition diagram."),
+      svar = r"(\(P\) has rows \((0, \frac12, \frac12)\), \((\frac34, 0, \frac14)\), \((\frac34, \frac14, 0)\). \(\pi^{(2)} = (\frac34, \frac18, \frac18)\) and \(P(X_3 = B) = \frac{13}{32}\).)"),
+    ug_eks("Sommer_2018_reeksamen", "7", del = 2, spm = ", spørgsmål (1)"),
+    ug_eks("Vinter_2022_2023", "9", del = 2, spm = ", spørgsmål 9(1) og 9(3)",
+           fra_seddel = "Hint Opgave 9(3): Brug Bayes' sætning."),
+    ug_opg("Afleveringsopgave 13", "Home owners and renters in Aarhus", aflevering = TRUE,
+      ug_tekst(r"(En optælling fra 2008 viste at 36% af husstandene i Aarhus var boligejere, mens de resterende var lejere. I løbet af det næste årti blev 6% af boligejerne til boliglejer, og 12% af boliglejerne blev til boligejer. Antag at antallet af boligejer/boliglejer følger en Markovkæde (dvs. fremtiden afhænger kun af fortiden gennem nutiden).
+<p>Bestem procentdelen af boligejere i 2028, samt i 2038. Opskriv din løsning matematisk ved brug af Markovkæder, og angiv også overgangsdiagrammet og overgangsmatricen for Markovkæden.</p>)"),
+      ex_del("markov", P = "0.94 0.06\n0.12 0.88", states = "Owner, Renter", start = "0.36, 0.64",
+             spm = list(ex_q("dist", "2"), ex_q("dist", "3")),
+             tip = r"(One step is a decade: 2008 is \(X_0\), 2028 is \(X_2\) and 2038 is \(X_3\). The distribution of \(X_n\) is \(\pi^{(0)} P^n\).)"),
+      svar = r"(2028: \(\pi^{(2)} = (0.4605, 0.5395)\), so about 46.0 % owners. 2038: \(\pi^{(3)} = (0.4976, 0.5024)\), so about 49.8 %.)")
+  ),
+
+  ug_seddel("Stationary and limiting distributions",
+    ug_opg("Øvelse A", "Classes and period with five states",
+      ug_tekst(r"(Betragt en Markovkæde med tilstandsrum \(S = \{1, 2, 3, 4, 5\}\) og overgangsmatrix \(P\) givet ved
+\[P = \begin{pmatrix} 0.4 & 0.3 & 0.3 & 0 & 0 \\ 0 & 0.5 & 0 & 0.5 & 0 \\ 0.5 & 0 & 0.5 & 0 & 0 \\ 0 & 0.5 & 0 & 0.5 & 0 \\ 0 & 0.3 & 0 & 0.3 & 0.4 \end{pmatrix}\])",
+               dele = c("Tegn overgangsdiagrammet for Markovkæden.",
+                        "Angiv hvilke tilstande der er transiente og rekurrente. Argumenter for dit svar.",
+                        "Angiv om Markovkæden er aperiodisk. Argumenter for dit svar.")),
+      ex_del("markov", P = "0.4 0.3 0.3 0 0\n0 0.5 0 0.5 0\n0.5 0 0.5 0 0\n0 0.5 0 0.5 0\n0 0.3 0 0.3 0.4",
+             tip = "Press “Draw plot” to see the state transition diagram. Ugeseddel 13, Sætning F: a state is transient if it can reach a state from which there is no way back."),
+      svar = r"(\(\{2, 4\}\) is recurrent (closed). \(\{1, 3\}\) and \(\{5\}\) are transient, e.g. \(1 \to 2\) but not \(2 \to 1\). Aperiodic, because every state has a loop (\(p_{ii} > 0\)).)"),
+    ug_opg("Øvelse B", "Limiting distribution with three states",
+      ug_tekst(r"(Betragt en Markovkæde med tilstandsrum \(S = \{1, 2, 3\}\) og overgangsmatrix \(P\) givet ved
+\[P = \begin{pmatrix} 0.5 & 0.4 & 0.1 \\ 0.2 & 0.5 & 0.3 \\ 0.1 & 0.3 & 0.6 \end{pmatrix}\]
+Afgør om der findes en grænsefordeling (argumenter for dit svar), og find den i givet fald.)"),
+      ex_del("markov", P = "0.5 0.4 0.1\n0.2 0.5 0.3\n0.1 0.3 0.6",
+             tip = r"(The chain is finite, irreducible and aperiodic, so the limiting distribution exists and equals the stationary distribution, found from \(\pi = \pi P\) and \(\sum \pi_j = 1\) (or \(A\pi = b\), Ugeseddel 14).)"),
+      svar = r"(Yes: \(\pi = (\frac{11}{47}, \frac{19}{47}, \frac{17}{47}) \approx (0.234, 0.404, 0.362)\))"),
+    ug_eks("Sommer_2019_reeksamen", "8", spm = ", delspørgsmål (2)"),
+    ug_eks("Sommer_2025", "9", del = 2),
+    ug_opg("Øvelse C", "Insect: rest, weak and strong activity", del = 2,
+      ug_tekst(r"(Et insekt kan være i én af tre tilstande:
+\[1: \text{hvile}, \qquad 2: \text{svag aktivitet}, \qquad 3: \text{stærk aktivitet}.\]
+Hvis insektet er i hvile, er der sandsynlighed \(p\) for at det vågner op og begynder på en svag aktivitet, og der er sandsynlighed \(1 - p\), for at det forbliver i hvile. Hvis insektet er i den svage aktivitetstilstand, er der sandsynlighed \(p\), for at det går over til en stærk aktivitet, og der er sandsynlighed \(1 - p\), for at det går tilbage til hvile. Endelig, hvis insektet er i den stærke aktivitetstilstand, er der sandsynlighed \(p\), for at det bliver i denne tilstand, og der er sandsynlighed \(1 - p\), for at det går tilbage til hvile.)",
+               dele = c("Opskriv overgangsmatricen for den ovenfor beskrevne Markovkæde og angiv den stationære fordeling.",
+                        r"(For hver af de tre tilstande er der et energiforbrug: der er energiforbrug 1 for ‘1:hvile’, energiforbrug 2 for ‘2:svag aktivitet’ og energiforbrug 3 for ‘3:stærk aktivitet’. Der er også et energiindtag for hver af tilstandene, der er 0 for tilstand ‘1:hvile’, 2 for tilstand ‘2:svag aktivitet’, og 4 for tilstand ‘3:stærk aktivitet’. Find den værdi af \(p\) der gør, at middelenergiforbruget er lig med middelenergiindtaget i det lange løb.)")),
+      ex_del("markov", P = "1-p p 0\n1-p 0 p\n1-p 0 p", consts = "p = (sqrt(5) - 1)/2",
+             indsat = r"(The problem holds for all p, but the page computes with a number. Here \(p = (\sqrt5 - 1)/2 \approx 0.618\), the answer to b, so you can check that \(\pi_1 = \pi_3\). Try e.g. p = 0.5 to check your formula from a.)",
+             eksempel = "consts",
+             tip = r"(b: in the long run the chain is in state j a fraction \(\pi_j\) of the time. Consumption \(\pi_1 + 2\pi_2 + 3\pi_3\) equals intake \(2\pi_2 + 4\pi_3\) exactly when \(\pi_1 = \pi_3\), i.e. \(1 - p = p^2\).)"),
+      fra_seddel = r"(Hint: svaret er \(p = (\sqrt 5 - 1)/2\).)",
+      graense = "The stationary distribution as a formula in p is found by hand. The page computes it for one value of p at a time.",
+      svar = r"(a: \(\pi = (1 - p,\ p(1 - p),\ p^2)\). b: \(\pi_1 = \pi_3\) gives \(p^2 + p - 1 = 0\), so \(p = (\sqrt 5 - 1)/2\).)"),
+    ug_opg("Øvelse D", "Absorption in state 0", del = 2,
+      ug_tekst(r"(Betragt en Markovkæde med tilstandsrum \(S = \{0, 1, 2, 3\}\) med følgende overgangsmatrix
+\[P = \begin{pmatrix} 1 & 0 & 0 & 0 \\ 0.6 & 0 & 0.4 & 0 \\ 0 & 0.6 & 0 & 0.4 \\ 0 & 0 & 0 & 1 \end{pmatrix}\])",
+               dele = c("Opskriv overgangsdiagrammet for Markovkæden og angiv mængden af absorberende tilstande.",
+                        r"(For alle \(j = 0, 1, 2, 3\) find sandsynligheden for at Markovkæden bliver absorberet i tilstand 0, givet at den starter i tilstand \(j\).)")),
+      ex_del("markov", P = "1 0 0 0\n0.6 0 0.4 0\n0 0.6 0 0.4\n0 0 0 1", states = "0:3",
+             spm = list(ex_q("absorb", "0", "1"), ex_q("absorb", "0", "2")),
+             tip = r"(First-step analysis: \(a_0 = 1\), \(a_3 = 0\), \(a_1 = 0.6 + 0.4\,a_2\) and \(a_2 = 0.6\,a_1\).)"),
+      svar = r"(Absorbing states \(\{0, 3\}\). \(a_0 = 1\), \(a_1 = \frac{15}{19}\), \(a_2 = \frac{9}{19}\), \(a_3 = 0\).)"),
+    ug_eks("Sommer_2025", "10", del = 2, fra_seddel = "Hvis der er tid. Diskuter kun udsagn (1), (3), (6), (10).")
   )
 )

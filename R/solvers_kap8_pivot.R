@@ -168,10 +168,10 @@ solve_pivot <- function(model = "norm_scale", a = 1, b = 1, sigma2 = NA, n = NA,
   if (has_x) {
     steps <- c(steps, list(step("Insert the data:",
       if (is.finite(hi)) tpl("\\left[`lo`,\\ `hi`\\right]", lo = lo, hi = hi) else tpl("\\left[`lo`,\\ \\infty\\right)", lo = lo))))
-    answers <- c(answers, list(answer(sprintf("\\text{KI}_{%s\\%%}", fmt(100 * conf)),
+    answers <- c(answers, list(answer(sprintf("\\text{CI}_{%s\\%%}", fmt(100 * conf)),
                                       if (is.finite(hi)) sprintf("[%s,\\ %s]", fmt(lo), fmt(hi)) else sprintf("[%s,\\ \\infty)", fmt(lo)))))
   }
-  answers <- c(answers, list(answer(sprintf("\\text{KI}_{%s\\%%}(\\theta)", fmt(100 * conf)), ci_tex)))
+  answers <- c(answers, list(answer(sprintf("\\text{CI}_{%s\\%%}(\\theta)", fmt(100 * conf)), ci_tex)))
   steps <- c(steps, list(step(sprintf("Interpretation: if the experiment is repeated many times, about %s %% of the intervals made this way will contain the true \\(\\theta\\).", fmt(100 * conf)))))
 
   # Test af H₀: θ = θ₀ ved hjælp af intervallet

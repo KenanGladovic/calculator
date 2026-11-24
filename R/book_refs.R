@@ -94,7 +94,10 @@ SHEET_REFS <- list(
   saetning_c    = list(name = "Sætning C", sheet = "10"),
   median        = list(name = "Median", sheet = "4 and 7"),
   gamma_fkt     = list(name = "The Γ function", sheet = "7"),
-  analyse       = list(name = "Analysis", sheet = "1")
+  analyse       = list(name = "Analysis", sheet = "1"),
+  saetning_d    = list(name = "Sætning D", sheet = "12"),
+  saetning_e    = list(name = "Sætning E", sheet = "13"),
+  saetning_f    = list(name = "Sætning F", sheet = "13")
 )
 
 sheet_ref <- function(key) {

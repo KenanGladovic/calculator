@@ -195,6 +195,17 @@ $$E[\hat\beta_1] = \frac{1}{s_{xx}} \sum (x_i - \bar x)(\beta_0 + \beta_1 x_i) =
 
 The bias is 0, so $\operatorname{MSE}(\hat\beta_1) = \text{Var}(\hat\beta_1) + B(\hat\beta_1)^2 = \sigma^2 / s_{xx}$. The more spread out the $x$ values are (large $s_{xx}$), the more precise the slope is.
 
+## Properties of the regression estimators (Sætning D) {#saetning-d}
+
+*Ugeseddel 12, Sætning D.*
+
+In the simple linear regression model, the maximum likelihood estimators $\hat\beta_1$ and $\hat\beta_0$ have these properties:
+
+- $\hat\beta_1$ is normal, unbiased for $\beta_1$, and has variance $\displaystyle \text{Var}(\hat\beta_1) = \frac{\sigma^2}{\sum_{i=1}^n (x_i - \bar x)^2}$.
+- $\hat\beta_0$ is normal, unbiased for $\beta_0$, and has variance $\displaystyle \text{Var}(\hat\beta_0) = \frac{\sum_{i=1}^n x_i^2}{n \sum_{i=1}^n (x_i - \bar x)^2}\,\sigma^2$.
+
+It sums up [IPSR] chapter 8, Problems 23 and 24, and may be used to solve problems. Since both are unbiased, the MSE equals the variance.
+
 ## Coefficient of determination {#r2}
 
 *[IPSR] 8.5.2 Coefficient of determination (R-squared).*

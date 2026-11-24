@@ -91,7 +91,7 @@ start_results <- function() {
   items <- c(items, list(
     result_item("Old exam sets: see the problem and how to solve it with the tool", "Course problems · Exam sets",
                 "eksamen", extra = "exam exam problem problems practice eksamen eksamenssæt"),
-    result_item("The problems from Ugeseddel 1–10, and how to solve them with the tool", "Course problems · Ugesedler",
+    result_item("The problems from Ugeseddel 1–14, and how to solve them with the tool", "Course problems · Ugesedler",
                 "ugesedler", extra = "ugeseddel weekly sheet exercise assignment practice øvelse afleveringsopgave")))
   tags$ul(class = "start-results", items)
 }
