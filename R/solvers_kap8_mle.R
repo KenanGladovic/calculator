@@ -15,7 +15,7 @@ MLE_CLOSED <- list(
   normal = list(label = "Normal N(μ, σ²)", par = "\\mu, \\sigma^2", est = NULL,
                 tex = "\\hat\\mu = \\bar x, \\quad \\hat\\sigma^2 = \\frac{1}{n}\\sum (x_i - \\bar x)^2",
                 l = "\\ell(\\mu, \\sigma^2) = -\\frac{n}{2}\\ln(2\\pi\\sigma^2) - \\frac{1}{2\\sigma^2}\\sum (x_i - \\mu)^2"),
-  uniform = list(label = "Uniform(0, θ)", par = "\\theta", est = function(x) max(x), tex = "\\hat\\theta = \\max\\{x_1, \\dots, x_n\\}", l = "L(\\theta) = \\theta^{-n} \\text{ for } \\theta \\ge \\max x_i, \\text{ ellers } 0")
+  uniform = list(label = "Uniform(0, θ)", par = "\\theta", est = function(x) max(x), tex = "\\hat\\theta = \\max\\{x_1, \\dots, x_n\\}", l = "L(\\theta) = \\theta^{-n} \\text{ for } \\theta \\ge \\max x_i, \\text{ otherwise } 0")
 )
 
 # ln f skrevet ud med logaritmereglerne, som i hånden: ln(ab) = ln a + ln b, ln(a/b) = ln a − ln b,
@@ -424,7 +424,7 @@ solve_mle <- function(model, x = NULL, n = NA, xbar = NA, m = NA, f_expr = "", t
         ht <- core$ht
         steps <- c(steps, list(step(if (has_data) "Isolate \\(\\theta\\). This gives the MLE for a general \\(n\\), and with the data:" else "Isolate \\(\\theta\\). This gives the MLE for a general \\(n\\):",
                                     if (has_data) sprintf("\\hat\\theta_{ML} = %s = %s", ht, fmt(core$v)) else sprintf("\\hat\\theta_{ML} = %s", ht))))
-        answers <- c(answers, list(answer("\\hat\\theta_{ML}\\ (\\text{formel})", ht)))
+        answers <- c(answers, list(answer("\\hat\\theta_{ML}\\ (\\text{formula})", ht)))
       } else if (has_data) {
         steps <- c(steps, list(step("\\(\\theta\\) cannot be isolated with the rules here. Solve the equation numerically (the maximum of \\(\\ell\\), see the plot):", tpl("\\hat\\theta_{ML} = `t`", t = core$th))))
       } else {

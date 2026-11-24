@@ -101,9 +101,9 @@ CONT_DISTS <- list(
         return(tpl("\\text{Integer } \\alpha \\text{ (Erlang)}: \\; F_X(x) = 1 - \\sum_{k=0}^{\\alpha-1} e^{-\\lambda x}\\frac{(\\lambda x)^k}{k!} = 1 - e^{-`lx`}\\left(`t`\\right) = `v`",
                    lx = lx, t = paste(terms, collapse = " + "), v = v))
       }
-      tpl("F_X(`x`) = \\int_0^{`x`} f_X(t)\\,dt = `v` \\quad \\text{(numerisk, pgamma)}", x = x, v = v)
+      tpl("F_X(`x`) = \\int_0^{`x`} f_X(t)\\,dt = `v` \\quad \\text{(numerical, pgamma)}", x = x, v = v)
     },
-    q_step = function(u, P) tpl("F_X(x) = `u` \\Rightarrow x = `v` \\quad \\text{(numerisk, qgamma)}", u = u,
+    q_step = function(u, P) tpl("F_X(x) = `u` \\Rightarrow x = `v` \\quad \\text{(numerical, qgamma)}", u = u,
                                 v = qgamma(u, P$alpha, P$lambda)),
     mean_tex = function(P) tpl("E[X] = \\frac{\\alpha}{\\lambda} = \\frac{`a`}{`l`} = `m`", a = P$alpha, l = P$lambda,
                                m = P$alpha / P$lambda),

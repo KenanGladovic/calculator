@@ -52,7 +52,7 @@ solve_pivot <- function(model = "norm_scale", a = 1, b = 1, sigma2 = NA, n = NA,
   }
   has_x <- !is.na(xbar)
   steps <- c(steps, list(step(sprintf("Statistical model %s: \\(X_1, \\dots, X_{%s}\\) are independent with", book_ref("stikprove"), fmt(n)),
-                              sprintf("%s, \\qquad i = 1, \\dots, %s, \\qquad \\theta \\text{ ukendt}",
+                              sprintf("%s, \\qquad i = 1, \\dots, %s, \\qquad \\theta \\text{ unknown}",
                                       model_tex, fmt(n)))))
   if (has_x) steps <- c(steps,
                         list(step(if (!is.null(x)) "The sample mean of the data:" else "The given mean:",

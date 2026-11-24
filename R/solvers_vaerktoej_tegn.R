@@ -64,8 +64,8 @@ solve_draw_lattice <- function(D_txt, A_txt = "") {
   inDA <- inA(pts$x, pts$y)
   rows <- vapply(sup$x, function(x0) {
     ys <- pts$y[pts$x == x0]
-    sprintf("x = %s: &\\quad y \\in \\{%s\\} &&(%d \\text{ punkt%s})", fmt(x0), paste(fmt(ys), collapse = ", "),
-            length(ys), if (length(ys) == 1) "" else "is")
+    sprintf("x = %s: &\\quad y \\in \\{%s\\} &&(%d \\text{ point%s})", fmt(x0), paste(fmt(ys), collapse = ", "),
+            length(ys), if (length(ys) == 1) "" else "s")
   }, "")
   steps <- list(
     step("The set is the points \\((x, y)\\) with integer coordinates that satisfy all the inequalities:",

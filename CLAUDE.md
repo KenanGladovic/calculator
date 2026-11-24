@@ -37,7 +37,7 @@ Kilde: den foreløbige pensumliste på Ugeseddel 7, ugesedlerne 1–14 og de gam
 | Kap. 2 | Kun s. 85–93 | Pensum | Kombinatorik |
 | Kap. 3 | Hele kapitlet | Pensum | Diskrete variable, standardfordelinger, E, Var, funktioner af X |
 | Kap. 4 | Alt undtagen 4.3 | Pensum | Kontinuerte variable, transformationssætningen, Uniform, Exponential, Normal, Gamma |
-| Kap. 5 | Hele kapitlet, se undtagelser nedenfor | Pensum | Simultane fordelinger, marginaler, betingning, uafhængighed, kovarians, korrelation |
+| Kap. 5 | Hele kapitlet, se undtagelser nedenfor | Pensum | Simultane fordelinger, marginaler, betingning, uafhængighed, kovarians, korrelation. Ifølge tavlen (Kiderlen, `Dokumenter/tavlenoter_statistik.md`) er kun dette pensum i 5.1.4 og 5.1.5: LOTUS for to variable (5.5) og boksen s. 242 punkt (3) og (4) (uafhængige: E[XY] = EX·EY og E[g(X)h(Y)] = E[g(X)]E[h(Y)]). I 5.2.3 kun boksene s. 269 punkt 1 og 2 (betinget PDF og betinget sandsynlighed), s. 271 punkt 1 og 2 (E[X | Y = y] og betinget LOTUS) og (5.16)–(5.17) (total sandsynlighed og forventning med en tæthed). Loven om total varians og betinget varians står altså ikke på tavlen, men bruges i ugesedlerne (5.4 Øvelse 25) og gamle eksamenssæt, så siden bliver indtil den endelige liste |
 | Kap. 6 | **Delvist, afventer listen** | Antaget ud fra opgaverne | 6.1.1 Joint distributions and independence (min/maks og funktioner af mange uafhængige variable, Sætning A′), 6.1.2 Sums of random variables (Sætning B, Poisson-summer, tilfældige summer som Σ_{i=0}^{X} Yᵢ i Vinter 2020/21 Opg 10 og compound Poisson på Ugeseddel 8), 6.1.3 Moment generating functions (Ugeseddel 6 Øvelse B). Muligvis 6.2.2 Markov and Chebyshev inequalities, hvis de bruges til konsistens (Ugeseddel 10). Ingen opgaver bruger hidtil 6.1.4, 6.1.5, 6.2.1, 6.2.3–6.2.5 |
 | Kap. 7 | **Delvist, afventer listen** | Antaget ud fra opgaverne | 7.1.1 Law of large numbers (Monte Carlo), 7.1.2 Central limit theorem (normalapproksimation, Ugeseddel 6 Øvelse D), 7.2.4 Convergence in distribution og 7.2.5 Convergence in probability (Ugeseddel 10, Sætning C, konsistens) |
 | Kap. 8 | Hele kapitlet | Pensum | Stikprøver, bias, MSE, konsistens, MLE, konfidensintervaller, hypotesetest, p-værdi, styrke, χ² og t, simpel lineær regression |
@@ -49,6 +49,20 @@ Kilde: den foreløbige pensumliste på Ugeseddel 7, ugesedlerne 1–14 og de gam
 - 4.3 Blandede stokastiske variable (mixed random variables, deltafunktionen). Siden "Total sandsynlighed og Bayes med fordelinger" (kap. 1) er ikke 4.3: den bruger loven om total sandsynlighed med fordelinger som komponenter.
 - Theorem 5.1
 - Afsnit 5.3.2 (Bivariate normal distribution)
+
+### Kiderlens fremgangsmåde (følg den i mellemregninger, R-kode og noter)
+
+Kenan lagde 24.11.2026 Kiderlens R-filer fra forelæsningerne og transskriberede tavlenoter i `Dokumenter/` (`3_21_Intro_R_edited.R`, `4_01_Monte_Carlo.R`, `8_32_coeff_of_var.R`, `11_01 Matrixprodukt.R`, `11_05 Eksempel_11_05.R`, `11_15 Eksempel_11_15.R`, `11_24 Gamblers_ruin.R`, `tavlenoter_statistik.md`). Værktøjet følger dem:
+
+| Emne | Sådan gør Kiderlen | I værktøjet |
+|---|---|---|
+| Regression | `h_beta1 = cov(x, y) / var(x)`, `h_beta0 = mean(y) - h_beta1 * mean(x)`, r² = `cor(x, y)^2` | R-koden og trinnet for hældningen (s_xy/s_xx = cov(x, y)/var(x)), noten med tabellen var/cov/cor og de fire r²-eksempler |
+| Monte Carlo | `X = runif(N, 0, 1)`, `Y = exp(X^2)`, `mean(Y)`. En sandsynlighed som `mean(X > 30)` | Simulering: X simuleres, `Y <- g(X)`, `mean(Y)` (store bogstaver) |
+| Matrixpotens | `library(expm)`, `P %^% n`, `pi0 %*% (P %^% n)` med parentes. `P^2` og `P * P` er indgangsvise | Markovkæder: `pn_code()` og `library(expm)` øverst i koden |
+| Stationær fordeling | A med søjlerne fra P minus 1 på diagonalen og en række 1-taller, `solve(A, b)`, prøve med `pi %*% P`, `1/pi` | `markov_stationary_code()` skriver A ud med tal (Ugeseddel 14, Eksempel 11.15) |
+| Test | Acceptområde fra Φ(c) ≥ 1 − α, tommelfingerregler: z ved kendt σ² eller n > 50, t ved ukendt σ² | Noten `hypotesetest`, modellen "Large sample (n > 50)" |
+
+Kiderlen skriver `=` i R-koden; værktøjet skriver `<-` (begge virker). Noterne bruger `=` i hans eksempler.
 
 ### Ugesedlernes ekstra sætninger (ikke i [IPSR])
 

@@ -96,22 +96,47 @@ The law of large numbers: the mean of $N$ independent copies of $g(X)$ tends to 
 
 **For the answer, when asked about the law of large numbers:** By the law of large numbers, the mean $\frac1N\sum_{i=1}^N g(X_i)$ of $N$ independent copies of $g(X)$ tends to $E[g(X)]$ as $N \to \infty$. Therefore the mean of the simulated values is an estimate of $E[g(X)]$, and the uncertainty is about $s/\sqrt{N}$. The page Simulation writes the sentence with your own numbers.
 
-```
-set.seed(1)
-N <- 10000
-x <- rexp(N, rate = 2)
-mean(sin(x))              # E[sin X]
-var(sin(x))               # Var(sin X)
-sd(sin(x)) / sqrt(N)      # standard error
-```
-
-Integral over $[a, b]$: $\int_a^b g(x)\,dx = (b - a)\,E[g(U)]$ with $U \sim \text{Uniform}(a, b)$:
+As in the lecture: simulate $X$, compute $Y = g(X)$, and take the mean of $Y$.
 
 ```
-u <- runif(N, a, b)
-(b - a) * mean(g(u))
+N = 1000000
+X = rexp(N, rate = 2)
+Y = sin(X)
+mean(Y)                   # E[sin X]
+var(Y)                    # Var(sin X)
+sd(Y) / sqrt(N)           # standard error
 ```
 
-Two stages, e.g. $X \sim \text{Exp}(1)$ and $Y \mid X = x \sim N(x, 1)$: first simulate $X$, then $Y$ with the values of $X$ as the mean: `x <- rexp(N); y <- rnorm(N, mean = x, sd = 1)`.
+**Monte Carlo integration** (R script "4_01 Monte Carlo"): $\int_0^1 e^{x^2}\,dx = E[e^{U^2}]$ with $U \sim \text{Uniform}(0, 1)$:
+
+```
+N = 1000000
+X = runif(N, 0, 1)
+Y = exp(X^2)
+mean(Y)
+```
+
+Over $[a, b]$: $\int_a^b g(x)\,dx = (b - a)\,E[g(U)]$ with $U \sim \text{Uniform}(a, b)$, so use `X = runif(N, a, b)` and `(b - a) * mean(Y)`.
+
+**A probability** is the mean of a TRUE/FALSE vector, because TRUE counts as 1 and FALSE as 0. E.g. $P(X > 30)$ for $X \sim \text{Binomial}(50, 0.5)$:
+
+```
+N = 1000000
+X = rbinom(N, 50, 0.5)
+Y = X > 30
+mean(Y)
+```
+
+**The law of large numbers as a plot** (Intro R, the running mean of Geometric(1/2), which tends to $E[X] = 2$):
+
+```
+N = 10^3
+X = rgeom(N, 1/2) + 1         # + 1: R counts failures
+Z = cumsum(X) / (1:N)         # the mean of the first k values
+plot(Z)
+lines(c(0, N), c(2, 2), col = 'red')
+```
+
+Two stages, e.g. $X \sim \text{Exp}(1)$ and $Y \mid X = x \sim N(x, 1)$: first simulate $X$, then $Y$ with the values of $X$ as the mean: `X = rexp(N); Y = rnorm(N, mean = X, sd = 1)`.
 
 R's simulation functions with the parametrization from [IPSR]: `rbinom`, `rpois`, `rgeom(N, p) + 1` ([IPSR] counts trials), `rnbinom(N, m, p) + m`, `rhyper`, `runif`, `rexp`, `rnorm(N, mu, sqrt(sigma2))`, `rgamma(N, alpha, rate = lambda)`.

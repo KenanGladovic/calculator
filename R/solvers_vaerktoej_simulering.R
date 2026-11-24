@@ -72,22 +72,22 @@ solve_mc_expect <- function(dist, P, g_expr = "x", N = 100000, seed = 1) {
   if (is.finite(ex)) {
     steps <- c(steps, list(step(
       if (spec$kind == "disc") "Exact value for comparison (sum over the possible values):" else "Exact value for comparison (numerical integral):",
-      tpl("E[g(X)] = `e`, \\quad \\text{afvigelse} = `d` \\approx `k` \\cdot \\text{SE}", e = ex, d = est - ex,
+      tpl("E[g(X)] = `e`, \\quad \\text{difference} = `d` \\approx `k` \\cdot \\text{SE}", e = ex, d = est - ex,
           k = round((est - ex) / se, 2)))))
   }
 
   code <- c(sprintf("set.seed(%s)", seed), sprintf("N <- %s", format(N, scientific = FALSE)),
-            sprintf("x <- %s", DIST_SAMPLERS[[dist]]$code(P)),
-            sprintf("gx <- %s   # g(x)", gsub("\\bx\\b", "x", g_expr)),
-            "mean(gx)             # estimate of E[g(X)]",
-            "var(gx)              # estimate of Var(g(X))",
-            "sd(gx) / sqrt(N)     # standard error")
+            sprintf("X <- %s", DIST_SAMPLERS[[dist]]$code(P)),
+            sprintf("Y <- %s   # Y = g(X)", gsub("\\bx\\b", "X", g_expr)),
+            "mean(Y)             # estimate of E[g(X)]",
+            "var(Y)              # estimate of Var(g(X))",
+            "sd(Y) / sqrt(N)     # standard error")
   answers <- list(answer("\\hat{E}[g(X)]", est, exact = FALSE),
                   answer("\\widehat{\\operatorname{Var}}(g(X))", s^2, exact = FALSE),
                   answer("\\text{SE}", se, exact = FALSE))
-  if (is.finite(ex)) answers <- c(answers, list(answer("E[g(X)]\\ (\\text{eksakt})", ex, exact = FALSE)))
+  if (is.finite(ex)) answers <- c(answers, list(answer("E[g(X)]\\ (\\text{exact})", ex, exact = FALSE)))
   if (is.finite(exV)) answers <- c(answers,
-                                   list(answer("\\operatorname{Var}(g(X))\\ (\\text{eksakt})", exV, exact = FALSE)))
+                                   list(answer("\\operatorname{Var}(g(X))\\ (\\text{exact})", exV, exact = FALSE)))
 
   res <- new_result(answers, steps, code = code,
     notes = list("The same seed gives the same numbers every time. Change the seed to see how much the estimate varies."),
@@ -125,11 +125,13 @@ solve_mc_integral <- function(g_expr, a, b, N = 100000, seed = 1) {
   if (is.finite(ex)) steps <- c(steps, list(step("Exact value with integrate() for comparison:", tpl("\\int_{`a`}^{`b`} `g`\\,dx = `e`", a = a, b = b, g = gtex, e = ex))))
 
   code <- c(sprintf("set.seed(%s)", seed), sprintf("N <- %s", format(N, scientific = FALSE)),
-            sprintf("u <- runif(N, min = %s, max = %s)", rnum(a), rnum(b)),
-            sprintf("g <- function(x) %s", g_expr),
-            sprintf("(%s - %s) * mean(g(u))          # Monte Carlo-estimat", rnum(b), rnum(a)),
-            sprintf("(%s - %s) * sd(g(u)) / sqrt(N)  # standardfejl", rnum(b), rnum(a)),
-            sprintf("integrate(g, %s, %s)$value       # exact for comparison", rnum(a), rnum(b)))
+            sprintf("X <- runif(N, min = %s, max = %s)", rnum(a), rnum(b)),
+            sprintf("Y <- %s", gsub("\\bx\\b", "X", g_expr)),
+            if (a == 0 && b == 1) "mean(Y)                  # Monte Carlo estimate"
+            else sprintf("(%s - %s) * mean(Y)          # Monte Carlo estimate", rnum(b), rnum(a)),
+            if (a == 0 && b == 1) "sd(Y) / sqrt(N)          # standard error"
+            else sprintf("(%s - %s) * sd(Y) / sqrt(N)  # standard error", rnum(b), rnum(a)),
+            sprintf("integrate(function(x) %s, %s, %s)$value   # exact for comparison", g_expr, rnum(a), rnum(b)))
   answers <- list(answer("\\text{MC estimate}", est, exact = FALSE), answer("\\text{SE}", se, exact = FALSE))
   if (is.finite(ex)) answers <- c(answers, list(answer(tpl("\\int_{`a`}^{`b`} `g`\\,dx", a = a, b = b, g = gtex), ex)))
 
@@ -181,14 +183,14 @@ solve_mc_two_stage <- function(distX, PX, distY, y_exprs, N = 100000, seed = 1) 
     step("Exact value for comparison, with the law of total expectation and total variance:",
          tpl("E[Y] = E\\big[E[Y \\mid X]\\big] = `e`, \\qquad \\operatorname{Var}(Y) = E[\\operatorname{Var}(Y \\mid X)] + \\operatorname{Var}(E[Y \\mid X]) = `v`", e = EY, v = VY)))
   code <- c(sprintf("set.seed(%s)", seed), sprintf("N <- %s", format(N, scientific = FALSE)),
-            sprintf("x <- %s", DIST_SAMPLERS[[distX]]$code(PX)),
-            sprintf("y <- %s   # én Y for hver x", Y_GIVEN_X[[distY]]$code(y_exprs)),
-            "mean(y)              # estimate of E[Y]",
-            "var(y)               # estimate of Var(Y)")
+            sprintf("X <- %s", DIST_SAMPLERS[[distX]]$code(PX)),
+            sprintf("Y <- %s   # one Y for each X", Y_GIVEN_X[[distY]]$code(lapply(y_exprs, function(e) gsub("\\bx\\b", "X", e)))),
+            "mean(Y)              # estimate of E[Y]",
+            "var(Y)               # estimate of Var(Y)")
   answers <- list(answer("\\bar{Y}", est, exact = FALSE),
                   answer("\\widehat{\\operatorname{Var}}(Y)", s^2, exact = FALSE),
-                  answer("\\text{SE}", se, exact = FALSE), answer("E[Y]\\ (\\text{eksakt})", EY),
-                  answer("\\operatorname{Var}(Y)\\ (\\text{eksakt})", VY))
+                  answer("\\text{SE}", se, exact = FALSE), answer("E[Y]\\ (\\text{exact})", EY),
+                  answer("\\operatorname{Var}(Y)\\ (\\text{exact})", VY))
   res <- new_result(answers, steps, code = code,
     notes = list("The same seed gives the same numbers every time. Change the seed to see how much the estimate varies."),
     plot_caption = "<b>Running mean</b> of \\(Y\\) after \\(n\\) simulations. The dashed black line is the exact \\(E[Y]\\).",

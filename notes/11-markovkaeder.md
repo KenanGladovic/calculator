@@ -52,7 +52,16 @@ $$P(X_0 = i \mid X_n = j) = \frac{p_{ij}^{(n)}\, P(X_0 = i)}{P(X_n = j)}.$$
 
 The chain $Y_n = X_{kn}$ (every $k$th step) is a Markov chain with transition matrix $P^k$.
 
-In R: `P %*% P` is $P^2$ (not `P * P`, which multiplies element by element), and `pi0 %*% P %*% P` is $\pi^{(2)}$.
+In R, as in the lecture (R scripts "11_01 Matrixprodukt" and "11_05"):
+
+```
+library(expm)            # once per session; the package expm gives %^%
+P %*% P                  # the matrix product P^2
+P %^% 10                 # P^10
+pi0 %*% (P %^% 10)       # the distribution of X10 (the parentheses matter)
+```
+
+Pitfalls: `P^2` and `P * P` multiply **element by element** and are wrong. The matrix product is not commutative, so `pi0 %*% P` and `P %*% pi0` are different. Without the parentheses, `pi0 %*% P %^% 2` is computed in the wrong order.
 
 ## Classes, recurrence and period {#mk-klasser}
 
@@ -104,6 +113,16 @@ As a system of equations (Ugeseddel 14): let $A$ be the $r \times r$ matrix whos
 
 $$A = \begin{pmatrix} p_{11} - 1 & p_{21} & \cdots & p_{r1} \\ \vdots & & \ddots & \vdots \\ p_{1(r-1)} & p_{2(r-1)} & \cdots & p_{r(r-1)} \\ 1 & 1 & \cdots & 1 \end{pmatrix}, \qquad b = \begin{pmatrix} 0 \\ \vdots \\ 0 \\ 1 \end{pmatrix}.$$
 
+Example 11.15 from the lecture, with rows $(\frac14, \frac12, \frac14)$, $(\frac13, 0, \frac23)$ and $(\frac12, 0, \frac12)$:
+
+```
+A = matrix(c(1/4-1, 1/3, 1/2,  1/2, -1, 0,  1, 1, 1), nrow = 3, byrow = TRUE)
+b = c(0, 0, 1)
+pi = solve(A, b)        # (3/8, 3/16, 7/16)
+pi %*% P                # check: gives pi again
+1/pi                    # mean return times
+```
+
 **The limiting distribution** is $\pi_j = \lim_{n \to \infty} P(X_n = j \mid X_0 = i)$, when the limit exists and is the same for all $i$.
 
 Theorem for a finite chain that is irreducible and aperiodic:
@@ -144,3 +163,16 @@ The number 1 is the step just taken. If the chain can avoid $l$ forever, $t_i = 
 $$r_l = 1 + \sum_{k \in S} p_{lk}\, t_k, \qquad r_l = \frac{1}{\pi_l} \text{ for a finite irreducible chain}.$$
 
 In the answer: write down the system of equations, and solve it in R with `solve(A, b)`.
+
+**Gambler's ruin** (R script "11_24 Gambler's ruin"). Player A starts with $i$ kroner and wins 1 krone with probability $p$ in each game, until A has $N$ kroner or nothing. With $q = (1 - p)/p$ and $p \ne \frac12$, the probability that A reaches $N$ is
+
+$$a_i = \frac{1 - q^i}{1 - q^N}, \qquad i = 0, 1, \ldots, N.$$
+
+The game is fair ($a_i = \frac12$) when A's starting capital is $i = \dfrac{\log\big((1 + q^N)/2\big)}{\log q}$.
+
+```
+N = 100; i = 0:100; p = 0.6
+q = (1 - p)/p
+a = (1 - q^i)/(1 - q^N)
+plot(i, a)
+```

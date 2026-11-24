@@ -218,12 +218,28 @@ markov_path_prob <- function(P, v0, t0, atoms) {
   sum(v)
 }
 
+# R-koden til den stationære fordeling som på Ugeseddel 14 og i Kiderlens Eksempel 11.15: de første r − 1 rækker af A
+# er søjlerne i P med 1 trukket fra på diagonalen, den sidste række er 1-taller, og b = (0, …, 0, 1)
+markov_stationary_code <- function(P, unique, irreducible) {
+  r <- nrow(P)
+  cell <- function(i, j) if (i == j) (if (P[j, i] == 0) "-1" else sprintf("%s - 1", mk_code(P[j, i]))) else mk_code(P[j, i])
+  rows <- c(vapply(seq_len(r - 1), function(i) paste(vapply(seq_len(r), function(j) cell(i, j), ""), collapse = ", "), ""),
+            paste(rep("1", r), collapse = ", "))
+  out <- c("# Stationary distribution: A pi = b (Ugeseddel 14)",
+           sprintf("A <- matrix(c(%s), nrow = %d, byrow = TRUE)", paste(rows, collapse = ",  "), r),
+           sprintf("b <- c(%s)", paste(c(rep("0", r - 1), "1"), collapse = ", ")))
+  if (!unique) return(c(out, "# several recurrent classes: A is singular, and the stationary distribution is not unique"))
+  c(out, "pi <- solve(A, b)", "pi", "pi %*% P   # check: gives pi again",
+    if (irreducible) "1 / pi   # mean return times")
+}
+
 # Navnet på matricen Pⁿ i TeX og i R-koden
 pn_tex <- function(n) if (n == 1) "P" else sprintf("P^{%d}", n)
-pn_code <- function(n, r) {
+# Som Kiderlen (R-filen "11_01 Matrixprodukt"): P %^% n fra pakken expm, i parentes når der ganges med en vektor
+pn_code <- function(n, r, paren = FALSE) {
   if (n == 1) return("P")
-  if (n <= 4) return(paste(rep("P", n), collapse = " %*% "))
-  sprintf("Reduce(`%%*%%`, replicate(%d, P, simplify = FALSE))", n)
+  s <- sprintf("P %%^%% %d", n)
+  if (paren) sprintf("(%s)", s) else s
 }
 
 # Selve solveren ------------------------------------------------------------------------------------
@@ -356,9 +372,7 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
     steps <- c(steps, list(step(sprintf("Limiting distribution %s: %s", ref("mk_graense"), why))))
     answers <- c(answers, list(answer("\\text{Limiting distribution}", "\\text{no}", rel = ":")))
   }
-  code <- c(code, "# Stationary distribution: solve pi = pi P together with sum(pi) = 1",
-            sprintf("A <- rbind(t(P) - diag(%d), rep(1, %d)); b <- c(rep(0, %d), 1)", r, r, r),
-            if (length(rec) == 1) "qr.solve(A, b)" else "# several recurrent classes: the solution is not unique",
+  code <- c(code, markov_stationary_code(P, unique = length(rec) == 1, irreducible = irreducible),
             sprintf("%s   # the rows approach the limiting distribution, if it exists", pn_code(100, r)))
 
   # Trin til en n-trins-sandsynlighed fra en fast tilstand ---------------------------------------
@@ -445,7 +459,7 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
               step("Read the probability of the states that make up the event:",
                    sprintf("%s = %s = %s", lhs, paste(sprintf("\\pi^{(%d)}_{%s}", n, states[js]), collapse = " + "), mk_tex(val)))))
             code <- c(code, sprintf("pi0 <- c(%s)", paste(vapply(p0, mk_code, ""), collapse = ", ")),
-                      sprintf("pi0 %%*%% %s   # the distribution of X%d", pn_code(n, r), n))
+                      sprintf("pi0 %%*%% %s   # the distribution of X%d", pn_code(n, r, TRUE), n))
           } else {
             steps <- c(steps, list(step(sprintf("Start in the initial distribution, go forward in time one time at a time, and keep only the states the event allows. For a single path this is \\(P(X_0 = i_0)\\, p_{i_0 i_1} \\cdots p_{i_{n-1} i_n}\\) %s:", sheet_ref("saetning_e")),
                                         sprintf("%s = %s", lhs, mk_tex(val)))))
@@ -476,7 +490,7 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
       steps <- c(steps, list(step(sprintf("The distribution at time \\(n\\) is the initial distribution times \\(P^n\\) %s:", ref("mk_fordeling")),
         sprintf("\\pi^{(%d)} = \\pi^{(0)} %s = %s %s = %s", n, pn_tex(n), vec_tex(p0), if (n == 0) "" else mat_tex(Pn), vec_tex(pin)))))
       answers <- c(answers, list(answer(sprintf("\\pi^{(%d)}", n), vec_tex(pin))))
-      code <- c(code, sprintf("pi0 <- c(%s)", paste(vapply(p0, mk_code, ""), collapse = ", ")), sprintf("pi0 %%*%% %s   # the distribution of X%d", pn_code(n, r), n))
+      code <- c(code, sprintf("pi0 <- c(%s)", paste(vapply(p0, mk_code, ""), collapse = ", ")), sprintf("pi0 %%*%% %s   # the distribution of X%d", pn_code(n, r, TRUE), n))
       extra <- c(extra, list(list(title = sprintf("Distribution of X%d", n),
                                   df = data.frame(check.names = FALSE, "State" = states, "Probability" = vapply(pin, mk_txt, "")))))
     } else if (qq$type == "cdist") {
@@ -512,7 +526,7 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
              sprintf("%s = \\sum_j j \\cdot P(X_{%d} = j) = %s = %s", lhs, n,
                      paste(vapply(which(pin > 1e-14), function(j) sprintf("%s \\cdot %s", fmtp(sv[j]), mk_tex(pin[j])), ""), collapse = " + "), mk_tex(val)))))
       answers <- c(answers, list(answer(lhs, val, exact = FALSE, exact_tex = mk_exact(val))))
-      code <- c(code, sprintf("sum(c(%s) * (c(%s) %%*%% %s))   # %s", paste(states, collapse = ", "), paste(vapply(v0, mk_code, ""), collapse = ", "), pn_code(max(n, 1), r), gsub("\\\\mid", "|", lhs)))
+      code <- c(code, sprintf("sum(c(%s) * (c(%s) %%*%% %s))   # %s", paste(states, collapse = ", "), paste(vapply(v0, mk_code, ""), collapse = ", "), pn_code(max(n, 1), r, TRUE), gsub("\\\\mid", "|", lhs)))
     } else if (qq$type %in% c("ret", "hit")) {
       if (qq$type == "ret") { l <- idx(a, "The state"); from <- l } else { from <- idx(a, "From"); l <- idx(b, "To") }
       if (qq$type == "hit" && from == l) stop("From and to are the same state. Choose \"Mean return time to a state\".", call. = FALSE)
@@ -599,15 +613,16 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list()) {
         sprintf("P_Y = %s = %s", pn_tex(k), mat_tex(Pk))),
         step("The state transition diagram of \\(Y\\) has an arrow \\(i \\to j\\) for each number in \\(P_Y\\) that is not 0 (see the table).")))
       answers <- c(answers, list(answer(sprintf("P_Y = %s", pn_tex(k)), mat_tex(Pk))))
-      extra <- c(extra, list(list(title = sprintf("Pilene i diagrammet for Y (matricen P^%d)", k),
+      extra <- c(extra, list(list(title = sprintf("The arrows in the diagram of Y (the matrix P^%d)", k),
                                   df = data.frame(check.names = FALSE, "From" = states[ar[, 1]], "To" = states[ar[, 2]], "Probability" = vapply(Pk[ar], mk_txt, "")))))
-      code <- c(code, sprintf("%s   # overgangsmatricen for Y", pn_code(k, r)))
+      code <- c(code, sprintf("%s   # the transition matrix of Y", pn_code(k, r)))
     }
   }
 
   tab <- as.data.frame(matrix(vapply(P, mk_txt, ""), nrow = r), stringsAsFactors = FALSE)
   names(tab) <- paste("to", states)
   tab <- cbind(data.frame(" " = paste("from", states), check.names = FALSE), tab)
+  if (any(grepl("%^%", code, fixed = TRUE))) code <- c("library(expm)   # P %^% n is the matrix power (install the package expm once)", code)
   res <- new_result(answers, steps, code = code, table = tab,
     plot = function() markov_diagram(P, states, st),
     plot_caption = "<b>The state transition diagram.</b> An arrow \\(i \\to j\\) with the number \\(p_{ij}\\) for each transition that can happen. Recurrent states are dark, transient ones are light.")

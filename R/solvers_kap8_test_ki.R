@@ -13,7 +13,7 @@ TEST_CASES <- list(
            model = "X_1, \\dots, X_n \\text{ independent } N(\\mu, \\sigma^2), \\text{ unknown } \\sigma^2"),
   z = list(label = "Normal, known variance σ² (z-test)",
            model = "X_1, \\dots, X_n \\text{ independent } N(\\mu, \\sigma^2), \\text{ known } \\sigma^2"),
-  large = list(label = "Large sample, any distribution (z, CLT)",
+  large = list(label = "Large sample (n > 50), any distribution (z, CLT)",
                model = "X_1, \\dots, X_n \\text{ independent and identically distributed}, \\ n \\text{ large}"),
   prop = list(label = "Proportion p (Bernoulli, z, CLT)", model = "X_1, \\dots, X_n \\text{ independent Bernoulli}(p)"),
   var = list(label = "Variance σ² of a normal distribution (χ²)", model = "X_1, \\dots, X_n \\text{ independent } N(\\mu, \\sigma^2), \\ \\mu \\text{ and } \\sigma^2 \\text{ unknown}")

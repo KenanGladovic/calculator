@@ -36,10 +36,10 @@ test_that("kap. 8: MLE for en PMF givet som tabel, fejl i input", {
 test_that("kap. 8: MLE når (x − θ)² skal ganges ud (S26 Opg 8)", {
   # Sommer 2026 Opg 8: f(x; θ) = π^{−1/2} e^{−(x − θ)²}. ℓ(θ) = −(n/2) ln π − Σ(xᵢ − θ)², og θ̂ = x̄
   r <- solve_mle("custom", f_expr = "pi^(-1/2)*exp(-(x - theta)^2)", th_lo = -50, th_hi = 50)
-  expect_match(ans(r, "formel"), "\\bar x", fixed = TRUE)
+  expect_match(ans(r, "formula"), "\\bar x", fixed = TRUE)
   expect_match(step_tex(r), "\\ell'(\\theta)", fixed = TRUE)
   # Med data, og med en faktor foran kvadratet: N(θ, 1)
   r <- solve_mle("custom", x = c(1, 2, 6), f_expr = "1/sqrt(2*pi)*exp(-(x - theta)^2/2)", th_lo = -50, th_hi = 50)
   expect_equal(ans(r, "\\hat\\theta_{ML}"), 3, tolerance = 1e-6)
-  expect_match(ans(r, "formel"), "\\bar x", fixed = TRUE)
+  expect_match(ans(r, "formula"), "\\bar x", fixed = TRUE)
 })

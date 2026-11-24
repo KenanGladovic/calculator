@@ -198,3 +198,17 @@ test_that("Sætning E og F fra Ugeseddel 13 nævnes i mellemregningerne", {
   expect_match(txt, "Ugeseddel 13, Sætning E", fixed = TRUE)
   expect_match(txt, "Ugeseddel 13, Sætning F", fixed = TRUE)
 })
+
+test_that("R-koden følger Kiderlen: P %^% n fra expm og den stationære fordeling med A pi = b (Eksempel 11.15)", {
+  P <- matrix(c(1/4, 1/2, 1/4, 1/3, 0, 2/3, 1/2, 0, 1/2), 3, byrow = TRUE)
+  r <- solve_markov(P, c("1", "2", "3"), c(1, 0, 0), list(list(type = "dist", a = "10")))
+  kode <- paste(r$code, collapse = "\n")
+  expect_match(r$code[1], "library(expm)", fixed = TRUE)
+  expect_match(kode, "pi0 %*% (P %^% 10)", fixed = TRUE)
+  expect_match(kode, "A <- matrix(c(0.25 - 1, 1/3, 0.5,  0.5, -1, 0,  1, 1, 1), nrow = 3, byrow = TRUE)", fixed = TRUE)
+  expect_match(kode, "pi <- solve(A, b)", fixed = TRUE)
+  expect_match(kode, "1 / pi", fixed = TRUE)
+  # Matricen A fra koden giver den stationære fordeling fra Eksempel 11.15
+  A <- matrix(c(1/4 - 1, 1/3, 1/2, 1/2, -1, 0, 1, 1, 1), nrow = 3, byrow = TRUE)
+  expect_equal(solve(A, c(0, 0, 1)), c(3/8, 3/16, 7/16), tolerance = 1e-12)
+})

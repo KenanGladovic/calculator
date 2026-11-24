@@ -99,6 +99,20 @@ Example (Vinter 2024/25 Opg 5): $X_i \sim N(4\theta, \theta^2)$, $n = 9$ gives $
 
 5. Conclusion in words, e.g. "$H_0$ cannot be rejected at level 5 %".
 
+How the acceptance region is found (from the board, one-sided test with $H_0: \mu \le \mu_0$ and known variance): choose $A = (-\infty, c]$ so that $P(W > c) \le \alpha$ under $H_0$:
+
+$$1 - \Phi(c) \le \alpha \iff \Phi(c) \ge 1 - \alpha \iff c \ge \Phi^{-1}(1 - \alpha) = z_\alpha, \qquad A = (-\infty, z_\alpha], \qquad \text{accept } H_0 \iff W \le z_\alpha.$$
+
+Rules of thumb (from the board):
+
+| Situation | Use |
+|---|---|
+| Normal, **known** $\sigma^2$ | quantiles in $N(0, 1)$, i.e. $z$ |
+| Asymptotic ($n > 50$) | quantiles in $N(0, 1)$, i.e. $z$ |
+| Normal, **unknown** $\sigma^2$ | quantiles in $t(n - 1)$, i.e. $t$ |
+| **Two-sided** test | $z_{\alpha/2}$ or $t_{\alpha/2,\,n-1}$ |
+| **One-sided** test | $z_\alpha$ or $t_{\alpha,\,n-1}$ |
+
 **The significance level** $\alpha$ is the probability of rejecting $H_0$ when $H_0$ is true (type I error). A two-sided test at level $\alpha$ accepts $H_0$ exactly when $\mu_0$ lies in the $(1 - \alpha)$ confidence interval.
 
 Proportion: $W = \frac{\hat p - p_0}{\sqrt{p_0(1 - p_0)/n}} \approx N(0, 1)$ under $H_0: p = p_0$.
@@ -176,7 +190,20 @@ $$\ell(\beta_0, \beta_1) = -\frac{n}{2}\ln(2\pi\sigma^2) - \frac{1}{2\sigma^2}\s
 
 which is largest when the sum of squares $\sum (y_i - \beta_0 - \beta_1 x_i)^2$ is smallest.
 
-In R: `lm(y ~ x)` gives $\hat\beta_0$ (Intercept) and $\hat\beta_1$ (x).
+**In R, as on the board.** Divide both $s_{xy}$ and $s_{xx}$ by $n - 1$: then $\hat\beta_1$ is the sample covariance over the sample variance.
+
+| Quantity | Mathematics | R |
+|---|---|---|
+| Sample variance of $x$ | $\frac{1}{n-1}\sum (x_i - \bar x)^2 = \frac{s_{xx}}{n - 1}$ | `var(x)` |
+| Sample covariance | $\frac{1}{n-1}\sum (x_i - \bar x)(y_i - \bar y) = \frac{s_{xy}}{n - 1}$ | `cov(x, y)` |
+| Sample correlation | $r = \frac{s_{xy}}{\sqrt{s_{xx}\, s_{yy}}}$ | `cor(x, y)` |
+
+```
+h_beta1 = cov(x, y) / var(x)
+h_beta0 = mean(y) - h_beta1 * mean(x)
+```
+
+Note: `var(x)` in R is the **sample variance** of the data, not the theoretical variance $\text{Var}(X)$ of the random variable. `lm(y ~ x)` gives the same $\hat\beta_0$ (Intercept) and $\hat\beta_1$ (x).
 
 ## The slope and the intercept as estimators {#regression-estimator}
 
@@ -214,4 +241,15 @@ $$r^2 = \frac{s_{xy}^2}{s_{xx}\, s_{yy}}, \qquad 0 \le r^2 \le 1.$$
 
 $r^2$ is the proportion of the variation in $y$ that the linear relationship with $x$ explains. Close to 1: the points lie close to the line, and the model fits well. Close to 0: $x$ explains almost none of the variation in $y$.
 
-$r^2$ is the square of the sample correlation coefficient between $x$ and $y$. In R: `summary(lm(y ~ x))$r.squared` or `cor(x, y)^2`.
+$r^2$ is the square of the sample correlation coefficient between $x$ and $y$. In R: `cor(x, y)^2` (or `summary(lm(y ~ x))$r.squared`).
+
+Four examples from the lecture (R script "8_32 coeff of var"), all with `x = -20:20`:
+
+| Data | $r^2$ | Conclusion |
+|---|---|---|
+| `Y = 3 - 2*x` | 1 | Perfect fit |
+| `Y = rnorm(41, x, 5)` | about 0.8 | The linear model is OK |
+| `Y = runif(41, -40, 40)` | about 0 | No relationship: do not use the linear model |
+| `Y = 20 - x^2` | about 0 | Bad: the data have structure, but it is not linear |
+
+So $r^2 \approx 0$ does not mean that $y$ is unrelated to $x$, only that the relationship is not linear. Plot the data with `plot(x, Y)`.

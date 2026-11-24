@@ -64,7 +64,7 @@ test_that("kapitel 8: estimatorer med n som bogstav og ikke-lineære estimatorer
 })
 
 test_that("kapitel 8: MLE skrevet ud for et generelt n (Ugeseddel 10)", {
-  frm <- function(r) Filter(function(a) grepl("formel", a$label, fixed = TRUE), r$answers)[[1]]$value
+  frm <- function(r) Filter(function(a) grepl("formula", a$label, fixed = TRUE), r$answers)[[1]]$value
   txt <- function(r) paste(vapply(r$steps, function(s) s$tex %||% "", ""), collapse = " ")
   # Vinter 2019/20 Opg 7: θx^(θ − 1) giver θ̂ = −n / Σ ln xᵢ
   x <- c(0.62, 0.91, 0.35, 0.78, 0.55)
@@ -86,7 +86,7 @@ test_that("kapitel 8: MLE skrevet ud for et generelt n (Ugeseddel 10)", {
 })
 
 test_that("kapitel 8: MLE-fremgangsmåden uden data (Afleveringsopgave 10)", {
-  frm <- function(r) Filter(function(a) grepl("formel", a$label, fixed = TRUE), r$answers)[[1]]$value
+  frm <- function(r) Filter(function(a) grepl("formula", a$label, fixed = TRUE), r$answers)[[1]]$value
   txt <- function(r) paste(vapply(r$steps, function(s) s$tex %||% "", ""), collapse = " ")
   # Poisson(θ): L, ℓ, ℓ' = 0, θ̂ = x̄ og ℓ'' < 0, uden observationer
   r <- solve_mle("custom", x = NULL, f_expr = "theta^x*exp(-theta)/factorial(x)", th_lo = 0.01, th_hi = 20)

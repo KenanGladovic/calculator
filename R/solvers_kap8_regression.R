@@ -74,7 +74,9 @@ solve_regression <- function(x, y, questions = list()) {
     step(sprintf("The sums of squares %s. Each term is in the table below the steps:", book_ref("regr_est")),
          sprintf("\\begin{aligned} s_{xx} &= \\sum_{i=1}^{n} (x_i - \\bar x)^2 = %s = %s \\\\ s_{xy} &= \\sum_{i=1}^{n} (x_i - \\bar x)(y_i - \\bar y) \\\\ &= %s = %s \\end{aligned}",
                  sq_terms, fmt(sxx), xy_terms, fmt(sxy))),
-    step("The slope (when \\(x\\) increases by 1, \\(\\hat y\\) increases by \\(\\hat\\beta_1\\)):", tpl("\\hat\\beta_1 = \\frac{s_{xy}}{s_{xx}} = \\frac{`sxy`}{`sxx`} = `b1`", sxy = sxy, sxx = sxx, b1 = b1)),
+    step("The slope (when \\(x\\) increases by 1, \\(\\hat y\\) increases by \\(\\hat\\beta_1\\)). Dividing both sums by \\(n - 1\\) gives the sample covariance over the sample variance, which is how it is computed in R:",
+         tpl("\\hat\\beta_1 = \\frac{s_{xy}}{s_{xx}} = \\frac{`sxy`}{`sxx`} = \\frac{\\text{cov}(x, y)}{\\text{var}(x)} = \\frac{`cxy`}{`vx`} = `b1`",
+             sxy = sxy, sxx = sxx, cxy = sxy / (n - 1), vx = sxx / (n - 1), b1 = b1)),
     step("The intercept:",
          sprintf("\\hat\\beta_0 = \\bar y - \\hat\\beta_1 \\bar x = %s - %s \\cdot %s = %s", fmt(ybar), fmtp(b1), fmtp(xbar), fmt(b0))),
     step("The estimated regression line:", sprintf("\\hat y = \\hat\\beta_0 + \\hat\\beta_1 x = %s", regr_line_tex(b0, b1))))
@@ -83,11 +85,9 @@ solve_regression <- function(x, y, questions = list()) {
                   answer("\\hat y", regr_line_tex(b0, b1)))
   code <- c(sprintf("x <- c(%s)", paste(rnum(x), collapse = ", ")),
             sprintf("y <- c(%s)", paste(rnum(y), collapse = ", ")),
-            rc("sxx <- sum((x - mean(x))^2)", "s_xx"),
-            rc("sxy <- sum((x - mean(x)) * (y - mean(y)))", "s_xy"),
-            rc("b1 <- sxy / sxx", "the slope"),
-            rc("b0 <- mean(y) - b1 * mean(x)", "the intercept"),
-            "c(b0, b1)",
+            rc("h_beta1 <- cov(x, y) / var(x)", "the slope"),
+            rc("h_beta0 <- mean(y) - h_beta1 * mean(x)", "the intercept"),
+            "c(h_beta0, h_beta1)",
             rc("coef(lm(y ~ x))", "check: lm() gives the same estimates"))
 
   # Var(estimator) med σ² som tal eller som bogstav: giver list(value, tex)
@@ -123,7 +123,7 @@ solve_regression <- function(x, y, questions = list()) {
                   fmt(x0), fmt(x0), fmt(b0), fmtp(b1), fmtp(x0), fmt(yhat)))))
       }
       answers <- c(answers, list(answer(sprintf("\\hat y(%s)", fmt(x0)), yhat, exact = FALSE)))
-      code <- c(code, rc(sprintf("b0 + b1 * %s", rnum(x0)), sprintf("the prediction at x = %s", rnum(x0))))
+      code <- c(code, rc(sprintf("h_beta0 + h_beta1 * %s", rnum(x0)), sprintf("the prediction at x = %s", rnum(x0))))
     } else if (type == "mse1") {
       V <- with_sigma2(q$a, 1 / sxx, function(s) sprintf("\\frac{%s}{%s}", s, fmt(sxx)))
       steps <- c(steps, list(
@@ -138,7 +138,9 @@ solve_regression <- function(x, y, questions = list()) {
         step(sprintf("The mean squared error %s is the variance plus the bias squared. Moreover \\(\\hat\\beta_1 \\sim N(\\beta_1, \\sigma^2/s_{xx})\\).", book_ref("estimator")),
              sprintf("\\operatorname{MSE}(\\hat\\beta_1) = \\text{Var}(\\hat\\beta_1) + B(\\hat\\beta_1)^2 = \\frac{\\sigma^2}{s_{xx}} = %s", V$tex))))
       answers <- c(answers, list(answer("B(\\hat\\beta_1)", 0), answer("\\operatorname{MSE}(\\hat\\beta_1)", V$value)))
-      if (!is.null(V$code)) code <- c(code, rc(sprintf("%s / sxx", V$code), "MSE of the slope: sigma^2 / s_xx"))
+      if (!is.null(V$code)) {
+        code <- c(code, rc(sprintf("%s / sum((x - mean(x))^2)", V$code), "MSE of the slope (Sætning D)"))
+      }
     } else if (type == "mse0") {
       f0 <- sum(x^2) / (n * sxx)
       V <- with_sigma2(q$a, f0, function(s) sprintf("%s \\left(\\frac{1}{%d} + \\frac{%s^2}{%s}\\right)", s, n, fmtp(xbar), fmt(sxx)))
@@ -151,7 +153,7 @@ solve_regression <- function(x, y, questions = list()) {
              sprintf("\\operatorname{MSE}(\\hat\\beta_0) = \\text{Var}(\\hat\\beta_0) + B(\\hat\\beta_0)^2 = %s", V$tex))))
       answers <- c(answers, list(answer("B(\\hat\\beta_0)", 0), answer("\\operatorname{MSE}(\\hat\\beta_0)", V$value)))
       if (!is.null(V$code)) {
-        code <- c(code, rc(sprintf("%s * (1 / length(x) + mean(x)^2 / sxx)", V$code), "MSE of the intercept"))
+        code <- c(code, rc(sprintf("%s * sum(x^2) / (length(x) * sum((x - mean(x))^2))", V$code), "MSE of the intercept (Sætning D)"))
       }
     } else if (type == "r2") {
       r2 <- sxy^2 / (sxx * syy)
@@ -166,9 +168,7 @@ solve_regression <- function(x, y, questions = list()) {
                                   sprintf("r = \\frac{s_{xy}}{\\sqrt{s_{xx}\\, s_{yy}}} = %s, \\qquad r^2 = %s",
                                           fmt(sxy / sqrt(sxx * syy)), fmt(r2)))))
       answers <- c(answers, list(answer("r^2", r2)))
-      code <- c(code, rc("cor(x, y)^2", "r^2: the sample correlation squared"),
-                rc("syy <- sum((y - mean(y))^2)", "s_yy"),
-                rc("sxy^2 / (sxx * syy)", "check: the formula from [IPSR] gives the same"))
+      code <- c(code, rc("cor(x, y)^2", "r^2: the sample correlation squared"))
     } else {
       fit <- b0 + b1 * x
       e <- y - fit
@@ -176,7 +176,7 @@ solve_regression <- function(x, y, questions = list()) {
         sprintf("\\hat y_i = %s, \\qquad e_i = y_i - \\hat y_i, \\qquad \\sum_{i=1}^{n} e_i = %s", regr_line_tex(b0, b1, "x_i"), fmt(snap(sum(e)))))))
       extra <- c(extra, list(list(title = "Fitted values and residuals",
                                   df = data.frame(i = seq_len(n), `xᵢ` = x, `yᵢ` = y, `ŷᵢ` = sn(fit), `eᵢ = yᵢ − ŷᵢ` = sn(e), check.names = FALSE))))
-      code <- c(code, rc("fit <- b0 + b1 * x", "fitted values"), rc("y - fit", "residuals, same as resid(lm(y ~ x))"))
+      code <- c(code, rc("fit <- h_beta0 + h_beta1 * x", "fitted values"), rc("y - fit", "residuals, same as resid(lm(y ~ x))"))
     }
   }
 

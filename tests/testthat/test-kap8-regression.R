@@ -88,3 +88,14 @@ test_that("kap. 8.5: indlæsning af data og fejl", {
   expect_error(solve_regression(1:2, 1:2), "three")
   expect_error(solve_regression(1:4, c(3, 4, 8, 9), list(rq("pred", ""))), "x")
 })
+
+test_that("R-koden følger Kiderlens tavle: hældningen er cov(x, y) / var(x)", {
+  r <- solve_regression(c(1, 2, 3, 4, 5), c(2.1, 3.9, 6.2, 7.8, 10.1), list(list(type = "pred", a = "2"), list(type = "r2")))
+  kode <- paste(r$code, collapse = "\n")
+  expect_match(kode, "h_beta1 <- cov(x, y) / var(x)", fixed = TRUE)
+  expect_match(kode, "h_beta0 <- mean(y) - h_beta1 * mean(x)", fixed = TRUE)
+  expect_match(kode, "cor(x, y)^2", fixed = TRUE)
+  txt <- paste(vapply(r$steps, function(s) paste(s$text %||% "", s$tex %||% ""), ""), collapse = " ")
+  expect_match(txt, "\\text{cov}(x, y)", fixed = TRUE)
+  expect_equal(v(r, 2), cov(c(1, 2, 3, 4, 5), c(2.1, 3.9, 6.2, 7.8, 10.1)) / var(1:5))
+})
