@@ -44,7 +44,7 @@ running_mean_plot <- function(vals, exact, ylab) {
   }
 }
 
-solve_mc_expect <- function(dist, P, g_expr = "x", N = 100000, seed = 1) {
+solve_mc_expect <- function(dist, P, g_expr = "x", N = 1000000, seed = 1) {
   if (N < 10 || N > 1e7) stop("N must lie between 10 and 10,000,000.", call. = FALSE)
   spec <- dist_spec(dist)
   g <- make_fun(g_expr, "x")
@@ -97,7 +97,7 @@ solve_mc_expect <- function(dist, P, g_expr = "x", N = 100000, seed = 1) {
   res
 }
 
-solve_mc_integral <- function(g_expr, a, b, N = 100000, seed = 1) {
+solve_mc_integral <- function(g_expr, a, b, N = 1000000, seed = 1) {
   if (!is.finite(a) || !is.finite(b)) stop("The limits must be finite. For infinite limits: write the integral as E[g(X)] for a suitable distribution.", call. = FALSE)
   if (a >= b) stop("a must be less than b.", call. = FALSE)
   if (N < 10 || N > 1e7) stop("N must lie between 10 and 10,000,000.", call. = FALSE)
@@ -151,7 +151,7 @@ lln_step <- function(N, est, se, what) {
                fmt_txt(est), fmt_txt(se)))
 }
 
-solve_mc_two_stage <- function(distX, PX, distY, y_exprs, N = 100000, seed = 1) {
+solve_mc_two_stage <- function(distX, PX, distY, y_exprs, N = 1000000, seed = 1) {
   if (N < 10 || N > 1e7) stop("N must lie between 10 and 10,000,000.", call. = FALSE)
   specY <- dist_spec(distY)
   pars <- names(Y_GIVEN_X[[distY]]$params)

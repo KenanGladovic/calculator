@@ -24,7 +24,7 @@ mod_sim_ui <- function(id) {
       ),
       input_section("The simulation",
         layout_columns(col_widths = c(6, 6),
-          num_input(ns("N"), "Number N", "100000"), num_input(ns("seed"), "Seed", "1")),
+          num_input(ns("N"), "Number N", "1000000"), num_input(ns("seed"), "Seed", "1")),
         tags$p(class = "input-hint", "Use the N the problem mentions. The same seed gives the same numbers.")
       ),
       input_hint

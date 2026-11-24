@@ -156,7 +156,7 @@ solve_minmax <- function(family, par_txt, op = c("min", "max"), n_txt = "") {
     rr <- vapply(seq_along(vals), function(i) switch(family, exponential = sprintf("rexp(N, %s)", rnum(vals[i])),
                                                      geometric = sprintf("rgeom(N, %s) + 1", rnum(vals[i])),
                                                      uniform = sprintf("runif(N, 0, %s)", rnum(vals[i]))), "")
-    code <- c("set.seed(1); N <- 1e5   # check by simulation",
+    code <- c("set.seed(1); N <- 1e6   # check by simulation",
               sprintf("y <- p%s(%s)", op, paste(rr, collapse = ", ")), "mean(y)   # close to E[Y]")
   }
   res <- new_result(answers, steps, code = if (length(code)) code)

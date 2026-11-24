@@ -110,4 +110,4 @@ Each distribution has four functions: `d` (PMF), `p` (CDF), `q` (quantile), `r` 
 
 Upper tail: `1 - pbinom(x, n, p)` or `pbinom(x, n, p, lower.tail = FALSE)` gives $P(X > x)$.
 
-Simulation: `mean(rbinom(1e5, 10, 0.3) >= 3)` estimates $P(X \ge 3)$.
+Simulation: `mean(rbinom(1e6, 10, 0.3) >= 3)` estimates $P(X \ge 3)$.
