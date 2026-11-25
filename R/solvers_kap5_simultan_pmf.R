@@ -145,7 +145,7 @@ joint_questions <- function(grid, pj, questions, ctx) {
       attr(tab, "margins") <- TRUE
       extra <- c(extra, list(list(title = sprintf("Joint PMF of (Z, W) with Z = %s and W = %s", a, b), df = tab)))
       code <- c(code, sprintf("z <- outer(x, y, function(x, y) %s); w <- outer(x, y, function(x, y) %s)", a, b),
-                "tapply(joint, list(z, w), sum)   # simultan PMF for (Z, W)")
+                "tapply(joint, list(z, w), sum)   # joint PMF of (Z, W)")
     } else if (qq$type %in% c("cov", "corr")) {
       if (empty(b)) next
       U <- num_vals(a, "U"); V <- num_vals(b, "V")

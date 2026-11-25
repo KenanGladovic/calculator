@@ -344,7 +344,7 @@ cas_limit <- function(text, var, a_txt) {
   v <- cas_var(e, var)
   others <- setdiff(all.vars(e), c(v, SAFE_CONSTS))
   if (length(others)) stop(sprintf("The expression may only contain %s. Insert numbers for %s.", v, paste(others, collapse = ", ")), call. = FALSE)
-  a <- opt_num(a_txt, "Punkt")
+  a <- opt_num(a_txt, "Point")
   if (is.na(a)) stop(sprintf("Write the point %s tends to, e.g. 0 or Inf.", v), call. = FALSE)
   f <- function(t) cas_eval(e, v, t)
   hs <- 10^-(1:7)

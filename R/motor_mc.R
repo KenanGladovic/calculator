@@ -162,17 +162,17 @@ mc_build_rv <- function(call, env = list()) {
     gamma = { a <- num(1, "α"); l <- num(2, "λ")
       mc_cont_rv(sprintf("\\text{Gamma}(%s, %s)", nt(a), nt(l)), function(x) dgamma(x, a, l), function(x) pgamma(x, a, l), function(u) qgamma(u, a, l), function(n) rgamma(n, a, l), 0, Inf, "gamma", list(alpha = a, lambda = l),
                  exact_mom = mc_gamma_mom(a, l)) },
-    chisq = { k <- num(1, "frihedsgrader")
+    chisq = { k <- num(1, "the degrees of freedom")
       mc_cont_rv(sprintf("\\chi^2(%s)", nt(k)), function(x) dchisq(x, k), function(x) pchisq(x, k),
                  function(u) qchisq(u, k), function(n) rchisq(n, k), 0, Inf, "chisq", list(k = k),
                  exact_mom = mc_gamma_mom(k / 2, 1 / 2)) },
-    t = { k <- num(1, "frihedsgrader")
+    t = { k <- num(1, "the degrees of freedom")
       mc_cont_rv(sprintf("t(%s)", nt(k)), function(x) stats::dt(x, k), function(x) stats::pt(x, k),
                  function(u) stats::qt(u, k), function(n) stats::rt(n, k), -Inf, Inf, "t", list(k = k)) },
-    pmf = { x <- num(1, "the values"); p <- num(2, "sandsynlighederne")
+    pmf = { x <- num(1, "the values"); p <- num(2, "the probabilities")
       if (length(x) != length(p) || any(p < 0) || abs(sum(p) - 1) > 1e-8) mc_stop("pmf(x, p): as many values as probabilities, and they must sum to 1.")
       mc_rv_from_pmf("\\text{own PMF}", x, p) },
-    pdf = , cdf = { if (length(args) != 3) mc_stop(sprintf("%s(udtryk i x, a, b), fx pdf(3*x^2, 0, 1).", nm))
+    pdf = , cdf = { if (length(args) != 3) mc_stop(sprintf("%s(expression in x, a, b), e.g. pdf(3*x^2, 0, 1).", nm))
       # Parametre (fx theta) sættes ind i tætheden, før den læses
       fx <- if (length(env)) do.call(substitute, list(args[[1]], env)) else args[[1]]
       mc_custom_cont(fx, num(2, "a"), num(3, "b"), nm == "cdf") },

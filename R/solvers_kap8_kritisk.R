@@ -209,7 +209,7 @@ solve_crit_test <- function(family, p0 = NA, p1 = NA, sigma2 = NA, n = NA, f0 = 
                                 sprintf("\\alpha = P(%s %s %s \\mid H_0) = %s = %s", Tn, rule[2], fmt(cval), D0$tail_tex(upper, cval), fmt(alpha)))))
     answers <- c(answers, list(answer("\\alpha", alpha, exact = FALSE)))
     code <- c(code, sprintf("crit <- %s", rnum(cval)),
-              sprintf("%s   # signifikansniveauet: P(forkast H0 | H0)", D0$r_tail(upper, "crit")))
+              sprintf("%s   # the significance level: P(reject H0 | H0)", D0$r_tail(upper, "crit")))
   } else {
     cval <- D0$q(if (upper) 1 - alpha else alpha)
     steps <- c(steps, list(step(sprintf("Set the probability equal to \\(\\alpha = %s\\), and solve for \\(c\\):", fmt(alpha)),
@@ -240,7 +240,7 @@ solve_crit_test <- function(family, p0 = NA, p1 = NA, sigma2 = NA, n = NA, f0 = 
       step("The power is the probability of rejecting \\(H_0\\) when \\(H_1\\) is true, i.e. \\(1 - \\beta\\):",
            sprintf("\\text{power} = P(%s %s %s \\mid H_1) = %s = 1 - \\beta = %s", Tn, rule[2], fmt(cval), D1$tail_tex(upper, cval), fmt(1 - beta)))))
     answers <- c(answers, list(answer("\\beta", beta, exact = FALSE), answer("\\text{Power}", 1 - beta, exact = FALSE)))
-    code <- c(code, D1$r_setup, sprintf("%s   # styrken: P(forkast H0 | H1)", D1$r_tail(upper, "crit")))
+    code <- c(code, D1$r_setup, sprintf("%s   # the power: P(reject H0 | H1)", D1$r_tail(upper, "crit")))
   }
 
   res <- new_result(answers = answers, steps = steps, code = code,

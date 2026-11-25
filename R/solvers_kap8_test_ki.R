@@ -75,7 +75,7 @@ solve_mean_test <- function(case = "t", x = NULL, xbar = NA, s2 = NA, n = NA, k 
   lo <- xbar - q * se; hi <- xbar + q * se
   ci_ref <- if (use_t) book_ref("ci_normal") else book_ref("ci")
   steps <- c(steps, list(
-    step(sprintf("%s %%-konfidensinterval for \\(%s\\) %s%s:", fmt(100 * conf), par, ci_ref,
+    step(sprintf("%s %% confidence interval for \\(%s\\) %s%s:", fmt(100 * conf), par, ci_ref,
                  if (use_t) ", with the \\(t\\) quantile, because \\(\\sigma^2\\) is unknown and estimated by \\(s^2\\)" else if (case == "z") "" else ", with the normal quantile (CLT, large \\(n\\))"),
          sprintf("\\left[\\bar x - %s \\cdot \\text{SE},\\ \\bar x + %s \\cdot \\text{SE}\\right], \\qquad \\text{SE} = %s = %s, \\quad %s = %s",
                  qname(ca / 2), qname(ca / 2), se_tex, fmt(se), qname(ca / 2), fmt(round(q, 4)))),
@@ -183,7 +183,7 @@ solve_var_ci <- function(x = NULL, s2 = NA, n = NA, conf = 0.95) {
                   answer(sprintf("\\text{CI}_{%s\\%%}(\\sigma)", fmt(100 * conf)),
                          sprintf("[%s,\\ %s]", fmt(sqrt(lo)), fmt(sqrt(hi)))))
   code <- c(code, sprintf("a <- %s", rnum(a)),
-            "(n - 1) * s2 / qchisq(c(1 - a/2, a/2), df = n - 1)   # konfidensinterval for sigma^2")
+            "(n - 1) * s2 / qchisq(c(1 - a/2, a/2), df = n - 1)   # confidence interval for sigma^2")
   res <- new_result(answers, steps, code = code)
   res$main <- 0
   res

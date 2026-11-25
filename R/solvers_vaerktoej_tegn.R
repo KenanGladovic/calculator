@@ -115,7 +115,7 @@ solve_draw_lattice <- function(D_txt, A_txt = "") {
     if (n <= 30) text(pts$x, pts$y, sprintf("(%s, %s)", pts$x, pts$y), pos = 3, offset = 0.6, cex = 0.7, col = COL_MARK)
   }
   code <- c(sprintf("g <- expand.grid(x = -%d:%d, y = -%d:%d)", sup$R, sup$R, sup$R, sup$R),
-            sprintf("D <- subset(g, %s)   # punkterne i D", atoms_r(atoms)),
+            sprintf("D <- subset(g, %s)   # the points in D", atoms_r(atoms)),
             "nrow(D); sort(unique(D$x)); sort(unique(D$y))   # count, R_X and R_Y",
             "plot(D$x, D$y, pch = 19, asp = 1)")
   res <- new_result(answers, steps, code = code, plot = plot_fn,

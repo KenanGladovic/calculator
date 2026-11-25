@@ -110,7 +110,7 @@ solve_pivot <- function(model = "norm_scale", a = 1, b = 1, sigma2 = NA, n = NA,
     lo <- lo_f * xbar; hi <- hi_f * xbar
     code <- c(code, sprintf("a <- %s; b <- %s; z <- qnorm(%s)", rnum(a), rnum(b), rnum(1 - p)),
               "cc <- sqrt(n / b); k <- a * cc",
-              if (has_x) "cc * xbar / (k + c(1, -1) * z)   # konfidensinterval for theta")
+              if (has_x) "cc * xbar / (k + c(1, -1) * z)   # confidence interval for theta")
     Q_ans <- sprintf("%s \\sim N(0, 1)", Q_tex)
   } else if (model == "norm_loc") {
     z <- qnorm(1 - p); zt <- sprintf("z_{%s}", fmt(p))
@@ -137,7 +137,7 @@ solve_pivot <- function(model = "norm_scale", a = 1, b = 1, sigma2 = NA, n = NA,
                                         fmt(100 * conf), zt, fmt(round(z, 4)), fmt(se), fmt(z * se)), ci_tex)))
     lo <- ends[1]; hi <- ends[2]
     code <- c(code, sprintf("a <- %s; sigma <- sqrt(%s); z <- qnorm(%s)", rnum(a), rnum(sigma2), rnum(1 - p)),
-              if (has_x) "sort((xbar + c(-1, 1) * z * sigma / sqrt(n)) / a)   # konfidensinterval for theta")
+              if (has_x) "sort((xbar + c(-1, 1) * z * sigma / sqrt(n)) / a)   # confidence interval for theta")
     Q_ans <- sprintf("%s \\sim N(0, 1)", Q_tex)
   } else {
     g_hi <- qgamma(1 - p, n); g_lo <- qgamma(p, n)   # γ_{α/2, n} (den store) og γ_{1−α/2, n}
@@ -160,7 +160,7 @@ solve_pivot <- function(model = "norm_scale", a = 1, b = 1, sigma2 = NA, n = NA,
     lo <- g_lo / S; hi <- g_hi / S
     if (has_x) steps <- c(steps, list(step("The sum of the observations:", tpl("x_1 + \\dots + x_n = n\\bar x = `n` \\cdot `m` = `s`", n = n, m = xbar, s = S))))
     code <- c(code, sprintf("al <- %s", rnum(al)),
-              if (has_x) "qgamma(c(al/2, 1 - al/2), n) / (n * xbar)   # konfidensinterval for theta")
+              if (has_x) "qgamma(c(al/2, 1 - al/2), n) / (n * xbar)   # confidence interval for theta")
     Q_ans <- sprintf("\\theta(X_1 + \\dots + X_n) \\sim \\text{Gamma}(%s, 1)", fmt(n))
   }
 
