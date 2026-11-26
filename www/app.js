@@ -160,7 +160,7 @@
   // Knappen "Tegn plot" skifter tekst. Selve visningen styres af Shiny (antal klik ulige = vist).
   $(document).on("click", ".plot-toggle", function () {
     var on = this.classList.toggle("on");
-    this.textContent = on ? "Skjul plot" : "Tegn plot";
+    this.textContent = on ? "Hide plot" : "Draw plot";
   });
 
   $(document).on("click", ".copy-code", function () {
