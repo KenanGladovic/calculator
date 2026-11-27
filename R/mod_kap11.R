@@ -12,12 +12,12 @@ mod_markov_ui <- function(id) {
         layout_columns(col_widths = c(6, 6),
           textInput(ns("states"), "States", "", placeholder = "empty: 1, 2, 3 …"),
           textInput(ns("consts"), "Parameter", "", placeholder = "e.g. p = 0.5")),
-        textInput(ns("start"), "Start", "", placeholder = "e.g. X0 = 1 or 1/3, 1/3, 1/3"),
+        textInput(ns("start"), "Start", "", placeholder = "e.g. X0 = 1 or 1/3, 1/3, 1/3 or X1: 1/2, 1/4, ?"),
         tags$p(class = "input-hint",
-               "Start is either a state or the initial distribution with one probability per state.")),
+               "Start is either a state or the initial distribution with one probability per state. At another time: X1: 1/2, 1/4, ? (? is 1 minus the others).")),
       input_section("Questions",
         question_rows_ui(ns, MARKOV_QUESTIONS, defaults = list(list(type = "prob", a = "X2 = 2 | X0 = 1")),
-          hint = "Classes, period, stationary distribution and limiting distribution are always given. Add only what the problem asks.")),
+          hint = "The answers to your questions come first. Classes, period, stationary distribution and limiting distribution are always given after them.")),
       input_hint),
     note_ids = c("mk-matrix", "saetning-e", "mk-nstep", "mk-klasser", "saetning-f", "mk-stationaer", "mk-absorption"),
     intro = "For problems on a Markov chain with transition matrix \\(P\\) or a state transition diagram: \\(P(X_2 = 3 \\mid X_0 = 1)\\), classes, period, stationary distribution, limiting distribution, mean return and hitting times and absorption. The systems of equations are set up before the solution."
@@ -29,7 +29,7 @@ mod_markov_server <- function(id) {
     qs <- question_rows_server(input, session, MARKOV_QUESTIONS, n_default = 1)
     res <- reactive(safe_solve({
       m <- parse_markov(input$P, input$states, parse_consts(input$consts))
-      solve_markov(m$P, m$states, parse_markov_start(input$start, m$states), qs())
+      solve_markov(m$P, m$states, parse_markov_start(input$start, m$states), qs(), fractions = m$fractions, arrows = m$arrows)
     })) |> debounce(400)
     bind_result(output, res)
   })

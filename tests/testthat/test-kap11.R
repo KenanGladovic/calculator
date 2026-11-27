@@ -183,8 +183,8 @@ test_that("kap. 11: indlæsning af matrix og pile, og fejl på dansk", {
   expect_identical(b$states, c("0", "1", "2", "3"))
   expect_equal(b$P[1, 2], 0.5)
   expect_equal(parse_markov("0 1/2 1/2; 1/3 0 2/3; 1/2 1/2 0")$P[2, 3], 2 / 3)
-  expect_equal(parse_markov_start("X0 = 2", c("1", "2", "3")), c(0, 1, 0))
-  expect_equal(parse_markov_start("1/2, 1/2, 0", c("1", "2", "3")), c(0.5, 0.5, 0))
+  expect_equal(as.numeric(parse_markov_start("X0 = 2", c("1", "2", "3"))), c(0, 1, 0))
+  expect_equal(as.numeric(parse_markov_start("1/2, 1/2, 0", c("1", "2", "3"))), c(0.5, 0.5, 0))
   expect_error(solve_markov(M(0.5, 0.4,  0.5, 0.5)), "sums to 0.9")
   expect_error(parse_markov("0.5 0.5\n1"), "square")
   expect_error(solve_markov(M(0, 1,  1, 0), questions = list(mq("prob", "X2 = 1"))), "initial distribution")
@@ -211,4 +211,59 @@ test_that("R-koden følger Kiderlen: P %^% n fra expm og den stationære fordeli
   # Matricen A fra koden giver den stationære fordeling fra Eksempel 11.15
   A <- matrix(c(1/4 - 1, 1/3, 1/2, 1/2, -1, 0, 1, 1, 1), nrow = 3, byrow = TRUE)
   expect_equal(solve(A, c(0, 0, 1)), c(3/8, 3/16, 7/16), tolerance = 1e-12)
+})
+
+test_that("startfordeling til et senere tidspunkt og ? for den manglende sandsynlighed", {
+  s <- parse_markov_start("X1: 1/2, 1/4, ?", c("1", "2", "3"))
+  expect_equal(as.numeric(s), c(1/2, 1/4, 1/4))
+  expect_identical(attr(s, "t"), 1L)
+  expect_identical(attr(s, "missing"), 3L)
+  expect_true(attr(s, "fractions"))
+  expect_equal(as.numeric(parse_markov_start("X2 = 3", c("1", "2", "3"))), c(0, 0, 1))
+  expect_identical(attr(parse_markov_start("X2 = 3", c("1", "2", "3")), "t"), 2L)
+  expect_error(parse_markov_start("?, ?, 1/2", c("1", "2", "3")), "one")
+  expect_error(parse_markov_start("3/4, 1/2, ?", c("1", "2", "3")), "more than 1")
+})
+
+test_that("[IPSR] 11.5 Øvelse 13 (Ugeseddel 13): diagram, start til tid 1, vejens sandsynlighed med mellemregninger", {
+  m <- parse_markov("1 -> 1: 1/4\n1 -> 3: 3/4\n2 -> 1: 1/2\n2 -> 3: 1/2\n3 -> 1: 1/2\n3 -> 2: 1/4\n3 -> 3: 1/4")
+  expect_true(m$arrows)
+  expect_true(m$fractions)
+  s <- parse_markov_start("X1: 1/2, 1/4, ?", m$states)
+  r <- solve_markov(m$P, m$states, s, list(mq("prob", "X1 = 3, X2 = 2, X3 = 1"), mq("prob", "X1 = 3, X3 = 1")),
+                    fractions = m$fractions, arrows = m$arrows)
+  # Svarene, opgaven spørger om, står først og med opgavens tider
+  expect_match(r$answers[[1]]$label, "X_{1} = 3", fixed = TRUE)
+  expect_equal(r$answers[[1]]$value, 1 / 32)
+  expect_equal(r$answers[[2]]$value, 3 / 32)
+  txt <- paste(vapply(r$steps, function(s) paste(s$text %||% "", s$tex %||% ""), ""), collapse = " ")
+  # Pilene bliver til matricen, og tallene står som brøker
+  expect_match(txt, "arrow", fixed = TRUE)
+  expect_match(r$steps[[1]]$tex, "\\dfrac{1}{4}", fixed = TRUE)   # brøker i matricen i fuld størrelse
+  expect_false(grepl("0.25", r$steps[[1]]$tex, fixed = TRUE))
+  # Den manglende sandsynlighed regnes ud
+  expect_match(txt, "1 - \\frac{1}{2} - \\frac{1}{4} = \\frac{1}{4}", fixed = TRUE)
+  # b: formel, indsatte tal og resultat
+  expect_match(txt, "\\frac{1}{4} \\cdot \\frac{1}{4} \\cdot \\frac{1}{2} = \\frac{1}{32}", fixed = TRUE)
+  # c: P² skrevet ud som en sum over mellemtilstanden
+  expect_match(txt, "= \\frac{3}{8}", fixed = TRUE)
+  expect_match(txt, "\\frac{1}{4} \\cdot \\frac{3}{8} = \\frac{3}{32}", fixed = TRUE)
+  # R-koden har linjer til b og c
+  kode <- paste(r$code, collapse = "\n")
+  expect_match(kode, "pi1 <- c(1/2, 1/4, 1/4)", fixed = TRUE)
+  expect_match(kode, "pi1[3] * P[3, 2] * P[2, 1]", fixed = TRUE)
+  expect_match(kode, "pi1[3] * (P %^% 2)[3, 1]", fixed = TRUE)
+  expect_match(kode, "P <- matrix(c(1/4, 0, 3/4", fixed = TRUE)
+  # Tabellen har brøker
+  expect_identical(r$table[[2]][1], "1/4")
+})
+
+test_that("startfordeling til tid 1: fordelingen af X3, middelværdi og fejl før starttidspunktet", {
+  P <- M(1/4, 0, 3/4,  1/2, 0, 1/2,  1/2, 1/4, 1/4)
+  s <- parse_markov_start("X1: 1/2, 1/4, ?", c("1", "2", "3"))
+  r <- solve_markov(P, c("1", "2", "3"), s, list(mq("dist", "3"), mq("mean", "3")))
+  # π⁽³⁾ = π⁽¹⁾P², og startfordelingen er tastet som brøker, så svaret står som brøker (13/32 = 0.40625)
+  expect_match(ans(r, "\\pi^{(3)}"), "\\frac{13}{32}", fixed = TRUE)
+  expect_equal(ans(r, "E[X_{3}]"), sum(1:3 * as.numeric(c(1/2, 1/4, 1/4) %*% P %*% P)))
+  expect_error(solve_markov(P, c("1", "2", "3"), s, list(mq("prob", "X0 = 1"))), "time 1")
 })
