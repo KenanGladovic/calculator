@@ -61,3 +61,11 @@ A %*% z
 # alt efter hvad der passer)
 z %*% A
 b
+
+P <- matrix(c(0.94, 0.06,
+              0.12, 0.88), nrow = 2, byrow = TRUE)
+
+pi0 <- c(0.36, 0.64)
+pi0 %*% (P %^% 2)   # pi2 (2028)
+pi0 %*% (P %^% 3)   # pi3 (2038)
+
