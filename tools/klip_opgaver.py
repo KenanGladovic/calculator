@@ -7,7 +7,7 @@ Brug (fra projektmappen):  python -X utf8 tools/klip_opgaver.py [mappe med PDF'e
 3. Hver opgave klippes fra sin overskrift til den næste (eller til "Opgavesættet fortsættes"). En opgave, der
    fortsætter på næste side, sættes sammen til ét billede.
 Resultatet er www/opgaver/<sæt>_<n>.png og www/opgaver/opgaver.csv (sæt, opgave, side, fil).
-Billederne kommer ikke på GitHub (.gitignore), ligesom PDF'erne.
+Billederne kommer på GitHub, men PDF'erne gør ikke (*.pdf i .gitignore).
 """
 import csv
 import os
@@ -78,11 +78,13 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     pdfs = sorted(f for f in os.listdir(SRC) if f.lower().endswith(".pdf"))
     tmp = tempfile.mkdtemp(prefix="sider_")
-    subprocess.run(["node", os.path.join("tools", "pdf_sider.mjs"), tmp] + [os.path.join(SRC, f) for f in pdfs], check=True)
+    all_pages = {f: page_lines(os.path.join(SRC, f)) for f in pdfs}
+    args = [a for f in pdfs for a in (os.path.join(SRC, f), str(len(all_pages[f])))]
+    subprocess.run(["node", os.path.join("tools", "pdf_sider.mjs"), tmp] + args, check=True)
     rows = []
     for f in pdfs:
         base = f[:-4]
-        pages = page_lines(os.path.join(SRC, f))
+        pages = all_pages[f]
         # Regioner pr. side: start og slut (punkter fra toppen) og hvilken opgave regionen hører til
         regions = []   # (side, opgave, y0, y1)
         current = None

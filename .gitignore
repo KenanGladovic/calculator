@@ -3,10 +3,9 @@
 .Rproj.user/
 .DS_Store
 desktop.ini
-# Bogen ([IPSR]) og ugesedlerne ligger kun lokalt, ikke på GitHub
+# Bogen ([IPSR]), ugesedlerne og eksamenssættene som PDF ligger kun lokalt, ikke på GitHub.
+# Opgaverne som billeder (www/opgaver/, lavet med tools/klip_opgaver.py) er med på GitHub.
 *.pdf
-# Opgaverne som billeder (lavet med tools/klip_opgaver.py ud fra PDF'erne)
-www/opgaver/
 __pycache__/
 # Oplysninger om udgivelsen på shinyapps.io (laves af rsconnect)
 rsconnect/
