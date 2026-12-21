@@ -2,9 +2,10 @@
 // Brug: node tools/skaermbillede.mjs <side-id> <ud.png> [JavaScript der køres først] [højde]
 // Side-id er id'et i R/registry.R, fx two, jpdf eller estim. Kræver Node 22+ og Chrome.
 import { spawn } from "node:child_process";
+import { CHROME, profileDir } from "./chrome.mjs";
 const [,, page, out, pre = "", height = "768"] = process.argv;
-const chrome = spawn("C:/Program Files/Google/Chrome/Application/chrome.exe",
-  ["--headless=new", "--remote-debugging-port=9333", "--user-data-dir=" + process.env.TEMP + "/cdp-prof", "--window-size=1366," + height, "about:blank"], { stdio: "ignore" });
+const chrome = spawn(CHROME,
+  ["--headless=new", "--remote-debugging-port=9333", "--user-data-dir=" + profileDir("cdp-prof"), "--window-size=1366," + height, "about:blank"], { stdio: "ignore" });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ver;
 for (let i = 0; i < 50; i++) { try { ver = await (await fetch("http://127.0.0.1:9333/json/list")).json(); break; } catch { await sleep(200); } }

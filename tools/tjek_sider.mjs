@@ -1,10 +1,11 @@
 // Besøg alle sider i appen og tjek, at hver side viser et resultat uden fejl.
 // Brug (appen skal køre på port 8765): node tools/tjek_sider.mjs [ud.json]. Kræver Node 22+ og Chrome.
 import { spawn } from "node:child_process";
+import { CHROME, profileDir } from "./chrome.mjs";
 import fs from "node:fs";
 const out = process.argv[2];
-const chrome = spawn("C:/Program Files/Google/Chrome/Application/chrome.exe",
-  ["--headless=new", "--remote-debugging-port=9334", "--user-data-dir=" + process.env.TEMP + "/cdp-prof2", "--window-size=1366,900", "about:blank"], { stdio: "ignore" });
+const chrome = spawn(CHROME,
+  ["--headless=new", "--remote-debugging-port=9334", "--user-data-dir=" + profileDir("cdp-prof2"), "--window-size=1366,900", "about:blank"], { stdio: "ignore" });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ver;
 for (let i = 0; i < 50; i++) { try { ver = await (await fetch("http://127.0.0.1:9334/json/list")).json(); break; } catch { await sleep(200); } }

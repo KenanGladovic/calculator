@@ -2,18 +2,14 @@
 // Brug: node tools/pdf_sider.mjs <ud-mappe> <pdf> <antal sider> [<pdf> <antal sider> ...]
 // Giver <ud-mappe>/<pdf-navn uden .pdf>_s<side>.png. Siden tegnes med 2x opløsning, så formlerne er skarpe.
 import { spawn } from "node:child_process";
+import { CHROME, profileDir } from "./chrome.mjs";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 const [,, outDir, ...args] = process.argv;
 fs.mkdirSync(outDir, { recursive: true });
-const CHROME = process.env.CHROME || {
-  win32: "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  darwin: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-}[process.platform] || "google-chrome";
 const chrome = spawn(CHROME,
-  ["--headless=new", "--remote-debugging-port=9338", "--user-data-dir=" + path.join(os.tmpdir(), "cdp-pdfsider"),
+  ["--headless=new", "--remote-debugging-port=9338", "--user-data-dir=" + profileDir("cdp-pdfsider"),
    "--window-size=1000,1300", "--force-device-scale-factor=2", "about:blank"], { stdio: "ignore" });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ver;

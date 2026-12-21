@@ -3,16 +3,12 @@
 // Brug (appen skal køre på port 8765): node tools/tjek_eksamen.mjs [sæt, fx Sommer_2025] [opgaver, fx 9,10,11]
 // Skriver én linje pr. del og til sidst antallet af fejl. Kræver Node 22+ og Chrome.
 import { spawn } from "node:child_process";
-import os from "node:os";
-import path from "node:path";
+import { CHROME, profileDir } from "./chrome.mjs";
 const [,, onlySet, onlyProb] = process.argv;
 // Porten til Chrome kan ændres med TJEK_PORT, hvis en gammel Chrome stadig optager 9339
 const PORT = process.env.TJEK_PORT || "9339";
-const chrome = spawn(process.env.CHROME || {
-  win32: "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  darwin: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-}[process.platform] || "google-chrome",
-  ["--headless=new", "--remote-debugging-port=" + PORT + "", "--user-data-dir=" + path.join(os.tmpdir(), "cdp-eksamen" + PORT),
+const chrome = spawn(CHROME,
+  ["--headless=new", "--remote-debugging-port=" + PORT + "", "--user-data-dir=" + profileDir("cdp-eksamen" + PORT),
    "--window-size=1366,900", "about:blank"], { stdio: "ignore" });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ver;

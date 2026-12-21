@@ -1,8 +1,9 @@
 // Prøv "+ Tilføj" og × på To hændelser og en side med spørgsmål, og skift af felter på et par sider.
 // Brug (appen skal køre på port 8765): node tools/tjek_klik.mjs
 import { spawn } from "node:child_process";
-const chrome = spawn("C:/Program Files/Google/Chrome/Application/chrome.exe",
-  ["--headless=new", "--remote-debugging-port=9335", "--user-data-dir=" + process.env.TEMP + "/cdp-prof3", "--window-size=1366,900", "about:blank"], { stdio: "ignore" });
+import { CHROME, profileDir } from "./chrome.mjs";
+const chrome = spawn(CHROME,
+  ["--headless=new", "--remote-debugging-port=9335", "--user-data-dir=" + profileDir("cdp-prof3"), "--window-size=1366,900", "about:blank"], { stdio: "ignore" });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ver;
 for (let i = 0; i < 50; i++) { try { ver = await (await fetch("http://127.0.0.1:9335/json/list")).json(); break; } catch { await sleep(200); } }

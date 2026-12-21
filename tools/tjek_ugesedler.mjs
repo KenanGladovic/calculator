@@ -3,15 +3,11 @@
 // Brug (appen skal køre på port 8765): node tools/tjek_ugesedler.mjs [uge, fx 3] [opgaver, fx 1,2,5]
 // Opgaverne nummereres som i listen på siden (1, 2, 3 …). Porten til Chrome sættes med TJEK_PORT (standard 9341).
 import { spawn } from "node:child_process";
-import os from "node:os";
-import path from "node:path";
+import { CHROME, profileDir } from "./chrome.mjs";
 const [,, onlyWeek, onlyProb] = process.argv;
 const PORT = process.env.TJEK_PORT || "9341";
-const chrome = spawn(process.env.CHROME || {
-  win32: "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  darwin: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-}[process.platform] || "google-chrome",
-  ["--headless=new", "--remote-debugging-port=" + PORT, "--user-data-dir=" + path.join(os.tmpdir(), "cdp-uge" + PORT),
+const chrome = spawn(CHROME,
+  ["--headless=new", "--remote-debugging-port=" + PORT, "--user-data-dir=" + profileDir("cdp-uge" + PORT),
    "--window-size=1366,900", "about:blank"], { stdio: "ignore" });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ver;
