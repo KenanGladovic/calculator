@@ -12,11 +12,12 @@ test_that("kap. 8: MLE for en PMF givet som tabel (V20/21 Opg 8, V21/22 Opg 5, S
   tex <- step_tex(r)
   expect_match(tex, "\\ell'(\\theta)", fixed = TRUE)
   expect_match(tex, "\\frac{2}{3}", fixed = TRUE)
-  # Vinter 2021/22 Opg 5: Binomial(3, θ) skrevet som tabel, data 0, 1, 0, 3, 2, 3: θ̂ = 9/18 = 1/2
-  r <- solve_mle_table("0, 1, 2, 3", "(1 - theta)^3; 3*theta*(1 - theta)^2; 3*theta^2*(1 - theta); theta^3",
+  # Vinter 2021/22 Opg 5: P(0) = 3θ(1 − θ)², P(1) = (1 − θ)³ (ikke binomialens rækkefølge), data 0, 1, 0, 3, 2, 3:
+  # L(θ) ∝ θ¹⁰ (1 − θ)⁸, så θ̂ = 10/18 = 5/9 (facit, Kiderlen: 0.555)
+  r <- solve_mle_table("0, 1, 2, 3", "3*theta*(1 - theta)^2; (1 - theta)^3; 3*theta^2*(1 - theta); theta^3",
                        c(0, 1, 0, 3, 2, 3))
-  expect_equal(ans(r, "\\hat\\theta_{ML}"), 0.5, tolerance = 1e-10)
-  expect_match(step_tex(r), "9\\ln\\left(1 - \\theta\\right) + 9\\ln \\theta", fixed = TRUE)
+  expect_equal(ans(r, "\\hat\\theta_{ML}"), 5 / 9, tolerance = 1e-6)
+  expect_match(step_tex(r), "10\\ln \\theta + 8\\ln\\left(1 - \\theta\\right)", fixed = TRUE)
   # Sommer 2022 Opg 8: parameteren hedder p. Data 0, 1, 1, −1, 1, −1, 2: L(p) ∝ (1 − p)⁶ p, så p̂ = 1/7
   r <- solve_mle_table("-1, 0, 1, 2", "(1 - p)/2; (1 - p)/4; (1 - p)/4; p", c(0, 1, 1, -1, 1, -1, 2), mean_target = 0)
   expect_equal(ans(r, "\\hat p_{ML}"), 1 / 7, tolerance = 1e-10)

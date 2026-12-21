@@ -107,8 +107,8 @@ test_that("kapitel 5: punkt valgt tilfældigt fra en mængde ([IPSR] 5.1.6 Probl
 test_that("kapitel 5: kovarians og total varians", {
   d <- function(dist, ...) list(kind = "dist", dist = dist, P = list(...))
   # Vinter 2017/18 med kendte varianser
-  r <- solve_cov("2*x - 5*y", "7*x + 4*y + 1", "tal", VX = 0.61, VY = 0.69, CXY = 0)
-  expect_equal(v(r), 14 * 0.61 - 20 * 0.69, tolerance = 1e-12)
+  r <- solve_cov("2*x - 5*y", "7*x + 4*y + 1", "tal", VX = 0.61, VY = 0.6, CXY = 0)
+  expect_equal(v(r), -3.46, tolerance = 1e-12)
   # Sommer 2018: X ~ Exp(1), Y ~ Exp(2)
   r <- solve_cov("x + y", "x - y", "fordelinger", dists = list(x = d("exponential", lambda = 1), y = d("exponential", lambda = 2)))
   expect_equal(v(r), 3 / 4, tolerance = 1e-9)

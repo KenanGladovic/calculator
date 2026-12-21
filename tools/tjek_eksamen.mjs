@@ -3,11 +3,16 @@
 // Brug (appen skal køre på port 8765): node tools/tjek_eksamen.mjs [sæt, fx Sommer_2025] [opgaver, fx 9,10,11]
 // Skriver én linje pr. del og til sidst antallet af fejl. Kræver Node 22+ og Chrome.
 import { spawn } from "node:child_process";
+import os from "node:os";
+import path from "node:path";
 const [,, onlySet, onlyProb] = process.argv;
 // Porten til Chrome kan ændres med TJEK_PORT, hvis en gammel Chrome stadig optager 9339
 const PORT = process.env.TJEK_PORT || "9339";
-const chrome = spawn("C:/Program Files/Google/Chrome/Application/chrome.exe",
-  ["--headless=new", "--remote-debugging-port=" + PORT + "", "--user-data-dir=" + process.env.TEMP + "/cdp-eksamen" + PORT,
+const chrome = spawn(process.env.CHROME || {
+  win32: "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  darwin: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+}[process.platform] || "google-chrome",
+  ["--headless=new", "--remote-debugging-port=" + PORT + "", "--user-data-dir=" + path.join(os.tmpdir(), "cdp-eksamen" + PORT),
    "--window-size=1366,900", "about:blank"], { stdio: "ignore" });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let ver;
@@ -80,12 +85,15 @@ for (const [termin, saet] of sets) {
         const vis = el => el.offsetParent !== null;
         const err = Array.from(pane.querySelectorAll('.result-error, .shiny-output-error')).filter(vis).map(e => e.textContent.trim().slice(0, 200));
         const res = Array.from(pane.querySelectorAll('.result')).filter(vis).length;
-        const ans = Array.from(pane.querySelectorAll('.answer')).filter(vis).map(e => e.textContent.trim()).slice(0, 4).join(" | ");
+        const ans = Array.from(pane.querySelectorAll('.answer')).filter(vis).map(e => {
+          const tex = Array.from(e.querySelectorAll("annotation")).map(a => a.textContent).join(" ");
+          return (tex || e.textContent).trim().replace(/\\s+/g, " ");
+        }).join(" | ");
         return { err: err.join(" / "), res, ans };
       })()`);
       const bad = r.err || !r.res || jsErrors.length;
       if (bad) fails++;
-      console.log(`${bad ? "FEJL" : "OK  "} ${saet} opg ${p} del ${k + 1} (${page}): ${r.err || (jsErrors.length ? "JS: " + jsErrors[0] : r.ans.slice(0, 140))}`);
+      console.log(`${bad ? "FEJL" : "OK  "} ${saet} opg ${p} del ${k + 1} (${page}): ${r.err || (jsErrors.length ? "JS: " + jsErrors[0] : (process.env.TJEK_ALT ? r.ans : r.ans.slice(0, 140)))}`);
     }
   }
 }

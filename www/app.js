@@ -271,8 +271,17 @@
       var f = spec.fields[i];
       for (var t = 0; t < 10 && !document.getElementById(f.id); t++) await sleep(200);
       var el = document.getElementById(f.id);
+      var isChoice = el && (el.tagName === "SELECT" || el.classList.contains("shiny-input-radiogroup"));
+      // Felter efter en valgliste, der allerede findes, kan blive tegnet om, når valget skifter (fx har Exponential
+      // og Poisson begge par_lambda). Så skal der ventes, til de gamle er væk, ellers overskrives værdien igen
+      var prefix = f.id.replace(/dist$/, "");
+      var later = isChoice && el.tagName === "SELECT" && el.value !== f.value && prefix !== f.id ?
+        spec.fields.slice(i + 1).filter(function (g) { return g.id.indexOf(prefix) === 0; })
+          .map(function (g) { return document.getElementById(g.id); })
+          .filter(function (o) { return o && o.closest(".shiny-html-output"); }) : [];
       setField(f.id, f.value);
-      if (el && (el.tagName === "SELECT" || el.classList.contains("shiny-input-radiogroup"))) await sleep(400);
+      if (isChoice) await sleep(400);
+      for (var w0 = 0; w0 < 10 && later.some(function (o) { return o.isConnected; }); w0++) await sleep(200);
     }
     // Rækker (spørgsmål eller oplysninger): fjern de gamle, og tilføj de nye én ad gangen
     var R = spec.rows;

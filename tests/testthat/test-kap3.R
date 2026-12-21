@@ -95,16 +95,16 @@ test_that("kapitel 3: spørgsmål som rækker, intet hovedsvar og [IPSR]-henvisn
   expect_match(r$steps[[1]]$text, "Poisson", fixed = TRUE)
   expect_match(r$steps[[1]]$text, "[IPSR] 3.1.5", fixed = TRUE)
 
-  # Vinter 2017/18, opg. 1: X og Y uafhængige
-  X <- list(kind = "liste", x = 0:2, p = c(0.2, 0.3, 0.5)); Y <- list(kind = "liste", x = 0:2, p = c(0.4, 0.3, 0.3))
+  # Vinter 2017/18, opg. 1: X og Y uafhængige. Facit (Kiderlen): Var(X) = 0.61, 0.15, 0.85, Cov = -3.46
+  X <- list(kind = "liste", x = 0:2, p = c(0.2, 0.3, 0.5)); Y <- list(kind = "liste", x = 0:2, p = c(0.3, 0.4, 0.3))
   r <- solve_two_indep(X, Y, questions = list(
     q("prob", "x < 2 & y > 1"), q("prob", "x < 2 | y < 2"), q("cov", "2*x - 5*y", "7*x + 4*y + 1")))
   expect_equal(ans(r, "E[X]"), 1.3)
   expect_equal(ans(r, "{Var}(X)"), 0.61, tolerance = 1e-12)
-  expect_equal(ans(r, "{Var}(Y)"), 0.69, tolerance = 1e-12)
+  expect_equal(ans(r, "{Var}(Y)"), 0.6, tolerance = 1e-12)
   expect_equal(ans(r, "\\text{and}"), 0.15)
   expect_equal(ans(r, "\\text{or}"), 0.85)
-  expect_equal(ans(r, "Cov"), 14 * 0.61 - 20 * 0.69, tolerance = 1e-12)
+  expect_equal(ans(r, "Cov"), -3.46, tolerance = 1e-12)
   expect_identical(r$main, 0)
   expect_false(is.null(r$table_caption))
 })

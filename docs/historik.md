@@ -56,3 +56,21 @@ Groft skønnet hører 35–40 % af eksamensspørgsmålene til kapitel 1–4. Væ
 - `test-solvers.R` (1130 linjer) delt i én fil pr. kapitel med fælles `helper.R`. Samme 649 forventninger.
 - 509 lange linjer ombrudt efter komma; udtrykstræet er uændret. `.lintr` tilføjet (0 fund i `R/`).
 - CLAUDE.md slanket: detaljer om siderne, eksamensopgaverne og denne historik ligger nu i `docs/`.
+
+## Tjek mod Kiderlens facitliste 21.12.2026
+
+Facitlisten (`Dokumenter/Gamle-eksamens-opgaver_2017-nuFACIT.pdf`, 17 sæt, uden Vinter 2025/26) blev sammenlignet
+med svarene fra "Udfyld siden for mig" (`TJEK_ALT=1 node tools/tjek_eksamen.mjs` skriver alle svar ud). Af 272
+delspørgsmål gav 240 facit direkte, 10 efter rettelserne nedenfor, 18 delvist (multiple choice med åbne udsagn,
+svar med bogstaver regnet med eksempeltal, svar der skal sættes sammen i hånden) og 4 var ikke dækket. Ingen
+beregning var forkert; fejlene lå i vejledningens input:
+
+- Vinter 2017/18 Opg 1 og Sommer 2018 Opg 1: P_Y er 0.3, 0.4, 0.3 (ikke 0.4, 0.3, 0.3). Cov = −3.46, P(Y > −1) = 0.7.
+- Vinter 2019/20 Opg 2: CDF'en er x³ (ikke x^(1/3)). E[X] = 3/4.
+- Vinter 2021/22 Opg 5: P(0) = 3θ(1 − θ)², P(1) = (1 − θ)³. θ̂ = 5/9.
+- Sommer 2022 Opg 11: V = (X − Y)², W = (X + Y)². Cov = 0.
+- Sommer 2023 Opg 6: H₁: θ > 1422 er ensidet. p = 0.1133, H₀ forkastes.
+- Vinter 2020/21 Opg 2: `exFill` i `www/app.js` skrev λ = 100 i det gamle felt `par_lambda` fra Exponential, før
+  Shiny tegnede Poisson-felterne om. Den venter nu, til felterne efter en valgliste er tegnet om.
+
+Testene for Vinter 2017/18 og Vinter 2021/22 havde de samme fejl og er rettet til facit.
