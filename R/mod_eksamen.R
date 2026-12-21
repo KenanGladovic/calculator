@@ -1,6 +1,6 @@
 # Eksamenssæt: vælg et gammelt sæt og en opgave, se opgaven som i PDF'en og få vejledning i værktøjet
 #
-# Billederne af opgaverne ligger i www/opgaver/ (lavet med tools/klip_opgaver.py ud fra EksamensætOpdelt/).
+# Billederne af opgaverne ligger i www/opgaver/ (klippet ud af EksamensætOpdelt/, også på GitHub).
 # Vejledningen for hver opgave står i R/eksamen_vejledning.R (EKSAMEN_VEJLEDNING). Feltnavnene i vejledningen
 # hentes fra selve siderne, så de altid er de samme som dem, man ser.
 
@@ -255,7 +255,7 @@ ex_image_ui <- function(saet, n, lab) {
   if (file.exists(file.path(EX_IMG_DIR, img))) {
     tags$img(src = paste0("opgaver/", img), class = "ex-img", alt = sprintf("Opgave %s from %s", n, lab))
   } else {
-    # Billederne laves lokalt med python -X utf8 tools/klip_opgaver.py. Online (shinyapps.io) er de ikke med
+    # Billedet mangler, fx online uden opgavebilleder (MED_OPGAVEBILLEDER i tools/deploy_shinyapps.R)
     tags$p(class = "ex-tip", tags$strong("The problem text is not shown here."),
            sprintf("Find Opgave %s in the exam set %s on Brightspace (Gamle eksamensopgaver). The guide is below.",
                    n, lab))

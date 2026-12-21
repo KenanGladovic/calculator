@@ -12,7 +12,7 @@
 # (Dokumenter/, EksamensætOpdelt/) kommer aldrig med. Billederne af eksamensopgaverne (www/opgaver/, ca. 32 MB) er
 # klippet ud af kursets eksamenssæt og kommer med, så siden Eksamenssæt viser opgaverne. Alle med linket kan se dem.
 # Sæt MED_OPGAVEBILLEDER til FALSE for at lade dem være; så henviser siden til eksamenssættet på Brightspace.
-# Billederne ligger i www/opgaver/ (også på GitHub) og laves med python -X utf8 tools/klip_opgaver.py.
+# Billederne ligger i www/opgaver/ (også på GitHub).
 
 MED_OPGAVEBILLEDER <- TRUE
 APP_NAVN <- "eksamensberegner"   # adressen bliver https://<konto>.shinyapps.io/eksamensberegner/
@@ -32,7 +32,7 @@ filer <- c("app.R",
            list.files("www", recursive = TRUE, full.names = TRUE))
 if (!MED_OPGAVEBILLEDER) filer <- filer[!startsWith(filer, "www/opgaver/")]
 if (MED_OPGAVEBILLEDER && !file.exists("www/opgaver/opgaver.csv")) {
-  warning("www/opgaver/ mangler, så siden Eksamenssæt viser ingen opgavebilleder. Kør python -X utf8 tools/klip_opgaver.py først.",
+  warning("www/opgaver/ mangler, så siden Eksamenssæt viser ingen opgavebilleder. Hent dem med git pull.",
           call. = FALSE)
 }
 cat(sprintf("Sender %d filer (%.1f MB)\n", length(filer), sum(file.size(filer)) / 1e6))
