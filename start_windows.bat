@@ -14,7 +14,10 @@ if not defined RSCRIPT (
   pause
   exit /b 1
 )
-REM Foerste gang installeres de pakker, der mangler (kraever internet). Bagefter virker den uden internet.
+REM Installerer intet. Mangler shiny eller bslib, saa koer setup_windows.bat foerst (med internet).
 echo Starter Eksamensberegneren. Luk dette vindue for at stoppe den.
-"%RSCRIPT%" -e "source('setup.R'); shiny::runApp('.', launch.browser = TRUE)"
-if errorlevel 1 pause
+"%RSCRIPT%" -e "shiny::runApp('.', launch.browser = TRUE)"
+if errorlevel 1 (
+  echo Vaerktoejet kunne ikke starte. Mangler pakkerne, saa koer setup_windows.bat een gang ^(med internet^).
+  pause
+)

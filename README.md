@@ -19,23 +19,35 @@ RStudio behøver du ikke, men det skader ikke at have det.
 
 Klik på den grønne knap **Code** øverst på GitHub-siden og vælg **Download ZIP**. Pak ZIP-filen ud et sted, du kan finde igen, fx i Dokumenter. Kan du git, virker `git clone https://github.com/KenanGladovic/calculator.git` også.
 
-### 3. Start værktøjet
+### 3. Installer pakkerne (én gang, med internet)
+
+Værktøjet bruger to R-pakker, **shiny** og **bslib**. Dobbeltklik på `setup_mac.command` (Mac) eller `setup_windows.bat` (Windows). Der åbner et sort vindue, som henter og installerer pakkerne. Det tager et par minutter. Når der står "Færdig", kan du lukke vinduet.
+
+Du kan også installere dem selv i R eller RStudio:
+
+```r
+install.packages(c("shiny", "bslib"))
+```
+
+### 4. Start værktøjet
 
 | | Mac | Windows |
 |---|---|---|
 | Dobbeltklik på | `start_mac.command` | `start_windows.bat` |
 | Første gang | macOS siger måske, at filen ikke kan åbnes, fordi udvikleren ikke er kendt. Åbn **Systemindstillinger → Anonymitet og sikkerhed**, rul ned og klik **Åbn alligevel**. Dobbeltklik så igen | Windows viser måske "Windows beskyttede din pc". Klik **Flere oplysninger → Kør alligevel** |
 
-Der åbner et sort vindue (Terminal eller kommandoprompt). Første gang installerer det de pakker, værktøjet bruger (shiny og bslib). Det tager et par minutter. Bagefter åbner værktøjet i din browser.
+Første gang du åbner en af filerne (også setup-filen), kan Mac eller Windows spørge som ovenfor.
+
+Der åbner et sort vindue (Terminal eller kommandoprompt), og værktøjet åbner i din browser. Startfilen installerer aldrig noget. Mangler pakkerne, skriver den, at du skal køre setup-filen først.
 
 - **Lad det sorte vindue stå åbent**, mens du bruger værktøjet. Luk det for at stoppe værktøjet.
-- Næste gang starter det med det samme og uden internet.
+- Startfilen bruger ikke internettet, så det er den, du bruger til eksamen.
 
 ### Virker dobbeltklik ikke?
 
 Start det fra RStudio i stedet:
 1. Åbn `app.R` i RStudio.
-2. Kør `source("setup.R")` i konsollen. Det skal kun gøres første gang.
+2. Har du ikke kørt setup-filen, så kør `install.packages(c("shiny", "bslib"))` i konsollen. Det skal kun gøres første gang.
 3. Tryk på **Run App** øverst i editoren.
 
 ### Til eksamen

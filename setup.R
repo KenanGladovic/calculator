@@ -1,5 +1,6 @@
 # Installerer de pakker, appen bruger, hvis de mangler. Kræver internet første gang.
-# Køres automatisk af start_mac.command og start_windows.bat. Kan også køres i RStudio med "Source".
+# Køres af setup_mac.command og setup_windows.bat (dobbeltklik), eller i RStudio med "Source".
+# Startfilerne (start_mac.command, start_windows.bat) installerer aldrig noget.
 pakker <- c("shiny", "bslib")
 mangler <- pakker[!vapply(pakker, requireNamespace, logical(1), quietly = TRUE)]
 if (length(mangler) > 0) {
