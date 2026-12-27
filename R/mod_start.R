@@ -149,7 +149,8 @@ mod_guide_ui <- function(id) {
         tags$input(id = ns("q"), type = "search", class = "start-search-input", autocomplete = "off",
                    placeholder = "Type e.g. conditional, median, dice, transformation or simulate",
                    `aria-label` = "Search for a problem type")),
-      tags$p(class = "input-hint", "Enter opens the first match. Or choose a chapter below.")),
+      tags$p(class = "input-hint", "Enter opens the first match. Or choose a chapter below."),
+      uiOutput(ns("online"))),
     start_results(),
     tags$p(class = "start-empty", hidden = NA,
            "No problem types match. Try a shorter word, or clear the field to see the chapters."),
@@ -179,6 +180,20 @@ mod_guide_ui <- function(id) {
       nav_panel("How to read the result", tags$div(class = "start-help", howto_read()), value = "read")
     )
   )
+}
+
+# Kun på onlineudgaven (shinyapps.io): link til koden på GitHub. Lokalt (eksamen) vises intet.
+GITHUB_URL <- "https://github.com/KenanGladovic/calculator"
+
+mod_guide_server <- function(id) {
+  moduleServer(id, function(input, output, session) {
+    output$online <- renderUI({
+      if (!grepl("\\.shinyapps\\.io$", session$clientData$url_hostname %||% "")) return(NULL)
+      tags$p(class = "input-hint", "This is the online version. For the offline version, ",
+             tags$a(href = GITHUB_URL, target = "_blank", rel = "noopener", "download it from GitHub"),
+             " and run it locally in R.")
+    })
+  })
 }
 
 howto_input <- function() {

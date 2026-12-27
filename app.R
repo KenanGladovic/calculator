@@ -42,6 +42,7 @@ ui <- do.call(page_navbar, c(
 
 server <- function(input, output, session) {
   registry_servers()
+  mod_guide_server("guide")
   mod_eksamen_server("eksamen")
   mod_ugesedler_server("ugesedler")
   mod_notes_server("notes")
