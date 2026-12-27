@@ -1,6 +1,6 @@
 # Gennemgang af de gamle eksamenssæt med værktøjet
 
-Startet 13.11.2026, opdateret 14.11.2026. Alle 18 sæt (vinter 2017/18 til sommer 2026) og ugesedlerne 1–10 er læst.
+Startet 13.11.2026, opdateret 14.11.2026. Svarene er tjekket mod Kiderlens facitliste 21.12.2026: af 272 delspørgsmål giver værktøjet 250 direkte, 18 delvist og 4 ikke (detaljer i `docs/historik.md`). Alle 18 sæt (vinter 2017/18 til sommer 2026) og ugesedlerne 1–14 er læst (11–14 tilføjet 24.11.2026).
 Hver opgavetype er prøvet på værktøjet. Hvor værktøjet manglede en metode, er den bygget og lagt ind som test
 med facit (regnet uafhængigt, typisk med R's egne funktioner eller `lm()`).
 
@@ -47,6 +47,8 @@ Rettet 15.11.2026, så værktøjet løser dem helt: V23/24 Opg 5.2 (E[1/Z] på E
 | V20/21 Opg 11 | Fordelingen af U₁/U₂ for uafhængige uniforme | Simultan tæthed → P(U₁/U₂ ≤ z) som dobbeltintegral, ét z ad gangen |
 | S21 Opg 9 | Konstanter som 8/(15π) genkendes ikke altid | Tallet står som decimal |
 | S24 Opg 5.1 | Simultan tæthed med symbolsk θ | Regn med et tal for θ |
+| V19/20 Opg 5.1 | Cov(X₁, X̄) = 2/n som formel i n (ikke dækket ved facit-tjekket) | Regn i hånden med bilineariteten |
+| V20/21 Opg 4 | f_Y for Y = X³ med normalfordelt X (ikke dækket ved facit-tjekket) | Transformation med tal; tjek formlen i hånden |
 | S25 Opg 11 | Stykvis tæthed (to forskrifter) | Skriv tætheden med betingelser, fx `(x < 1)*x + (x >= 1)*(2 - x)` |
 | Multiple choice | Udsagn om Markovkæder | Brug Markovsiden til hvert udsagn |
 | Ugesedler 1–10 | Gennemgået opgave for opgave 15.11.2026, se siden Ugesedler | Beviser og formler i et bogstav regnes i hånden |

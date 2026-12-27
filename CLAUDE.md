@@ -96,9 +96,10 @@ testthat::test_dir("tests/testthat")
 
 - Brug **ikke** `source("app.R")`. Shiny indlæser kun `R/`-mappen automatisk ved `runApp()`.
 - Kenan bruger kun Mac fra 21.12.2026: `start_mac.command` (dobbeltklik) starter appen. `start_windows.bat` beholdes til
-  medstuderende på Windows; den finder selv Rscript under `C:\Program Files\R\`.
-- Pakker: shiny, bslib og testthat. Resten er base R. Commonmark følger med shiny.
-- **Online til medstuderende (shinyapps.io):** `source("tools/deploy_shinyapps.R")` sender kun `app.R`, `R/`, `notes/` og `www/` inkl. billederne af eksamensopgaverne (`www/opgaver/`, ca. 34 MB i alt; Kenan valgte dem med 16.11.2026). PDF'erne (`Dokumenter/`, `EksamensætOpdelt/`) kommer aldrig med. Med `MED_OPGAVEBILLEDER <- FALSE` lades billederne ude, og siden Eksamenssæt henviser til Brightspace. Udgivet på https://kenan910.shinyapps.io/eksamensberegner/. Kræver `install.packages("rsconnect")` og `rsconnect::setAccountInfo(...)` én gang. Eksamensudgaven er stadig den lokale (intet internet til eksamen).
+  medstuderende på Windows; den finder selv Rscript (PATH, `C:\Program Files\R\` eller `%LOCALAPPDATA%\Programs\R\`).
+- Første gang på en ny computer: kør `setup.R` med internet (installerer shiny, bslib og testthat).
+- Pakker: shiny, bslib og testthat. Resten er base R. Commonmark følger med shiny. `lintr` er kun til udvikling og er ikke installeret på Macen (21.12.2026).
+- **Online til medstuderende (shinyapps.io):** `source("tools/deploy_shinyapps.R")` sender kun `app.R`, `R/`, `notes/` og `www/` inkl. billederne af eksamensopgaverne (`www/opgaver/`, 170 billeder og `opgaver.csv`, ca. 16 MB; Kenan valgte dem med 16.11.2026). PDF'erne (`Dokumenter/`, `EksamensætOpdelt/`) kommer aldrig med. Med `MED_OPGAVEBILLEDER <- FALSE` lades billederne ude, og siden Eksamenssæt henviser til Brightspace. Udgivet på https://kenan910.shinyapps.io/eksamensberegner/. Kræver `install.packages("rsconnect")` og `rsconnect::setAccountInfo(...)` én gang. Eksamensudgaven er stadig den lokale (intet internet til eksamen).
 
 ## Arkitektur
 
@@ -139,7 +140,7 @@ Shiny indlæser alle filer i `R/` (kun øverste niveau, i alfabetisk rækkefølg
 | `R/notes.R` | Indlæser `notes/*.md`, beskytter matematik mod markdown, søgning, `formula_panel(ids)` |
 | `notes/*.md` | Noter. Hvert afsnit skrives `## Titel {#id}`. Matematik med `$...$` og `$$...$$` |
 | `www/` | KaTeX lokalt (`www/katex/`), `app.css` og `app.js` (KaTeX-rendering, øvetilstand, kopiér-knap, notefilter, menulinjens tilpasning til bredden) |
-| `tests/testthat/` | `helper.R` indlæser `R/` og giver hjælperne `v()`, `ans()` og `q5()`. Én testfil pr. kapitel: `test-kap1-2.R`, `test-kap3.R`, `test-kap4.R`, `test-kap5.R`, `test-kap6-7.R`, `test-kap8.R`, `test-kap11.R`, `test-vaerktoejer.R`, `test-mc.R` og `test-grundlag.R` (input, formatering, noter). Sider bygget 14.11.2026 har hver sin fil: `test-kap4-afrunding.R`, `test-kap8-regression.R`, `test-kap8-kritisk.R`, `test-kap8-mle-tabel.R` og `test-kap8-estimator-taethed.R`. Siden Ugesedler har `test-ugesedler.R` (data, Venn-diagram, et par facit). Ca. 860 forventninger mod kendte værdier fra [IPSR], ugesedlerne og de gamle eksamenssæt |
+| `tests/testthat/` | `helper.R` indlæser `R/` og giver hjælperne `v()`, `ans()` og `q5()`. Én testfil pr. kapitel: `test-kap1-2.R`, `test-kap3.R`, `test-kap4.R`, `test-kap5.R`, `test-kap6-7.R`, `test-kap8.R`, `test-kap11.R`, `test-vaerktoejer.R`, `test-mc.R` og `test-grundlag.R` (input, formatering, noter). Sider bygget 14.11.2026 har hver sin fil: `test-kap4-afrunding.R`, `test-kap8-regression.R`, `test-kap8-kritisk.R`, `test-kap8-mle-tabel.R` og `test-kap8-estimator-taethed.R`. Siden Ugesedler har `test-ugesedler.R` (data, Venn-diagram, et par facit). 1233 forventninger (21.12.2026) mod kendte værdier fra [IPSR], ugesedlerne og de gamle eksamenssæt |
 | `docs/` | Detaljer, der ikke skal læses i hver session: `sider.md` (hvad hver side dækker, med funktionsnavne og beslutninger), `eksamensopgaver.md` (gamle opgaver fordelt på emner), `historik.md` (løste design- og forbedringspunkter) og `PLAN_multiple_choice.md` |
 | `tools/` | Udviklingsværktøjer, som ikke er en del af appen. Chrome-stien og profilmappen står ét sted, `tools/chrome.mjs` (Mac og Windows, kan sættes med `CHROME`). Med appen kørende på port 8765: `node tools/tjek_sider.mjs ud.json` besøger alle sider i Chrome og melder fejl, `node tools/sammenlign_sider.mjs før.json efter.json` sammenligner to kørsler (tekst og synlige felter), `node tools/tjek_klik.mjs` prøver "+ Tilføj" og ×, og `node tools/skaermbillede.mjs <side-id> ud.png` tager et screenshot, og `node tools/tjek_eksamen.mjs [sæt] [opgave]` trykker "Udfyld siden for mig" for hver opgave på siden Eksamenssæt og melder, hvis målsiden viser en fejl (med `TJEK_ALT=1` skrives alle svar ud, så de kan sammenlignes med Kiderlens facitliste `Dokumenter/Gamle-eksamens-opgaver_2017-nuFACIT.pdf`) (kør den, når `R/eksamen_vejledning.R` eller en side ændres; `node tools/tjek_ugesedler.mjs [uge] [opgaver]` gør det samme for siden Ugesedler og skriver svarene ud; hænger den, så sæt `TJEK_PORT` til en anden port, fordi en gammel Chrome kan optage 9339). `Rscript tools/ombryd_linjer.R 120 <fil>` ombryder lange linjer og tjekker, at udtrykstræet er uændret |
 | `.lintr` | Indstillinger til lintr, så VS Code kun viser reelle advarsler. `lintr::lint_dir("R")` skal give 0 fund |
@@ -314,8 +315,8 @@ Fra oktober 2026 gennemgås værktøjet én side ad gangen, så det passer til K
 
 ### Bogen og henvisninger
 
-- **De gamle eksamenssæt ligger også opdelt i `EksamensætOpdelt/`** (én PDF pr. sæt, fx `Vinter_2023_2024.pdf`, `Sommer_2026_reeksamen.pdf`), som siden Eksamenssæt bygger på.
-- **Bogen ligger i mappen `Dokumenter/`** som `[IPSR] Probability, Statistics and Random Processes.pdf`, sammen med `Gamle-eksamens-opgaver_2017_til_nu.pdf`, `Ugesedler 1-10.pdf` og `Ugesedler 11-14.pdf`, kun lokalt (`*.pdf` står i `.gitignore`, så de kommer ikke på GitHub). PDF-teksten kan være forvansket i formler (fx blev 2θ⁻²x til "2θ−2x"), så tjek en opgaves formel på selve siden, før den bliver til en test. Lokalt kan teksten trækkes ud med `pdftotext -layout` (følger med Git for Windows) og søges i, fx efter "Theorem 4.1" eller "Example 4.9". I cloud-miljøet er probabilitycourse.com blokeret.
+- **De gamle eksamenssæt ligger også opdelt i `EksamensætOpdelt/`** (18 PDF'er, én pr. sæt, fx `Vinter_2023_2024.pdf`, `Sommer_2026_reeksamen.pdf`), kun lokalt. Siden Eksamenssæt bruger dem kun til linket "Open the whole set as PDF", som skjules, når PDF'en mangler (fx hos medstuderende, der henter fra GitHub). Sættenes liste og billederne kommer fra `www/opgaver/opgaver.csv`. Vinter 2025/26 har billeder, men ingen vejledning og ingen facit fra Kiderlen.
+- **Bogen ligger i mappen `Dokumenter/`** som `[IPSR] Probability, Statistics and Random Processes.pdf`, sammen med `Gamle-eksamens-opgaver_2017_til_nu-Ny.pdf`, Kiderlens facitliste `Gamle-eksamens-opgaver_2017-nuFACIT.pdf` (kun svar, 17 sæt uden Vinter 2025/26) og `Ugesedler01-14.pdf`, kun lokalt (`*.pdf` står i `.gitignore`, så de kommer ikke på GitHub). PDF-teksten kan være forvansket i formler (fx blev 2θ⁻²x til "2θ−2x"), så tjek en opgaves formel på selve siden, før den bliver til en test. Lokalt kan teksten trækkes ud og søges i (på Mac er `pdftotext` ikke installeret; brug Python med `pypdf` i et venv i scratchpad, eller læs siderne som billeder), fx efter "Theorem 4.1" eller "Example 4.9". Ugesedlernes PDF giver kun lidt tekst ud, så søg også i `R/ugeseddel_vejledning.R`. I cloud-miljøet er probabilitycourse.com blokeret.
 - **Bogens ord bruges i teksten**: "range" \(R_X = \{x \mid f_X(x) > 0\}\) ([IPSR] 4.1.1), ikke "støtte". "Continuous random variable with PDF …", "random variable with the following PMF".
 - Bogen kaldes **[IPSR]** i al tekst, Kenan ser.
 - **Pensum står i afsnittet "Kursets pensum" øverst** (opdateret 3.11.2026 ud fra Ugeseddel 7's foreløbige liste og ugesedlerne 1–10; ugesedlerne 11–14 bruger kun afsnit, der allerede står som pensum). Kapitel 6 og 7 er kun delvist pensum, og den endelige liste kommer i slutningen af kurset.
@@ -326,7 +327,7 @@ Fra oktober 2026 gennemgås værktøjet én side ad gangen, så det passer til K
 
 ### Udviklingsmiljø i skyen (til Claude)
 
-R er ikke installeret i cloud-containeren fra start. Sådan kan appen køres og ses:
+Gælder kun en cloud-container. Lokalt på Kenans Mac er R installeret, og screenshots og sidetjek laves med `tools/*.mjs` og Chrome (se `tools/` i arkitekturtabellen). R er ikke installeret i cloud-containeren fra start. Sådan kan appen køres og ses:
 
 ```bash
 apt-get install -y r-base-core r-cran-shiny r-cran-bslib r-cran-testthat   # ca. 5 min
@@ -424,23 +425,21 @@ Tabellen står i `docs/eksamensopgaver.md`. Når en ny beregner bygges, lægges 
 
 ### C. Tekniske forbedringer
 
-- Plottet under "Diskret variabel med given PMF" viser ikke-heltallige ticks på x-aksen.
 - Transformation uden invers bruger et gitter på [-50, 50] ved uendelig støtte, og f_Y findes ved numerisk differentiation. Det er langsomt og kun omtrentligt. Ikke-monotone g (Y = X², Y = \|X\|) bør deles op i monotone stykker symbolsk.
 - `renv` bør låse pakkeversionerne inden eksamen.
 - Mørk tilstand mangler (kan spare batteri på OLED-skærme).
 - Øvetilstanden kunne udvides til en quiz: én opgave ad gangen fra de gamle eksamenssæt, med facit. (Siden Eksamenssæt, bygget 14.11.2026, viser allerede opgaverne én ad gangen med vejledning.)
-- `start_windows.bat` finder Rscript under `C:\Program Files\R\`. Den nye version skal ligge i repoet.
 
 Kodekvalitet, der står tilbage efter oprydningen 13.11.2026 (se `docs/historik.md`):
 
-- Fire funktioner er meget lange: `solve_joint_pdf` (ca. 340 linjer), `solve_transform` (ca. 300), `solve_custom_cont` (ca. 225) og `joint_questions` (ca. 200). De bør deles i én funktion pr. spørgsmålstype, næste gang siden alligevel ændres. Testene dækker dem, så det kan gøres trygt.
+- Fire funktioner er meget lange (målt 27.12.2026): `solve_joint_pdf` (ca. 360 linjer), `solve_transform` (ca. 300), `solve_custom_cont` (ca. 230) og `joint_questions` (ca. 210). De bør deles i én funktion pr. spørgsmålstype, næste gang siden alligevel ændres. Testene dækker dem, så det kan gøres trygt.
 - Der er to symbolske systemer: polynomier som koefficientvektorer i `motor_integration.R` og monomier i `motor_symbolsk.R`. De overlapper lidt (fx `has_x` og `has_var`), men bruges til forskellige ting.
-- Ca. 700 linjer er stadig over 120 tegn. Det er mest lange tekster og TeX-strenge i `step()`, som ikke kan ombrydes uden at dele strengen, og linjer med flere sætninger adskilt af `;`.
+- Ca. 1500 linjer er over 120 tegn (27.12.2026), heraf ca. 440 i vejledningsdataene (`ugeseddel_vejledning.R`, `eksamen_vejledning.R`). Det er mest lange tekster og TeX-strenge i `step()`, som ikke kan ombrydes uden at dele strengen, og linjer med flere sætninger adskilt af `;`.
 - Modulerne (`mod_*.R`) har ingen automatiske tests. De tjekkes i browseren.
 
 ## Arbejdsstil (til Claude Code)
 
-- Arbejd direkte på `main` og push dertil. Der skal ikke laves feature-grene eller pull requests, medmindre Kenan beder om det.
+- Arbejd direkte på `main` og push dertil. Fra Claudes shell på Macen fejler `git push` (intet GitHub-login), så commit, og bed Kenan pushe selv. Der skal ikke laves feature-grene eller pull requests, medmindre Kenan beder om det.
 - Kenan foretrækker **guidet opdagelse** frem for færdige løsninger, når målet er at lære. Spørg, om han selv vil prøve et trin, før du skriver det hele. Når han beder om en ændring af værktøjet, så lav den, og forklar bagefter.
 - Han svarer hellere i fritekst end i spørgeskemaer med knapper. Stil spørgsmål som en nummereret liste i almindelig tekst.
 - Han arbejder på sin egen computer med `git pull` på `main` og genstarter selv appen. Mind ham om at genstarte og opdatere browseren (Ctrl+F5), når `app.R` eller `R/` er ændret.

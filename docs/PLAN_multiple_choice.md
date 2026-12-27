@@ -4,6 +4,8 @@ Til Claude Code. Læs `CLAUDE.md` først. Alle regler dér gælder også her: re
 
 Planen erstatter punkt B11 "Multiple choice-hjælper" i `CLAUDE.md`.
 
+**Status (27.12.2026):** planen er gennemført 3.11.2026 og gemt som baggrund for beslutningerne. Det, der står tilbage, er modeksempeljagt for "gælder altid" og udsagn om Markovkæder (se "Mangler" i `CLAUDE.md`). Siden er beskrevet i `docs/sider.md`. Kiderlens facitliste (`Dokumenter/Gamle-eksamens-opgaver_2017-nuFACIT.pdf`) findes nu og kan bruges til at tjekke facit i afsnittet nedenfor.
+
 ## 1. Formål
 
 Multiple choice-opgaverne ("List uden argumenter alle korrekte udsagn blandt de 10 nedenstående") er med i næsten alle eksamenssæt siden 2022 og giver 8–10 point. Værktøjet skal **tjekke** Kenans svar. Det skal ikke gætte på dansk tekst. Kenan oversætter selv hvert udsagn til et kort udtryk.

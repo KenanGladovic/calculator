@@ -74,3 +74,22 @@ beregning var forkert; fejlene lå i vejledningens input:
   Shiny tegnede Poisson-felterne om. Den venter nu, til felterne efter en valgliste er tegnet om.
 
 Testene for Vinter 2017/18 og Vinter 2021/22 havde de samme fejl og er rettet til facit.
+
+## Mac og oprydning i værktøjerne 21.12.2026
+
+- Kenan bruger kun Mac fremover. `start_mac.command` starter appen ved dobbeltklik; `start_windows.bat` beholdes
+  til medstuderende på Windows.
+- Billederne af eksamensopgaverne (`www/opgaver/`, 170 PNG og `opgaver.csv`) er på GitHub. PDF'erne er det ikke
+  (`*.pdf` i `.gitignore`), så linket "Open the whole set as PDF" kun vises lokalt.
+- Scripts i `tools/` finder Chrome via `tools/chrome.mjs` (Mac, Windows eller `CHROME`), og profilmapperne ligger
+  i `os.tmpdir()`.
+- Værktøjet til at klippe opgaverne ud af PDF'erne (`tools/klip_opgaver.py`, `pdf_tekst.py`, `pdf_sider.mjs`) er
+  fjernet, fordi der ikke kommer flere sæt. Sidste version ligger i commit `a37429a`.
+- Ingen nye eksamenssæt eller ændringer i materialet før eksamen.
+
+## Gennemgang af docs 27.12.2026
+
+- CLAUDE.md, README.md og `docs/` opdateret til projektets tilstand: 1233 forventninger i testene, filnavnene i
+  `Dokumenter/`, PDF-søgning på Mac, Windows-starteren (finder selv R), og de løste tekniske punkter fjernet fra
+  listen (heltals-ticks på PMF-plottet, `start_windows.bat` i repoet).
+

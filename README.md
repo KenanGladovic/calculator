@@ -10,16 +10,25 @@ Det viser svar, mellemregninger til afskrift i hånden, R-kode og noter. Det kø
 
 ## Start
 
+- **Mac**: dobbeltklik `start_mac.command` (første gang: højreklik → Åbn, hvis macOS spærrer filen)
 - **Windows**: dobbeltklik `start_windows.bat`
 - **R eller RStudio**: kør `shiny::runApp(launch.browser = TRUE)` fra projektmappen, eller åbn `app.R` og tryk *Run App*
 
 Test før eksamen: slå wifi fra, start appen og regn et par gamle opgaver.
 
+En onlineudgave til øvning ligger på https://kenan910.shinyapps.io/eksamensberegner/ (til eksamen bruges den lokale).
+
+## Hvad er med på GitHub
+
+Alt, appen skal bruge, er med: koden, noterne og billederne af de gamle eksamensopgaver (`www/opgaver/`).
+PDF'erne (bogen, ugesedlerne, eksamenssættene og facitlisten) er ikke med (`*.pdf` i `.gitignore`).
+Uden dem virker alt, undtagen linket "Open the whole set as PDF" på siden Exam sets, som så er skjult.
+
 ## Tests
 
 ```r
-testthat::test_dir("tests/testthat")   # ca. 650 forventninger mod facit fra bogen og gamle eksamenssæt
-lintr::lint_dir("R")                   # skal give 0 fund
+testthat::test_dir("tests/testthat")   # 1233 forventninger mod facit fra bogen, ugesedlerne og gamle eksamenssæt
+lintr::lint_dir("R")                   # kræver install.packages("lintr")
 ```
 
 ## Struktur
@@ -34,9 +43,10 @@ lintr::lint_dir("R")                   # skal give 0 fund
 | `R/mod_*.R` | Shiny-siderne (input og visning) |
 | `R/utils_*.R`, `R/ui_helpers.R` | Indlæsning af input, formatering af tal og TeX, visning af resultater |
 | `notes/*.md` | Noterne. `## Overskrift {#id}` giver et afsnit, der kan søges i |
-| `www/` | KaTeX (lokalt), CSS og JavaScript |
+| `www/` | KaTeX (lokalt), CSS, JavaScript og billederne af eksamensopgaverne (`www/opgaver/`) |
 | `tests/testthat/` | Én testfil pr. kapitel og en fælles `helper.R` |
-| `docs/` | Detaljer om siderne, gamle eksamensopgaver fordelt på emner og historik |
+| `tools/` | Udviklingsværktøjer: sidetjek og screenshots i Chrome (`*.mjs`), udgivelse på shinyapps.io, ombrydning af lange linjer |
+| `docs/` | Detaljer om siderne, gamle eksamensopgaver fordelt på emner, gennemgangen af eksamenssættene og historik |
 | `CLAUDE.md` | Projektets regler: eksamensregler, pensum, arkitektur, design og arbejdsgang |
 
 ## Tilføj en ny side
