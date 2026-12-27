@@ -3,35 +3,62 @@
 Et lokalt Shiny-værktøj til kurset *Introduktion til sandsynlighedsteori og statistik* (Aarhus Universitet, lærebog: Pishro-Nik).
 Det viser svar, mellemregninger til afskrift i hånden, R-kode og noter. Det kører uden internet og uden AI.
 
-## Første gang (med internet)
+## Kom i gang
 
-1. Installér R (og gerne RStudio).
-2. Kør `setup.R` én gang. Den installerer pakkerne `shiny`, `bslib` og `testthat`.
+Du skal bruge internet første gang. Bagefter virker værktøjet helt uden internet.
 
-## Start
+### 1. Installer R
 
-- **Mac**: dobbeltklik `start_mac.command` (første gang: højreklik → Åbn, hvis macOS spærrer filen)
-- **Windows**: dobbeltklik `start_windows.bat`
-- **R eller RStudio**: kør `shiny::runApp(launch.browser = TRUE)` fra projektmappen, eller åbn `app.R` og tryk *Run App*
+Hent R fra https://cran.r-project.org og installer det med standardindstillingerne.
+- **Mac:** vælg "Download R for macOS". Har din Mac en M-chip (M1, M2 …), skal du tage udgaven til Apple silicon (arm64). Ellers tager du Intel-udgaven (x86_64).
+- **Windows:** vælg "Download R for Windows" og så "base".
 
-Test før eksamen: slå wifi fra, start appen og regn et par gamle opgaver.
+RStudio behøver du ikke, men det skader ikke at have det.
 
-En onlineudgave til øvning ligger på https://kenan910.shinyapps.io/eksamensberegner/ (til eksamen bruges den lokale).
+### 2. Hent projektet
 
-## Hvad er med på GitHub
+Klik på den grønne knap **Code** øverst på GitHub-siden og vælg **Download ZIP**. Pak ZIP-filen ud et sted, du kan finde igen, fx i Dokumenter. Kan du git, virker `git clone https://github.com/KenanGladovic/calculator.git` også.
 
-Alt, appen skal bruge, er med: koden, noterne og billederne af de gamle eksamensopgaver (`www/opgaver/`).
-PDF'erne (bogen, ugesedlerne, eksamenssættene og facitlisten) er ikke med (`*.pdf` i `.gitignore`).
-Uden dem virker alt, undtagen linket "Open the whole set as PDF" på siden Exam sets, som så er skjult.
+### 3. Start værktøjet
 
-## Tests
+| | Mac | Windows |
+|---|---|---|
+| Dobbeltklik på | `start_mac.command` | `start_windows.bat` |
+| Første gang | macOS siger måske, at filen ikke kan åbnes, fordi udvikleren ikke er kendt. Åbn **Systemindstillinger → Anonymitet og sikkerhed**, rul ned og klik **Åbn alligevel**. Dobbeltklik så igen | Windows viser måske "Windows beskyttede din pc". Klik **Flere oplysninger → Kør alligevel** |
+
+Der åbner et sort vindue (Terminal eller kommandoprompt). Første gang installerer det de pakker, værktøjet bruger (shiny og bslib). Det tager et par minutter. Bagefter åbner værktøjet i din browser.
+
+- **Lad det sorte vindue stå åbent**, mens du bruger værktøjet. Luk det for at stoppe værktøjet.
+- Næste gang starter det med det samme og uden internet.
+
+### Virker dobbeltklik ikke?
+
+Start det fra RStudio i stedet:
+1. Åbn `app.R` i RStudio.
+2. Kør `source("setup.R")` i konsollen. Det skal kun gøres første gang.
+3. Tryk på **Run App** øverst i editoren.
+
+### Til eksamen
+
+Prøv værktøjet med wifi slået fra inden eksamen: start det, og regn et par gamle opgaver under **Course problems → Exam sets**. Værktøjet bruger ingen internetforbindelse og ingen AI. Tjek selv eksamensreglerne for dit hold.
+
+### Hvad er med
+
+Værktøjet har en side pr. opgavetype fra kursets kapitler, noter, gamle eksamenssæt med billeder og vejledning, og ugesedlerne. Bogen, ugesedlerne og eksamenssættene som PDF er ikke med. Derfor mangler linket "Open the whole set as PDF" på siden Exam sets; resten virker.
+
+En onlineudgave til øvning ligger på https://kenan910.shinyapps.io/eksamensberegner/.
+
+## Til udvikling
+
+### Tests
 
 ```r
+install.packages(c("testthat", "lintr"))  # kun første gang
 testthat::test_dir("tests/testthat")   # 1233 forventninger mod facit fra bogen, ugesedlerne og gamle eksamenssæt
 lintr::lint_dir("R")                   # kræver install.packages("lintr")
 ```
 
-## Struktur
+### Struktur
 
 | Mappe/fil | Indhold |
 |---|---|
@@ -49,7 +76,7 @@ lintr::lint_dir("R")                   # kræver install.packages("lintr")
 | `docs/` | Detaljer om siderne, gamle eksamensopgaver fordelt på emner, gennemgangen af eksamenssættene og historik |
 | `CLAUDE.md` | Projektets regler: eksamensregler, pensum, arkitektur, design og arbejdsgang |
 
-## Tilføj en ny side
+### Tilføj en ny side
 
 1. Skriv tests med facit i `tests/testthat/test-kapN.R`.
 2. Skriv en solver i `R/solvers_kapN_emne.R`, der returnerer `new_result(answers, steps, code, ...)`.
