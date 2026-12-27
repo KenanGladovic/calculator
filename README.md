@@ -43,12 +43,47 @@ Der åbner et sort vindue (Terminal eller kommandoprompt), og værktøjet åbner
 - **Lad det sorte vindue stå åbent**, mens du bruger værktøjet. Luk det for at stoppe værktøjet.
 - Startfilen bruger ikke internettet, så det er den, du bruger til eksamen.
 
-### Virker dobbeltklik ikke?
+### Andre måder at starte det på
 
-Start det fra RStudio i stedet:
-1. Åbn `app.R` i RStudio.
-2. Har du ikke kørt setup-filen, så kør `install.packages(c("shiny", "bslib"))` i konsollen. Det skal kun gøres første gang.
-3. Tryk på **Run App** øverst i editoren.
+Virker dobbeltklik ikke, kan du starte værktøjet fra RStudio eller fra en terminal. Stien skal være der, hvor du har lagt projektmappen. Har du hentet ZIP-filen, hedder mappen typisk `calculator-main`. Har du ikke kørt setup-filen, så kør først `install.packages(c("shiny", "bslib"))` i RStudio's **Console**. Det skal kun gøres én gang.
+
+#### I RStudio (Mac og Windows)
+
+Skriv i fanen **Console** (linjen starter med `>`):
+
+```r
+setwd("~/Documents/calculator-main")              # Mac
+setwd("C:/Users/DitNavn/Documents/calculator-main")  # Windows: brug / og ikke \
+shiny::runApp(launch.browser = TRUE)
+```
+
+Du kan også vælge mappen med **Session → Set Working Directory → Choose Directory…** og så køre `shiny::runApp(launch.browser = TRUE)`.
+
+Du stopper appen med den røde **Stop**-knap eller med **Esc**.
+
+#### I Terminal (Mac)
+
+```bash
+cd ~/Documents/calculator-main
+Rscript -e 'shiny::runApp(launch.browser = TRUE)'
+```
+
+#### I kommandoprompten (Windows)
+
+```bat
+cd %USERPROFILE%\Documents\calculator-main
+Rscript -e "shiny::runApp(launch.browser = TRUE)"
+```
+
+Siger Windows, at `Rscript` ikke findes, så skriv hele stien, fx `"C:\Program Files\R\R-4.5.1\bin\Rscript.exe"` (tallet er din R-version).
+
+Du stopper appen med **Ctrl+C** eller ved at lukke vinduet.
+
+> [!WARNING]
+> **Console og Terminal er ikke det samme.** R-kode (`setwd(...)`, `shiny::runApp(...)`) skal i RStudio's **Console**. Skriver du den i fanen **Terminal** eller i Mac's Terminal, kommer der `command not found` eller `syntax error`. I Terminal bruges `cd` i stedet for `setwd`, og R startes med `Rscript -e '...'`.
+
+> [!TIP]
+> Brug **ikke** `source("app.R")`. Det er `runApp()` på projektmappen, der indlæser alle filerne i `R/`.
 
 ### Til eksamen
 
