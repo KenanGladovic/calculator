@@ -38,7 +38,7 @@ install.packages(c("shiny", "bslib"))
 
 Første gang du åbner en af filerne (også setup-filen), kan Mac eller Windows spørge som ovenfor.
 
-Der åbner et sort vindue (Terminal eller kommandoprompt), og værktøjet åbner i din browser. Startfilen installerer aldrig noget. Mangler pakkerne, skriver den, at du skal køre setup-filen først.
+Der åbner et sort vindue (Terminal eller kommandoprompt), og værktøjet åbner i din browser. Startfilen installerer aldrig noget. Lukker vinduet med det samme, eller kommer der en fejl, mangler pakkerne sikkert: kør setup-filen først.
 
 - **Lad det sorte vindue stå åbent**, mens du bruger værktøjet. Luk det for at stoppe værktøjet.
 - Startfilen bruger ikke internettet, så det er den, du bruger til eksamen.
