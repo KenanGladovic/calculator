@@ -536,8 +536,9 @@ EKSAMEN_VEJLEDNING <- list(
   Vinter_2024_2025 = list(
     `1` = ex_opg("Banned books: Binomial(41, 0.02)",
       ex_del("disc", dist = "binomial", par_n = "41", par_p = "0.02", query = "ge", x = "3", del = "1.1: one book is banned"),
-      ex_del("cas", mode = "value", expr = "1 - (1 - (1 - pbinom(2, 41, 0.02)))^7", del = "1.2: at least one of the 7 books",
-             tip = "The 7 books are banned independently, each with probability \\(q = P(X \\ge 3) = 1 - P(X \\le 2)\\) from 1.1. Then \\(P(\\text{at least one}) = 1 - (1 - q)^7\\), and pbinom(2, 41, 0.02) is \\(P(X \\le 2)\\).")),
+      ex_del("disc", dist = "binomial", par_n = "7", par_p = "1 - pbinom(2, 41, 0.02)", query = "ge", x = "1",
+             del = "1.2: at least one of the 7 books",
+             tip = "The 7 books are banned independently, each with probability \\(q = P(X \\ge 3) = 1 - P(X \\le 2)\\) from 1.1, so the number of banned books is \\(Y \\sim \\text{Binomial}(7, q)\\) and \\(P(Y \\ge 1) = 1 - (1 - q)^7\\). The field p is q written as 1 - pbinom(2, 41, 0.02).")),
     `2` = ex_opg("Canteen food: total probability and Bayes",
       ex_del("bayes", names = "First year, Later semesters", priors = "108/236, 128/236", liks = "0.95, 0.52")),
     `3` = ex_opg("Multiple choice: two standard normal variables",
