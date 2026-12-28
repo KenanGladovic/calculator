@@ -521,8 +521,8 @@ mc_tex <- function(e) {
 
 # Hele tjekket ----------------------------------------------------------------------------------
 solve_mc <- function(scenario, claims_txt, N = 1e6, seed = 1) {
-  sp <- mc_parse_scenario(norm_math(scenario))
-  claims <- mc_parse_claims(norm_math(claims_txt))
+  sp <- mc_parse_scenario(mc_greek(norm_math(scenario)))
+  claims <- mc_parse_claims(mc_greek(norm_math(claims_txt)))
   if (!length(claims)) mc_stop("Write at least one statement.")
   t0 <- Sys.time()
   pnames <- names(sp$params)

@@ -183,3 +183,16 @@ test_that("mc med en ukendt parameter (V24/25 Opg 5): svaret viser de sande udsa
   expect_identical(r$answers[[1]]$value, "\\text{(2), (9)}")
   expect_match(r$notes[[1]], "\"(2), (9)\"", fixed = TRUE)
 })
+
+test_that("mc: græske bogstaver og parameter mu in R (V24/25 Opg 7)", {
+  sc <- paste("X ~ N(μ, σ^2)", "Y ~ N(μ, σ^2)", "Z ~ N(μ, σ^2)", "W ~ N(μ, σ^2)",
+              "parameter μ ∈ ℝ", "parameter  σ > 0", "independent: X, Y, Z, W",
+              "M = (X + Y + Z + W)/4", "Q = ((X - M)^2 + (Y - M)^2 + (Z - M)^2 + (W - M)^2)/3", sep = "\n")
+  v <- verdicts(sc, "1: ((X - μ)/σ)^2 ~ chisq(1)\n4: E(Q) == σ^2\n6: P(abs(M - μ) <= 1.96*sqrt(Q)/2) == 0.95", N = 1e5)
+  expect_identical(unname(v), c("sand_alle", "sand_alle", "falsk"))
+  expect_identical(mc_parse_scenario("parameter mu in R")$params$mu, "real")
+  expect_true(any(PARAM_VALUES$real < 0))
+  # μ ∈ ℝ prøver også negative værdier: E(X) > 0 er falsk
+  v2 <- verdicts("X ~ N(mu, 1)\nparameter mu in R", "1: E(X) > 0")
+  expect_identical(unname(v2), "falsk")
+})

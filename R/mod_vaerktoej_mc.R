@@ -30,7 +30,7 @@ mod_mc_ui <- function(id) {
           c("joint table (row by row)", "(X, Y) ~ table(x = c(0, 1), y = c(0, 1), p = c(...))"),
           c("derived variable", "Z = X * abs(Y)"),
           c("independence (must be written)", "independent: X, Y, Z"),
-          c("unknown parameter", "parameter s > 0   parameter p in (0, 1)"),
+          c("unknown parameter (Greek letters allowed)", "parameter σ > 0   parameter p in (0, 1)   parameter μ in R"),
           c("integer or n → ∞", "parameter n integer >= 1   parameter n large")))),
       input_section("The statements",
         textAreaInput(ns("claims"), "One claim per line, with the number from the problem", MC_EXAMPLE_CLAIMS, rows = 10,

@@ -194,7 +194,17 @@ mc_mean_rv <- function(rv, n) {
 
 # Scenariet -------------------------------------------------------------------------------------
 PARAM_VALUES <- list(pos = c(0.01, 0.1, 0.5, 1, 2, 5, 10, 100), unit = c(0.01, 0.1, 0.25, 0.5, 0.75, 0.9, 0.99),
-                     int = c(1, 2, 5, 10, 100, 1000), big = c(10, 100, 1000, 10000))
+                     int = c(1, 2, 5, 10, 100, 1000), big = c(10, 100, 1000, 10000),
+                     real = c(-100, -2, 0, 0.5, 3, 100))
+
+# Græske bogstaver skrives som i opgaven (μ, σ, θ …) og læses som R-navne. π er ikke med: pi er konstanten
+MC_GREEK <- c("μ" = "mu", "σ" = "sigma", "θ" = "theta", "λ" = "lambda", "α" = "alpha", "β" = "beta",
+              "ρ" = "rho", "∈" = " in ", "ℝ" = "R")
+mc_greek <- function(text) {
+  if (!is.character(text)) return(text)
+  for (k in names(MC_GREEK)) text <- gsub(k, MC_GREEK[[k]], text, fixed = TRUE)
+  text
+}
 
 mc_lines <- function(text) {
   L <- trimws(strsplit(gsub("\r", "", text %||% ""), "\n", fixed = TRUE)[[1]])
@@ -212,7 +222,8 @@ mc_parse_scenario <- function(text) {
       # Engelske og danske nøgleord: in/i, integer/heltal, large/stor, independent/uafhængige, table/tabel
       kind <- if (grepl("^(>|>=|≥) ?0$", rest)) "pos" else if (grepl("^(i|in) \\(0, ?1\\)$", rest)) "unit"
               else if (grepl("^(heltal|integer) ?(>=|≥) ?1$", rest)) "int" else if (grepl("^(stor|large)$", rest)) "big"
-              else mc_stop(sprintf("The parameter '%s': write '> 0', 'in (0, 1)', 'integer >= 1' or 'large'.", m[2]))
+              else if (grepl("^((i|in) R|real|reel)$", rest)) "real"
+              else mc_stop(sprintf("The parameter '%s': write '> 0', 'in (0, 1)', 'in R', 'integer >= 1' or 'large'.", m[2]))
       out$params[[m[2]]] <- kind
     } else if (grepl("^(uafh(æ|ae)ngige|independent)\\s*:", ln)) {
       nms <- trimws(strsplit(sub("^[^:]*:", "", ln), ",", fixed = TRUE)[[1]])
