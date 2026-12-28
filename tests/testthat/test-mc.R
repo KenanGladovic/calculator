@@ -173,3 +173,13 @@ test_that("normalfordelte stikprøver med μ og σ som parametre (S23-type Opg 7
   expect_identical(unname(v[c("1", "3", "4")]), c("sand_alle", "falsk", "sand_alle"))
   expect_false(v[["7"]] == "falsk")
 })
+
+test_that("mc med en ukendt parameter (V24/25 Opg 5): svaret viser de sande udsagn, ikke \"Certainly true: none\"", {
+  sc <- paste("X ~ Geometric(theta)", "Y ~ Geometric(theta)", "Z ~ Geometric(theta)", "independent: X, Y, Z",
+              "parameter theta in (0, 1)", "U = 3*X - 3*Y + 2*Z", "V = 3*X + 2*Y + Z", sep = "\n")
+  r <- solve_mc(sc, "1: E(U/6) == 1/theta\n2: E(V/6) == 1/theta\n9: P(X > 8 | X > 5) == P(X > 3)", N = 1e5)
+  labs <- vapply(r$answers, `[[`, "", "label")
+  expect_false(any(grepl("Certainly true", labs)))
+  expect_identical(r$answers[[1]]$value, "\\text{(2), (9)}")
+  expect_match(r$notes[[1]], "\"(2), (9)\"", fixed = TRUE)
+})

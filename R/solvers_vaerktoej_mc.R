@@ -586,8 +586,12 @@ solve_mc <- function(scenario, claims_txt, N = 1e6, seed = 1) {
   tab <- do.call(rbind, rows)
   attr(tab, "align") <- "left"
   pick <- function(v) { nrs <- vapply(results, `[[`, "", "nr")[vapply(results, `[[`, "", "verdict") %in% v]; if (length(nrs)) paste(sprintf("(%s)", nrs), collapse = ", ") else "none" }
-  answers <- list(answer("\\text{Certainly true}", sprintf("\\text{%s}", pick("sand")), rel = ":"))
-  if (any(vapply(results, `[[`, "", "verdict") == "sand_alle")) answers <- c(answers,
+  # Med en ukendt parameter er de sande udsagn "true for all values tried". Så vises "Certainly true" kun,
+  # hvis nogle udsagn er sikkert sande, så svaret ikke ser ud til at være "none"
+  vs_all <- vapply(results, `[[`, "", "verdict")
+  answers <- if (any(vs_all == "sand") || !any(vs_all == "sand_alle"))
+    list(answer("\\text{Certainly true}", sprintf("\\text{%s}", pick("sand")), rel = ":")) else list()
+  if (any(vs_all == "sand_alle")) answers <- c(answers,
       list(answer("\\text{True for all values tried}", sprintf("\\text{%s}", pick("sand_alle")), rel = ":")))
   answers <- c(answers, list(answer("\\text{Certainly false}", sprintf("\\text{%s}", pick("falsk")), rel = ":")))
   if (any(vapply(results, `[[`, "", "verdict") %in% c("tvivl", "ikke", "fejl"))) {
@@ -598,8 +602,9 @@ solve_mc <- function(scenario, claims_txt, N = 1e6, seed = 1) {
   for (r in results) if (!is.null(r$param)) extra <- c(extra, list(list(title = sprintf("Statement (%s) for each parameter value", r$nr), df = r$param)))
   elapsed <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
   res <- new_result(answers, steps, table = tab,
-    notes = list(sprintf("Answer in the exam with the certainly true ones, e.g. \"%s\". Statements under \"Decide yourself\" must be assessed by hand. Simulations use seed %s and N = %s (%s seconds).",
-                         pick("sand"), seed, mc_fmtN(N), fmt_txt(round(elapsed, 1)))),
+    notes = list(sprintf("Answer in the exam with the %s, e.g. \"%s\". Statements under \"Decide yourself\" must be assessed by hand. Simulations use seed %s and N = %s (%s seconds).",
+                         if (any(vs_all == "sand_alle")) "certainly true ones and those true for all values tried" else "certainly true ones",
+                         pick(c("sand", "sand_alle")), seed, mc_fmtN(N), fmt_txt(round(elapsed, 1)))),
     code = c(sprintf("set.seed(%s); N <- %s", seed, format(N, scientific = FALSE)),
              "# Simulate the variables in the scenario, e.g. x <- rnorm(N, 2, 3), and check a statement such as mean(x^2)"))
   res$mc <- results
