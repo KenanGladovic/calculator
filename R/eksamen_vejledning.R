@@ -572,8 +572,9 @@ EKSAMEN_VEJLEDNING <- list(
              tip = "10.2 asks for the formula for any p. The page sets up the equations with p, \\(t_0 = 1 + (1 - p)t_0 + p t_1\\), \\(t_1 = 1 + (1 - p)t_0 + p t_2\\), \\(t_2 = 1 + (1 - p)t_0\\), and solves them: \\(t_0 = \\frac{1 + p + p^2}{p^3}\\), which is 14 for p = 0.5. Write the equations on the paper before the result (a system of equations may be solved in R or a CAS when it is set up).",
              svar = "\\(P(X_5 = 2 \\mid X_0 = 0) = 0.125\\) for p = 0.5, \\(t_0 = \\frac{1 + p + p^2}{p^3}\\) (14 for p = 0.5)")),
     `11` = ex_opg("Cov(X/Y, Y) with Y given by its CDF",
-      ex_del("jpdf", f = "1/3*exp(-x/3)*2*y", D = "x > 0, 0 < y < 1", spm = list(ex_q("cov", "x/y", "y")),
-             tip = "First the PDF of Y: \\(f_Y(y) = F_Y'(y) = 2y\\) on \\((0, 1)\\). X and Y are independent, so the joint PDF is the product \\(f_X(x) f_Y(y) = \\frac13 e^{-x/3} \\cdot 2y\\) (Exponential(1/3) has \\(f_X(x) = \\frac13 e^{-x/3}\\)). By hand: \\(\\text{Cov}(X/Y, Y) = E[X] - E[X]\\,E[1/Y]\\,E[Y]\\), because \\(X\\) is independent of \\(Y\\), with \\(E[X] = 3\\), \\(E[Y] = 2/3\\) and \\(E[1/Y] = \\int_0^1 \\frac{1}{y} 2y\\,dy = 2\\).",
+      ex_del("jpdf", mode = "uafh", X_kind = "dist", `X-dist` = "exponential", `X-par_lambda` = "1/3", Y_kind = "cdf",
+             Y_f = "y^2", Y_lo = "0", Y_hi = "1", spm = list(ex_q("cov", "x/y", "y")),
+             tip = "Choose X and Y are independent and given separately. X is a standard distribution, Y is given by its CDF on [0, 1]. The page checks that \\(F_Y\\) is a CDF and differentiates it: \\(f_Y(y) = 2y\\) on \\((0, 1)\\). X and Y are independent, so the joint PDF is the product \\(f_X(x) f_Y(y) = \\frac13 e^{-x/3} \\cdot 2y\\). It simplifies \\(\\frac{X}{Y} \\cdot Y = X\\) and uses \\(E[g(X)h(Y)] = E[g(X)]\\,E[h(Y)]\\) (Ugeseddel 8). By hand: \\(\\text{Cov}(X/Y, Y) = E[X] - E[X]\\,E[1/Y]\\,E[Y]\\), because \\(X\\) is independent of \\(Y\\), with \\(E[X] = 3\\), \\(E[Y] = 2/3\\) and \\(E[1/Y] = \\int_0^1 \\frac{1}{y} 2y\\,dy = 2\\).",
              svar = "\\(3 - 3 \\cdot 2 \\cdot \\frac{2}{3} = -1\\)"))
   ),
 

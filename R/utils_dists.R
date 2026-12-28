@@ -76,11 +76,12 @@ dist_choices <- function(disc = TRUE, cont = TRUE) {
   out
 }
 
-dist_name_tex <- function(dist, P) {
+# num: hvordan tallene skrives (val_tex giver brøker som \\frac{1}{3})
+dist_name_tex <- function(dist, P, num = fmt) {
   spec <- dist_spec(dist)
   base <- sub("\\(.*", "", sub(" –.*", "", spec$label))
   if (dist == "normal") base <- "N"
-  sprintf("\\text{%s}(%s)", base, paste(vapply(P, function(v) fmt(v), ""), collapse = ",\\ "))
+  sprintf("\\text{%s}(%s)", base, paste(vapply(P, function(v) num(v), ""), collapse = ",\\ "))
 }
 
 # P(a ≤ X ≤ b). For diskrete variable er begge grænser med.

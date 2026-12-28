@@ -100,27 +100,63 @@ mod_jpdf_ui <- function(id) {
   ns <- NS(id)
   calc_page(ns,
     tagList(
-      input_section("The joint PDF",
-        textInput(ns("f"), "f(x, y) =", "2*(x + y)"),
-        textInput(ns("D"), "on the joint range R_XY (where f > 0)", "0 < y < x < 1"),
+      input_section("What is given?",
+        radioButtons(ns("mode"), NULL, c("The joint PDF f(x, y)" = "simultan",
+                                         "X and Y are independent and given separately" = "uafh"))),
+      conditionalPanel(cond_js(ns, "mode", "simultan"),
+        input_section("The joint PDF",
+          textInput(ns("f"), "f(x, y) =", "2*(x + y)"),
+          textInput(ns("D"), "on the joint range R_XY (where f > 0)", "0 < y < x < 1"),
+          tags$p(class = "input-hint",
+                 "Write R_XY as in the exam, e.g. 0 <= y <= x^2, 0 <= x <= 1 or x^2 + y^2 <= 1, x >= 0. A comma means and. Unknown constant: write c."),
+          selectInput(ns("order"), "Order of integration",
+                      c("Automatic" = "auto", "dy dx (x outermost)" = "dydx", "dx dy (y outermost)" = "dxdy")))),
+      conditionalPanel(cond_js(ns, "mode", "uafh"),
+        input_section("X", indep_var_ui(ns, "X", "dist", "1/3*exp(-x/3)", "0", "Inf")),
+        input_section("Y (independent of X)", indep_var_ui(ns, "Y", "cdf", "y^2", "0", "1")),
         tags$p(class = "input-hint",
-               "Write R_XY as in the exam, e.g. 0 <= y <= x^2, 0 <= x <= 1 or x^2 + y^2 <= 1, x >= 0. A comma means and. Unknown constant: write c."),
-        selectInput(ns("order"), "Order of integration",
-                    c("Automatic" = "auto", "dy dx (x outermost)" = "dydx", "dx dy (y outermost)" = "dxdy"))),
+               "Write the PDF or CDF on its range (From–To) in x for X and in y for Y. Infinity: Inf.")),
       input_section("Questions",
         question_rows_ui(ns, JPDF_QUESTIONS, defaults = list(list(type = "expect", a = "x*y")),
           hint = "The marginals and independence are always given. Events are written as inequalities in x and y, e.g. y <= 2*x^2.")),
       input_hint
     ),
     note_ids = c("simultan-pdf", "omraade", "betinget-pdf", "uafh-to", "uafh-generelt", "lotus-to", "kovarians"),
-    intro = "For problems with a joint PDF \\(f_{X,Y}(x, y)\\) on its joint range \\(R_{XY}\\). Finds \\(c\\), the marginal PDFs and independence, and computes \\(P(A)\\), \\(E[g(X, Y)]\\) and conditional PDFs as double integrals with limits and a sketch of the region of integration \\(D = R_{XY} \\cap A\\)."
+    intro = "For problems with a joint PDF \\(f_{X,Y}(x, y)\\) on its joint range \\(R_{XY}\\). Finds \\(c\\), the marginal PDFs and independence, and computes \\(P(A)\\), \\(E[g(X, Y)]\\) and conditional PDFs as double integrals with limits and a sketch of the region of integration \\(D = R_{XY} \\cap A\\). If \\(X\\) and \\(Y\\) are independent and given separately (a standard distribution, a PDF or a CDF), the joint PDF is the product, and \\(E[g(X)h(Y)] = E[g(X)]\\,E[h(Y)]\\) is used."
   )
+}
+
+# Én uafhængig variabel: standardfordeling, PDF eller CDF på et interval
+indep_var_ui <- function(ns, V, kind, f, lo, hi) {
+  k <- paste0(V, "_kind")
+  tagList(
+    selectInput(ns(k), sprintf("%s is given by", V),
+                c("A standard distribution" = "dist", "Its PDF" = "pdf", "Its CDF" = "cdf"), selected = kind),
+    conditionalPanel(cond_js(ns, k, "dist"), dist_picker_ui(ns(V), NULL, selected = "exponential", disc = FALSE)),
+    conditionalPanel(cond_js(ns, k, "dist", negate = TRUE),
+      textInput(ns(paste0(V, "_f")), sprintf("f_%s or F_%s in %s", V, V, tolower(V)), f),
+      layout_columns(col_widths = c(6, 6), num_input(ns(paste0(V, "_lo")), "From", lo),
+                     num_input(ns(paste0(V, "_hi")), "To", hi))))
 }
 
 mod_jpdf_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     qs <- question_rows_server(input, session, JPDF_QUESTIONS, n_default = 1)
-    res <- reactive(safe_solve(solve_joint_pdf(input$f, input$D, qs(), order = input$order %||% "auto"))) |> debounce(500)
+    dX <- dist_picker_server("X", defaults = list(lambda = "1/3"), selected = "exponential")
+    dY <- dist_picker_server("Y", defaults = list(lambda = "1"), selected = "exponential")
+    spec_of <- function(V, d) {
+      kind <- input[[paste0(V, "_kind")]] %||% "dist"
+      if (kind == "dist") return(d())
+      list(kind = kind, f = input[[paste0(V, "_f")]], lo = parse_num(input[[paste0(V, "_lo")]], sprintf("%s: From", V)),
+           hi = parse_num(input[[paste0(V, "_hi")]], sprintf("%s: To", V)))
+    }
+    res <- reactive(safe_solve({
+      if (identical(input$mode, "uafh")) {
+        solve_joint_indep(spec_of("X", dX), spec_of("Y", dY), qs(), order = input$order %||% "auto")
+      } else {
+        solve_joint_pdf(input$f, input$D, qs(), order = input$order %||% "auto")
+      }
+    })) |> debounce(500)
     bind_result(output, res)
   })
 }
