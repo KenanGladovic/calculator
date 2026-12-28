@@ -52,13 +52,20 @@ parse_markov <- function(text, states_txt = "", consts = list()) {
     miss <- setdiff(seen, states)
     if (length(miss)) stop(sprintf("The state %s appears in an arrow, but not in the list of states.", miss[1]), call. = FALSE)
     P <- matrix(0, length(states), length(states))
-    for (a in arrows) P[match(a$from, states), match(a$to, states)] <- P[match(a$from, states), match(a$to, states)] + a$p
+    cells <- matrix("0", length(states), length(states))
+    for (k in seq_along(arrows)) {
+      a <- arrows[[k]]; i <- match(a$from, states); j <- match(a$to, states)
+      P[i, j] <- P[i, j] + a$p
+      txt <- regmatches(lines[k], regexec("^\\S+\\s*->\\s*\\S+?\\s*[:=,[:space:]]\\s*(.+)$", lines[k]))[[1]][2]
+      cells[i, j] <- if (cells[i, j] == "0") txt else sprintf("%s + (%s)", cells[i, j], txt)
+    }
   } else {
     rows <- lapply(seq_along(lines), function(i) {
       ln <- lines[i]
       comma_dec <- grepl("[[:space:]]", ln) && !grepl(",[[:space:]]|[[:space:]],", ln) && grepl("[0-9],[0-9]", ln)
       parts <- if (comma_dec) strsplit(gsub(",", ".", ln, fixed = TRUE), "[[:space:]]+")[[1]] else strsplit(ln, "[,[:space:]]+")[[1]]
-      vapply(parts[nzchar(parts)], function(p) num(p, sprintf("Row %d", i)), numeric(1))
+      parts <- parts[nzchar(parts)]
+      structure(vapply(parts, function(p) num(p, sprintf("Row %d", i)), numeric(1)), txt = parts)
     })
     r <- length(rows)
     bad <- which(lengths(rows) != r)
@@ -67,12 +74,32 @@ parse_markov <- function(text, states_txt = "", consts = list()) {
            call. = FALSE)
     }
     P <- matrix(unlist(rows), nrow = r, byrow = TRUE)
+    cells <- matrix(unlist(lapply(rows, attr, "txt")), nrow = r, byrow = TRUE)
     states <- if (length(given)) given else as.character(seq_len(r))
     if (length(states) != r) stop(sprintf("There are %d states, but the matrix has %d rows.", length(states), r), call. = FALSE)
   }
   if (anyDuplicated(states)) stop("Two states have the same name.", call. = FALSE)
   # fractions: tallene er tastet som brøker, så de også vises som brøker. arrows: matricen er tastet som pile
-  list(P = P, states = states, fractions = any(grepl("/", lines, fixed = TRUE)), arrows = any(grepl("->", lines, fixed = TRUE)))
+  # cells: tallene som tastet, så en parameter (fx 1-p) kan regnes symbolsk med markov_sym()
+  list(P = P, states = states, fractions = any(grepl("/", lines, fixed = TRUE)), arrows = any(grepl("->", lines, fixed = TRUE)),
+       cells = cells)
+}
+
+# Står en parameter fra feltet Parameter i matricen (fx "1-p"), regnes kæden også symbolsk i den
+# (R/motor_rationel.R). Giver NULL med rene tal, eller når flere parametre står i matricen.
+# Ellers list(par, M = matricen som polynomier (liste-matrix), value = parameterens værdi)
+markov_sym <- function(cells, consts) {
+  if (!length(consts) || is.null(cells)) return(NULL)
+  used <- names(consts)[vapply(names(consts), function(nm) any(grepl(sprintf("\\b%s\\b", nm), cells, perl = TRUE)), logical(1))]
+  if (length(used) != 1) return(NULL)
+  par <- used
+  r <- nrow(cells)
+  M <- matrix(list(), r, r)
+  for (i in seq_len(r)) for (j in seq_len(r)) {
+    e <- parse_safe(gsub(",", ".", cells[i, j], fixed = TRUE), par)
+    M[[i, j]] <- tryCatch(rp_of(e, par), error = function(err) stop(sprintf("Row %d: %s", i, conditionMessage(err)), call. = FALSE))
+  }
+  list(par = par, M = M, value = consts[[par]])
 }
 
 # Startfordelingen: en liste med én sandsynlighed pr. tilstand, eller "X0 = 2" / "2" for en fast start
@@ -283,7 +310,9 @@ pn_code <- function(n, r, paren = FALSE) {
 
 # fractions: P er tastet som brøker (vis brøker). arrows: P er tastet som pile fra et diagram.
 # pi0 kan have attributterne t (tidspunktet, startfordelingen gælder) og missing (pladsen, der var ?)
-solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fractions = FALSE, arrows = FALSE) {
+# sym: matricen med en parameter fra markov_sym(). Så vises P, rækkesummerne og ligningssystemerne også symbolsk,
+# løsningerne forkortes og faktoriseres, og parameterens værdi sættes ind til sammenligning med tallene
+solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fractions = FALSE, arrows = FALSE, sym = NULL) {
   frac <- isTRUE(fractions) || isTRUE(attr(pi0, "fractions"))
   old_frac <- MK_OPT$frac; MK_OPT$frac <- frac; on.exit(MK_OPT$frac <- old_frac, add = TRUE)
   t0 <- as.integer(attr(pi0, "t") %||% 0L)
@@ -321,6 +350,62 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fract
   n_p_code <- length(code)
   answers <- list()
   extra <- list()
+
+  # Symbolsk: P med parameteren, rækkesummerne og hjælpere til ligningssystemerne ---------------------
+  sym_steps <- list()
+  if (!is.null(sym)) {
+    v <- sym$par; M <- sym$M; pv <- sym$value
+    sym_mat <- sprintf("\\begin{bmatrix} %s \\end{bmatrix}", paste(vapply(seq_len(r), function(i) {
+      paste(vapply(seq_len(r), function(j) rp_tex(M[[i, j]], v), ""), collapse = " & ")
+    }, ""), collapse = " \\\\ "))
+    sums <- vapply(seq_len(r), function(i) {
+      tot <- Reduce(rp_add, M[i, ], rp_const(0))
+      if (!(rp_is_const(tot) && abs(rp_eval(tot, 0) - 1) < 1e-12)) {
+        stop(sprintf("Row %d (state %s) sums to %s, not 1 for all %s.", i, states[i], gsub("\\\\frac\\{([^}]*)\\}\\{([^}]*)\\}", "\\1/\\2", rp_tex(tot, v)), v), call. = FALSE)
+      }
+      nz <- Filter(Negate(rp_is_zero), M[i, ])
+      sprintf("\\text{row } %s: &\\quad %s = 1", states[i], paste(vapply(nz, function(x) rp_coef_tex(x, v), ""), collapse = " + "))
+    }, "")
+    sym_steps <- list(
+      step(sprintf("The transition matrix with the parameter \\(%s\\) %s: row = the state the chain is in, column = the state it goes to. The state space is \\(S = %s\\):",
+                   v, ref("mk_matrix"), set_tex(rep(TRUE, r))), sprintf("P = %s", sym_mat)),
+      step(sprintf("Check symbolically that each row sums to 1 for all \\(%s\\), not only for \\(%s = %s\\):", v, v, val_tex(pv)),
+           sprintf("\\begin{aligned} %s \\end{aligned}", paste(sums, collapse = " \\\\ "))))
+    steps[[1]]$text <- sprintf("With \\(%s = %s\\) the matrix is as below. Which transitions are possible, the classes and the period are read from it, and they are the same for all \\(%s\\) that give the same zeros. The formulas below hold for all such \\(%s\\):",
+                               v, val_tex(pv), v, v)
+  }
+  # Koefficienten foran en ukendt: (1 - p)\,t_{0}, eller kun t_{0}, når den er 1
+  # at: tilstanden, den ukendte hører til (standard k; for π_j = Σ p_ij π_i er det i)
+  sym_term <- function(i, k, name, at = k) {
+    x <- M[[i, k]]
+    if (rp_is_const(x) && rp_eval(x, 0) == 1) sprintf("%s_{%s}", name, states[at]) else sprintf("%s\\,%s_{%s}", rp_coef_tex(x, v), name, states[at])
+  }
+  # (I − Q) x = b for de ukendte u: koefficienten for x_k i ligningen for x_i er M[i, k], b_i er rhs(i)
+  sym_linear <- function(u, rhs) {
+    n <- length(u)
+    A <- matrix(list(), n, n)
+    for (a in seq_len(n)) for (b in seq_len(n)) A[[a, b]] <- rp_sub(rp_const(as.numeric(a == b)), M[[u[a], u[b]]])
+    rp_solve(A, lapply(u, rhs))
+  }
+  # Trinene efter ligningerne: løsningen, forkortet og faktoriseret, og værdien sat ind mod tallene
+  sym_result_steps <- function(names, sol, num) {
+    raw <- vapply(sol$raw, function(f) rf_expanded_tex(f, v), "")
+    fac <- vapply(sol$sol, function(f) rf_tex(f, v), "")
+    at <- vapply(sol$sol, function(f) rf_eval(f, pv), 0)
+    ok <- all(abs(at - num) < 1e-8 * pmax(1, abs(num)))
+    out <- list(step(sprintf("Solve the system of equations in \\(%s\\) (Cramer's rule; a system of equations may be solved in R or a CAS when it is set up, Ugeseddel 7):", v),
+                     paste(sprintf("%s = %s", names, raw), collapse = ", \\quad ")))
+    if (!identical(raw, fac)) {
+      out <- c(out, list(step("Cancel the common factors in the numerator and the denominator, and factorize:",
+                              paste(sprintf("%s = %s", names, fac), collapse = ", \\quad "))))
+    }
+    c(out, list(step(sprintf("Insert \\(%s = %s\\) in the formulas, and compare with the numerical solution%s:", v, val_tex(pv),
+                             if (ok) " (they agree)" else ". They do not agree, so trust the numbers and check the matrix"),
+                     sprintf("\\begin{gathered} %s \\end{gathered}",
+                             paste(sprintf("%s = %s = %s \\quad (\\text{numerically } %s)", names, rf_subst_tex(fac, v, pv),
+                                           vapply(at, mk_exact_tex, ""), vapply(num, mk_exact_tex, "")), collapse = " \\\\ ")))))
+  }
+  sym_code <- function(lab, f) sprintf("%s <- %s; (%s)/(%s)   # %s as a formula in %s", v, rnum(pv), ip_r(f$n, v), ip_r(f$d, v), lab, v)
 
   # Klasser, rekurrent/transient, periode ---------------------------------------------------------
   cls_members <- lapply(seq_len(st$n_cls), function(k) st$cls == k)
@@ -384,14 +469,38 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fract
     sprintf("\\begin{aligned} %s \\\\ %s &= 1 \\end{aligned}", paste(eqs, collapse = " \\\\ "),
             paste(sprintf("\\pi_{%s}", states), collapse = " + ")))))
   pi_names <- sprintf("\\left(%s\\right)", paste(sprintf("\\pi_{%s}", states), collapse = ",\\ "))
+  pi_sym <- NULL
+  if (!is.null(sym)) {
+    eqs_s <- vapply(seq_len(r), function(j) {
+      k <- which(P[, j] > 1e-14)
+      sprintf("\\pi_{%s} &= %s", states[j], if (!length(k)) "0" else paste(vapply(k, function(i) sym_term(i, j, "\\pi", at = i), ""), collapse = " + "))
+    }, "")
+    steps[[length(steps)]]$tex <- sprintf("\\begin{aligned} %s \\\\ %s &= 1 \\end{aligned}", paste(eqs_s, collapse = " \\\\ "),
+                                          paste(sprintf("\\pi_{%s}", states), collapse = " + "))
+  }
   if (length(rec) == 1) {
     pi <- stat[[1]]
+    if (!is.null(sym)) {
+      m <- which(cls_members[[rec[1]]]); n <- length(m)
+      A <- matrix(list(), n, n)
+      for (a in seq_len(n)) for (b in seq_len(n)) {
+        A[[a, b]] <- if (a < n) rp_sub(M[[m[b], m[a]]], rp_const(as.numeric(a == b))) else rp_const(1)
+      }
+      sol <- rp_solve(A, c(rep(list(rp_const(0)), n - 1), list(rp_const(1))))
+      pi_sym <- vector("list", r); for (a in seq_len(n)) pi_sym[[m[a]]] <- sol$sol[[a]]
+      steps <- c(steps, sym_result_steps(sprintf("\\pi_{%s}", states[m]), sol, pi[m]))
+    }
     steps <- c(steps, list(step(
       if (irreducible) "The chain is finite and irreducible, so the system has exactly one solution: the stationary distribution is unique."
       else "There is exactly one recurrent class, so the system has exactly one solution (the transient states get probability 0): the stationary distribution is unique.",
       sprintf("\\pi = %s = %s", pi_names, vec_exact_tex(pi)))))
     answers <- c(answers, list(answer(sprintf("\\pi = %s", pi_names), vec_exact_tex(pi)),
                                answer("\\text{Stationary distribution unique}", "\\text{yes}", rel = ":")))
+    if (!is.null(pi_sym)) {
+      answers <- c(answers, list(answer(sprintf("\\pi(%s)", v), sprintf("\\left(%s\\right)", paste(vapply(seq_len(r), function(j) {
+        if (is.null(pi_sym[[j]])) "0" else rf_tex(pi_sym[[j]], v)
+      }, ""), collapse = ",\\ ")))))
+    }
   } else {
     pi <- NULL
     steps <- c(steps, list(step(
@@ -655,6 +764,14 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fract
       answers <- c(answers, list(answer(sprintf("r_{%s}", states[l]), val, exact = FALSE, exact_tex = mk_exact(val))))
       code <- c(code, markov_stationary_code(P, unique = TRUE, irreducible = FALSE)[1:4],
                 sprintf("1 / pi[%d]   # r_%s", l, states[l]))
+      if (!is.null(pi_sym)) {
+        rs <- rf_inv(pi_sym[[l]])
+        steps <- c(steps, list(step(sprintf("With the parameter \\(%s\\): \\(\\pi_{%s}\\) from the stationary distribution (found below), turned upside down:", v, states[l]),
+          sprintf("r_{%s} = \\frac{1}{\\pi_{%s}} = \\frac{1}{%s}, \\qquad r_{%s} = %s, \\qquad r_{%s}\\big|_{%s = %s} = %s", states[l], states[l], rf_tex(pi_sym[[l]], v),
+                  states[l], rf_tex(rs, v), states[l], v, val_tex(pv), mk_exact_tex(rf_eval(rs, pv))))))
+        answers <- c(answers, list(answer(sprintf("r_{%s}(%s)", states[l], v), rf_tex(rs, v))))
+        code <- c(code, sym_code(sprintf("r_%s", states[l]), rs))
+      }
     } else if (qq$type %in% c("ret", "hit")) {
       if (qq$type == "ret") { l <- idx(a, "The state"); from <- l } else { from <- idx(a, "From"); l <- idx(b, "To") }
       if (qq$type == "hit" && from == l) stop("From and to are the same state. Choose \"Mean return time to a state\".", call. = FALSE)
@@ -665,15 +782,31 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fract
         k <- which(P[i, ] > 1e-14 & !target)
         sprintf("t_{%s} &= 1%s", states[i], if (length(k)) paste0(" + ", paste(vapply(k, function(m) sprintf("%s\\,t_{%s}", mk_tex(P[i, m]), states[m]), ""), collapse = " + ")) else "")
       }, "")
-      steps <- c(steps, list(step(
-        sprintf("Mean hitting time of state %s %s: let \\(t_i\\) be the expected number of steps until the chain is in %s for the first time, when it starts in \\(i\\). Then \\(t_{%s} = 0\\), and one step forward (the law of total probability) gives \\(t_i = 1 + \\sum_k p_{ik} t_k\\):",
-                states[l], ref("mk_hit"), states[l], states[l]),
-        sprintf("\\begin{aligned} %s \\end{aligned}", paste(eq, collapse = " \\\\ "))),
-        step("Solve the system of equations:", paste(vapply(others, function(i) sprintf("t_{%s} = %s", states[i], mk_exact_tex(H$t[i])), ""), collapse = ", \\quad "))))
+      hit_txt <- sprintf("Mean hitting time of state %s %s: let \\(t_i\\) be the expected number of steps until the chain is in %s for the first time, when it starts in \\(i\\). Then \\(t_{%s} = 0\\), and one step forward (the law of total probability) gives \\(t_i = 1 + \\sum_k p_{ik} t_k\\):",
+                         states[l], ref("mk_hit"), states[l], states[l])
+      u <- others[is.finite(H$t[others])]
+      if (!is.null(sym) && length(u) && length(u) == length(others)) {
+        eq_s <- vapply(u, function(i) {
+          k <- which(P[i, ] > 1e-14 & !target)
+          sprintf("t_{%s} &= 1%s", states[i], if (length(k)) paste0(" + ", paste(vapply(k, function(m) sym_term(i, m, "t"), ""), collapse = " + ")) else "")
+        }, "")
+        sol <- sym_linear(u, function(i) rp_const(1))
+        steps <- c(steps, list(step(hit_txt, sprintf("\\begin{aligned} %s \\end{aligned}", paste(eq_s, collapse = " \\\\ ")))),
+                   sym_result_steps(sprintf("t_{%s}", states[u]), sol, H$t[u]))
+        if (qq$type == "hit") {
+          f <- sol$sol[[match(from, u)]]
+          sym_ans <- list(answer(sprintf("t_{%s \\to %s}(%s)", states[from], states[l], v), rf_tex(f, v)))
+          code <- c(code, sym_code(sprintf("t_%s", states[from]), f))
+        } else sym_ans <- list()
+      } else {
+        sym_ans <- list()
+        steps <- c(steps, list(step(hit_txt, sprintf("\\begin{aligned} %s \\end{aligned}", paste(eq, collapse = " \\\\ "))),
+          step("Solve the system of equations:", paste(vapply(others, function(i) sprintf("t_{%s} = %s", states[i], mk_exact_tex(H$t[i])), ""), collapse = ", \\quad "))))
+      }
       if (qq$type == "hit") {
         val <- H$t[from]
         answers <- c(answers, list(answer(sprintf("t_{%s \\to %s}", states[from], states[l]), val, exact = FALSE,
-                                          exact_tex = mk_exact(val))))
+                                          exact_tex = mk_exact(val))), sym_ans)
       } else {
         k <- which(P[l, ] > 1e-14)
         val <- 1 + sum(P[l, k] * H$t[k])
@@ -696,15 +829,32 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fract
         sprintf("a_{%s} &= %s", states[i], paste(vapply(k, function(m) sprintf("%s\\,a_{%s}", mk_tex(P[i, m]), states[m]), ""), collapse = " + "))
       }, "")
       zero <- which(!target & !H$can)
+      if (!is.null(sym) && length(unknown)) {
+        eq <- vapply(unknown, function(i) {
+          k <- which(P[i, ] > 1e-14)
+          sprintf("a_{%s} &= %s", states[i], paste(vapply(k, function(m) sym_term(i, m, "a"), ""), collapse = " + "))
+        }, "")
+      }
       steps <- c(steps, list(step(
         sprintf("The probability of reaching state %s %s: let \\(a_i\\) be the probability of ever getting to %s when the chain starts in \\(i\\). Then \\(a_{%s} = 1\\)%s, and one step forward (the law of total probability) gives \\(a_i = \\sum_k p_{ik} a_k\\):",
                 states[l], ref("mk_absorb"), states[l], states[l],
                 if (length(zero)) sprintf(", \\(a_i = 0\\) for \\(i \\in %s\\) (from there %s cannot be reached)", set_tex(seq_len(r) %in% zero), states[l]) else ""),
         if (length(eq)) sprintf("\\begin{aligned} %s \\end{aligned}", paste(eq, collapse = " \\\\ ")) else sprintf("a_{%s} = 1", states[l])),
-        if (length(unknown)) step("Solve the system of equations:", paste(vapply(unknown, function(i) sprintf("a_{%s} = %s", states[i], mk_exact_tex(H$h[i])), ""), collapse = ", \\quad "))))
+        if (length(unknown) && is.null(sym)) step("Solve the system of equations:", paste(vapply(unknown, function(i) sprintf("a_{%s} = %s", states[i], mk_exact_tex(H$h[i])), ""), collapse = ", \\quad "))))
+      if (!is.null(sym) && length(unknown)) {
+        sol <- sym_linear(unknown, function(i) M[[i, l]])
+        steps <- c(steps, sym_result_steps(sprintf("a_{%s}", states[unknown]), sol, H$h[unknown]))
+      }
       show <- if (is.na(from)) unknown else from
-      for (i in show) answers <- c(answers, list(answer(sprintf("a_{%s \\to %s}", states[i], states[l]), H$h[i], exact = FALSE,
-                                                        exact_tex = mk_exact(H$h[i]))))
+      for (i in show) {
+        answers <- c(answers, list(answer(sprintf("a_{%s \\to %s}", states[i], states[l]), H$h[i], exact = FALSE,
+                                          exact_tex = mk_exact(H$h[i]))))
+        if (!is.null(sym) && i %in% unknown) {
+          f <- sol$sol[[match(i, unknown)]]
+          answers <- c(answers, list(answer(sprintf("a_{%s \\to %s}(%s)", states[i], states[l], v), rf_tex(f, v))))
+          code <- c(code, sym_code(sprintf("a_%s", states[i]), f))
+        }
+      }
       if (length(unknown)) {
         code <- c(code, sprintf("# The probability of reaching state %s: (I - Q) a = R, Q = P between the states that can reach %s", states[l], states[l]),
                   sprintf("u <- c(%s); a <- solve(diag(%d) - P[u, u], P[u, %d]); a", paste(unknown, collapse = ", "), length(unknown), l))
@@ -719,14 +869,29 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fract
         k <- which(P[i, ] > 1e-14 & !target)
         sprintf("t_{%s} &= 1%s", states[i], if (length(k)) paste0(" + ", paste(vapply(k, function(m) sprintf("%s\\,t_{%s}", mk_tex(P[i, m]), states[m]), ""), collapse = " + ")) else "")
       }, "")
+      if (!is.null(sym)) {
+        eq <- vapply(tr, function(i) {
+          k <- which(P[i, ] > 1e-14 & !target)
+          sprintf("t_{%s} &= 1%s", states[i], if (length(k)) paste0(" + ", paste(vapply(k, function(m) sym_term(i, m, "t"), ""), collapse = " + ")) else "")
+        }, "")
+      }
       steps <- c(steps, list(step(
         sprintf("Expected time to absorption %s: let \\(t_i\\) be the expected number of steps until the chain leaves the transient states \\(%s\\). For the recurrent states \\(t_i = 0\\), and for the transient ones \\(t_i = 1 + \\sum_k p_{ik} t_k\\):",
                 ref("mk_hit"), set_tex(!target)),
         sprintf("\\begin{aligned} %s \\end{aligned}", paste(eq, collapse = " \\\\ "))),
-        step("Solve the system of equations. The time is finite, so the chain is absorbed with probability 1:",
+        if (is.null(sym)) step("Solve the system of equations. The time is finite, so the chain is absorbed with probability 1:",
              paste(vapply(tr, function(i) sprintf("t_{%s} = %s", states[i], mk_exact_tex(H$t[i])), ""), collapse = ", \\quad "))))
       answers <- c(answers, list(answer(sprintf("t_{%s}", states[from]), H$t[from], exact = FALSE,
                                         exact_tex = mk_exact(H$t[from]))))
+      if (!is.null(sym)) {
+        sol <- sym_linear(tr, function(i) rp_const(1))
+        steps <- c(steps, sym_result_steps(sprintf("t_{%s}", states[tr]), sol, H$t[tr]))
+        if (from %in% tr) {
+          f <- sol$sol[[match(from, tr)]]
+          answers <- c(answers, list(answer(sprintf("t_{%s}(%s)", states[from], v), rf_tex(f, v))))
+          code <- c(code, sym_code(sprintf("t_%s", states[from]), f))
+        }
+      }
       code <- c(code, "# Expected time to absorption: (I - Q) t = 1, Q = P between the transient states",
                 sprintf("tr <- c(%s); solve(diag(%d) - P[tr, tr], rep(1, %d))", paste(tr, collapse = ", "), length(tr), length(tr)))
     } else if (qq$type == "power") {
@@ -747,7 +912,7 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fract
   # Trinnet med P og koden for P bliver dog stående øverst, fordi alt andet bygger på dem
   chain_ans <- seq_len(n_chain_ans); chain_steps <- seq_len(n_chain_steps); chain_code <- seq_len(n_chain_code)
   answers <- c(answers[-chain_ans], answers[chain_ans])
-  steps <- c(steps[1], start_steps, steps[-chain_steps], steps[chain_steps][-1])
+  steps <- c(sym_steps, steps[1], start_steps, steps[-chain_steps], steps[chain_steps][-1])
   code <- c(code[seq_len(n_p_code)], code[-chain_code], code[chain_code][-seq_len(n_p_code)])
   # Har et spørgsmål allerede regnet pi ud (middelventetid), gentages A, b og solve ikke
   code <- code[!(duplicated(code) & (startsWith(code, "A <- ") | startsWith(code, "b <- ") | code == "pi <- solve(A, b)" |

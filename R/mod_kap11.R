@@ -8,7 +8,7 @@ mod_markov_ui <- function(id) {
         textAreaInput(ns("P"), "P: one row per state", "0 0.5 0.5\n0.1 0 0.9\n0.8 0.2 0", rows = 4,
                       resize = "vertical"),
         tags$p(class = "input-hint",
-               "Numbers separated by spaces, fractions as 1/3. From a diagram: write one arrow per line, e.g. 1 -> 2: 0.4."),
+               "Numbers separated by spaces, fractions as 1/3. From a diagram: write one arrow per line, e.g. 1 -> 2: 0.4. With a parameter: write e.g. 1-p and p in the matrix and p = 0.5 under Parameter, then the formulas in p are also shown."),
         layout_columns(col_widths = c(6, 6),
           textInput(ns("states"), "States", "", placeholder = "empty: 1, 2, 3 …"),
           textInput(ns("consts"), "Parameter", "", placeholder = "e.g. p = 0.5")),
@@ -28,8 +28,10 @@ mod_markov_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     qs <- question_rows_server(input, session, MARKOV_QUESTIONS, n_default = 1)
     res <- reactive(safe_solve({
-      m <- parse_markov(input$P, input$states, parse_consts(input$consts))
-      solve_markov(m$P, m$states, parse_markov_start(input$start, m$states), qs(), fractions = m$fractions, arrows = m$arrows)
+      cs <- parse_consts(input$consts)
+      m <- parse_markov(input$P, input$states, cs)
+      solve_markov(m$P, m$states, parse_markov_start(input$start, m$states), qs(), fractions = m$fractions, arrows = m$arrows,
+                   sym = markov_sym(m$cells, cs))
     })) |> debounce(400)
     bind_result(output, res)
   })

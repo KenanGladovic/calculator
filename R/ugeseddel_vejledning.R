@@ -834,7 +834,7 @@ Hvis insektet er i hvile, er der sandsynlighed \(p\) for at det vågner op og be
                dele = c("Opskriv overgangsmatricen for den ovenfor beskrevne Markovkæde og angiv den stationære fordeling.",
                         r"(For hver af de tre tilstande er der et energiforbrug: der er energiforbrug 1 for ‘1:hvile’, energiforbrug 2 for ‘2:svag aktivitet’ og energiforbrug 3 for ‘3:stærk aktivitet’. Der er også et energiindtag for hver af tilstandene, der er 0 for tilstand ‘1:hvile’, 2 for tilstand ‘2:svag aktivitet’, og 4 for tilstand ‘3:stærk aktivitet’. Find den værdi af \(p\) der gør, at middelenergiforbruget er lig med middelenergiindtaget i det lange løb.)")),
       ex_del("markov", P = "1-p p 0\n1-p 0 p\n1-p 0 p", consts = "p = (sqrt(5) - 1)/2",
-             indsat = r"(The problem holds for all p, but the page computes with a number. Here \(p = (\sqrt5 - 1)/2 \approx 0.618\), the answer to b, so you can check that \(\pi_1 = \pi_3\). Try e.g. p = 0.5 to check your formula from a.)",
+             indsat = r"(The page shows the stationary distribution as formulas in p (for a), and the numbers with \(p = (\sqrt5 - 1)/2 \approx 0.618\), the answer to b, so you can check that \(\pi_1 = \pi_3\).)",
              eksempel = "consts",
              tip = r"(b: in the long run the chain is in state j a fraction \(\pi_j\) of the time. Consumption \(\pi_1 + 2\pi_2 + 3\pi_3\) equals intake \(2\pi_2 + 4\pi_3\) exactly when \(\pi_1 = \pi_3\), i.e. \(1 - p = p^2\).)"),
       fra_seddel = r"(Hint: svaret er \(p = (\sqrt 5 - 1)/2\).)",
