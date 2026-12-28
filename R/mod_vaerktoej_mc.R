@@ -41,6 +41,7 @@ mod_mc_ui <- function(id) {
           c("or, and", "P(X == 2 or Y == -1)   P(X > 0 and Y > 0)"),
           c("distribution", "X - Y ~ N(2, 8)   Y ~ Bernoulli(1/2)"),
           c("Cov, correlation, quantile", "Cov(X, Y) < 0   cor(X, Z) > 0   quantile(Z, 0.5) == 0"),
+          c("positively, negatively correlated, uncorrelated", "cor(X, Y) > 0   cor(X, Y) < 0   cor(X, Y) == 0"),
           c("independent, same distribution", "independent(X, Y)   same(X, Y/2)"),
           c("continuous, discrete", "continuous(X^2 + Y^2)   discrete(W)"),
           c("range", "R(Z) == {0, 1, 2, 4}   R(X) == (0, Inf)"),
