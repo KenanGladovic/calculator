@@ -98,12 +98,12 @@ Remember "0 otherwise" and the range $R_X$ in the answer.
 
 Problems such as "Compute $P(Y \le 2X^2)$. Make a sketch showing the region of integration" are solved like this:
 
-1. Draw the region $D$ where $f > 0$, and the event $A$. The region of integration is $D \cap A$.
+1. Draw the joint range $R_{XY}$, the region where $f > 0$ ([IPSR] 5.2.1), and the event $A = \{(x, y) : \text{the event holds}\}$. The region of integration is $D = R_{XY} \cap A$, and $P(A) = \iint_D f(x, y)\,dA$.
 2. Choose the outer variable. Its limits are numbers. The limits of the inner variable are functions of the outer one: for fixed $x$, $y$ goes from the **largest** lower limit to the **smallest** upper limit.
-3. If it changes which limit is the largest (e.g. $2x^2$ and $x$ intersect at $x = 1/2$), split the integral in two.
+3. Find the corners of $D$: set two boundary curves equal and solve, e.g. $2x^2 = x \Rightarrow x = 0$ or $x = 1/2$, which gives $(0, 0)$ and $(1/2, 1/2)$. If it changes which limit is the largest at such a point, split the integral in two.
 4. Compute the inner integral with the outer variable as a constant, then the outer one.
 
-Example, $D = \{0 \le y \le x \le 1\}$ and $A = \{y \le 2x^2\}$:
+Example, $R_{XY} = \{0 \le y \le x \le 1\}$ and $A = \{y \le 2x^2\}$:
 
 $$P(Y \le 2X^2) = \int_0^{1/2} \int_0^{2x^2} f\,dy\,dx + \int_{1/2}^1 \int_0^{x} f\,dy\,dx.$$
 
@@ -115,7 +115,7 @@ For $f_Y(y)$ the region must be described "the other way": solve the inequalitie
 
 $$f_{X|Y}(x \mid y) = \frac{f_{X,Y}(x, y)}{f_Y(y)}, \qquad E[X \mid Y = y] = \int x\,f_{X|Y}(x \mid y)\,dx.$$
 
-Insert $y$ into the joint PDF, and divide by the number $f_Y(y)$. The conditional PDF is a PDF in $x$ alone, and it is only positive for the $x$ where $(x, y) \in D$.
+Insert $y$ into the joint PDF, and divide by the number $f_Y(y)$. The conditional PDF is a PDF in $x$ alone, and it is only positive for the $x$ where $(x, y) \in R_{XY}$.
 
 ## Covariance and correlation {#kovarians}
 

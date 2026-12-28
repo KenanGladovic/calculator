@@ -71,10 +71,17 @@ region_test <- function(atoms) function(x, y) {
   ok
 }
 
-# Uligheder som TeX, i den rækkefølge de blev skrevet
+# Uligheder som TeX, i den rækkefølge de blev skrevet. En kæde som 0 <= y <= x <= 1 skrives igen som en kæde
 atoms_tex <- function(atoms) {
   op <- c("<" = "<", "<=" = "\\le", ">" = ">", ">=" = "\\ge")
-  paste(vapply(atoms, function(a) paste(to_tex(a$l), op[[a$op]], to_tex(a$r)), ""), collapse = ",\\; ")
+  out <- character()
+  for (i in seq_along(atoms)) {
+    a <- atoms[[i]]
+    chained <- i > 1 && identical(atoms[[i - 1]]$r, a$l)
+    if (chained) out[length(out)] <- paste(out[length(out)], op[[a$op]], bound_tex(a$r))
+    else out <- c(out, paste(bound_tex(a$l), op[[a$op]], bound_tex(a$r)))
+  }
+  paste(out, collapse = ",\\; ")
 }
 
 # (a)^(1/2) vises som √a, og parenteser om enkeltled fjernes
@@ -225,8 +232,51 @@ piece_tex <- function(pc, v, w) {
 
 pieces_tex <- function(pcs, v, w, name = "D") {
   if (length(pcs) == 1) return(sprintf("%s = \\{(x, y) : %s\\}", name, piece_tex(pcs[[1]], v, w)))
+  # Navnet i krøllede parenteser, så R_{XY} kan få et nummer: {R_{XY}}_1
   rows <- vapply(seq_along(pcs),
-                 function(k) sprintf("%s_%d &= \\{(x, y) : %s\\}", name, k, piece_tex(pcs[[k]], v, w)), "")
+                 function(k) sprintf("{%s}_%d &= \\{(x, y) : %s\\}", name, k, piece_tex(pcs[[k]], v, w)), "")
+  sprintf("\\begin{aligned} %s \\end{aligned}", paste(rows, collapse = " \\\\ "))
+}
+
+# Hvor grænserne for den indre variabel mødes: ved hvert endepunkt t af et stykke sammenlignes grænserne
+# fra de stykker, der støder op til t. To forskellige grænser med samme værdi i t skærer hinanden dér.
+# Giver list(list(h1, h2, t = c(...), pts = list(c(x, y), ...))), én pr. par af grænser.
+piece_meets <- function(pcs, v, w) {
+  ts <- unique(unlist(lapply(pcs, function(pc) c(pc$a, pc$b))))
+  ts <- ts[is.finite(ts)]
+  out <- list()
+  for (t in sort(ts)) {
+    bs <- list()
+    for (pc in pcs) if (isTRUE(abs(pc$a - t) < 1e-12) || isTRUE(abs(pc$b - t) < 1e-12)) bs <- c(bs, list(pc$lo, pc$hi))
+    bs <- Filter(function(h) !(is.numeric(h) && is.infinite(h)), bs)
+    bs <- bs[!duplicated(vapply(bs, deparse1, ""))]
+    if (length(bs) < 2) next
+    for (i in 1:(length(bs) - 1)) for (j in (i + 1):length(bs)) {
+      hi_ <- bs[[i]]; hj <- bs[[j]]
+      if (is.numeric(hi_) && is.numeric(hj)) next
+      vi <- ev_at(hi_, w, t); vj <- ev_at(hj, w, t)
+      if (is.na(vi) || is.na(vj) || abs(vi - vj) > 1e-9 * max(1, abs(vi))) next
+      # Kurven først, tallet sidst: "2x^2 = x", "x^2 = 1"
+      if (is.numeric(hi_)) { tmp <- hi_; hi_ <- hj; hj <- tmp }
+      key <- paste(sort(c(deparse1(hi_), deparse1(hj))), collapse = "|")
+      pt <- if (v == "y") c(t, snap(vi)) else c(snap(vi), t)
+      k <- Position(function(m) m$key == key, out)
+      if (is.na(k)) out[[length(out) + 1]] <- list(key = key, h1 = hi_, h2 = hj, t = t, pts = list(pt))
+      else if (!any(abs(out[[k]]$t - t) < 1e-12)) { out[[k]]$t <- c(out[[k]]$t, t); out[[k]]$pts <- c(out[[k]]$pts, list(pt)) }
+    }
+  }
+  out
+}
+
+# Et punkt som TeX, fx \left(\frac{1}{2}, \frac{1}{2}\right)
+
+# Ligningerne for skæringspunkterne, ét par grænser pr. linje
+meets_tex <- function(meets, v, w) {
+  rows <- vapply(meets, function(m) {
+    sols <- paste(vapply(m$t, function(t) sprintf("%s = %s", w, val_tex(t)), ""), collapse = " \\text{ or } ")
+    pts <- paste(vapply(m$pts, point_tex, ""), collapse = " \\text{ and } ")
+    sprintf("%s &= %s &&\\Rightarrow\\; %s, \\quad %s", bound_tex(m$h1), bound_tex(m$h2), sols, pts)
+  }, "")
   sprintf("\\begin{aligned} %s \\end{aligned}", paste(rows, collapse = " \\\\ "))
 }
 
@@ -465,4 +515,86 @@ int_rules_text <- function(r, v) {
 ms_at <- function(F, v, bound, w) {
   e <- do.call(substitute, list(ms_expr(F), setNames(list(call("(", bound)), v)))
   with_var(w, ms_of(e, function(z) NA))
+}
+
+# Plot af områder (bruges af Tegn mængde og Simultan tæthed) -----------------------------------
+
+# Randkurven som kort tekst til plottet, fx "y = 2x²" eller "x² + y² = 1"
+curve_label <- function(at) {
+  lab <- function(e) {
+    s <- paste(deparse(e), collapse = "")
+    s <- gsub(" ", "", s, fixed = TRUE)
+    s <- gsub("^2", "²", s, fixed = TRUE); s <- gsub("^3", "³", s, fixed = TRUE)
+    s <- gsub("([0-9])\\*([a-z(])", "\\1\\2", s, perl = TRUE)
+    s <- gsub("*", "·", s, fixed = TRUE)
+    s <- gsub("sqrt", "√", s, fixed = TRUE)
+    s <- gsub("([+-])", " \\1 ", s, perl = TRUE)
+    s <- gsub("^ - ", "−", s, perl = TRUE)
+    gsub("-", "−", s, fixed = TRUE)
+  }
+  # Står y (eller x) alene på den ene side, skrives den først
+  for (v in c("y", "x")) {
+    if (is.symbol(at$l) && as.character(at$l) == v && !has_var(at$r, v)) return(paste(v, "=", lab(at$r)))
+    if (is.symbol(at$r) && as.character(at$r) == v && !has_var(at$l, v)) return(paste(v, "=", lab(at$l)))
+  }
+  if (!has_var(at$l, "y") && !has_var(at$l, "x")) return(paste(lab(at$r), "=", lab(at$l)))
+  paste(lab(at$l), "=", lab(at$r))
+}
+
+# Hjørner: endepunkterne af grænserne i hvert stykke (kun endelige)
+region_corners <- function(pcs, v, w) {
+  pts <- list()
+  for (pc in pcs) for (t in c(pc$a, pc$b)) {
+    if (!is.finite(t)) next
+    for (b in list(pc$lo, pc$hi)) {
+      val <- ev_at(b, w, t)
+      if (is.na(val) || !is.finite(val)) next
+      p <- if (w == "x") c(t, val) else c(val, t)
+      pts[[length(pts) + 1]] <- vapply(p, function(u) snap(u, 1e-8), 0)
+    }
+  }
+  if (!length(pts)) return(matrix(numeric(), 0, 2))
+  m <- unique(round(do.call(rbind, pts), 9))
+  m[order(m[, 1], m[, 2]), , drop = FALSE]
+}
+
+point_tex <- function(p) sprintf("(%s, %s)", bound_tex(p[1]), bound_tex(p[2]))
+# frac = TRUE: altid brøk (1/2), som i mellemregningerne. Ellers korte decimaltal som i tabeller
+point_txt <- function(p, frac = FALSE) {
+  tx <- function(t) {
+    f <- if (frac && is.finite(t)) as_fraction(t, 1000, 1e-10)
+    if (is.null(f)) ptxt(t) else if (f[2] == 1) as.character(f[1]) else sprintf("%d/%d", f[1], f[2])
+  }
+  sprintf("(%s, %s)", tx(p[1]), tx(p[2]))
+}
+
+# Randkurven l = r for én ulighed, tegnet på gitteret xs × ys, med navn ved kurven (fx "y = 2x²")
+draw_boundary <- function(at, xs, ys, lty, col) {
+  n1 <- length(xs); n2 <- length(ys)
+  gx <- rep(xs, n2); gy <- rep(ys, each = n1)
+  env <- list2env(list(x = gx, y = gy), parent = baseenv())
+  d <- suppressWarnings(eval(at$l, env)) - suppressWarnings(eval(at$r, env))
+  if (length(d) == 1) d <- rep(d, length(gx))
+  cl <- tryCatch(contourLines(xs, ys, matrix(d, n1, n2), levels = 0), error = function(e) list())
+  if (!length(cl)) return(invisible())
+  for (ln in cl) lines(ln$x, ln$y, col = col, lwd = 2, lty = lty)
+  longest <- cl[[which.max(vapply(cl, function(l) length(l$x), 0))]]
+  k <- max(1, round(0.62 * length(longest$x)))
+  text(longest$x[k], longest$y[k], curve_label(at), pos = 4, offset = 0.4, cex = 0.8, col = col, font = 3)
+}
+
+# Et områdes navn i det punkt, der har flest naboer i området (ligger godt inde, også i smalle områder).
+# hit, gx og gy er gitterpunkterne som vektorer
+region_label <- function(hit, gx, gy, txt, col) {
+  i <- which(hit)
+  if (!length(i)) return(invisible())
+  r <- 0.08 * max(diff(range(gx)), diff(range(gy)))
+  # Kun et udsnit af punkterne, så det er hurtigt (batteri)
+  cand <- i[unique(round(seq(1, length(i), length.out = min(400, length(i)))))]
+  sub <- seq(1, length(gx), by = max(1, length(gx) %/% 5000))
+  hx <- gx[sub][hit[sub]]; hy <- gy[sub][hit[sub]]
+  sc <- vapply(cand, function(j) sum(abs(hx - gx[j]) < r & abs(hy - gy[j]) < r), 0)
+  i <- cand
+  j <- i[which.max(sc)]
+  text(gx[j], gy[j], txt, font = 2, col = col, cex = 1.1)
 }

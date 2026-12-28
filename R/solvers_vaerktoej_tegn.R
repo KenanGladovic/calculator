@@ -7,48 +7,6 @@
 # markeres med koordinater. Kan grænserne isoleres (region_pieces), beskrives mængden også
 # med grænser i begge rækkefølger, og arealet regnes som ∬_D 1 dA.
 
-# Randkurven som kort tekst til plottet, fx "y = 2x²" eller "x² + y² = 1"
-curve_label <- function(at) {
-  lab <- function(e) {
-    s <- paste(deparse(e), collapse = "")
-    s <- gsub(" ", "", s, fixed = TRUE)
-    s <- gsub("^2", "²", s, fixed = TRUE); s <- gsub("^3", "³", s, fixed = TRUE)
-    s <- gsub("([0-9])\\*([a-z(])", "\\1\\2", s, perl = TRUE)
-    s <- gsub("*", "·", s, fixed = TRUE)
-    s <- gsub("sqrt", "√", s, fixed = TRUE)
-    s <- gsub("([+-])", " \\1 ", s, perl = TRUE)
-    s <- gsub("^ - ", "−", s, perl = TRUE)
-    gsub("-", "−", s, fixed = TRUE)
-  }
-  # Står y (eller x) alene på den ene side, skrives den først
-  for (v in c("y", "x")) {
-    if (is.symbol(at$l) && as.character(at$l) == v && !has_var(at$r, v)) return(paste(v, "=", lab(at$r)))
-    if (is.symbol(at$r) && as.character(at$r) == v && !has_var(at$l, v)) return(paste(v, "=", lab(at$l)))
-  }
-  if (!has_var(at$l, "y") && !has_var(at$l, "x")) return(paste(lab(at$r), "=", lab(at$l)))
-  paste(lab(at$l), "=", lab(at$r))
-}
-
-# Hjørner: endepunkterne af grænserne i hvert stykke (kun endelige)
-region_corners <- function(pcs, v, w) {
-  pts <- list()
-  for (pc in pcs) for (t in c(pc$a, pc$b)) {
-    if (!is.finite(t)) next
-    for (b in list(pc$lo, pc$hi)) {
-      val <- ev_at(b, w, t)
-      if (is.na(val) || !is.finite(val)) next
-      p <- if (w == "x") c(t, val) else c(val, t)
-      pts[[length(pts) + 1]] <- vapply(p, function(u) snap(u, 1e-8), 0)
-    }
-  }
-  if (!length(pts)) return(matrix(numeric(), 0, 2))
-  m <- unique(round(do.call(rbind, pts), 9))
-  m[order(m[, 1], m[, 2]), , drop = FALSE]
-}
-
-point_tex <- function(p) sprintf("(%s, %s)", bound_tex(p[1]), bound_tex(p[2]))
-point_txt <- function(p) sprintf("(%s, %s)", ptxt(p[1]), ptxt(p[2]))
-
 # Mængden af heltalspunkter (x, y) i D, fx [IPSR] 5.1.6 Problem 9: x^2 + abs(y) <= 2.
 # Punkterne findes ved at prøve alle heltal fra -30 til 30 (find_int_support), og for hver
 # værdi af x skrives de y'er op, der hører med. Tegningen viser punkterne som prikker.
@@ -231,24 +189,8 @@ solve_draw_region <- function(D_txt, A_txt = "", xlim_txt = "", ylim_txt = "", i
     abline(h = 0, v = 0, col = COL_MUTED, lwd = 0.8)
     abline(h = pretty(yl), v = pretty(xl), col = COL_GRID, lwd = 0.6)
     # Randkurverne l = r, med navn ved kurven
-    draw <- function(at, lty, col) {
-      f <- function(x, y) {
-        env <- list2env(list(x = x, y = y), parent = baseenv())
-        l <- suppressWarnings(eval(at$l, env)); r <- suppressWarnings(eval(at$r, env))
-        d <- l - r
-        if (length(d) == 1) d <- rep(d, length(x))
-        d
-      }
-      zz <- matrix(f(gx, gy), n, n)
-      cl <- tryCatch(contourLines(xs, ys, zz, levels = 0), error = function(e) list())
-      if (!length(cl)) return()
-      for (ln in cl) lines(ln$x, ln$y, col = col, lwd = 2, lty = lty)
-      longest <- cl[[which.max(vapply(cl, function(l) length(l$x), 0))]]
-      k <- max(1, round(0.62 * length(longest$x)))
-      text(longest$x[k], longest$y[k], curve_label(at), pos = 4, offset = 0.4, cex = 0.8, col = col, font = 3)
-    }
-    for (at in atoms) draw(at, 1, COL_INK)
-    if (hasA) for (at in atomsA) draw(at, 2, COL_MARK)
+    for (at in atoms) draw_boundary(at, xs, ys, 1, COL_INK)
+    if (hasA) for (at in atomsA) draw_boundary(at, xs, ys, 2, COL_MARK)
     if (nrow(corners)) {
       ok <- corners[, 1] >= xl[1] & corners[, 1] <= xl[2] & corners[, 2] >= yl[1] & corners[, 2] <= yl[2]
       cc <- corners[ok, , drop = FALSE]
@@ -256,15 +198,9 @@ solve_draw_region <- function(D_txt, A_txt = "", xlim_txt = "", ylim_txt = "", i
       if (nrow(cc) <= 8) text(cc[, 1], cc[, 2], apply(cc, 1, point_txt), pos = 1, cex = 0.75, col = COL_MARK)
     }
     # Navnene på mængderne i et punkt inde i dem
-    lab_at <- function(hit, txt, col) {
-      i <- which(hit)
-      if (!length(i)) return()
-      j <- i[which.min((gx[i] - mean(gx[i]))^2 + (gy[i] - mean(gy[i]))^2)]
-      text(gx[j], gy[j], txt, font = 4, col = col, cex = 1.1)
-    }
     inDv <- inD(gx, gy)
-    lab_at(if (hasA) inDv & !inA(gx, gy) else inDv, "D", COL_MARK)
-    if (hasA) lab_at(inDv & inA(gx, gy), "D ∩ A", "#FFFFFF")
+    region_label(if (hasA) inDv & !inA(gx, gy) else inDv, gx, gy, "D", COL_MARK)
+    if (hasA) region_label(inDv & inA(gx, gy), gx, gy, "D ∩ A", "#FFFFFF")
   }
   code <- c(sprintf("x <- seq(%s, %s, length.out = 400); y <- seq(%s, %s, length.out = 400)", rnum(xl[1]), rnum(xl[2]),
                     rnum(yl[1]), rnum(yl[2])),

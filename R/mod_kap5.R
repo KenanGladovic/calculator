@@ -102,9 +102,9 @@ mod_jpdf_ui <- function(id) {
     tagList(
       input_section("The joint PDF",
         textInput(ns("f"), "f(x, y) =", "2*(x + y)"),
-        textInput(ns("D"), "on the region", "0 < y < x < 1"),
+        textInput(ns("D"), "on the joint range R_XY (where f > 0)", "0 < y < x < 1"),
         tags$p(class = "input-hint",
-               "Write the region as in the exam, e.g. 0 <= y <= x^2, 0 <= x <= 1 or x^2 + y^2 <= 1, x >= 0. A comma means and. Unknown constant: write c."),
+               "Write R_XY as in the exam, e.g. 0 <= y <= x^2, 0 <= x <= 1 or x^2 + y^2 <= 1, x >= 0. A comma means and. Unknown constant: write c."),
         selectInput(ns("order"), "Order of integration",
                     c("Automatic" = "auto", "dy dx (x outermost)" = "dydx", "dx dy (y outermost)" = "dxdy"))),
       input_section("Questions",
@@ -113,7 +113,7 @@ mod_jpdf_ui <- function(id) {
       input_hint
     ),
     note_ids = c("simultan-pdf", "omraade", "betinget-pdf", "uafh-to", "uafh-generelt", "lotus-to", "kovarians"),
-    intro = "For problems with a joint PDF \\(f_{X,Y}(x, y)\\) on a region. Finds \\(c\\), the marginal PDFs and independence, and computes \\(P(A)\\), \\(E[g(X, Y)]\\) and conditional PDFs as double integrals with limits and a sketch of the region of integration."
+    intro = "For problems with a joint PDF \\(f_{X,Y}(x, y)\\) on its joint range \\(R_{XY}\\). Finds \\(c\\), the marginal PDFs and independence, and computes \\(P(A)\\), \\(E[g(X, Y)]\\) and conditional PDFs as double integrals with limits and a sketch of the region of integration \\(D = R_{XY} \\cap A\\)."
   )
 }
 

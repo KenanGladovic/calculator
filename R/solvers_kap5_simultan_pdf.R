@@ -1,6 +1,7 @@
 # To kontinuerte variable med simultan tæthed --------------------------------------------
 #
-# f(x, y) er tætheden på området D (skrevet som uligheder, fx "0 <= y <= x <= 1") og 0 udenfor.
+# f(x, y) er tætheden på R_XY ([IPSR] 5.2.1 joint range, skrevet som uligheder, fx "0 <= y <= x <= 1") og 0 udenfor.
+# D bruges kun om integrationsområdet for en hændelse A: D = R_XY ∩ A.
 # Står c i f, findes c ud fra ∬_D f = 1. Uden spørgsmål gives c, de marginale tætheder f_X og f_Y
 # og svaret på, om X og Y er uafhængige. Spørgsmål er list(type, a, b):
 #   "prob":  P(A) med A skrevet som uligheder i x og y      "cond": P(A | B)
@@ -79,6 +80,15 @@ marg_cond <- function(pc, v) {
   else if (is.finite(pc$b)) sprintf("%s \\le %s", v, bound_tex(pc$b)) else sprintf("%s \\in \\mathbb{R}", v)
 }
 
+# Facit som brøk (eller eksakt form) og som decimaltal, fx P(A) = 1/20 = 0.05. Intet trin, hvis der ikke
+# findes en eksakt form, der er anderledes end decimaltallet
+frac_dec_step <- function(lab, r) {
+  ex <- frac_tex(r$value) %||% r$exact
+  if (is.null(ex) || identical(ex, fmt(r$value))) return(list())
+  rel <- if (isTRUE(all.equal(signif(r$value, DIGITS), r$value, tolerance = 1e-14))) "=" else "\\approx"
+  list(step("The result as a fraction and as a decimal:", sprintf("%s = %s %s %s", lab, ex, rel, fmt(r$value))))
+}
+
 solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "auto") {
   fl0 <- tryCatch(parse_safe(f_expr, c("x", "y", "c")),
                   error = function(e) stop(sprintf("f(x, y): %s", conditionMessage(e)), call. = FALSE))
@@ -101,12 +111,12 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
   vw <- JPDF_ORDERS[[ord1]]
   if (has_c) {
     f1 <- do.call(substitute, list(fl0, list(c = 1)))
-    I1 <- iter_integral(call("*", quote(c), call("(", f1)), P[[ord1]], vw[["v"]], vw[["w"]], "\\iint_D f(x, y)\\,dA",
+    I1 <- iter_integral(call("*", quote(c), call("(", f1)), P[[ord1]], vw[["v"]], vw[["w"]], "\\iint_{R_{XY}} f(x, y)\\,dA",
                         fxy = function(x, y) { r <- eval(f1, list2env(list(x = x, y = y), parent = baseenv())); if (length(r) == 1) rep(r, max(length(x), length(y))) else r })
     if (!is.finite(I1$value) || I1$value <= 0) stop("The integral of f without c is not positive and finite, so c cannot be found. Check f and the region.", call. = FALSE)
     cval <- 1 / I1$value
     ctex <- recognize_constant(cval) %||% fmt(cval)
-    steps <- c(steps, list(step(sprintf("Find \\(c\\): a PDF integrates to 1 over the whole plane, and \\(f = 0\\) outside \\(D = \\{%s\\}\\)", Dtex), "\\iint_D f(x, y)\\,dA = 1")),
+    steps <- c(steps, list(step(sprintf("Find \\(c\\): a PDF integrates to 1 over the whole plane, and \\(f = 0\\) outside \\(R_{XY} = \\{%s\\}\\)", Dtex), "\\iint_{R_{XY}} f(x, y)\\,dA = 1")),
                I1$steps[-length(I1$steps)],
                list(step("Set the integral equal to 1, and solve for \\(c\\):", sprintf("c \\cdot %s = 1 \\quad\\Rightarrow\\quad c = %s", recognize_constant(I1$value) %||% fmt(I1$value), ctex))))
     cl <- if (!is.null(rat(snap(cval)))) num_lang(snap(cval)) else cval
@@ -127,12 +137,12 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
     }
   }
   ftex <- show_tex(fl, "y")
-  steps <- c(list(step(sprintf("The PDF is \\(f(x, y)\\) on the region \\(D\\) and 0 outside %s:",
+  steps <- c(list(step(sprintf("The PDF is \\(f(x, y)\\) on its joint range \\(R_{XY}\\), the region where \\(f > 0\\), and 0 outside %s:",
                                book_ref("simultan_pdf")),
-                       sprintf("f_{X,Y}(x, y) = \\begin{cases} %s & %s \\\\ 0 & \\text{otherwise} \\end{cases}",
+                       sprintf("f_{X,Y}(x, y) = \\begin{cases} %s & (x, y) \\in R_{XY} \\\\ 0 & \\text{otherwise} \\end{cases},\\qquad R_{XY} = \\{(x, y) : %s\\}",
                                ftex, Dtex))),
              steps)
-  if (!has_c) steps <- c(steps, list(step("Check: the PDF integrates to 1 over \\(D\\) (numerically):", "\\iint_D f(x, y)\\,dA = 1")))
+  if (!has_c) steps <- c(steps, list(step("Check: the PDF integrates to 1 over \\(R_{XY}\\) (numerically):", "\\iint_{R_{XY}} f(x, y)\\,dA = 1")))
 
   # Marginaler: integrér den anden variabel ud
   marginal <- function(ord) {
@@ -182,11 +192,11 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
     lab <- sprintf("f_%s(%s)", m$W, m$w)
     if (m$ok) {
       steps <- c(steps, list(
-        step(sprintf("The marginal PDF of \\(%s\\): integrate \\(%s\\) out %s. For fixed \\(%s\\), \\(%s\\) runs between the limits from \\(D\\)%s:",
+        step(sprintf("The marginal PDF of \\(%s\\): integrate \\(%s\\) out %s. For fixed \\(%s\\), \\(%s\\) runs between the limits from \\(R_{XY}\\)%s:",
                      m$W, m$v, book_ref("marginal_pdf"), m$w, m$v,
                      if (length(m$pcs) > 1) sprintf(", which change, so there are %d pieces", length(m$pcs)) else ""),
              paste0(sprintf("%s = \\int_{-\\infty}^{\\infty} f_{X,Y}(x, y)\\,d%s", lab, m$v), ",\\qquad ",
-                    pieces_tex(m$pcs, m$v, m$w))),
+                    pieces_tex(m$pcs, m$v, m$w, "R_{XY}"))),
         step("Compute the inner integral for each piece:", if (length(m$sub) == 1) m$sub[[1]] else
              sprintf("\\begin{aligned} %s \\end{aligned}",
                      paste(vapply(m$sub, function(t) sub(" = ", " &= ", t, fixed = TRUE), ""), collapse = " \\\\ "))),
@@ -225,9 +235,9 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
                                           book_ref("uafh_kont"), sheet_ref("uafh_generelt")),
                                   ptex %||% "f_{X,Y}(x, y) = f_X(x)\\,f_Y(y)")))
     } else {
-      # Et punkt, hvor f_X(x)f_Y(y) > 0, men hvor f_{X,Y} er anderledes (helst uden for D)
+      # Et punkt, hvor f_X(x)f_Y(y) > 0, men hvor f_{X,Y} er anderledes (helst uden for R_XY)
       bad <- which(abs(prod - fv) > 1e-7 * max(1, abs(fv)))
-      # Helst et punkt et stykke fra randen af D, så det tydeligt ligger udenfor
+      # Helst et punkt et stykke fra randen af R_XY, så det tydeligt ligger udenfor
       e <- 0.05 * max(1, diff(range(xs)), diff(range(ys)))
       far <- function(i) !any(inD(gx[i] + c(-e, e, -e, e, 0), gy[i] + c(-e, -e, e, e, 0)))
       outside <- bad[vapply(bad, far, logical(1))]
@@ -236,7 +246,7 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
       x0 <- gx[k]; y0 <- gy[k]
       fx0 <- mX$f(x0); fy0 <- mY$f(y0); f0 <- if (inD(x0, y0)) fxy(x0, y0) else 0
       why <- if (!rect && !inD(x0, y0)) {
-        sprintf("\\(R_{XY}\\) is not a rectangle. E.g. \\((x, y) = (%s, %s)\\) lies outside \\(D\\), so \\(f_{X,Y} = 0\\) there, while both marginals are positive:", val_tex(x0), val_tex(y0))
+        sprintf("\\(R_{XY}\\) is not a rectangle. E.g. \\((x, y) = (%s, %s)\\) lies outside \\(R_{XY}\\), so \\(f_{X,Y} = 0\\) there, while both marginals are positive:", val_tex(x0), val_tex(y0))
       } else sprintf("The PDF is not the product of the marginals. E.g. at \\((x, y) = (%s, %s)\\):", val_tex(x0),
                      val_tex(y0))
       ct <- function(v) recognize_constant(v) %||% fmt(v)
@@ -248,8 +258,8 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
     answers <- c(answers, list(answer("X \\text{ and } Y \\text{ independent}", if (same) "\\text{yes}" else "\\text{no}", rel = ":")))
   }
 
-  # Integral over D (eller D ∩ A) i den bedste rækkefølge
-  best <- function(atoms2, integrand, label) {
+  # Integral over R_XY (eller D = R_XY ∩ A) i den bedste rækkefølge. name er områdets navn i trinnene
+  best <- function(atoms2, integrand, label, name = "R_{XY}") {
     ords <- if (order == "auto") c("dydx", "dxdy") else order
     tries <- list()
     for (o in ords) {
@@ -264,9 +274,17 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
     score <- vapply(tries, function(r) (!r$sym) * 100 + length(r$pcs), numeric(1))
     r <- tries[[which.min(score)]]
     o <- JPDF_ORDERS[[r$order]]
-    r$steps <- c(list(step(sprintf("The region of integration (see the sketch under Draw plot), with \\(%s\\) outermost and \\(%s\\) innermost%s:", o[["w"]], o[["v"]],
-                                   if (length(r$pcs) > 1) ". The limits change, so the region is split up" else ""),
-                           pieces_tex(r$pcs, o[["v"]], o[["w"]], "D"))), r$steps)
+    lim <- list(step(sprintf("The region of integration with explicit limits (see the sketch under Draw plot), with \\(%s\\) outermost and \\(%s\\) innermost%s:", o[["w"]], o[["v"]],
+                             if (length(r$pcs) > 1) ". The limits change, so the region is split up" else ""),
+                     pieces_tex(r$pcs, o[["v"]], o[["w"]], name)))
+    # Skæringspunkterne: hvor to grænser mødes, findes ved at sætte dem lig hinanden
+    mt <- if (name != "R_{XY}") piece_meets(r$pcs, o[["v"]], o[["w"]])
+    if (length(mt)) {
+      lim <- c(lim, list(step(sprintf("The limits of \\(%s\\) and the corners of the region: where two boundary curves meet, set them equal and solve for \\(%s\\). Insert in one of them to get the point \\((x, y)\\):",
+                                      o[["v"]], o[["w"]]),
+                              meets_tex(mt, o[["v"]], o[["w"]]))))
+    }
+    r$steps <- c(lim, r$steps)
     r
   }
   prod_l <- function(g) call("*", call("(", g), call("(", fl))
@@ -282,21 +300,23 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
       A <- event_atoms(a, "The event")
       if (is.null(first_event)) first_event <- A
       lab <- sprintf("P(%s)", event_tex2(A))
-      r <- best(c(atoms, A), fl, lab)
-      steps <- c(steps, list(step(sprintf("\\(%s\\): integrate the PDF over the part of \\(D\\) where the event holds %s:", lab, book_ref("simultan_pdf")),
-                                  sprintf("%s = \\iint_{D \\cap A} f(x, y)\\,dA", lab))), r$steps)
+      r <- best(c(atoms, A), fl, lab, "D")
+      steps <- c(steps, list(step(sprintf("\\(%s\\): call the event \\(A\\). The probability is the integral of the PDF over \\(D = R_{XY} \\cap A\\), the part of \\(R_{XY}\\) where the event holds %s:", lab, book_ref("simultan_pdf")),
+                                  sprintf("A = \\{(x, y) : %s\\},\\qquad D = R_{XY} \\cap A,\\qquad %s = \\iint_D f(x, y)\\,dA", atoms_tex(A), lab))),
+                 r$steps, frac_dec_step(lab, r))
       answers <- c(answers, list(answer(lab, r$value, exact_tex = if (is.null(frac_tex(r$value))) r$exact)))
       code <- c(code, sprintf("dobbelt(function(x, y) %s)   # P(A)", atoms_r(A)))
     } else if (qq$type == "cond") {
       if (empty(b)) next
       A <- event_atoms(a, "The event A"); B <- event_atoms(b, "The condition B")
       la <- event_tex2(A); lb <- event_tex2(B)
-      rB <- best(c(atoms, B), fl, sprintf("P(%s)", lb))
-      rAB <- best(c(atoms, A, B), fl, sprintf("P(%s,\\ %s)", la, lb))
+      rB <- best(c(atoms, B), fl, sprintf("P(%s)", lb), "R_{XY} \\cap B")
+      rAB <- best(c(atoms, A, B), fl, sprintf("P(%s,\\ %s)", la, lb), "R_{XY} \\cap A \\cap B")
       if (rB$value <= 0) stop("P(B) = 0, so one cannot condition on B.", call. = FALSE)
       val <- rAB$value / rB$value
-      steps <- c(steps, list(step(sprintf("Conditional probability %s. Compute the numerator and the denominator separately:", book_ref("betinget")),
-                                  sprintf("P(%s \\mid %s) = \\frac{P(%s,\\ %s)}{P(%s)}", la, lb, la, lb, lb))),
+      steps <- c(steps, list(step(sprintf("Conditional probability %s. Call the events \\(A\\) and \\(B\\). The numerator integrates the PDF over \\(R_{XY} \\cap A \\cap B\\), the denominator over \\(R_{XY} \\cap B\\). Compute them separately:", book_ref("betinget")),
+                                  sprintf("A = \\{(x, y) : %s\\},\\qquad B = \\{(x, y) : %s\\},\\qquad P(%s \\mid %s) = \\frac{P(%s,\\ %s)}{P(%s)}",
+                                          atoms_tex(A), atoms_tex(B), la, lb, la, lb, lb))),
                  rAB$steps, rB$steps,
                  list(step("Divide the numerator by the denominator:", sprintf("P(%s \\mid %s) = \\frac{%s}{%s} = %s", la, lb,
                                                                 rAB$exact %||% fmt(rAB$value), rB$exact %||% fmt(rB$value), recognize_constant(val) %||% fmt(val)))))
@@ -305,8 +325,8 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
       g <- parse_safe(a, c("x", "y"))
       gt <- up_xy(to_tex(g))
       r <- Eof(g, sprintf("E[%s]", gt))
-      steps <- c(steps, list(step(sprintf("LOTUS for two variables %s: multiply \\(g(x, y) = %s\\) by the PDF, and integrate over \\(D\\):", book_ref("lotus2"), to_tex(g)),
-                                  sprintf("E[%s] = \\iint_D %s \\cdot f(x, y)\\,dA", gt,
+      steps <- c(steps, list(step(sprintf("LOTUS for two variables %s: multiply \\(g(x, y) = %s\\) by the PDF, and integrate over \\(R_{XY}\\):", book_ref("lotus2"), to_tex(g)),
+                                  sprintf("E[%s] = \\iint_{R_{XY}} %s \\cdot f(x, y)\\,dA", gt,
                                           if (is.call(g) && as.character(g[[1]]) %in% c("+", "-")) sprintf("\\left(%s\\right)", to_tex(g)) else to_tex(g)))), r$steps)
       if (qq$type == "expect") {
         answers <- c(answers,
@@ -403,42 +423,57 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
                     rnum(by[1]), rnum(by[2])),
             code)
 
-  # Skitse: D skraveret lyst, den første hændelse A mørkere
+  # Skitse: R_XY lyst, D = R_XY ∩ A skraveret, med navne på kurverne, skæringspunkterne og samme skala på akserne
   plot_fn <- function() {
     pcsD <- P$dydx %||% list()
-    xr <- finite_range(min(vapply(any_p, function(p) if (!is.null(P$dydx)) p$a else -Inf, 0)),
-                       max(vapply(any_p, function(p) if (!is.null(P$dydx)) p$b else Inf, 0)))
-    if (is.null(P$dydx)) xr <- c(-3, 3)
+    xr <- if (is.null(P$dydx)) c(-3, 3) else finite_range(min(vapply(pcsD, `[[`, 0, "a")), max(vapply(pcsD, `[[`, 0, "b")))
     poly_of <- function(pcs) lapply(pcs, function(pc) {
       r <- finite_range(pc$a, pc$b)
       t <- seq(r[1], r[2], length.out = 200)
-      lo <- ev_at(pc$lo, "x", t); hi <- ev_at(pc$hi, "x", t)
-      list(t = t, lo = lo, hi = hi)
+      list(t = t, lo = ev_at(pc$lo, "x", t), hi = ev_at(pc$hi, "x", t))
     })
     PD <- poly_of(pcsD)
     allv <- unlist(lapply(PD, function(p) c(p$lo, p$hi)))
     yr <- range(allv[is.finite(allv)], 0, 1, na.rm = TRUE)
     clipy <- function(v, lohi) { v[is.na(v)] <- lohi; pmin(pmax(v, yr[1] - 1), yr[2] + 1) }
-    plot(NA, xlim = xr, ylim = yr, xlab = "x", ylab = "y", bty = "l", las = 1)
+    PA <- if (!is.null(first_event)) tryCatch(region_pieces(c(atoms, first_event), "y", "x"), error = function(e) NULL)
+    op <- par(mar = c(4.2, 4.2, 1, 1)); on.exit(par(op))
+    # asp = 1: samme skala på begge akser, så skitsen har den rigtige form
+    plot(NA, xlim = xr, ylim = yr, asp = 1, xlab = "", ylab = "", bty = "l", las = 1)
+    title(xlab = "x", line = 2.6); mtext("y", side = 2, line = 2.8, las = 1)
     abline(h = 0, v = 0, col = COL_GRID)
     for (p in PD) polygon(c(p$t, rev(p$t)), c(clipy(p$lo, yr[1] - 1), rev(clipy(p$hi, yr[2] + 1))), col = COL_FILL,
                           border = COL_INK, lwd = 1.5)
-    if (!is.null(first_event)) {
-      PA <- tryCatch(region_pieces(c(atoms, first_event), "y", "x"), error = function(e) NULL)
-      if (!is.null(PA)) for (p in poly_of(PA)) {
-        polygon(c(p$t, rev(p$t)), c(clipy(p$lo, yr[1] - 1), rev(clipy(p$hi, yr[2] + 1))), col = COL_INK, density = 14,
-                angle = 45, border = COL_MARK, lwd = 2)
-      }
+    if (length(PA)) for (p in poly_of(PA)) {
+      polygon(c(p$t, rev(p$t)), c(clipy(p$lo, yr[1] - 1), rev(clipy(p$hi, yr[2] + 1))), col = COL_INK, density = 14,
+              angle = 45, border = COL_MARK, lwd = 2)
     }
-    for (pc in pcsD) {
-      if (is.finite(pc$a) && pc$a > xr[1]) abline(v = pc$a, lty = 3, col = COL_MUTED)
+    for (pc in pcsD) if (is.finite(pc$a) && pc$a > xr[1]) abline(v = pc$a, lty = 3, col = COL_MUTED)
+    # Randkurverne med navn (fx y = x og y = 2x²): R_XY's fuldt optrukne, hændelsens stiplede
+    usr <- par("usr")
+    xs <- seq(usr[1], usr[2], length.out = 301); ys <- seq(usr[3], usr[4], length.out = 301)
+    for (at in atoms) draw_boundary(at, xs, ys, 1, COL_INK)
+    if (length(PA)) for (at in first_event) draw_boundary(at, xs, ys, 2, COL_MARK)
+    # Skæringspunkterne og hjørnerne, med koordinater
+    cc <- rbind(region_corners(pcsD, "y", "x"), if (length(PA)) region_corners(PA, "y", "x"))
+    if (length(cc) && nrow(cc)) {
+      cc <- unique(round(cc, 9))
+      points(cc[, 1], cc[, 2], pch = 19, cex = 1, col = COL_INK)
+      if (nrow(cc) <= 8) text(cc[, 1], cc[, 2], apply(cc, 1, point_txt, frac = TRUE), pos = ifelse(cc[, 1] <= mean(xr), 2, 4),
+                              offset = 0.4, cex = 0.85, col = COL_INK)
     }
+    # Navnene R_XY og D inde i hver deres område
+    gx <- rep(xs[seq(1, 301, 3)], 101); gy <- rep(ys[seq(1, 301, 3)], each = 101)
+    inR <- inD(gx, gy)
+    inA <- if (length(PA)) inR & region_test(first_event)(gx, gy) else rep(FALSE, length(gx))
+    region_label(inR & !inA, gx, gy, expression(bold(R[XY])), COL_MARK)
+    if (length(PA)) region_label(inA, gx, gy, "D", COL_MARK)
   }
   res <- new_result(answers, steps, code = code, plot = plot_fn,
     plot_caption = c(
-      "<b>The region D</b> is the light area where \\(f(x, y) > 0\\). The frame is the limits from the inequalities.",
-      if (!is.null(first_event)) "<b>The event A</b> (the first \\(P(A)\\)) is shaded. It is the region of integration \\(D \\cap A\\), which the sketch in the exam must show.",
-      "Dashed vertical lines show where the limits for \\(y\\) change, so the integral must be split up."))
+      "<b>The joint range \\(R_{XY}\\)</b> is the light area where \\(f(x, y) > 0\\). The curves are named, and the points mark where they meet.",
+      if (!is.null(first_event)) "<b>The region of integration \\(D = R_{XY} \\cap A\\)</b> (for the first \\(P(A)\\)) is hatched. It is the sketch the exam asks for.",
+      "Both axes have the same scale. Dashed vertical lines show where the limits for \\(y\\) change, so the integral must be split up."))
   res$main <- 0
   res
 }

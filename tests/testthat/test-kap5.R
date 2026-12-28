@@ -162,3 +162,32 @@ test_that("kap. 5: Cov(X/Y, Y) for uafhængige X ~ Exponential(1/3) og Y med F(y
   r <- solve_joint_pdf("1/3*exp(-x/3)*2*y", "x > 0, 0 < y < 1", questions = list(q5("cov", "x/y", "y")))
   expect_equal(ans(r, "Cov"), -1, tolerance = 1e-6)
 })
+
+test_that("simultan tæthed: R_XY for området med f > 0, A for hændelsen og D = R_XY ∩ A (V24/25 Opg 9.2)", {
+  r <- solve_joint_pdf("6*y", "0 <= y <= x <= 1", list(q5("prob", "2*x^2 <= y")))
+  expect_equal(ans(r, "P(2"), 0.05, tolerance = 1e-12)
+  txt <- paste(vapply(r$steps, function(s) paste(s$text, s$tex %||% ""), ""), collapse = "\n")
+  # Området, hvor f > 0, hedder R_XY overalt; D bruges kun om integrationsområdet
+  expect_match(txt, "R_{XY} = \\{(x, y) : 0 \\le y \\le x \\le 1\\}", fixed = TRUE)
+  expect_match(txt, "\\iint_{R_{XY}} f", fixed = TRUE)
+  expect_false(grepl("outside \\(D\\)", txt, fixed = TRUE))
+  expect_match(txt, "A = \\{(x, y) : 2x^{2} \\le y\\}", fixed = TRUE)
+  expect_match(txt, "D = R_{XY} \\cap A", fixed = TRUE)
+  expect_match(txt, "D = \\{(x, y) : 0 \\le x \\le \\frac{1}{2},\\; 2x^{2} \\le y \\le x\\}", fixed = TRUE)
+  # Skæringspunkterne: 2x² = x giver x = 0 og x = 1/2
+  expect_match(txt, "2x^{2} &= x", fixed = TRUE)
+  expect_match(txt, "(\\frac{1}{2}, \\frac{1}{2})", fixed = TRUE)
+  # Facit som brøk og decimaltal
+  expect_match(txt, "= \\frac{1}{20} = 0.05", fixed = TRUE)
+  # Plottet tegnes uden fejl
+  f <- tempfile(fileext = ".png"); grDevices::png(f); on.exit(unlink(f))
+  expect_silent(r$plot()); grDevices::dev.off()
+})
+
+test_that("simultan tæthed: P(A | B) navngiver A, B og områderne", {
+  r <- solve_joint_pdf("1", "0 < x < 1, 0 < y < 1", list(q5("cond", "x < y", "y < 1/2")))
+  expect_equal(ans(r, "mid"), 1 / 4, tolerance = 1e-9)   # (1/8)/(1/2)
+  txt <- paste(vapply(r$steps, function(s) paste(s$text, s$tex %||% ""), ""), collapse = "\n")
+  expect_match(txt, "B = \\{(x, y) : y < \\frac{1}{2}\\}", fixed = TRUE)
+  expect_match(txt, "R_{XY} \\cap A \\cap B", fixed = TRUE)
+})
