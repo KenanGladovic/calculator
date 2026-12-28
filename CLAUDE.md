@@ -27,28 +27,30 @@ Den bruges som **lommeregner og opslagsværk til eksamen**, og til at øve under
 
 ## Kursets pensum
 
-Kilde: den foreløbige pensumliste på Ugeseddel 7, ugesedlerne 1–14 og de gamle eksamenssæt. **Den endelige pensumliste kommer i slutningen af kurset**, og så skal tabellen opdateres.
+Kilde: **Kiderlens endelige pensumliste af 27.11.2026** (`Pensum.pdf` i Kenans kursusmappe, ikke i repoet). Listen angiver sidetal i den trykte bog. Kenans PDF af [IPSR] (onlineudgaven, 1007 sider) har andre sidetal, så sidetallene er oversat til afsnit og eksempler ud fra indholdet (28.12.2026). Grænser, der ligger midt i et afsnit, kan være en side forskudt.
 
-**Arbejdsregel indtil da:** et afsnit, der bruges i en opgave på en ugeseddel eller i et gammelt eksamenssæt, antages at være pensum. Alle ugesedler (inkl. opgaverne) og alle gamle eksamenssæt er pensum.
+| [IPSR] | Pensum | Ikke pensum |
+|---|---|---|
+| Kap. 1 | Hele kapitlet | |
+| Kap. 2 | Trykte s. 85–93 = 2.1.1 Ordered sampling with replacement til og med Example 2.10 (multinomialkoefficienter): ordnet med og uden tilbagelægning, kombinationer, binomial- og multinomialkoefficienter | Resten, bl.a. 2.1.4 Unordered sampling with replacement (stars and bars, Theorem 2.1) |
+| Kap. 3 | Hele kapitlet | Hypergeometric distribution (trykte s. 121–122) |
+| Kap. 4 | Hele kapitlet: kontinuerte variable, Uniform, Exponential, Normal, Gamma, Theorem 4.1 (transformationssætningen for strengt monoton g) | Theorem 4.2 (g stykkevis monoton, sum over stykkerne) og 4.3 (blandede variable) |
+| Kap. 5 | Hele kapitlet med undtagelserne til højre. Fra 5.1.5 kun *Expectation for Independent Random Variables* (E[XY] = EX·EY, E[g(X)h(Y)] = E[g(X)]E[h(Y)]). Fra 5.2.3 alt fra *Conditioning by Another Random Variable*: betinget PDF, CDF og sandsynlighed givet Y = y, E[X \| Y = y], betinget LOTUS, betinget varians, uafhængighed, Law of Total Probability, Law of Total Expectation og **Law of Total Variance (5.18)**. Fra 5.2.4 funktioner af to variable og **Theorem 5.2** (foldning) | Resten af 5.1.5 (E[X \| Y] som stokastisk variabel, iterated expectations og betinget varians for diskrete). Første del af 5.2.3 (trykte s. 265–268: betingning på en hændelse A for kontinuerte, til og med Example 5.20). *The Method of Transformations* i 5.2.4 (Theorem 5.1, Jacobi). 5.3.2 Bivariate normal |
+| Kap. 6 | 6.1.1 Joint distributions and independence, 6.1.2 Sums of random variables | 6.1.3 MGF og resten af kapitlet, også 6.2 (Markov, Chebyshev) |
+| Kap. 7 | 7.2.3 Different types of convergence, 7.2.4 Convergence in distribution, 7.2.5 Convergence in probability. **Store tals lov og CLT er pensum via forelæsningerne** (står i 7.1.1–7.1.2) | Resten, bl.a. 7.2.6 Convergence in mean og 7.2.7 Almost sure convergence |
+| Kap. 8 | Hele kapitlet, inkl. 8.5.5 Solved Problem 5 (MLE for regressionsmodellen) og 8.6 Exercises 23 og 24 | 8.4.5 Likelihood ratio tests |
+| Kap. 11 | 11.2 hele afsnittet, inkl. mean return times i 11.2.6 (r_j = 1/π_j) | *Mean Return Times* i 11.2.5 (med førstetrinsanalyse, trykte s. 645–647). *Countably Infinite Markov Chains* (trykte s. 655–657). Eksemplerne fra sidste forelæsning: Adrian og Sophie kaster mønt og Gambler's ruin (11.5 Exercise 23) |
+| *Introduktion til R* (J. L. Jensen) | s. 2–5, 11–13 (til og med boksen) og 15–17 | |
 
-| [IPSR] | Afsnit | Status | Indhold |
-|---|---|---|---|
-| Kap. 1 | Hele kapitlet | Pensum | Mængdelære, aksiomer, inklusion/eksklusion, betinget sandsynlighed, uafhængighed, total sandsynlighed, Bayes |
-| Kap. 2 | Kun s. 85–93 | Pensum | Kombinatorik |
-| Kap. 3 | Hele kapitlet | Pensum | Diskrete variable, standardfordelinger, E, Var, funktioner af X |
-| Kap. 4 | Alt undtagen 4.3 | Pensum | Kontinuerte variable, transformationssætningen, Uniform, Exponential, Normal, Gamma |
-| Kap. 5 | Hele kapitlet, se undtagelser nedenfor | Pensum | Simultane fordelinger, marginaler, betingning, uafhængighed, kovarians, korrelation. Ifølge tavlen (Kiderlen, `Dokumenter/tavlenoter_statistik.md`) er kun dette pensum i 5.1.4 og 5.1.5: LOTUS for to variable (5.5) og boksen s. 242 punkt (3) og (4) (uafhængige: E[XY] = EX·EY og E[g(X)h(Y)] = E[g(X)]E[h(Y)]). I 5.2.3 kun boksene s. 269 punkt 1 og 2 (betinget PDF og betinget sandsynlighed), s. 271 punkt 1 og 2 (E[X | Y = y] og betinget LOTUS) og (5.16)–(5.17) (total sandsynlighed og forventning med en tæthed). Loven om total varians og betinget varians står altså ikke på tavlen, men bruges i ugesedlerne (5.4 Øvelse 25) og gamle eksamenssæt, så siden bliver indtil den endelige liste |
-| Kap. 6 | **Delvist, afventer listen** | Antaget ud fra opgaverne | 6.1.1 Joint distributions and independence (min/maks og funktioner af mange uafhængige variable, Sætning A′), 6.1.2 Sums of random variables (Sætning B, Poisson-summer, tilfældige summer som Σ_{i=0}^{X} Yᵢ i Vinter 2020/21 Opg 10 og compound Poisson på Ugeseddel 8), 6.1.3 Moment generating functions (Ugeseddel 6 Øvelse B). Muligvis 6.2.2 Markov and Chebyshev inequalities, hvis de bruges til konsistens (Ugeseddel 10). Ingen opgaver bruger hidtil 6.1.4, 6.1.5, 6.2.1, 6.2.3–6.2.5 |
-| Kap. 7 | **Delvist, afventer listen** | Antaget ud fra opgaverne | 7.1.1 Law of large numbers (Monte Carlo), 7.1.2 Central limit theorem (normalapproksimation, Ugeseddel 6 Øvelse D), 7.2.4 Convergence in distribution og 7.2.5 Convergence in probability (Ugeseddel 10, Sætning C, konsistens) |
-| Kap. 8 | Hele kapitlet | Pensum | Stikprøver, bias, MSE, konsistens, MLE, konfidensintervaller, hypotesetest, p-værdi, styrke, χ² og t, simpel lineær regression |
-| Kap. 11 | Kun 11.2 | Pensum | Diskret-tids Markovkæder |
-| *Introduktion til R* (J. L. Jensen) | s. 2–5, 11–13, 15–17, 19–20 | Pensum | Grundlæggende R, fordelinger, simulering |
+Desuden er pensum:
 
-**Ikke pensum** (byg ikke beregnere eller noter til det):
+- **Alle ugesedler**, inkl. sætningerne og opgaverne på dem, og dokumentet "Bemærkninger" (Supplerende Noter på Brightspace). En opgave på en ugeseddel er pensum, selv om den bruger et afsnit, der ellers ikke er (fx 1.5 Øvelse 28 med hypergeometriske tal og 5.4 Øvelse 25 med total varians). Løs dem med pensums metoder.
+- **Forelæsningerne**: store tals lov, CLT, en alternativ fortolkning af p-værdien, forskellen på stationær fordeling og grænsefordeling, binomial option pricing model og Monte Carlo-integration. Slides med sætninger ligger på Brightspace.
+- **Supplerende noter** på kursushjemmesiden: *Matematiske redskaber og programmet R* og *Udvalgte store eksempler*.
 
-- 4.3 Blandede stokastiske variable (mixed random variables, deltafunktionen). Siden "Total sandsynlighed og Bayes med fordelinger" (kap. 1) er ikke 4.3: den bruger loven om total sandsynlighed med fordelinger som komponenter.
-- Theorem 5.1
-- Afsnit 5.3.2 (Bivariate normal distribution)
+Eksamensregler fra listen, som værktøjet skal passe til: hjælpemidler og computer tilladt, intet internet, ingen GAI hverken online eller offline. Resultater citeres med navn eller reference (fx "IPSR, Thm. 4.1", "uge 6, Thm 4.1′"). **Facit skal stå med to streger under og som decimaltal; to betydende cifre er nok** (0.34, 0.057). Integraler, matrixprodukter og ligningssystemer må regnes i et program, når de er opstillet først. Kræver opgaven R, giver det 0 point ikke at bruge R. Står der "alle relevante udregninger", skal de stå i besvarelsen.
+
+**Ikke pensum** (byg ikke nye beregnere eller noter til det): alt i kolonnen "Ikke pensum" ovenfor. Siden "Total sandsynlighed og Bayes med fordelinger" (kap. 1) er ikke 4.3: den bruger loven om total sandsynlighed med fordelinger som komponenter.
 
 ### Kiderlens fremgangsmåde (følg den i mellemregninger, R-kode og noter)
 
@@ -319,7 +321,7 @@ Fra oktober 2026 gennemgås værktøjet én side ad gangen, så det passer til K
 - **Bogen ligger i mappen `Dokumenter/`** som `[IPSR] Probability, Statistics and Random Processes.pdf`, sammen med `Gamle-eksamens-opgaver_2017_til_nu-Ny.pdf`, Kiderlens facitliste `Gamle-eksamens-opgaver_2017-nuFACIT.pdf` (kun svar, 17 sæt uden Vinter 2025/26) og `Ugesedler01-14.pdf`, kun lokalt (`*.pdf` står i `.gitignore`, så de kommer ikke på GitHub). PDF-teksten kan være forvansket i formler (fx blev 2θ⁻²x til "2θ−2x"), så tjek en opgaves formel på selve siden, før den bliver til en test. Lokalt kan teksten trækkes ud og søges i (på Mac er `pdftotext` ikke installeret; brug Python med `pypdf` i et venv i scratchpad, eller læs siderne som billeder), fx efter "Theorem 4.1" eller "Example 4.9". Ugesedlernes PDF giver kun lidt tekst ud, så søg også i `R/ugeseddel_vejledning.R`. I cloud-miljøet er probabilitycourse.com blokeret.
 - **Bogens ord bruges i teksten**: "range" \(R_X = \{x \mid f_X(x) > 0\}\) ([IPSR] 4.1.1), ikke "støtte". "Continuous random variable with PDF …", "random variable with the following PMF".
 - Bogen kaldes **[IPSR]** i al tekst, Kenan ser.
-- **Pensum står i afsnittet "Kursets pensum" øverst** (opdateret 3.11.2026 ud fra Ugeseddel 7's foreløbige liste og ugesedlerne 1–10; ugesedlerne 11–14 bruger kun afsnit, der allerede står som pensum). Kapitel 6 og 7 er kun delvist pensum, og den endelige liste kommer i slutningen af kurset.
+- **Pensum står i afsnittet "Kursets pensum" øverst** (Kiderlens endelige liste af 27.11.2026, indført 28.12.2026).
 - Henvisningerne bruger bogens afsnitsnumre og engelske navne, fx "[IPSR] 1.4.2 Law of total probability" og "[IPSR] 2.1.3 Unordered sampling without replacement: combinations". Numrene følger bogens afsnitsinddeling som i onlineudgaven (1.2 Review of set theory, 1.3 Random experiments and probabilities, 1.4 Conditional probability, 2.1 Counting, 3.1 Basic concepts, 3.2 More about discrete random variables, 4.1 Continuous random variables, 4.2 Special distributions). Definitionsnumre (fx "Definition 3.2") bruges ikke, fordi Claude ikke kan se dem.
 - De står samlet i `R/book_refs.R` (`name` + `nr`, bruges af `book_ref()` i mellemregningerne for kapitel 1 og 2) og som "*[IPSR] …*"-linjen øverst i hvert noteafsnit i `notes/*.md`. Noteafsnit, der ikke er fra bogen (Kiderlens integrationsregler, simulering), har ingen [IPSR]-linje.
 - Afviger Kenans udgave, rettes numrene i `R/book_refs.R` og i noternes "*[IPSR] …*"-linjer.
@@ -396,7 +398,7 @@ Prioriteringen bygger på en gennemgang af de gamle eksamenssæt fra vinter 2017
 
 Punkt A1–A14 er alle lavet. Listen med eksamenseksempler står i `docs/historik.md`.
 
-### B. Nye kapitler (afventer den præcise pensumliste)
+### B. Nye kapitler
 
 Hyppighed er ud fra de gamle eksamenssæt. ✓ = lavet (kapitel 5: 23.10.2026, kapitel 6–8: 3.11.2026, Markovkæder, regression, kritisk værdi og ⌈X⌉: 14.11.2026).
 
@@ -415,7 +417,7 @@ Hyppighed er ud fra de gamle eksamenssæt. ✓ = lavet (kapitel 5: 23.10.2026, k
 | 11 ✓ | **Multiple choice-tjek** (se `docs/PLAN_multiple_choice.md`, lavet 3.11.2026; modeksempeljagt for "gælder altid" og Markovkæde-udsagn mangler og bygges med Markovkæde-modulet) | Ofte (8 point pr. opgave) | Noter med typiske udsagn og fælder: χ²- og t-fordeling ud fra normalfordelte, lineære kombinationer af normalfordelte, Poisson-summer, P(A ∪ B) ≠ P(A)P(B) osv. |
 | 12 | **χ², t og F** som kontinuerte fordelinger | Følger af 5–8 | Fraktiler og halesandsynligheder, R-oversættelse |
 | 13 ✓ | **Kap. 6 – Summer og tilfældige summer** | Nogle gange | Summer af uafhængige Poisson, Binomial, Gamma og Normal (Sætning B) med genkendt fordeling. Tilfældige summer V = Σ_{i=0}^{X} Yᵢ: E[V] = E[antal led]·E[Y] (Vinter 2020/21 Opg 10, compound Poisson på Ugeseddel 8) |
-| 14 | **Kap. 6 – Moment-genererende funktion** | Sjældent | M_X(r) for standardfordelingerne, tjek af M′(0) = E[X] og M″(0) = E[X²] (Ugeseddel 6 Øvelse B) |
+| 14 ✗ | **Kap. 6 – Moment-genererende funktion** | Bygges ikke | 6.1.3 er ikke pensum (endelig liste 27.11.2026). Den eneste opgave, Ugeseddel 6 Øvelse B, står med facit på siden Ugesedler |
 | 15 ✓ | **Kap. 7 – Normalapproksimation (CLT)** | Ofte | Poisson(500) mellem 490 og 510 (22/23), mindst 3050 uheld med Poisson(3000) (20/21), 180 eller færre med Poisson(200) (2022), n så X̄ er højst 0.4 fra μ med 95 % sikkerhed (2018). Vis eksakt værdi og normalapproksimation side om side, med og uden kontinuitetskorrektion |
 | 16 | **Kap. 7 – Store tals lov og konvergens som tekst** | Ofte, ofte i multiple choice | Sætning om store tals lov (findes som `lln_step`), konvergens i sandsynlighed og fordeling, konsistens af en estimator (Ugeseddel 10, udfordringen om λ̂ = (n − 1)/(n X̄)) |
 

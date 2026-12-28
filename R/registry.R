@@ -108,7 +108,7 @@ PARTS <- list(
         qt("Given X = x, Y ~ N(x, 1): find E[Y] and Var(Y)"),
         qt("The law of total expectation and total variance, E[Y | X] and Var(Y | X)")))
     )),
-    reg_chapter("6", "Multiple random variables", "Min and max, sums of independent variables and MGF (partly in the syllabus).",
+    reg_chapter("6", "Multiple random variables", "Min and max and sums of independent variables (6.1.1–6.1.2).",
                 menu = "6 Multiple variables", list(
       reg_page("minmax", "Min, max and sums", mod_minmax_ui, mod_minmax_server, list(
         qt("Find the distribution of Y = min{X₁, X₂} with X₁ ~ Exponential(λ₁) and X₂ ~ Exponential(λ₂)"),
@@ -116,14 +116,11 @@ PARTS <- list(
         qt("Show that Z = min{X, Y} is geometric and find the parameter", "Geometric"),
         qt("Maximum of independent variables: F_max(y) = F₁(y)F₂(y)", "max"),
         qt("Sum of independent Gamma, Exponential, Poisson or Binomial (Sætning B, Ugeseddel 8)", "Sum of independent variables"),
-        qt("Random sum V = Σ Yᵢ from i = 0 to X: compute E[V]", "Random sum")))),
-      planned = c(
-      "Moment generating function M_X(r), M′(0) = E[X] (6.1.3)",
-      "Markov and Chebyshev inequalities (6.2.2, possibly)"))
+        qt("Random sum V = Σ Yᵢ from i = 0 to X: compute E[V]", "Random sum")))))
   )),
   list(title = "Statistics", chapters = list(
     reg_chapter("7", "Limit theorems",
-                "The law of large numbers, the central limit theorem and convergence (partly in the syllabus).",
+                "The law of large numbers, the central limit theorem (from the lectures) and convergence (7.2.3–7.2.5).",
                 menu = "7 Limits", list(
       reg_page("clt", "Normal approximation (CLT)", mod_clt_ui, mod_clt_server, list(
         qt("The probability of between 490 and 510 fatal accidents with Poisson(500): exact and by normal approximation"),
