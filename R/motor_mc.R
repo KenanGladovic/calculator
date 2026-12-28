@@ -144,7 +144,6 @@ mc_build_rv <- function(call, env = list()) {
     binomial = { n <- num(1, "n"); p <- num(2, "p"); mc_disc_rv(sprintf("\\text{Binomial}(%s, %s)", nt(n), nt(p)), function(x) dbinom(x, n, p), 0, n) },
     geometric = { p <- num(1, "p"); mc_disc_rv(sprintf("\\text{Geometric}(%s)", nt(p)), function(x) dgeom(x - 1, p), 1) },
     pascal = { m <- num(1, "m"); p <- num(2, "p"); mc_disc_rv(sprintf("\\text{Pascal}(%s, %s)", nt(m), nt(p)), function(x) dnbinom(x - m, m, p), m) },
-    hypergeometric = { b <- num(1, "b"); r <- num(2, "r"); k <- num(3, "k"); mc_disc_rv(sprintf("\\text{Hypergeometric}(%s, %s, %s)", b, r, k), function(x) dhyper(x, b, r, k), 0, k) },
     poisson = { l <- num(1, "λ"); mc_disc_rv(sprintf("\\text{Poisson}(%s)", nt(l)), function(x) dpois(x, l), 0, family = "poisson", par = list(lambda = l), center = l, spread = sqrt(l)) },
     uniform = { a <- num(1, "a"); b <- num(2, "b"); if (a >= b) mc_stop("Uniform(a, b) requires a < b.")
       mc_cont_rv(sprintf("\\text{Uniform}(%s, %s)", nt(a), nt(b)), function(x) dunif(x, a, b),
@@ -176,7 +175,7 @@ mc_build_rv <- function(call, env = list()) {
       # Parametre (fx theta) sættes ind i tætheden, før den læses
       fx <- if (length(env)) do.call(substitute, list(args[[1]], env)) else args[[1]]
       mc_custom_cont(fx, num(2, "a"), num(3, "b"), nm == "cdf") },
-    mc_stop(sprintf("Unknown distribution '%s'. Use e.g. Bernoulli, Binomial, Geometric, Pascal, Hypergeometric, Poisson, Uniform, Exponential, N, Gamma, chisq, t, pmf, pdf or cdf.", as.character(call[[1]]))))
+    mc_stop(sprintf("Unknown distribution '%s'. Use e.g. Bernoulli, Binomial, Geometric, Pascal, Poisson, Uniform, Exponential, N, Gamma, chisq, t, pmf, pdf or cdf.", as.character(call[[1]]))))
 }
 
 dist_name_tex2 <- function(v) if (is.numeric(v) && length(v) == 1) val_tex(v) else paste(v, collapse = ", ")

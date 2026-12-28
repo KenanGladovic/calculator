@@ -185,8 +185,8 @@ UGESEDDEL_VEJLEDNING <- list(
       svar = r"(\(P(A) = 3/4\), \(P(B) = 1/2\), \(P(A \cap B) = 3/8 = P(A)P(B)\), so independent.)"),
     ug_opg("1.5 Øvelse 28", "3 of 100 units, 5 defective", aflevering = TRUE,
       ug_tekst("In a factory there are 100 units of a certain product, 5 of which are defective. We pick three units from the 100 units at random. What is the probability that exactly one of them is defective?"),
-      ex_del("disc", dist = "hypergeometric", par_b = "5", par_r = "95", par_k = "3", query = "eq", x = "1",
-             tip = r"(The number of defective among the three is \(\text{Hypergeometric}(5, 95, 3)\): 5 defective, 95 good, 3 drawn without replacement.)"),
+      ex_del("cas", mode = "value", expr = "choose(5, 1)*choose(95, 2)/choose(100, 3)",
+             tip = r"(Count with combinations ([IPSR] 2.1.3): all three are chosen in \(\binom{100}{3}\) equally likely ways, and exactly one defective in \(\binom{5}{1}\binom{95}{2}\) of them.)"),
       fra_seddel = "Hint: Opskriv hændelsen ved brug af mængdeoperationer og brug vores regneregler til at regne på denne sandsynlighed.",
       svar = r"(\(\binom{5}{1}\binom{95}{2} / \binom{100}{3} \approx 0.138\))")
   ),

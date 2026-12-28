@@ -496,8 +496,7 @@ mc_tex <- function(e) {
   dn <- c(chisq = "\\chi^2", bernoulli = "\\text{Bernoulli}", binomial = "\\text{Binomial}",
           geometric = "\\text{Geometric}", pascal = "\\text{Pascal}",
           poisson = "\\text{Poisson}", uniform = "\\text{Uniform}", exponential = "\\text{Exponential}",
-          gamma = "\\text{Gamma}", n = "N", normal = "N", t = "t",
-          hypergeometric = "\\text{Hypergeometric}")
+          gamma = "\\text{Gamma}", n = "N", normal = "N", t = "t")
   if (tolower(f) %in% names(dn)) return(sprintf("%s(%s)", dn[[tolower(f)]], paste(vapply(a, mc_tex, ""), collapse = ", ")))
   if (f == "set") return(sprintf("\\{%s\\}", paste(vapply(a, mc_tex, ""), collapse = ", ")))
   if (f == "interval") return(sprintf("(%s, %s)", mc_tex(a[[1]]), mc_tex(a[[2]])))

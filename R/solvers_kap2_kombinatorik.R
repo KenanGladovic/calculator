@@ -4,7 +4,6 @@ KOMB_TYPES <- c(
   "Ordered, with replacement" = "ordnet_med",
   "Ordered, without replacement" = "ordnet_uden",
   "Unordered, without replacement" = "uordnet_uden",
-  "Unordered, with replacement" = "uordnet_med",
   "Arrangements with repetition (multinomial)" = "multinomial"
 )
 
@@ -52,18 +51,6 @@ solve_komb <- function(type, n = NULL, k = NULL, counts = NULL) {
           step(NULL, tpl("\\binom{`n`}{`k`} = \\frac{`n`!}{`k`! \\cdot `d`!} = `v`", n = n, k = k, d = n - k, v = val))
         ),
         code = sprintf("choose(%s, %s)", n, k)
-      )
-    },
-    uordnet_med = {
-      val <- choose(n + k - 1, k)
-      new_result(
-        list(answer("\\text{number}", val)),
-        list(
-          step(paste("The order does not matter, and elements can be chosen several times (stars and bars: k stars and n − 1 bars).", book_ref("komb_uordnet_med"))),
-          step(NULL, "\\binom{n+k-1}{k}"),
-          step(NULL, tpl("\\binom{`n` + `k` - 1}{`k`} = \\binom{`m`}{`k`} = `v`", n = n, k = k, m = n + k - 1, v = val))
-        ),
-        code = sprintf("choose(%s + %s - 1, %s)", n, k, k)
       )
     },
     multinomial = {

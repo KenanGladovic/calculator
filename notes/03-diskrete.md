@@ -78,7 +78,6 @@ $$\operatorname{Var}(X) = E\big[(X - \mu)^2\big] = E[X^2] - (E[X])^2, \qquad \si
 | $\text{Binomial}(n, p)$ | $\binom{n}{x}p^x(1-p)^{n-x}$ | $0, \ldots, n$ | $np$ | $np(1-p)$ |
 | $\text{Geometric}(p)$ | $(1-p)^{x-1}p$ | $1, 2, \ldots$ | $\frac{1}{p}$ | $\frac{1-p}{p^2}$ |
 | $\text{Pascal}(m, p)$ | $\binom{x-1}{m-1}p^m(1-p)^{x-m}$ | $m, m+1, \ldots$ | $\frac{m}{p}$ | $\frac{m(1-p)}{p^2}$ |
-| $\text{Hypergeom}(b, r, k)$ | $\frac{\binom{b}{x}\binom{r}{k-x}}{\binom{b+r}{k}}$ | $\max(0,k-r), \ldots, \min(k,b)$ | $\frac{kb}{b+r}$ | $\frac{kbr(b+r-k)}{(b+r)^2(b+r-1)}$ |
 | $\text{Poisson}(\lambda)$ | $\frac{e^{-\lambda}\lambda^x}{x!}$ | $0, 1, 2, \ldots$ | $\lambda$ | $\lambda$ |
 
 When to use which:
@@ -87,7 +86,6 @@ When to use which:
 - **Binomial**: number of successes in $n$ independent trials with the same $p$. The sum of $n$ Bernoulli.
 - **Geometric**: number of trials until the first success. Memoryless.
 - **Pascal**: number of trials until the $m$th success. The sum of $m$ independent Geometric.
-- **Hypergeometric**: number of "blue" in $k$ draws **without** replacement from $b$ blue and $r$ red.
 - **Poisson**: number of events in a time period at a constant rate. Approximates Binomial$(n, p)$ with $\lambda = np$ when $n$ is large and $p$ small.
 
 Sums: Binomial$(n,p)$ + Binomial$(m,p)$ = Binomial$(n+m,p)$ and Poisson$(\lambda_1)$ + Poisson$(\lambda_2)$ = Poisson$(\lambda_1 + \lambda_2)$, when they are independent.
@@ -103,7 +101,6 @@ Each distribution has four functions: `d` (PMF), `p` (CDF), `q` (quantile), `r` 
 | $\text{Binomial}(n, p)$ | `dbinom(x, n, p)` | `pbinom(x, n, p)` |
 | $\text{Geometric}(p)$ | `dgeom(x - 1, p)` | `pgeom(x - 1, p)` |
 | $\text{Pascal}(m, p)$ | `dnbinom(x - m, m, p)` | `pnbinom(x - m, m, p)` |
-| $\text{Hypergeom}(b, r, k)$ | `dhyper(x, b, r, k)` | `phyper(x, b, r, k)` |
 | $\text{Poisson}(\lambda)$ | `dpois(x, lambda)` | `ppois(x, lambda)` |
 
 **Pitfall**: R's `dgeom` and `dnbinom` count failures, [IPSR] counts trials. Hence `x - 1` and `x - m`.

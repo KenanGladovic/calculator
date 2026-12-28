@@ -142,7 +142,7 @@ The fraction of time the chain spends in state $j$ in the long run is $\pi_j$.
 
 ## Absorption and waiting times (first-step analysis) {#mk-absorption}
 
-*[IPSR] 11.2.5 Using the law of total probability with recursion (absorption probabilities, mean hitting times, mean return times).*
+*[IPSR] 11.2.5 Using the law of total probability with recursion (absorption probabilities, mean hitting times). Mean return times from 11.2.5 are not in the syllabus; use $1/\pi_l$ from 11.2.6.*
 
 The idea is to condition on the first step (the law of total probability).
 
@@ -158,21 +158,10 @@ The number 1 is the step just taken. If the chain can avoid $l$ forever, $t_i = 
 
 **Expected time to absorption** is the same with $t_i = 0$ for all absorbing (recurrent) states.
 
-**Mean return time** to $l$:
+**Mean return time** to $l$ ([IPSR] 11.2.6): in a finite irreducible chain
 
-$$r_l = 1 + \sum_{k \in S} p_{lk}\, t_k, \qquad r_l = \frac{1}{\pi_l} \text{ for a finite irreducible chain}.$$
+$$r_l = \frac{1}{\pi_l}.$$
+
+The first-step formula $r_l = 1 + \sum_{k} p_{lk}\, t_k$ (11.2.5) is not in the syllabus. It is only needed when the chain is not irreducible.
 
 In the answer: write down the system of equations, and solve it in R with `solve(A, b)`.
-
-**Gambler's ruin** (R script "11_24 Gambler's ruin"). Player A starts with $i$ kroner and wins 1 krone with probability $p$ in each game, until A has $N$ kroner or nothing. With $q = (1 - p)/p$ and $p \ne \frac12$, the probability that A reaches $N$ is
-
-$$a_i = \frac{1 - q^i}{1 - q^N}, \qquad i = 0, 1, \ldots, N.$$
-
-The game is fair ($a_i = \frac12$) when A's starting capital is $i = \dfrac{\log\big((1 + q^N)/2\big)}{\log q}$.
-
-```
-N = 100; i = 0:100; p = 0.6
-q = (1 - p)/p
-a = (1 - q^i)/(1 - q^N)
-plot(i, a)
-```

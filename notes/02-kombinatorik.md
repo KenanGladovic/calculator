@@ -2,23 +2,22 @@
 
 ## Which formula? {#komb-oversigt}
 
-*[IPSR] 2.1 Counting: 2.1.1 Ordered sampling with replacement, 2.1.2 Ordered sampling without replacement: permutations, 2.1.3 Unordered sampling without replacement: combinations, 2.1.4 Unordered sampling with replacement.*
+*[IPSR] 2.1 Counting: 2.1.1 Ordered sampling with replacement, 2.1.2 Ordered sampling without replacement: permutations, 2.1.3 Unordered sampling without replacement: combinations.*
 
 Draw $k$ elements from a set with $n$ elements. Ask two questions: does the order matter, and may the same element be chosen again?
 
 | | With replacement | Without replacement |
 |---|---|---|
 | **Ordered** (order matters) | $n^k$ | $\dfrac{n!}{(n-k)!}$ |
-| **Unordered** (only which ones) | $\dbinom{n+k-1}{k}$ | $\dbinom{n}{k}$ |
+| **Unordered** (only which ones) | not in the syllabus | $\dbinom{n}{k}$ |
 
-R: `n^k`, `factorial(n)/factorial(n-k)`, `choose(n+k-1, k)`, `choose(n, k)`.
+R: `n^k`, `factorial(n)/factorial(n-k)`, `choose(n, k)`.
 
 Examples:
 
 - PIN code with 4 digits: ordered with replacement, $10^4$.
 - Gold, silver and bronze among 8 runners: ordered without, $8 \cdot 7 \cdot 6 = 336$.
 - Lottery coupon, 7 numbers out of 36: unordered without, $\binom{36}{7}$.
-- 5 ice creams from 3 flavours: unordered with, $\binom{3+5-1}{5} = 21$.
 
 ## The multiplication principle {#multiplikation}
 
@@ -54,4 +53,4 @@ The same number is the number of ways to divide $n$ people into groups of size $
 
 When all outcomes are equally likely: $P(A) = \frac{|A|}{|S|}$. Count the numerator and the denominator **in the same way** (both ordered or both unordered).
 
-Example: 5 cards from a deck of 52. $P(\text{exactly 2 aces}) = \dfrac{\binom{4}{2}\binom{48}{3}}{\binom{52}{5}}$. It is a hypergeometric probability.
+Example: 5 cards from a deck of 52. $P(\text{exactly 2 aces}) = \dfrac{\binom{4}{2}\binom{48}{3}}{\binom{52}{5}}$.

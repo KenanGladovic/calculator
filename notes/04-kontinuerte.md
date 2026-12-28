@@ -59,7 +59,7 @@ The method in six steps, as in Example 4.9:
 
 Example (Afleveringsopgave 7): $f_X(x) = 3x^2$ on $(0, 1)$ and $Y = -\frac{1}{2}\ln X$. Then $R_Y = (0, \infty)$, $g'(x) = -\frac{1}{2x} < 0$, $x_1 = e^{-2y}$, $\frac{3x_1^2}{1/(2x_1)} = 6x_1^3 = 6e^{-6y}$ for $y > 0$, so $Y \sim \text{Exponential}(6)$.
 
-If $g$ is not monotonic, split $R_X$ into monotonic pieces, and add the terms $\frac{f_X(x_i)}{|g'(x_i)|}$.
+If $g$ is not monotonic (e.g. $Y = X^2$ or $Y = |X|$ on an interval around 0), use **the CDF method** above. Theorem 4.2 (adding $\frac{f_X(x_i)}{|g'(x_i)|}$ over monotonic pieces) is not in the syllabus. If $R_X$ is not symmetric, e.g. $X$ on $(-1, 2)$ and $Y = X^2$, the event changes with $y$: $F_Y(y) = F_X(\sqrt{y}) - F_X(-\sqrt{y})$ for $0 < y < 1$, but $F_Y(y) = F_X(\sqrt{y})$ for $1 < y < 4$, because all of $(-1, 0]$ is included.
 
 ## Uniform distribution {#uniform}
 

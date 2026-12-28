@@ -9,8 +9,6 @@ test_that("diskrete fordelinger følger bogens parametrisering", {
   expect_equal(v(solve_disc("binomial", list(n = 10, p = 0.3), "ge", x = 3)), 1 - pbinom(2, 10, 0.3))
   expect_equal(v(solve_disc("binomial", list(n = 10, p = 0.3), "between", a = 2, b = 4)),
                sum(dbinom(2:4, 10, 0.3)))
-  expect_equal(v(solve_disc("hypergeometric", list(b = 10, r = 15, k = 5), "eq", x = 2)),
-               choose(10, 2) * choose(15, 3) / choose(25, 5))
   expect_equal(v(solve_disc("poisson", list(lambda = 3), "lt", x = 2)), dpois(0, 3) + dpois(1, 3))
 })
 

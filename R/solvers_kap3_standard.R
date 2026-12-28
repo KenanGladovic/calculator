@@ -76,29 +76,6 @@ DISC_DISTS <- list(
     r_p = function(x, P) sprintf("pnbinom(%s - %s, size = %s, prob = %s)", x, P$m, P$m, rnum(P$p)),
     r_note = "R's dnbinom() counts the number of failures before the m-th success. X in [IPSR] counts trials, so m is subtracted: P(X = x) = dnbinom(x - m, m, p)."
   ),
-  hypergeometric = list(
-    label = "Hypergeometric(b, r, k)",
-    about = "Draw k balls without replacement from an urn with b blue and r red. X is the number of blue. E.g. the number of women in a committee of 5 from a group.",
-    params = list(b = list(label = "b (number of blue / 'successes' in total)", default = "10", type = "int"),
-                  r = list(label = "r (number of red / others)", default = "15", type = "int"),
-                  k = list(label = "k (number drawn)", default = "5", type = "int")),
-    support = function(P) c(max(0, P$k - P$r), min(P$k, P$b)),
-    d = function(x, P) dhyper(x, P$b, P$r, P$k),
-    p = function(x, P) phyper(x, P$b, P$r, P$k),
-    mean = function(P) P$k * P$b / (P$b + P$r),
-    var = function(P) { N <- P$b + P$r; P$k * P$b * P$r * (N - P$k) / (N^2 * (N - 1)) },
-    pmf_tex = "P(X = x) = \\frac{\\binom{b}{x}\\binom{r}{k-x}}{\\binom{b+r}{k}}",
-    pmf_sub = function(x, P) tpl("\\frac{\\binom{`b`}{`x`}\\binom{`r`}{`y`}}{\\binom{`N`}{`k`}}", b = P$b, x = x,
-                                 r = P$r, y = P$k - x, N = P$b + P$r, k = P$k),
-    mean_tex = function(P) tpl("E[X] = \\frac{kb}{b+r} = \\frac{`k` \\cdot `b`}{`N`} = `m`", k = P$k, b = P$b,
-                               N = P$b + P$r, m = P$k * P$b / (P$b + P$r)),
-    var_tex = function(P) { N <- P$b + P$r
-      tpl("\\operatorname{Var}(X) = \\frac{kbr(b+r-k)}{(b+r)^2(b+r-1)} = `v`",
-          v = P$k * P$b * P$r * (N - P$k) / (N^2 * (N - 1))) },
-    r_d = function(x, P) sprintf("dhyper(%s, m = %s, n = %s, k = %s)", x, P$b, P$r, P$k),
-    r_p = function(x, P) sprintf("phyper(%s, m = %s, n = %s, k = %s)", x, P$b, P$r, P$k),
-    r_note = "In R the parameters are called m = b (success elements), n = r (others) and k = number drawn."
-  ),
   poisson = list(
     label = "Poisson(λ)",
     about = "X is the number of events in a fixed period of time, when they occur independently with average λ. E.g. the number of calls in an hour. Also approximates Binomial(n, p) with large n and small p, with λ = np.",
@@ -123,7 +100,6 @@ DISC_MODEL_WHY <- list(
   binomial = "Model: a fixed number \\(n\\) of independent trials with the same probability \\(p\\) of success, and \\(X\\) counts the number of successes. Hence Binomial.",
   geometric = "Model: independent trials with the same probability \\(p\\) of success, and \\(X\\) counts the number of trials up to and including the first success. Hence Geometric.",
   pascal = "Model: independent trials with the same probability \\(p\\) of success, and \\(X\\) counts the number of trials up to and including the \\(m\\)-th success. Hence Pascal.",
-  hypergeometric = "Model: \\(k\\) draws without replacement from \\(b\\) blue and \\(r\\) red, and \\(X\\) counts the number of blue. The trials are not independent, so it is Hypergeometric and not Binomial.",
   poisson = "Model: \\(X\\) counts the number of events in a fixed period of time, the events occur independently of each other, and the average \\(\\lambda\\) is known. Hence Poisson (also a good approximation to Binomial with large \\(n\\) and small \\(p\\), \\(\\lambda = np\\))."
 )
 
@@ -188,7 +164,6 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
       binomial = sprintf("qbinom(%s, size = %s, prob = %s)", rnum(q), P$n, rnum(P$p)),
       geometric = sprintf("qgeom(%s, prob = %s) + 1", rnum(q), rnum(P$p)),
       pascal = sprintf("qnbinom(%s, size = %s, prob = %s) + %s", rnum(q), P$m, rnum(P$p), P$m),
-      hypergeometric = sprintf("qhyper(%s, m = %s, n = %s, k = %s)", rnum(q), P$b, P$r, P$k),
       poisson = sprintf("qpois(%s, lambda = %s)", rnum(q), rnum(P$lambda)))
     steps <- c(steps, list(
       step("Go up through the values until the CDF reaches q for the first time. That value is the quantile:",

@@ -43,7 +43,7 @@ r_table_ui <- function() {
         tags$thead(tags$tr(tags$th("Distribution"), tags$th("CDF  P(X ≤ x)"), tags$th("PMF/PDF"), tags$th("Quantile"),
                            tags$th("Simulation"))),
         tags$tbody(
-          group("Discrete", c("bernoulli", "binomial", "geometric", "pascal", "hypergeometric", "poisson")),
+          group("Discrete", c("bernoulli", "binomial", "geometric", "pascal", "poisson")),
           group("Continuous", c("uniform", "exponential", "normal", "gamma", "chisq", "t"))))),
     tags$h3("Remarks"),
     tags$ul(class = "r-notes",
@@ -56,7 +56,6 @@ r_table_ui <- function() {
               tags$code("sqrt(σ²)"), "."),
       tags$li("Gamma and Exponential use the rate λ, as in [IPSR]. Feel free to write", tags$code("rate = λ"),
               " to be safe."),
-      tags$li("Hypergeometric: b, r, k in [IPSR] correspond to R's m, n, k."),
       tags$li("Tail probability P(X > x):", tags$code("1 - pnorm(x, μ, σ)"), " or ",
               tags$code("pnorm(x, μ, σ, lower.tail = FALSE)"), "."))
   )
@@ -85,7 +84,7 @@ mod_quick_ui <- function(id) {
           tagList(layout_columns(col_widths = c(6, 6), num_input(n_ch("n"), "n", "10"), num_input(n_ch("k"), "k", "3")),
                   input_hint),
           note_ids = "binomial-koef", plot = FALSE,
-          intro = "The number of ways to choose \\(k\\) out of \\(n\\) when the order does not matter. Chapter 2, and in chapter 3 in the binomial and hypergeometric distributions.")
+          intro = "The number of ways to choose \\(k\\) out of \\(n\\) when the order does not matter. Chapter 2, and in chapter 3 in the binomial distribution.")
       ),
       nav_panel(quick_tab_title("Smallest n", "first n that satisfies"), value = "minn",
         calc_page(n_mn,

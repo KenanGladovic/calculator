@@ -4,7 +4,6 @@ test_that("kombinatorik", {
   expect_equal(v(solve_komb("ordnet_med", 10, 3)), 1000)
   expect_equal(v(solve_komb("ordnet_uden", 10, 3)), 720)
   expect_equal(v(solve_komb("uordnet_uden", 10, 3)), 120)
-  expect_equal(v(solve_komb("uordnet_med", 3, 5)), 21)          # bogens eksempel: 3 typer, 5 stk.
   expect_equal(v(solve_komb("multinomial", counts = c(1, 4, 4, 2))), 34650)  # MISSISSIPPI
   expect_error(solve_komb("ordnet_uden", 3, 5))
 })

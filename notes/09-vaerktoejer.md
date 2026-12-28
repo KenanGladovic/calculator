@@ -139,4 +139,4 @@ lines(c(0, N), c(2, 2), col = 'red')
 
 Two stages, e.g. $X \sim \text{Exp}(1)$ and $Y \mid X = x \sim N(x, 1)$: first simulate $X$, then $Y$ with the values of $X$ as the mean: `X = rexp(N); Y = rnorm(N, mean = X, sd = 1)`.
 
-R's simulation functions with the parametrization from [IPSR]: `rbinom`, `rpois`, `rgeom(N, p) + 1` ([IPSR] counts trials), `rnbinom(N, m, p) + m`, `rhyper`, `runif`, `rexp`, `rnorm(N, mu, sqrt(sigma2))`, `rgamma(N, alpha, rate = lambda)`.
+R's simulation functions with the parametrization from [IPSR]: `rbinom`, `rpois`, `rgeom(N, p) + 1` ([IPSR] counts trials), `rnbinom(N, m, p) + m`, `runif`, `rexp`, `rnorm(N, mu, sqrt(sigma2))`, `rgamma(N, alpha, rate = lambda)`.

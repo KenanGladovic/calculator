@@ -48,7 +48,7 @@ Brug ikke `source("app.R")`: `runApp()` på projektmappen er det, der indlæser 
 
 ```r
 install.packages(c("testthat", "lintr"))  # kun første gang
-testthat::test_dir("tests/testthat")   # 1233 forventninger mod facit fra bogen, ugesedlerne og gamle eksamenssæt
+testthat::test_dir("tests/testthat")   # 1241 forventninger mod facit fra bogen, ugesedlerne og gamle eksamenssæt
 lintr::lint_dir("R")                   # kræver install.packages("lintr")
 ```
 

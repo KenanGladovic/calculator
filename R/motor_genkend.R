@@ -243,7 +243,8 @@ recognize_density <- function(f, lo, hi, EX, V, v = "x") {
       return(list(
         key = "uniform", name = tpl("\\text{Uniform}(`a`, `b`)", a = lo, b = hi),
         why = "The PDF is constant on a bounded interval.",
-        F_tex = cdf_cases(sprintf("\\dfrac{%s}{%s}", x_minus(lo, v), fmt(hi - lo)), lo, hi, v),
+        F_tex = cdf_cases(if (hi - lo == 1) x_minus(lo, v) else sprintf("\\dfrac{%s}{%s}", x_minus(lo, v), fmt(hi - lo)),
+                          lo, hi, v),
         r_code = sprintf("punif(%s, %s, %s)", v, rnum(lo), rnum(hi)),
         interval = function(a, b) {
           a2 <- max(a, lo); b2 <- min(b, hi)

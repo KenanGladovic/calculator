@@ -645,6 +645,16 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fract
                      paste(vapply(which(pin > 1e-14), function(j) sprintf("%s \\cdot %s", fmtp(sv[j]), mk_tex(pin[j])), ""), collapse = " + "), mk_tex(val)))))
       answers <- c(answers, list(answer(lhs, val, exact = FALSE, exact_tex = mk_exact(val))))
       code <- c(code, sprintf("sum(c(%s) * (%s))   # %s", paste(states, collapse = ", "), dist_code, gsub("\\\\mid", "|", lhs)))
+    } else if (qq$type == "ret" && !is.null(pi) && irreducible) {
+      # Pensum (11.2.6): r_l = 1/pi_l i en endelig irreducibel kæde. Førstetrinsanalysen (11.2.5) er ikke pensum
+      l <- idx(a, "The state")
+      val <- 1 / pi[l]
+      steps <- c(steps, list(step(
+        sprintf("Mean return time to %s %s: the chain is finite and irreducible, so \\(r_j = 1/\\pi_j\\), where \\(\\pi\\) is the stationary distribution (found below):", states[l], ref("mk_graense")),
+        sprintf("r_{%s} = \\frac{1}{\\pi_{%s}} = \\frac{1}{%s} = %s", states[l], states[l], mk_exact_tex(pi[l]), mk_exact_tex(val)))))
+      answers <- c(answers, list(answer(sprintf("r_{%s}", states[l]), val, exact = FALSE, exact_tex = mk_exact(val))))
+      code <- c(code, markov_stationary_code(P, unique = TRUE, irreducible = FALSE)[1:4],
+                sprintf("1 / pi[%d]   # r_%s", l, states[l]))
     } else if (qq$type %in% c("ret", "hit")) {
       if (qq$type == "ret") { l <- idx(a, "The state"); from <- l } else { from <- idx(a, "From"); l <- idx(b, "To") }
       if (qq$type == "hit" && from == l) stop("From and to are the same state. Choose \"Mean return time to a state\".", call. = FALSE)
@@ -668,12 +678,8 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fract
         k <- which(P[l, ] > 1e-14)
         val <- 1 + sum(P[l, k] * H$t[k])
         steps <- c(steps, list(step(
-          sprintf("Mean return time to %s %s: take one step away from %s, and then wait to come back, \\(r_l = 1 + \\sum_k p_{lk} t_k\\):", states[l], ref("mk_return"), states[l]),
+          sprintf("Mean return time to %s %s: the chain is not irreducible, so \\(1/\\pi_l\\) cannot be used. Take one step away from %s, and then wait to come back, \\(r_l = 1 + \\sum_k p_{lk} t_k\\) (first-step analysis; this part of 11.2.5 is not in the syllabus):", states[l], ref("mk_return"), states[l]),
           sprintf("r_{%s} = 1 + %s = %s", states[l], paste(vapply(k, function(m) sprintf("%s \\cdot %s", mk_tex(P[l, m]), mk_exact_tex(H$t[m])), ""), collapse = " + "), mk_tex(val)))))
-        if (!is.null(pi) && irreducible) {
-          steps <- c(steps, list(step(sprintf("Check: in a finite irreducible chain \\(r_j = 1/\\pi_j\\) %s.", ref("mk_graense")),
-                                      sprintf("r_{%s} = \\frac{1}{\\pi_{%s}} = \\frac{1}{%s} = %s", states[l], states[l], mk_exact_tex(pi[l]), mk_exact_tex(1 / pi[l])))))
-        }
         answers <- c(answers, list(answer(sprintf("r_{%s}", states[l]), val, exact = FALSE,
                                           exact_tex = mk_exact(val))))
       }
@@ -743,6 +749,9 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fract
   answers <- c(answers[-chain_ans], answers[chain_ans])
   steps <- c(steps[1], start_steps, steps[-chain_steps], steps[chain_steps][-1])
   code <- c(code[seq_len(n_p_code)], code[-chain_code], code[chain_code][-seq_len(n_p_code)])
+  # Har et spørgsmål allerede regnet pi ud (middelventetid), gentages A, b og solve ikke
+  code <- code[!(duplicated(code) & (startsWith(code, "A <- ") | startsWith(code, "b <- ") | code == "pi <- solve(A, b)" |
+                                     code == "# Stationary distribution: A pi = b (Ugeseddel 14)"))]
 
   tab <- as.data.frame(matrix(vapply(P, mk_txt, ""), nrow = r), stringsAsFactors = FALSE)
   names(tab) <- paste("to", states)

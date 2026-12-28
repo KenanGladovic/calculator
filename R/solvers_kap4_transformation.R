@@ -30,13 +30,85 @@ monotone_pieces <- function(g, dgf, L, H) {
   cuts <- vapply(turns, function(i) {
     a <- xg[i]; b <- xg[i + 2]
     r <- tryCatch(uniroot(dgf, c(a, b), tol = 1e-12)$root, error = function(e) xg[i + 1])
-    r
+    snap(r, 1e-9)   # vendepunktet 0 kommer ellers ud som 1e-15, og så bliver R_Y = (7.8e-8, ∞) for √|x|
   }, numeric(1))
   br <- c(L, cuts, H)
   lapply(seq_len(length(br) - 1), function(i) {
     a <- br[i]; b <- br[i + 1]
     list(a = a, b = b, incr = g(a + 0.75 * (b - a)) > g(a + 0.25 * (b - a)))
   })
+}
+
+# Potensen 1/2 som kvadratrod, så x_i = y^(1/2) vises som √y
+sqrt_power <- function(e) {
+  if (!is.call(e)) return(e)
+  if (identical(e[[1]], as.name("^"))) {
+    p <- tryCatch(eval(e[[3]], baseenv()), error = function(err) NA)
+    if (is.numeric(p) && isTRUE(all.equal(p, 0.5))) return(call("sqrt", sqrt_power(e[[2]])))
+  }
+  as.call(lapply(as.list(e), sqrt_power))
+}
+
+# CDF-metoden for en ikke-monoton g ([IPSR] 4.1.3): F_Y(y) = P(g(X) <= y) skrevet med F_X i x_i(y) = g^{-1}(y),
+# ét udtryk pr. del af R_Y (hvor de samme stykker er "delvist" med), og f_Y(y) = F_Y'(y) med kædereglen.
+# Stykkerne er monotone; inv_on(pc, y) giver x_i(y) numerisk, hs de symbolske inverse, dtex skriver x_i'(y) pænt.
+cdf_method_steps <- function(pieces, hs, lo, hi, ylo, yhi, inv_on, dtex) {
+  # y^(1/2) skrives som √y, og et negativt led får parentes, når det ganges på
+  hs <- lapply(hs, sqrt_power)
+  par_neg <- function(t) if (startsWith(t, "-")) sprintf("\\left(%s\\right)", t) else t
+  num_tex <- function(v) if (is.infinite(v)) (if (v > 0) "\\infty" else "-\\infty") else fmt(v)
+  br <- sort(unique(c(ylo, yhi, unlist(lapply(pieces, function(p) c(p$ylo, p$yhi))))))
+  br <- br[br >= ylo & br <= yhi]
+  cases_F <- character(); cases_f <- character(); conds <- character()
+  for (k in seq_len(length(br) - 1)) {
+    y1 <- br[k]; y2 <- br[k + 1]
+    ym <- if (is.finite(y1) && is.finite(y2)) (y1 + y2) / 2 else if (is.finite(y1)) y1 + 1 else y2 - 1
+    # Intervaller for {x i stykket: g(x) <= y}: (venstre, højre) med tal eller x_i(y)
+    iv <- list()
+    for (i in seq_along(pieces)) {
+      pc <- pieces[[i]]
+      if (ym >= pc$yhi) iv[[length(iv) + 1]] <- list(l = pc$a, r = pc$b, lt = NULL, rt = NULL)
+      else if (ym > pc$ylo) {
+        xi <- inv_on(pc, ym)
+        iv[[length(iv) + 1]] <- if (pc$incr) list(l = pc$a, r = xi, lt = NULL, rt = i) else list(l = xi, r = pc$b, lt = i, rt = NULL)
+      }
+    }
+    iv <- iv[order(vapply(iv, `[[`, 0, "l"))]
+    # Sæt sammen, når et interval slutter, hvor det næste begynder (fx (-√y, 0] og (0, √y])
+    m <- list()
+    for (a in iv) {
+      n <- length(m)
+      if (n && abs(m[[n]]$r - a$l) <= 1e-9 * max(1, abs(a$l))) { m[[n]]$r <- a$r; m[[n]]$rt <- a$rt }
+      else m[[n + 1]] <- a
+    }
+    end_tex <- function(v, idx) if (!is.null(idx)) to_tex(hs[[idx]]) else num_tex(v)
+    FX_at <- function(v, idx) sprintf("F_X\\left(%s\\right)", end_tex(v, idx))
+    terms <- character(); dterms <- character()
+    for (a in m) {
+      right <- if (!is.null(a$rt) || a$r < hi) FX_at(a$r, a$rt) else "1"
+      left <- if (!is.null(a$lt) || a$l > lo) FX_at(a$l, a$lt)
+      terms <- c(terms, if (is.null(left)) right else sprintf("%s - %s", right, left))
+      if (!is.null(a$rt)) dterms <- c(dterms, sprintf("+ f_X\\left(%s\\right) \\cdot %s", end_tex(NA, a$rt),
+                                                      par_neg(dtex(D(hs[[a$rt]], "y")))))
+      if (!is.null(a$lt)) dterms <- c(dterms, sprintf("- f_X\\left(%s\\right) \\cdot %s", end_tex(NA, a$lt),
+                                                      par_neg(dtex(D(hs[[a$lt]], "y")))))
+    }
+    sets <- paste(vapply(m, function(a) sprintf("%s \\le X \\le %s", end_tex(a$l, a$lt), end_tex(a$r, a$rt)), ""),
+                  collapse = " \\text{ or } ")
+    conds <- c(conds, sprintf("y \\in (%s,\\ %s)", num_tex(y1), num_tex(y2)))
+    cases_F <- c(cases_F, sprintf("P(%s) = %s", sets, paste(terms, collapse = " + ")))
+    cases_f <- c(cases_f, sub("^\\+ ", "", paste(dterms, collapse = " ")))
+  }
+  one_case <- length(conds) == 1
+  show <- function(lhs, vals) if (one_case) sprintf("%s = %s \\quad \\text{for } %s", lhs, vals, conds)
+    else sprintf("%s = \\begin{cases} %s \\end{cases}", lhs,
+                 paste(sprintf("%s, & %s", vals, conds), collapse = " \\\\ "))
+  list(
+    step(sprintf("Write \\(\\{g(X) \\le y\\}\\) as an event for \\(X\\). For \\(y \\in R_Y\\)%s:",
+                 if (one_case) "" else ", the event changes where a piece is either fully included or not included at all"),
+         show("F_Y(y) = P(g(X) \\le y)", cases_F)),
+    step("Differentiate with the chain rule, \\(\\frac{d}{dy} F_X(x_i(y)) = f_X(x_i(y))\\, x_i'(y)\\):",
+         show("f_Y(y) = F_Y'(y)", cases_f)))
 }
 
 solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts = list()) {
@@ -143,12 +215,12 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
       paste0("\\begin{aligned} g'(x) &= ", if (!is.null(dg_tex)) dg_tex else "\\text{found numerically}",
              " \\\\ f_Y(y) &= \\begin{cases} \\dfrac{f_X(x_1)}{\\left|g'(x_1)\\right|}, & \\text{where } g(x_1) = y \\\\ 0, & \\text{if } g(x) = y \\text{ has no solution} \\end{cases} \\end{aligned}"))))
   } else {
+    # Ikke monoton: Theorem 4.2 (sum over monotone stykker) er ikke pensum, så CDF-metoden bruges (Kenan, 28.12.2026)
     steps <- c(steps, list(step(sprintf(
-      "Check monotonicity: \\(g'(x)\\) changes sign on \\(R_X = %s\\), so \\(g\\) is not monotone. Split \\(R_X\\) into %d pieces where \\(g\\) is monotone: %s. Each piece gives a term %s:",
-      supp_tex, length(pieces),
-      paste(vapply(pieces, function(p) sprintf("\\((%s, %s)\\)", fmt(p$a), fmt(p$b)), ""), collapse = ", "), ref),
+      "Check monotonicity: \\(g'(x)\\) changes sign on \\(R_X = %s\\), so \\(g\\) is not monotone, and Theorem 4.1 cannot be used directly. Use the CDF method %s: find \\(F_Y(y) = P(g(X) \\le y)\\) as a probability for \\(X\\), and differentiate. \\(g\\) is monotone on each of the pieces %s:",
+      supp_tex, ref, paste(vapply(pieces, function(p) sprintf("\\((%s, %s)\\)", fmt(p$a), fmt(p$b)), ""), collapse = ", ")),
       paste0(if (!is.null(dg_tex)) paste0("g'(x) = ", dg_tex, ", \\qquad ") else "",
-             "f_Y(y) = \\sum_{i} \\frac{f_X(x_i)}{\\left|g'(x_i)\\right|}, \\quad g(x_i) = y"))))
+             "F_Y(y) = P(Y \\le y) = P(g(X) \\le y), \\qquad f_Y(y) = F_Y'(y)"))))
   }
 
   # 3. Den inverse: given af brugeren, ellers fundet symbolsk ved at isolere x_1 i y = g(x_1)
@@ -245,21 +317,25 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
       }
     }
   } else if (!is.null(hs)) {
-    # Ikke monoton: ét led pr. stykke, med x_i = g^{-1}(y) på stykke i
+    # Ikke monoton: CDF-metoden. x_i = g^{-1}(y) på stykke i, F_Y(y) skrevet med F_X, og f_Y = F_Y'
     steps <- c(steps, list(step("Find \\(x_i = g^{-1}(y)\\) on each piece (isolate \\(x\\) in \\(y = g(x)\\)):",
-      paste(vapply(seq_along(hs), function(i) sprintf("x_{%d} = %s", i, to_tex(hs[[i]])), ""),
+      paste(vapply(seq_along(hs), function(i) sprintf("x_{%d} = %s", i, to_tex(sqrt_power(hs[[i]]))), ""),
             collapse = ", \\quad "))))
+    steps <- c(steps, cdf_method_steps(pieces, hs, lo, hi, ylo, yhi, inv_on,
+                                       function(e) pretty_tex(e, "y", sgn_at("y", y_pts(ylo, yhi)))))
     same_range <- all(vapply(pieces, function(p) isTRUE(all.equal(c(p$ylo, p$yhi), c(ylo, yhi))), logical(1)))
-    if (same_range) {
+    # En stykvis tæthed med betingelser, fx (x <= 0)*(x + 1), kan ikke forenkles symbolsk: så findes formen numerisk
+    if (same_range && !grepl("[<>]", f_expr)) {
       SYMV$rules <- character()
       sym <- tryCatch(sym_fY(fl, hs, consts, ylo, yhi, fY, dens$cval), error = function(e) NULL)
       rt <- rules_text(SYMV$rules)
       if (!is.null(sym)) {
-        steps <- c(steps, list(step(paste0("Insert in each term, and add", if (nzchar(rt)) paste0(" (use ", rt, ")") else "", ":"),
+        steps <- c(steps, list(step(paste0("Insert \\(f_X\\) and add", if (nzchar(rt)) paste0(" (use ", rt, ")") else "", ":"),
                                     paste0("f_Y(y) = ", sym$tex))))
       }
     }
-    code <- c(code, "# f_Y(y) = sum over the pieces of f(x_i) / |g'(x_i)|, where g(x_i) = y")
+    code <- c(code, sprintf("FY <- function(y) integrate(function(x) f(x) * (g(x) <= y), %s, %s)$value   # F_Y(y) = P(g(X) <= y)",
+                            rnum(lo), rnum(hi)))
   } else {
     code <- c(code, "# f_Y(y) = f(x_1) / |g'(x_1)|, where g(x_1) = y (x_1 is found numerically with uniroot)")
   }
