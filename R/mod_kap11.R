@@ -19,7 +19,7 @@ mod_markov_ui <- function(id) {
         question_rows_ui(ns, MARKOV_QUESTIONS, defaults = list(list(type = "prob", a = "X2 = 2 | X0 = 1")),
           hint = "The answers to your questions come first. Classes, period, stationary distribution and limiting distribution are always given after them.")),
       input_hint),
-    note_ids = c("mk-matrix", "saetning-e", "mk-nstep", "mk-klasser", "saetning-f", "mk-stationaer", "mk-absorption"),
+    note_ids = c("mk-matrix", "saetning-e", "mk-nstep", "mk-klasser", "saetning-f", "mk-stationaer", "mk-graense-findes", "mk-absorption"),
     intro = "For problems on a Markov chain with transition matrix \\(P\\) or a state transition diagram: \\(P(X_2 = 3 \\mid X_0 = 1)\\), classes, period, stationary distribution, limiting distribution, mean return and hitting times and absorption. The systems of equations are set up before the solution."
   )
 }

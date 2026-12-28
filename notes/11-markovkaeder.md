@@ -140,6 +140,29 @@ Theorem for a finite chain that is irreducible and aperiodic:
 
 The fraction of time the chain spends in state $j$ in the long run is $\pi_j$.
 
+## Limiting distribution: does it exist? {#mk-graense-findes}
+
+*[IPSR] 11.2.6 Stationary and limiting distributions.*
+
+**Rule.** Finite state space + irreducible + aperiodic $\Rightarrow$ there is a unique limiting distribution, and it equals the stationary distribution $\pi$.
+
+**How to check**
+
+1. **Finite:** $S$ has finitely many states.
+2. **Irreducible:** find a round trip through all the states in the diagram.
+3. **Aperiodic:** if the chain is irreducible, one self-loop ($p_{ii} > 0$) is enough. No self-loop does **not** mean that the chain is periodic: then find two round trips from the same state whose lengths have greatest common divisor 1.
+
+**Template for the paper**
+
+"The chain has a finite state space. It is irreducible, since $\ldots \to \ldots \to \ldots$. It is aperiodic, since $p_{ii} > 0$ for $i = \ldots$ and the chain is irreducible. Hence there is a unique limiting distribution."
+
+**Traps**
+
+- The rule only works one way: a chain can have a limiting distribution without being irreducible ($1 \to 2$, and 2 is absorbing).
+- A unique stationary distribution does not always give a limiting distribution ($0 \to 1 \to 0 \to 1 \ldots$).
+- A self-loop without irreducibility does not make the whole chain aperiodic.
+- Two or more absorbing states: no limiting distribution, because the result depends on the starting state.
+
 ## Absorption and waiting times (first-step analysis) {#mk-absorption}
 
 *[IPSR] 11.2.5 Using the law of total probability with recursion (absorption probabilities, mean hitting times). Mean return times from 11.2.5 are not in the syllabus; use $1/\pi_l$ from 11.2.6.*
