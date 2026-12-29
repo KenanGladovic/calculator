@@ -233,12 +233,18 @@ mod_cont_server <- function(id) {
 }
 
 # Kontinuert variabel med given PDF -----------------------------------------------------------------------------
+# Hjælpen under PDF-feltet, ens på Egen tæthed og Transformation
+PDF_HINT <- tags$p(class = "input-hint",
+  "Infinity: write Inf or -Inf. Outside the interval f(x) = 0. Piecewise: one piece per line, e.g. x + 1 if -1 < x <= 0. Then From and To are found from the pieces.")
+
+pdf_field <- function(ns, f) textAreaInput(ns("f"), "PDF f(x) (c is found automatically)", f, rows = 2, resize = "vertical")
+
 density_inputs <- function(ns, f = "c*x^2", lo = "0", hi = "1") {
   tagList(
-    textInput(ns("f"), "PDF f(x) (c is found automatically)", f),
+    pdf_field(ns, f),
     layout_columns(col_widths = c(6, 6),
       num_input(ns("lo"), "From", lo), num_input(ns("hi"), "To", hi)),
-    tags$p(class = "input-hint", "Infinity: write Inf or -Inf. Outside the interval f(x) = 0.")
+    PDF_HINT
   )
 }
 
@@ -257,12 +263,12 @@ mod_custom_cont_ui <- function(id) {
       input_section("The distribution",
         radioButtons(ns("mode"), NULL, c("PDF f(x)" = "pdf", "CDF F(x)" = "cdf"), inline = TRUE),
         conditionalPanel(cond_js(ns, "mode", "pdf"),
-          textInput(ns("f"), "PDF f(x) (c is found automatically)", "c*x^2")),
+          pdf_field(ns, "c*x^2")),
         conditionalPanel(cond_js(ns, "mode", "cdf"),
           textInput(ns("Fx"), "CDF F(x) for x in R_X", "x^3"),
           tags$p(class = "input-hint", "The PDF is found as f(x) = F'(x) by symbolic differentiation.")),
         layout_columns(col_widths = c(6, 6), num_input(ns("lo"), "From", "0"), num_input(ns("hi"), "To", "1")),
-        tags$p(class = "input-hint", "Infinity: write Inf or -Inf. Outside the interval f(x) = 0.")
+        PDF_HINT
       ),
       input_section("Questions",
         question_rows_ui(ns, CCONT_QUESTIONS,
@@ -281,7 +287,8 @@ CCONT_QUESTIONS <- list(
   quantile = list(label = "Quantile or median", a = c("q =", "0.5 = median")),
   eg       = list(label = "E[g(X)] and Var(g(X))", a = c("g(x) =", "e.g. 1/x or x^2")),
   prob     = list(label = "Probability of an event P(A)", a = c("A:", "e.g. x > 1/2")),
-  cond     = list(label = "Conditional P(A | B)", a = c("A:", "e.g. x > 3/4"), b = c("given B:", "e.g. x > 1/2"))
+  cond     = list(label = "Conditional P(A | B)", a = c("A:", "e.g. x > 3/4"), b = c("given B:", "e.g. x > 1/2")),
+  cov      = list(label = "Covariance Cov(U, V)", a = c("U =", "e.g. x"), b = c("V =", "e.g. abs(x)"))
 )
 
 mod_custom_cont_server <- function(id) {

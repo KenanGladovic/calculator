@@ -653,8 +653,8 @@ EKSAMEN_VEJLEDNING <- list(
              tip = "The statements must hold for all chains. Use the page to try counterexamples: e.g. the chain \\(1 \\to 2 \\to 1\\) (entered here) is periodic without absorbing states, and a chain with two closed classes has a stationary distribution that is not unique.")),
     `11` = ex_opg("Piecewise PDF, Y = |X| and Cov(X, Y)",
       ex_del("ccont", mode = "pdf", f = "(x <= 0)*(x + 1) + (x > 0)*x", lo = "-1", hi = "1",
-             spm = list(ex_q("prob", "x <= 0"), ex_q("eg", "x*abs(x)")), del = "11.1 and 11.3: probability, E[X] and E[X|X|]",
-             tip = "Write the piecewise PDF with conditions: \\((x \\le 0)\\) is 1 when it is true, and 0 otherwise. \\(P(-2 \\le X \\le 0) = P(X \\le 0)\\), because \\(X > -1\\). \\(\\text{Cov}(X, Y) = E[X|X|] - E[X]E[Y]\\)."),
+             spm = list(ex_q("prob", "x <= 0"), ex_q("cov", "x", "abs(x)")), del = "11.1 and 11.3: probability, E[X] and Cov(X, Y)",
+             tip = "Write the piecewise PDF with conditions: \\((x \\le 0)\\) is 1 when it is true, and 0 otherwise. \\(P(-2 \\le X \\le 0) = P(X \\le 0)\\), because \\(X > -1\\). For 11.3 the question Cov(U, V) with \\(U = x\\) and \\(V = |x|\\) gives \\(\\text{Cov}(X, Y) = E[X|X|] - E[X]E[|X|]\\) with the three integrals split at 0."),
       ex_del("trans", xdist = "egen", f = "(x <= 0)*(x + 1) + (x > 0)*x", lo = "-1", hi = "1", g = "abs(x)",
              del = "11.2: the distribution of Y = |X|", svar = "\\(f_Y(y) = 1\\) on \\((0, 1)\\), so \\(Y \\sim \\text{Uniform}(0, 1)\\)"))
   )

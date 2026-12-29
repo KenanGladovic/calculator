@@ -3,7 +3,27 @@
 # Numerisk integration med pæne fejlbeskeder, og hændelser i x omsat til intervaller
 # (fx "x > 1/2 & x < 3/4" -> (1/2, 3/4)), så P(A) kan regnes som et integral.
 
+# Skiftepunkter for en stykkevis PDF. Mens de er sat, deler integ() integralet op ved dem, så
+# integrate() aldrig skal integrere hen over et spring. Sættes med local_integ_breaks() i en solver
+INTEG_STATE <- new.env()
+INTEG_STATE$breaks <- numeric()
+local_integ_breaks <- function(br, envir = parent.frame()) {
+  old <- INTEG_STATE$breaks
+  INTEG_STATE$breaks <- br
+  do.call(on.exit, list(substitute(INTEG_STATE$breaks <- old, list(old = old)), add = TRUE), envir = envir)
+}
+
 integ <- function(f, lo, hi) {
+  br <- INTEG_STATE$breaks
+  br <- br[br > lo & br < hi]
+  if (length(br)) {
+    ends <- c(lo, sort(unique(br)), hi)
+    return(sum(vapply(seq_along(ends)[-1], function(i) integ1(f, ends[i - 1], ends[i]), numeric(1))))
+  }
+  integ1(f, lo, hi)
+}
+
+integ1 <- function(f, lo, hi) {
   r <- tryCatch(integrate(f, lo, hi, subdivisions = 2000L, rel.tol = 1e-10),
                 error = function(e) stop(sprintf("The integral could not be computed numerically (%s).", conditionMessage(e)),
                                          call. = FALSE))
@@ -66,4 +86,29 @@ intersect_intervals <- function(A, B) {
     if (t > f) out <- rbind(out, data.frame(from = f, to = t))
   }
   out
+}
+
+# Knæk i |·|: nulpunkterne for argumentet til hver abs() i udtrykkene, inde i (lo, hi).
+# Bruges til at dele integraler op, hvor |x| skifter regel (fx ved x = 0 for abs(x))
+abs_breaks <- function(exprs, lo, hi, consts = list()) {
+  args <- list()
+  walk <- function(e) {
+    if (!is.call(e)) return()
+    if (identical(e[[1]], as.name("abs"))) args[[length(args) + 1]] <<- e[[2]]
+    for (k in as.list(e)[-1]) walk(k)
+  }
+  for (e in exprs) walk(if (is.character(e)) str2lang(e) else e)
+  L <- if (is.finite(lo)) lo else -50; H <- if (is.finite(hi)) hi else 50
+  xs <- seq(L, H, length.out = 2001)
+  out <- numeric()
+  for (a in args) {
+    g <- make_fun(paste(deparse(a), collapse = ""), "x", consts)
+    y <- suppressWarnings(g(xs))
+    if (length(y) == 1) y <- rep(y, length(xs))
+    out <- c(out, xs[which(y == 0)])
+    i <- which(is.finite(y[-1]) & is.finite(y[-length(y)]) & y[-1] * y[-length(y)] < 0)
+    out <- c(out, vapply(i, function(k) uniroot(g, c(xs[k], xs[k + 1]), tol = 1e-12)$root, numeric(1)))
+  }
+  out <- vapply(out, snap, numeric(1))
+  sort(unique(out[out > lo & out < hi]))
 }

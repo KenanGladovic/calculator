@@ -598,7 +598,8 @@ solve_mc <- function(scenario, claims_txt, N = 1e6, seed = 1) {
     answers <- c(answers,
                  list(answer("\\text{Decide yourself}", sprintf("\\text{%s}", pick(c("tvivl", "ikke", "fejl"))), rel = ":")))
   }
-  extra <- list()
+  extra <- lapply(sp$tables, function(tb) list(title = sprintf("The joint table as read, with marginals: (%s, %s)", tb$vars[1], tb$vars[2]),
+                                               df = mc_table_df(tb)))
   for (r in results) if (!is.null(r$param)) extra <- c(extra, list(list(title = sprintf("Statement (%s) for each parameter value", r$nr), df = r$param)))
   elapsed <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
   res <- new_result(answers, steps, table = tab,

@@ -66,3 +66,26 @@ test_that("c findes først og sættes ind i stamfunktionen", {
   r <- solve_custom_cont("c*x^2", 0, 1)
   expect_match(cdf_trin(r), "\\left[{t}^{3}\\right]_{0}^{x}", fixed = TRUE)
 })
+
+# Spørgsmålstypen "eg": E[(g(X))^2] som eget trin og tallene i variansen
+eg_res <- function(f, g) solve_custom_cont(f, 0, 1, questions = list(list(type = "eg", a = g)))
+
+test_that("eg: 3x^2 på (0, 1) med g(x) = 3x^3 giver 1.5, 3 og 0.75", {
+  r <- eg_res("3*x^2", "3*x^3")
+  expect_equal(c(ans(r, "E[3{X}^{3}]"), ans(r, "{Var}(3{X}^{3})")), c(1.5, 0.75))
+  tx <- alle_tex(r)
+  expect_match(tx, "E[(3{X}^{3})^2] = \\int_{0}^{1} (3{x}^{3})^2 \\cdot f_X(x)\\,dx = 3", fixed = TRUE)
+  expect_match(tx, "= E[(3{X}^{3})^2] - (E[3{X}^{3}])^2 = 3 - 1.5^2 = 0.75", fixed = TRUE)
+  expect_true(all(c("Eg  <- integrate(function(x) (3*x^3) * f(x), lo, hi)$value",
+                    "Eg2 <- integrate(function(x) (3*x^3)^2 * f(x), lo, hi)$value",
+                    "Eg2 - Eg^2   # Var(g(X))") %in% r$code))
+})
+
+test_that("eg: 2x på (0, 1) med g(x) = 1/x giver E = 2 og uendelig varians", {
+  r <- eg_res("2*x", "1/x")
+  expect_equal(c(ans(r, "E[\\frac{1}{X}]"), ans(r, "{Var}(\\frac{1}{X})")), c(2, Inf))
+  expect_match(alle_tekst(r), "diverges", fixed = TRUE)
+  expect_match(alle_tex(r), "\\;\\Rightarrow\\; \\operatorname{Var}(\\frac{1}{X}) = \\infty", fixed = TRUE)
+  expect_false(any(grepl("Eg2 <- integrate", r$code, fixed = TRUE)))
+  expect_true(any(grepl("^# E\\[\\(g\\(X\\)\\)\\^2\\] = Inf", r$code)))
+})

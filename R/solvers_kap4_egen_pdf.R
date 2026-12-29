@@ -15,8 +15,42 @@ consts_step <- function(consts) {
             consts_tex(consts)))
 }
 
-# Byg tætheden: finder c hvis udtrykket indeholder c
-build_density <- function(f_expr, lo, hi, consts = list()) {
+# Stykkevis PDF ("x + 1 if -1 < x <= 0" …): oversæt til den nuværende form, find From og To ud fra
+# stykkerne, og del integralerne op ved skiftepunkterne (i den kaldende solver). Ellers uændret
+use_piecewise <- function(f_expr, lo, hi, envir = parent.frame()) {
+  pw <- parse_piecewise(f_expr)
+  if (is.null(pw)) return(list(f_expr = f_expr, lo = lo, hi = hi, pieces = NULL))
+  local_integ_breaks(pw$breaks, envir = envir)
+  list(f_expr = pw$expr, lo = pw$lo, hi = pw$hi, pieces = pw$pieces)
+}
+
+# Stykkerne i rækkefølge langs x-aksen, med c sat ind
+pw_sorted <- function(pieces, cval = NULL) {
+  pieces <- pieces[order(vapply(pieces, `[[`, 0, "lo"))]
+  lapply(pieces, function(p) {
+    e <- str2lang(p$expr)
+    if (!is.null(cval)) e <- do.call(substitute, list(e, list(c = snap(cval))))
+    p$tex_f <- to_tex(e)
+    p
+  })
+}
+
+# Gaffelforskriften med "0 otherwise"
+pw_cases_tex <- function(pieces, cval = NULL) {
+  rows <- lapply(pw_sorted(pieces, cval), function(p) c(p$tex_f, p$tex))
+  cases_tex(c(rows, list(c("0", "\\text{otherwise}"))))
+}
+
+# Integralet delt ved skiftepunkterne: ∫_{-1}^{0} x·(x + 1) dx + ∫_{0}^{1} x·x dx
+pw_int_tex <- function(pieces, mult = "", cval = NULL) {
+  paste(vapply(pw_sorted(pieces, cval), function(p) {
+    body <- if (nzchar(mult) && top_pm(p$tex_f)) sprintf("(%s)", p$tex_f) else p$tex_f
+    sprintf("\\int_{%s}^{%s} %s%s\\,dx", fmt(p$lo), fmt(p$hi), mult, body)
+  }, ""), collapse = " + ")
+}
+
+# Byg tætheden: finder c hvis udtrykket indeholder c. pieces: stykkerne fra use_piecewise()
+build_density <- function(f_expr, lo, hi, consts = list(), pieces = NULL) {
   if (lo >= hi) stop("The lower limit must be less than the upper limit.", call. = FALSE)
   has_c <- expr_has_var(f_expr, "c")
   f1 <- make_fun(f_expr, "x", c(list(c = 1), consts))
@@ -24,6 +58,10 @@ build_density <- function(f_expr, lo, hi, consts = list()) {
   cval <- NULL
   b <- bounds_tex(lo, hi)
   ftex <- to_tex(str2lang(f_expr))
+  if (!is.null(pieces)) {
+    steps <- c(steps, list(step(sprintf("The PDF piece by piece. From and To are found from the pieces: \\(%s\\) and \\(%s\\).", b[1], b[2]),
+                                paste0("f_X(x) = ", pw_cases_tex(pieces)))))
+  }
   if (has_c) {
     f2 <- make_fun(f_expr, "x", c(list(c = 2), consts))
     probe <- seq(if (is.finite(lo)) lo else -5, if (is.finite(hi)) hi else 5, length.out = 7)[2:6]
@@ -33,9 +71,9 @@ build_density <- function(f_expr, lo, hi, consts = list()) {
     I <- integ(f1, lo, hi)
     if (I <= 0) stop("The integral of the expression (with c = 1) is not positive.", call. = FALSE)
     cval <- 1 / I
+    int_c <- if (is.null(pieces)) tpl("\\int_{`lo`}^{`hi`} `f` \\,dx", lo = b[1], hi = b[2], f = ftex) else pw_int_tex(pieces)
     steps <- c(steps, list(step("A PDF must integrate to 1. Take c outside the integral and solve:",
-      tpl("\\int_{`lo`}^{`hi`} `f` \\,dx = c \\cdot `I` = 1 \\;\\Rightarrow\\; c = \\frac{1}{`I`} = `c`",
-          lo = b[1], hi = b[2], f = ftex, I = I, c = cval))))
+      tpl("`int` = c \\cdot `I` = 1 \\;\\Rightarrow\\; c = \\frac{1}{`I`} = `c`", int = int_c, I = I, c = cval))))
   }
   f <- make_fun(f_expr, "x", c(list(c = if (is.null(cval)) 1 else cval), consts))
   fs <- function(x) ifelse(x >= lo & x <= hi, f(x), 0)
@@ -45,7 +83,7 @@ build_density <- function(f_expr, lo, hi, consts = list()) {
   if (abs(tot - 1) > 1e-6) {
     stop(sprintf("The PDF integrates to %s, not 1. Write a constant c in the expression if it must be found.", fmt_txt(tot)), call. = FALSE)
   }
-  list(f = f, fs = fs, cval = cval, steps = steps, lo = lo, hi = hi, ftex = ftex, b = b, f_expr = f_expr)
+  list(f = f, fs = fs, cval = cval, steps = steps, lo = lo, hi = hi, ftex = ftex, b = b, f_expr = f_expr, pieces = pieces)
 }
 
 # Fremgangsmåden til CDF'en: F(x) = ∫_a^x f(t) dt = [G(t)]_a^x = G(x) − G(a) med stamfunktionen
@@ -53,7 +91,9 @@ build_density <- function(f_expr, lo, hi, consts = list()) {
 # det opstillede integral. Ændrer ingen resultater: F selv står stadig i trinnet efter.
 cdf_steps <- function(dens) {
   lo <- dens$lo; hi <- dens$hi; B <- dens$b
-  e <- str2lang(dens$f_expr)
+  # Stykkevis PDF: ét stykke regnes som før med stykkets udtryk; flere stykker springes over
+  if (length(dens$pieces) > 1) return(list())
+  e <- str2lang(if (length(dens$pieces)) dens$pieces[[1]]$expr else dens$f_expr)
   if (!is.null(dens$cval)) e <- do.call(substitute, list(e, list(c = snap(dens$cval))))
   to_t <- function(ex) do.call(substitute, list(ex, list(x = as.symbol("t"))))
   f_t <- to_tex(to_t(e))
@@ -100,6 +140,77 @@ cdf_steps <- function(dens) {
                      paste0("F_X'(x) = ", to_tex(e), " = f_X(x), \\qquad ", paste(ends, collapse = ", \\quad ")))))
 }
 
+# Spørgsmålet Cov(U, V) med U og V skrevet i x: Cov = E[UV] − E[U]E[V], hver middelværdi med LOTUS.
+# Integralerne deles, hvor tætheden (stykkerne) eller en |·| skifter regel, i trinnene og i beregningen
+cov_question <- function(U_txt, V_txt, dens, consts = list()) {
+  lo <- dens$lo; hi <- dens$hi; f <- dens$f
+  Ue <- str2lang(U_txt); Ve <- str2lang(V_txt)
+  kinks <- abs_breaks(list(Ue, Ve), lo, hi, consts)
+  local_integ_breaks(sort(unique(c(INTEG_STATE$breaks, kinks))))
+  # Tætheden som TeX på et delinterval: stykkets udtryk, eller hele udtrykket med c sat ind
+  f_plain <- {
+    e <- str2lang(dens$f_expr)
+    if (!is.null(dens$cval)) e <- do.call(substitute, list(e, list(c = snap(dens$cval))))
+    to_tex(e)
+  }
+  pieces <- if (length(dens$pieces)) pw_sorted(dens$pieces, dens$cval)
+  f_on <- function(m) {
+    if (is.null(pieces)) return(f_plain)
+    for (p in pieces) if (m > p$lo && m < p$hi) return(p$tex_f)
+    NULL
+  }
+  ends <- sort(unique(c(lo, kinks, unlist(lapply(pieces, function(p) c(p$lo, p$hi))), hi)))
+  ends <- ends[ends >= lo & ends <= hi]
+  wrap <- function(t) if (top_pm(t)) sprintf("(%s)", t) else t
+  int_tex <- function(g_tex) {
+    parts <- character()
+    for (i in seq_along(ends)[-1]) {
+      a <- ends[i - 1]; b <- ends[i]
+      m <- if (is.finite(a) && is.finite(b)) (a + b) / 2 else if (is.finite(a)) a + 1 else b - 1
+      ft <- f_on(m)
+      if (!is.null(ft)) parts <- c(parts, sprintf("\\int_{%s}^{%s} %s \\cdot %s\\,dx", fmt(a), fmt(b), g_tex, wrap(ft)))
+    }
+    paste(parts, collapse = " + ")
+  }
+  mean_of <- function(e) integ_or_inf(function(x) make_fun(paste(deparse(e), collapse = ""), "x", consts)(x) * f(x), lo, hi)
+  UVe <- call("*", Ue, Ve)
+  EU <- mean_of(Ue); EV <- mean_of(Ve); EUV <- mean_of(UVe)
+  Ut <- var_tex(U_txt); Vt <- var_tex(V_txt); UVt <- up_xy(to_tex(UVe))
+  ux <- wrap(to_tex(Ue)); vx <- wrap(to_tex(Ve))
+  vt <- function(v) if (is.finite(v)) val_tex(v) else "\\text{does not exist}"
+  lotus <- function(name, g_tex, v) {
+    step(NULL, sprintf("E[%s] = %s = %s", name, int_tex(g_tex), vt(v)))
+  }
+  lbl <- sprintf("\\operatorname{Cov}(%s, %s)", Ut, Vt)
+  steps <- list(
+    step(paste("Covariance", book_ref("kovarians"), "Use \\(\\operatorname{Cov}(U, V) = E[UV] - E[U]E[V]\\):"),
+         sprintf("%s = E[%s] - E[%s]\\,E[%s]", lbl, UVt, Ut, Vt)),
+    step(paste("The three expected values with LOTUS", book_ref("kont_forv"),
+               if (length(kinks) || length(pieces) > 1) "The integrals are split where the PDF or \\(|x|\\) changes rule:" else ":"),
+         sprintf("E[%s] = %s = %s", UVt, int_tex(paste(ux, "\\cdot", vx)), vt(EUV))),
+    lotus(Ut, ux, EU), lotus(Vt, vx, EV))
+  ok <- is.finite(EU) && is.finite(EV) && is.finite(EUV)
+  pv <- function(v) if (v < 0) sprintf("\\left(%s\\right)", val_tex(v)) else val_tex(v)
+  cv <- if (ok) EUV - EU * EV
+  steps <- c(steps, list(if (ok) {
+    step("Insert:", sprintf("%s = %s - %s \\cdot %s = %s", lbl, val_tex(EUV), pv(EU), pv(EV), val_tex(cv)))
+  } else {
+    step("One of the expected values does not exist (the integral diverges), so the covariance does not exist:",
+         sprintf("%s\\ \\text{does not exist}", lbl))
+  }))
+  line <- function(nm, e, v) {
+    if (is.finite(v)) sprintf("%-3s <- integrate(function(x) %s * f(x), lo, hi)$value", nm, e)
+    else sprintf("# %s does not exist: the integral diverges", nm)
+  }
+  code <- c(line("EU", sprintf("(%s)", U_txt), EU), line("EV", sprintf("(%s)", V_txt), EV),
+            line("EUV", sprintf("(%s) * (%s)", U_txt, V_txt), EUV), if (ok) "EUV - EU * EV   # Cov(U, V)")
+  list(steps = steps, answer = answer(lbl, if (ok) cv else "\\text{does not exist}"), code = code)
+}
+
+COV_INDEP_NOTE <- paste("\\(U\\) and \\(V\\) are both functions of \\(X\\), so they are usually not independent.",
+                        "\\(\\operatorname{Cov}(U, V) = 0\\) only means that they are uncorrelated: it does not mean that they are independent",
+                        "(e.g. \\(X\\) and \\(|X|\\) for \\(X \\sim \\text{Uniform}(-1, 1)\\)).")
+
 find_quantile <- function(Fn, u, lo, hi) {
   L <- if (is.finite(lo)) lo else { l <- -1; while (Fn(l) > u) l <- l * 2; l }
   H <- if (is.finite(hi)) hi else { h <- 1; while (Fn(h) < u) h <- h * 2; h }
@@ -128,19 +239,27 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
       quantile = if (is.na(q)) q <- numq(qq$a, "q"),
       extra_q <- c(extra_q, list(qq)))
   }
-  dens <- build_density(f_expr, lo, hi, consts)
+  pw <- use_piecewise(f_expr, lo, hi)
+  f_expr <- pw$f_expr; lo <- pw$lo; hi <- pw$hi
+  dens <- build_density(f_expr, lo, hi, consts, pieces = pw$pieces)
   f <- dens$f; B <- dens$b
   steps <- c(consts_step(consts), dens$steps)
   Fn <- function(t) if (t <= lo) 0 else integ(f, lo, min(t, hi))
+  # E[g(X)] som ét integral, eller delt ved skiftepunkterne for en stykkevis PDF
+  lotus_tex <- function(mult, f_tex) {
+    if (is.null(pw$pieces)) tpl("\\int_{`lo`}^{`hi`} `m``f` \\,dx", lo = B[1], hi = B[2], m = mult, f = f_tex)
+    else pw_int_tex(pw$pieces, mult, dens$cval)
+  }
 
   EX <- integ_or_inf(function(x) x * f(x), lo, hi)
   EX2 <- integ_or_inf(function(x) x^2 * f(x), lo, hi)
   V <- if (is.finite(EX) && is.finite(EX2)) EX2 - EX^2 else Inf
   steps <- c(steps, list(
     step(paste("Expected value", book_ref("kont_forv")) |> paste0(":"),
-         tpl("E[X] = \\int_{`lo`}^{`hi`} x \\cdot f_X(x)\\,dx = \\int_{`lo`}^{`hi`} x \\cdot `f` \\,dx = `v`",
-                             lo = B[1], hi = B[2], f = if (is.null(dens$cval)) dens$ftex else sub("\\bc\\b", fmt(dens$cval), dens$ftex), v = EX)),
-    step("Second moment:", tpl("E[X^2] = \\int_{`lo`}^{`hi`} x^2 f_X(x)\\,dx = `v`", lo = B[1], hi = B[2], v = EX2)),
+         tpl("E[X] = \\int_{`lo`}^{`hi`} x \\cdot f_X(x)\\,dx = `int` = `v`", lo = B[1], hi = B[2],
+             int = lotus_tex("x \\cdot ", if (is.null(dens$cval)) dens$ftex else sub("\\bc\\b", fmt(dens$cval), dens$ftex)), v = EX)),
+    step("Second moment:", tpl("E[X^2] = \\int_{`lo`}^{`hi`} x^2 f_X(x)\\,dx = `int``v`", lo = B[1], hi = B[2],
+                               int = if (is.null(pw$pieces)) "" else paste0(pw_int_tex(pw$pieces, "x^2 \\cdot ", dens$cval), " = "), v = EX2)),
     step("Variance. The definition \\(\\operatorname{Var}(X) = E[(X - \\mu_X)^2]\\) is rewritten as the computational formula:",
          tpl("\\operatorname{Var}(X) = E\\big[(X - \\mu_X)^2\\big] = E[X^2] - (E[X])^2 = `a` - `b`^2 = `v`, \\quad \\sigma = `s`",
                                              a = EX2, b = fmtp(EX), v = V, s = sqrt(max(V, 0))))
@@ -250,8 +369,9 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
     }
   }
 
-  # Spørgsmål som rækker: E[g(X)], P(A) og P(A | B), med brugerens udtryk i svarnavnet
+  # Spørgsmål som rækker: E[g(X)], P(A), P(A | B) og Cov(U, V), med brugerens udtryk i svarnavnet
   empty <- function(s) is.null(s) || !nzchar(trimws(s))
+  cov_notes <- list()
   for (qq in extra_q) {
     if (empty(qq$a)) next
     if (qq$type == "eg") {
@@ -265,9 +385,30 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
                    "Integrate \\(g(x) f(x)\\). There is no need to find the distribution of \\(g(X)\\) first:"),
              tpl("E[`g`] = \\int_{`lo`}^{`hi`} `gx` \\cdot f_X(x)\\,dx = `v`", g = gT, gx = to_tex(str2lang(qq$a)),
                  lo = B[1], hi = B[2], v = EG)),
-        step(NULL, tpl("\\operatorname{Var}(`g`) = E[(`g`)^2] - (E[`g`])^2 = `v`", g = gT, v = VG))))
+        # Andet moment af g(X) med LOTUS, og variansen med de indsatte tal
+        if (is.finite(EG2)) {
+          step("Second moment of \\(g(X)\\), also with LOTUS:",
+               tpl("E[(`g`)^2] = \\int_{`lo`}^{`hi`} (`gx`)^2 \\cdot f_X(x)\\,dx = `v`", g = gT, gx = to_tex(str2lang(qq$a)),
+                   lo = B[1], hi = B[2], v = EG2))
+        } else {
+          step("Second moment of \\(g(X)\\), also with LOTUS. The integral diverges, so the variance is infinite:",
+               tpl("E[(`g`)^2] = \\int_{`lo`}^{`hi`} (`gx`)^2 \\cdot f_X(x)\\,dx = \\infty \\;\\Rightarrow\\; \\operatorname{Var}(`g`) = \\infty",
+                   g = gT, gx = to_tex(str2lang(qq$a)), lo = B[1], hi = B[2]))
+        },
+        if (is.finite(VG)) step("Variance with the computational formula:",
+             tpl("\\operatorname{Var}(`g`) = E[(`g`)^2] - (E[`g`])^2 = `a` - `b`^2 = `v`", g = gT, a = EG2, b = fmtp(EG), v = VG))))
       answers <- c(answers, list(answer(sprintf("E[%s]", gT), EG), answer(sprintf("\\operatorname{Var}(%s)", gT), VG)))
-      code <- c(code, sprintf("integrate(function(x) (%s) * f(x), lo, hi)$value   # E[g(X)]", qq$a))
+      code <- c(code, sprintf("Eg  <- integrate(function(x) (%s) * f(x), lo, hi)$value", qq$a),
+                if (is.finite(EG2)) c(sprintf("Eg2 <- integrate(function(x) (%s)^2 * f(x), lo, hi)$value", qq$a),
+                                      "Eg2 - Eg^2   # Var(g(X))")
+                else "# E[(g(X))^2] = Inf: the integral diverges, so Var(g(X)) is infinite")
+    } else if (qq$type == "cov") {
+      if (empty(qq$b)) next
+      cq <- cov_question(qq$a, qq$b, dens, consts)
+      steps <- c(steps, cq$steps)
+      answers <- c(answers, list(cq$answer))
+      code <- c(code, cq$code)
+      cov_notes <- list(COV_INDEP_NOTE)
     } else if (qq$type == "prob") {
       IA <- event_intervals(qq$a, lo, hi, consts)
       pA <- integ_intervals(f, IA)
@@ -346,6 +487,7 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
       draw_cdf_marks(marks)
     })
   res$recognized <- rec$key
+  if (length(cov_notes)) res$notes <- c(res$notes, cov_notes)
   res$main <- 0
   res
 }

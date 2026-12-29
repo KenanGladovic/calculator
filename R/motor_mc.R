@@ -211,8 +211,101 @@ mc_lines <- function(text) {
   L[nzchar(L) & !startsWith(L, "#")]
 }
 
+# Simultan tabel skrevet som blok (29.12.2026). Første linje er y-værdierne, hver næste linje en
+# x-værdi efterfulgt af sandsynlighederne. Blokken slutter ved første linje, der ikke kun er tal:
+#   (X, Y) table:
+#         -1    0    2
+#   0     0.5   0    0.14
+#   1     0.04  0.2  0.08
+# Den oversættes til (X, Y) ~ table(x = c(...), y = c(...), p = c(...)), før scenariet læses.
+MC_NUM_TOKEN <- "^[-+]?([0-9]+([.,][0-9]*)?|[.,][0-9]+)(/[0-9]+([.,][0-9]*)?)?$"
+mc_row_tokens <- function(ln) {
+  tk <- strsplit(trimws(ln), "[[:space:]]+")[[1]]
+  tk[nzchar(tk)]
+}
+mc_is_num_row <- function(ln) {
+  tk <- mc_row_tokens(ln)
+  length(tk) > 0 && all(grepl(MC_NUM_TOKEN, tk))
+}
+
+mc_table_blocks <- function(text) {
+  L <- strsplit(gsub("\r", "", text %||% ""), "\n", fixed = TRUE)[[1]]
+  head_re <- "^\\s*\\(\\s*([A-Za-z]\\w*)\\s*,\\s*([A-Za-z]\\w*)\\s*\\)\\s*(~\\s*)?(table|tabel)\\s*:\\s*$"
+  out <- character()
+  i <- 1
+  while (i <= length(L)) {
+    m <- regmatches(L[i], regexec(head_re, L[i]))[[1]]
+    if (!length(m)) {
+      out <- c(out, L[i])
+      i <- i + 1
+      next
+    }
+    rows <- character()
+    j <- i + 1
+    # Tomme linjer og kommentarer inde i blokken springes over
+    while (j <= length(L) && (mc_is_num_row(L[j]) || !nzchar(trimws(L[j])) || startsWith(trimws(L[j]), "#"))) {
+      if (mc_is_num_row(L[j])) rows <- c(rows, L[j])
+      j <- j + 1
+    }
+    out <- c(out, mc_table_line(m[2], m[3], rows))
+    i <- j
+  }
+  paste(out, collapse = "\n")
+}
+
+# Én blok → den gamle syntaks på én linje, med klare fejl for rækker, negative tal og summen
+mc_table_line <- function(a, b, rows) {
+  hd <- sprintf("(%s, %s) table", a, b)
+  if (length(rows) < 2) {
+    mc_stop(sprintf("%s: write the y values on the first line under it, and then one line per x value: the x value followed by the probabilities.", hd))
+  }
+  tok <- lapply(rows, function(r) gsub(",", ".", mc_row_tokens(r), fixed = TRUE))
+  ytok <- tok[[1]]
+  xtok <- vapply(tok[-1], `[`, "", 1)
+  ptok <- lapply(tok[-1], `[`, -1)
+  ny <- length(ytok)
+  for (k in seq_along(ptok)) if (length(ptok[[k]]) != ny) {
+    n <- length(ptok[[k]])
+    mc_stop(sprintf("%s: the row x = %s has %d number%s after the x value, but the first line has %d y values.",
+                    hd, xtok[k], n, if (n == 1) "" else "s", ny))
+  }
+  num <- function(t, what) vapply(t, function(v) parse_num(v, what), numeric(1))
+  xs <- num(xtok, "x"); ys <- num(ytok, "y")
+  if (anyDuplicated(xs)) mc_stop(sprintf("%s: the value x = %s appears in two rows.", hd, fmt_txt(xs[duplicated(xs)][1])))
+  if (anyDuplicated(ys)) mc_stop(sprintf("%s: the value y = %s appears twice in the first line.", hd, fmt_txt(ys[duplicated(ys)][1])))
+  # Tallene læses med samme funktion som tabellen på siden Joint PMF
+  P <- parse_joint_table(paste(vapply(ptok, paste, "", collapse = " "), collapse = "\n"), length(xs), ny)
+  if (anyNA(P)) mc_stop(sprintf("%s: every cell must be a number.", hd))
+  neg <- which(P < 0, arr.ind = TRUE)
+  if (nrow(neg)) {
+    mc_stop(sprintf("%s: the probability %s in the row x = %s is negative. Probabilities must be ≥ 0.",
+                    hd, fmt_txt(P[neg[1, 1], neg[1, 2]]), xtok[neg[1, 1]]))
+  }
+  if (abs(sum(P) - 1) > 1e-8) {
+    mc_stop(sprintf("%s: the probabilities sum to %s, not 1. Row sums: %s.", hd, fmt_txt(sum(P)),
+                    paste(sprintf("x = %s: %s", xtok, fmt_txt(rowSums(P))), collapse = ", ")))
+  }
+  sprintf("(%s, %s) ~ table(x = c(%s), y = c(%s), p = c(%s))", a, b, paste(xtok, collapse = ", "),
+          paste(ytok, collapse = ", "), paste(unlist(ptok), collapse = ", "))
+}
+
+# Den læste tabel med marginaler, så tastefejl kan ses (vises under resultatet)
+mc_table_df <- function(tb) {
+  cell <- function(v) vapply(v, function(z) {
+    f <- as_fraction(z, max_den = 1000)
+    if (!is.null(f) && nchar(fmt_txt(z)) > 6) sprintf("%d/%d", as.integer(f[1]), as.integer(f[2])) else fmt_txt(z)
+  }, "")
+  lx <- tolower(tb$vars[1]); ly <- tolower(tb$vars[2])
+  body <- rbind(cbind(tb$p, rowSums(tb$p)), c(colSums(tb$p), sum(tb$p)))
+  df <- as.data.frame(matrix(cell(c(body)), nrow = nrow(body)), stringsAsFactors = FALSE)
+  df <- cbind(c(cell(tb$x), sprintf("P(%s = %s)", tb$vars[2], ly)), df, stringsAsFactors = FALSE)
+  names(df) <- c(sprintf("%s \\ %s", lx, ly), cell(tb$y), sprintf("P(%s = %s)", tb$vars[1], lx))
+  df
+}
+
 # Læser scenariet én gang (uden parameterværdier). Fordelingerne bygges med mc_build()
 mc_parse_scenario <- function(text) {
+  text <- mc_table_blocks(text)
   out <- list(dists = list(), tables = list(), derived = list(), indep = list(), params = list(), order = character())
   for (ln in mc_lines(text)) {
     if (grepl("^parameter\\s", ln)) {
@@ -247,7 +340,9 @@ mc_parse_scenario <- function(text) {
       out$order <- c(out$order, m[2])
     } else if (grepl("^[A-Za-z]\\w*\\s*=[^=]", ln)) {
       m <- regmatches(ln, regexec("^([A-Za-z]\\w*)\\s*=\\s*(.*)$", ln))[[1]]
-      e <- tryCatch(str2lang(m[3]), error = function(err) mc_stop(sprintf("Cannot read '%s'.", ln)))
+      # |Y| betyder abs(Y), men kun i definitioner: i P(A | B) betyder | "givet"
+      rhs <- gsub("\\|([^|]+)\\|", "abs(\\1)", m[3])
+      e <- tryCatch(str2lang(rhs), error = function(err) mc_stop(sprintf("Cannot read '%s'.", ln)))
       out$derived[[m[2]]] <- e
       out$order <- c(out$order, m[2])
     } else {

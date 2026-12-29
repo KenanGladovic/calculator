@@ -32,8 +32,10 @@ exp_tail_tex <- function(t, E) {
 }
 
 solve_round_transform <- function(f_expr, lo, hi, g_expr, consts = list()) {
+  pw <- use_piecewise(f_expr, lo, hi)
+  f_expr <- pw$f_expr; lo <- pw$lo; hi <- pw$hi
   consts <- auto_consts(f_expr, consts)
-  dens <- build_density(f_expr, lo, hi, consts)
+  dens <- build_density(f_expr, lo, hi, consts, pieces = pw$pieces)
   f <- dens$f
   up <- grepl("ceiling", norm_math(g_expr), fixed = TRUE)
   FX <- function(t) vapply(t, function(v) if (v <= lo) 0 else if (v >= hi) 1 else integ(f, lo, v), 0)
@@ -137,6 +139,8 @@ add_transform_probs <- function(res, f_expr, lo, hi, g_expr, questions = list(),
   questions <- Filter(function(q) identical(q$type, "prob") && nzchar(trimws(q$a %||% "")), questions)
   if (!length(questions)) return(res)
   g_expr <- norm_math(g_expr)
+  pw <- use_piecewise(f_expr, lo, hi)
+  f_expr <- pw$f_expr; lo <- pw$lo; hi <- pw$hi
   consts <- auto_consts(c(f_expr, g_expr), consts)
   dens <- build_density(f_expr, lo, hi, consts)
   f <- dens$f

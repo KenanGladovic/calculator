@@ -10,10 +10,19 @@ MC_EXAMPLE_CLAIMS <- paste(
   "9: Cov(Y + Z, Y - Z) == 0", "10: cor(X + Y, X + Z) == 1", sep = "
 ")
 
+# Skabelonen til knappen "Insert table template": y-værdierne øverst, én række pr. x-værdi
+MC_TABLE_TEMPLATE <- "(X, Y) table:
+      0     1     2
+0     0.1   0.2   0.1
+1     0.2   0.3   0.1"
+
+# Et eksempel med tredje element "block" vises over flere linjer
 mc_help_table <- function(title, rows) {
   tags$div(class = "input-hint cond-help mc-help",
     tags$strong(title),
-    tags$table(class = "cond-table", lapply(rows, function(r) tags$tr(tags$td(r[1]), tags$td(tags$code(r[2]))))))
+    tags$table(class = "cond-table", lapply(rows, function(r) {
+      tags$tr(tags$td(r[1]), tags$td(tags$code(class = if (length(r) > 2) "mc-block", r[2])))
+    })))
 }
 
 mod_mc_ui <- function(id) {
@@ -23,12 +32,15 @@ mod_mc_ui <- function(id) {
       input_section("The scenario",
         textAreaInput(ns("scen"), "Variables, distributions and independence (one per line)", MC_EXAMPLE_SCEN, rows = 5,
                       resize = "vertical"),
+        actionButton(ns("tmpl"), "Insert table template", class = "btn-sm btn-outline-primary fact-add"),
         mc_help_table("How to write the scenario", list(
           c("distribution ([IPSR]'s parameters)", "X ~ N(2, 9)   Y ~ Poisson(1)"),
           c("own PMF", "X ~ pmf(c(-1, 0, 1), c(0.2, 0.3, 0.5))"),
           c("own PDF or CDF", "X ~ pdf(3*x^2, 0, 1)   X ~ cdf(x^3/8, 0, 2)"),
-          c("joint table (row by row)", "(X, Y) ~ table(x = c(0, 1), y = c(0, 1), p = c(...))"),
-          c("derived variable", "Z = X * abs(Y)"),
+          c("joint table: first line the y values, then each x value with its row of probabilities",
+            "(X, Y) table:\n      -1    0    2\n0     0.5   0    0.14\n1     0.04  0.2  0.08\n2     0.03  0.01 0", "block"),
+          c("joint table in one line (row by row)", "(X, Y) ~ table(x = c(0, 1), y = c(0, 1), p = c(...))"),
+          c("derived variable (|Y| = abs(Y))", "Z = X * |Y|   Z = X * abs(Y)"),
           c("independence (must be written)", "independent: X, Y, Z"),
           c("unknown parameter (Greek letters allowed)", "parameter σ > 0   parameter p in (0, 1)   parameter μ in R"),
           c("integer or n → ∞", "parameter n integer >= 1   parameter n large")))),
@@ -68,5 +80,12 @@ mod_mc_server <- function(id) {
       solve_mc(input$scen, input$claims, N = N, seed = parse_int(input$seed, "Seed"))
     })) |> debounce(800)
     bind_result(output, res)
+    # Skabelonen erstatter eksemplet, ellers sættes den ind sidst i scenariet
+    observeEvent(input$tmpl, {
+      cur <- input$scen %||% ""
+      new <- if (!nzchar(trimws(cur)) || identical(cur, MC_EXAMPLE_SCEN)) MC_TABLE_TEMPLATE
+             else paste0(sub("\\s+$", "", cur), "\n", MC_TABLE_TEMPLATE)
+      updateTextAreaInput(session, "scen", value = new)
+    })
   })
 }

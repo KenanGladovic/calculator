@@ -202,3 +202,78 @@ parse_num_c <- function(text, what, consts = list()) {
   if (!is.numeric(v) || length(v) != 1 || is.na(v)) stop(sprintf("%s must be a single number.", what), call. = FALSE)
   v
 }
+
+# Stykkevis PDF skrevet som ét stykke pr. linje (eller adskilt med ;): "udtryk if betingelse", fx
+#   x + 1 if -1 < x <= 0
+#   x if 0 < x < 1
+# "hvis" virker som "if", og "0 otherwise"/"0 ellers" ignoreres. Oversættes til den nuværende form
+#   (-1 < x & x <= 0)*(x + 1) + (0 < x & x < 1)*(x)
+# Returnerer NULL, hvis teksten ikke er stykkevis (så bruges det gamle input uændret), ellers
+# list(expr, pieces, lo, hi, breaks). Stykkerne må ikke overlappe; huller er tilladt (f = 0 dér).
+PW_SPLIT <- "\\s+(if|hvis)\\s+"
+parse_piecewise <- function(text) {
+  if (!is.character(text) || length(text) != 1) return(NULL)
+  L <- trimws(strsplit(gsub(";", "\n", norm_math(text), fixed = TRUE), "\n", fixed = TRUE)[[1]])
+  L <- L[nzchar(L) & !grepl("^0\\s*,?\\s*(otherwise|ellers|else)\\.?$", L)]
+  has_if <- grepl(PW_SPLIT, paste0(L, " "))
+  if (!any(has_if)) return(NULL)
+  if (!all(has_if)) {
+    stop(sprintf("Each piece must be written as 'expression if condition', e.g. x + 1 if -1 < x <= 0. The line '%s' has no if.",
+                 L[!has_if][1]), call. = FALSE)
+  }
+  pieces <- lapply(L, function(ln) {
+    m <- regexpr(PW_SPLIT, paste0(ln, " "))
+    ex <- trimws(substr(ln, 1, m - 1))
+    cond <- trimws(substr(ln, m + attr(m, "match.length"), nchar(ln)))
+    if (!nzchar(ex)) stop(sprintf("The piece '%s' has no expression before if.", ln), call. = FALSE)
+    if (!nzchar(cond)) stop(sprintf("The piece '%s' has no condition after if. Write e.g. 0 < x < 1.", ln), call. = FALSE)
+    tryCatch(str2lang(ex), error = function(e) stop(sprintf("Cannot read the expression '%s'.", ex), call. = FALSE))
+    c(list(expr = ex, text = ln), pw_condition(cond))
+  })
+  # Overlap: to stykker med et fælles interval af positiv længde
+  o <- order(vapply(pieces, `[[`, 0, "lo"))
+  pieces <- pieces[o]
+  for (i in seq_along(pieces)[-1]) {
+    a <- pieces[[i - 1]]; b <- pieces[[i]]
+    if (b$lo < a$hi) {
+      stop(sprintf("The pieces '%s' and '%s' overlap. Each x may belong to at most one piece.", a$text, b$text), call. = FALSE)
+    }
+  }
+  # Tilbage i den rækkefølge, de blev skrevet, i udtrykket
+  pieces <- pieces[order(o)]
+  expr <- paste(vapply(pieces, function(p) sprintf("(%s)*(%s)", p$r_cond, p$expr), ""), collapse = " + ")
+  lo <- min(vapply(pieces, `[[`, 0, "lo")); hi <- max(vapply(pieces, `[[`, 0, "hi"))
+  br <- sort(unique(unlist(lapply(pieces, function(p) c(p$lo, p$hi)))))
+  list(expr = expr, pieces = pieces, lo = lo, hi = hi, breaks = br[is.finite(br)])
+}
+
+# Én betingelse i x: a < x <= b, x > a, x <= b, b > x >= a … (også delt med & eller and).
+# Giver grænserne, R-betingelsen med delte uligheder (R kan ikke læse -1 < x <= 0) og TeX
+pw_condition <- function(cond) {
+  bad <- function() stop(sprintf("Cannot read the condition '%s'. Write e.g. 0 < x <= 1, x > 0 or -Inf < x < 0.", cond),
+                         call. = FALSE)
+  lo <- -Inf; hi <- Inf; lo_c <- FALSE; hi_c <- FALSE; lo_t <- ""; hi_t <- ""
+  for (part in trimws(strsplit(cond, "\\s*(&&?|\\band\\b|\\bog\\b)\\s*", perl = TRUE)[[1]])) {
+    ops <- regmatches(part, gregexpr("<=|>=|<|>", part))[[1]]
+    terms <- trimws(strsplit(part, "<=|>=|<|>")[[1]])
+    if (!length(ops) || length(ops) > 2 || length(terms) != length(ops) + 1 || sum(terms == "x") != 1) bad()
+    if (length(ops) == 2 && (substr(ops[1], 1, 1) != substr(ops[2], 1, 1) || terms[2] != "x")) bad()
+    # Hver ulighed "venstre op højre" med x på den ene side
+    for (k in seq_along(ops)) {
+      l <- terms[k]; r <- terms[k + 1]; op <- ops[k]
+      if (l == "x") { num <- r; up <- startsWith(op, "<") } else if (r == "x") { num <- l; up <- startsWith(op, ">") } else bad()
+      v <- tryCatch(parse_num(num), error = function(e) bad())
+      closed <- nchar(op) == 2
+      if (up) {
+        if (v <= hi) { hi <- v; hi_c <- closed; hi_t <- num }
+      } else if (v >= lo) { lo <- v; lo_c <- closed; lo_t <- num }
+    }
+  }
+  if (lo >= hi) stop(sprintf("The condition '%s' contains no x values.", cond), call. = FALSE)
+  r_parts <- c(if (is.finite(lo)) sprintf("%s %s x", lo_t, if (lo_c) "<=" else "<"),
+               if (is.finite(hi)) sprintf("x %s %s", if (hi_c) "<=" else "<", hi_t))
+  tex <- if (is.finite(lo) && is.finite(hi)) sprintf("%s %s x %s %s", fmt(lo), if (lo_c) "\\le" else "<", if (hi_c) "\\le" else "<", fmt(hi))
+         else if (is.finite(lo)) sprintf("x %s %s", if (lo_c) "\\ge" else ">", fmt(lo))
+         else if (is.finite(hi)) sprintf("x %s %s", if (hi_c) "\\le" else "<", fmt(hi)) else "x \\in \\mathbb{R}"
+  list(lo = lo, hi = hi, r_cond = if (length(r_parts)) paste(r_parts, collapse = " & ") else "x == x", tex = tex)
+}

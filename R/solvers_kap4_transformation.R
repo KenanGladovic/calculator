@@ -113,9 +113,11 @@ cdf_method_steps <- function(pieces, hs, lo, hi, ylo, yhi, inv_on, dtex) {
 
 solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts = list()) {
   # Navne som lambda får selv en testværdi, så man ikke skal huske feltet "Symbolske parametre"
+  pw <- use_piecewise(f_expr, lo, hi)
+  f_expr <- pw$f_expr; lo <- pw$lo; hi <- pw$hi
   consts <- auto_consts(c(f_expr, g_expr, h_expr), consts)
   auto <- attr(consts, "auto")
-  dens <- build_density(f_expr, lo, hi, consts)
+  dens <- build_density(f_expr, lo, hi, consts, pieces = pw$pieces)
   f <- dens$f; B <- dens$b
   g <- make_fun(g_expr, "x", consts)
   gl <- str2lang(g_expr)
