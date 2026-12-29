@@ -630,9 +630,9 @@ EKSAMEN_VEJLEDNING <- list(
       ex_del("two", fakta = list(ex_q("pA", "0.6"), ex_q("pB", "0.2"), ex_q("snit", "0.05")),
              tip = "The page gives \\(P(A \\cup B)\\), \\(P(A - B) = P(A \\cap B^c)\\) (only A) and whether A and B are independent. The statements about C and about subsets are decided with set theory: \\(P(A \\cap B \\cap C) \\le P(A \\cap B)\\), and \\(P(C - A) = 0\\) does not mean that \\(C \\subset A\\).")),
     `5` = ex_opg("Multiple choice: joint PMF table",
-      ex_del("mc", scen = "(X, Y) ~ table(x = c(0, 1, 2), y = c(-1, 0, 2), p = c(0.5, 0, 0.14, 0.04, 0.2, 0.08, 0.03, 0.01, 0))\nZ = X * abs(Y)\nW = -log((1 + X^3)/(5 + X^2))",
+      ex_del("mc", scen = "(X, Y) table:\n      -1    0     2\n0     0.5   0     0.14\n1     0.04  0.2   0.08\n2     0.03  0.01  0\nZ = X * |Y|\nW = -log((1 + X^3)/(5 + X^2))",
              claims = "1: P(Y == -1) == 0.57\n2: P(X == 1 | Y == 0) < 0.9\n3: P(X == 2 or Y == -1) < 0.5\n4: independent(X, Y)\n5: X ~ Binomial(2, 0.2)\n6: Cov(X, Y) < 0\n7: R(Z) == {0, 1, 2, 4}\n8: P(Z == Z^2) < 0.8\n9: P(Y == 2 | Z == 2) >= 0.75\n10: discrete(W)",
-             tip = "The table is written row by row: first the row X = 0, then X = 1, then X = 2.", svar = "(1), (5), (10)")),
+             tip = "The table is written as in the problem: the first line has the y values, and each next line an x value followed by its row. Check the read table with marginals below the result. |Y| may be written in definitions such as Z = X * |Y|.", svar = "(1), (5), (10)")),
     `6` = ex_opg("Joint PDF: marginal and conditional PDF",
       ex_del("jpdf", f = "1/2*exp(x - y)", D = "0 <= x <= 2, y >= x", spm = list(ex_q("condx", "1")),
              tip = "\\(f_Y(y)\\) is at the top as cases. For \\(0 \\le y \\le 2\\) it is the piece with \\(0 \\le x \\le y\\).")),
@@ -652,10 +652,10 @@ EKSAMEN_VEJLEDNING <- list(
       ex_del("markov", P = "0 1\n1 0",
              tip = "The statements must hold for all chains. Use the page to try counterexamples: e.g. the chain \\(1 \\to 2 \\to 1\\) (entered here) is periodic without absorbing states, and a chain with two closed classes has a stationary distribution that is not unique.")),
     `11` = ex_opg("Piecewise PDF, Y = |X| and Cov(X, Y)",
-      ex_del("ccont", mode = "pdf", f = "(x <= 0)*(x + 1) + (x > 0)*x", lo = "-1", hi = "1",
+      ex_del("ccont", mode = "pdf", f = "x + 1 if -1 < x <= 0\nx if 0 < x < 1", lo = "-1", hi = "1",
              spm = list(ex_q("prob", "x <= 0"), ex_q("cov", "x", "abs(x)")), del = "11.1 and 11.3: probability, E[X] and Cov(X, Y)",
-             tip = "Write the piecewise PDF with conditions: \\((x \\le 0)\\) is 1 when it is true, and 0 otherwise. \\(P(-2 \\le X \\le 0) = P(X \\le 0)\\), because \\(X > -1\\). For 11.3 the question Cov(U, V) with \\(U = x\\) and \\(V = |x|\\) gives \\(\\text{Cov}(X, Y) = E[X|X|] - E[X]E[|X|]\\) with the three integrals split at 0."),
-      ex_del("trans", xdist = "egen", f = "(x <= 0)*(x + 1) + (x > 0)*x", lo = "-1", hi = "1", g = "abs(x)",
+             tip = "Write the piecewise PDF one piece per line as expression if condition. From and To are then found from the pieces. \\(P(-2 \\le X \\le 0) = P(X \\le 0)\\), because \\(X > -1\\). For 11.3 the question Cov(U, V) with \\(U = x\\) and \\(V = |x|\\) gives \\(\\text{Cov}(X, Y) = E[X|X|] - E[X]E[|X|]\\) with the three integrals split at 0."),
+      ex_del("trans", xdist = "egen", f = "x + 1 if -1 < x <= 0\nx if 0 < x < 1", lo = "-1", hi = "1", g = "abs(x)",
              del = "11.2: the distribution of Y = |X|", svar = "\\(f_Y(y) = 1\\) on \\((0, 1)\\), so \\(Y \\sim \\text{Uniform}(0, 1)\\)"))
   )
 )
