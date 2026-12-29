@@ -39,7 +39,8 @@ PARTS <- list(
         qt("Test and disease: P(ill | positive test)"),
         qt("The law of total probability with a partition"))),
       reg_page("mix", "Total probability and Bayes' rule with distributions", mod_mix_ui, mod_mix_server, list(
-        qt("A coin chooses the distribution: P(heads | 4 ≤ X ≤ 7)")))
+        qt("A coin chooses the distribution: P(heads | 4 ≤ X ≤ 7)"),
+        qt("A coin chooses the distribution: find the PDF of X")))
     )),
     reg_chapter("2", "Combinatorics", "Counting methods and probability by counting.", list(
       reg_page("komb", "Combinatorics", mod_komb_ui, mod_komb_server, list(

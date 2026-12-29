@@ -48,6 +48,58 @@ build_density <- function(f_expr, lo, hi, consts = list()) {
   list(f = f, fs = fs, cval = cval, steps = steps, lo = lo, hi = hi, ftex = ftex, b = b, f_expr = f_expr)
 }
 
+# Fremgangsmåden til CDF'en: F(x) = ∫_a^x f(t) dt = [G(t)]_a^x = G(x) − G(a) med stamfunktionen
+# fra antiderivative() (Kiderlens integrationsregler med prøve). Uden pæn stamfunktion vises kun
+# det opstillede integral. Ændrer ingen resultater: F selv står stadig i trinnet efter.
+cdf_steps <- function(dens) {
+  lo <- dens$lo; hi <- dens$hi; B <- dens$b
+  e <- str2lang(dens$f_expr)
+  if (!is.null(dens$cval)) e <- do.call(substitute, list(e, list(c = snap(dens$cval))))
+  to_t <- function(ex) do.call(substitute, list(ex, list(x = as.symbol("t"))))
+  f_t <- to_tex(to_t(e))
+  mid <- if (is.finite(lo) && is.finite(hi)) tpl("`lo` < x < `hi`", lo = B[1], hi = B[2])
+         else if (is.finite(lo)) tpl("x > `lo`", lo = B[1]) else if (is.finite(hi)) tpl("x < `hi`", hi = B[2]) else "x \\in \\mathbb{R}"
+  head <- tpl("F_X(x) = P(X \\le x) = \\int_{`lo`}^{x} `f`\\,dt", lo = B[1], f = f_t)
+  A <- tryCatch(antiderivative(e), error = function(z) NULL)
+  G <- if (!is.null(A)) A$F
+  Gval <- function(v) suppressWarnings(tryCatch(as.numeric(eval(G, list(x = v))), error = function(z) NA_real_))
+  # G(a), eller grænseværdien for t → −∞, når a = −∞
+  Ga <- if (is.null(G)) NA else if (is.finite(lo)) Gval(lo) else {
+    g1 <- Gval(-50); g2 <- Gval(-100)
+    if (is.finite(g1) && is.finite(g2) && abs(g1 - g2) < 1e-9) snap(g2) else NA
+  }
+  if (!is.finite(Ga)) {
+    return(list(step(paste("For", paste0("\\(", mid, "\\),"), "the CDF is the integral of the PDF from the lower limit up to \\(x\\) (\\(t\\) is the integration variable).",
+                           "The rules from the overview of integration rules find no antiderivative, so the integral is only set up here:"),
+                     head)))
+  }
+  G_t <- to_tex(to_t(G))
+  Ga_tex <- if (is.finite(lo)) val_tex(Ga) else sprintf("\\lim_{t \\to -\\infty} %s", G_t)
+  Gx <- to_tex(G)
+  minus_Ga <- if (Ga < 0) sprintf(" - (%s)", val_tex(Ga)) else sprintf(" - %s", val_tex(Ga))
+  # Resultatet G(x) − G(a) forkortet. −e^{…} + 1 skrives 1 − e^{…}
+  R <- if (Ga == 0) G else if (is_neg(G) && Ga < 0) s_sub(num_expr(-Ga), G[[2]]) else s_sub(G, num_expr(Ga))
+  Rx <- to_tex(R)
+  bracket <- tpl("\\left[`G`\\right]_{`lo`}^{x}", G = G_t, lo = B[1])
+  # G(x) − G(a), ved a = −∞ først med grænseværdien og så med dens værdi
+  parts <- c(if (!is.finite(lo)) paste0(Gx, " - ", Ga_tex), paste0(Gx, minus_Ga), Rx)
+  chain <- paste(c(head, bracket, unique(parts)), collapse = " = ")
+  steps <- c(A$steps, list(step(paste("For", paste0("\\(", mid, "\\),"), "integrate the PDF from the lower limit up to \\(x\\). Write \\(t\\) as the integration variable, so it is not confused with the upper limit \\(x\\).",
+                             tpl("An antiderivative is \\(G(t) = `G`\\):", G = G_t)), chain)))
+  # 0 til venstre for a og 1 til højre for b: al sandsynlighed ligger i (a, b)
+  outside <- c(if (is.finite(lo)) tpl("F_X(x) = 0 \\text{ for } x \\le `lo`", lo = B[1]),
+               if (is.finite(hi)) tpl("F_X(x) = \\int_{`lo`}^{`hi`} f_X(t)\\,dt = 1 \\text{ for } x \\ge `hi`", lo = B[1], hi = B[2]))
+  if (length(outside)) {
+    steps <- c(steps, list(step(tpl("\\(f_X = 0\\) outside \\((`lo`, `hi`)\\), so all the probability lies in \\((`lo`, `hi`)\\):", lo = B[1], hi = B[2]),
+                                paste(outside, collapse = ", \\qquad "))))
+  }
+  # Kontrol: F' = f og F går fra 0 til 1
+  ends <- c(if (is.finite(lo)) tpl("F_X(`lo`) = 0", lo = B[1]) else "\\lim_{x \\to -\\infty} F_X(x) = 0",
+            if (is.finite(hi)) tpl("F_X(`hi`) = 1", hi = B[2]) else "\\lim_{x \\to \\infty} F_X(x) = 1")
+  c(steps, list(step("Check: differentiating gives the PDF back, and \\(F_X\\) goes from 0 to 1:",
+                     paste0("F_X'(x) = ", to_tex(e), " = f_X(x), \\qquad ", paste(ends, collapse = ", \\quad ")))))
+}
+
 find_quantile <- function(Fn, u, lo, hi) {
   L <- if (is.finite(lo)) lo else { l <- -1; while (Fn(l) > u) l <- l * 2; l }
   H <- if (is.finite(hi)) hi else { h <- 1; while (Fn(h) < u) h <- h * 2; h }
@@ -112,7 +164,8 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
     steps <- c(steps, list(
       step(paste("Recognize the distribution:", rec$why,
                  "(Found by comparing the PDF with the special distributions at 25 points.)"),
-           paste0(if (!is.null(rec$f_tex)) paste0("f_X(x) = ", rec$f_tex, " \\;\\Rightarrow\\; ") else "X \\sim ", rec$name)),
+           paste0(if (!is.null(rec$f_tex)) paste0("f_X(x) = ", rec$f_tex, " \\;\\Rightarrow\\; ") else "X \\sim ", rec$name))),
+    cdf_steps(dens), list(
       step("The CDF is therefore:", paste0("F_X(x) = ", rec$F_tex))
     ))
     if (!is.null(rec$r_code)) code <- c(code, sprintf("# X ~ %s, so F(x) is: %s", gsub("\\\\text\\{|\\}|\\\\", "", rec$name), rec$r_code))
@@ -121,7 +174,7 @@ solve_custom_cont <- function(f_expr, lo, hi, x0 = NA, a = NA, b = NA, q = NA, g
                    if (is.finite(hi)) tpl("`lo` \\le x < `hi`", lo = B[1], hi = B[2]) else tpl("x \\ge `lo`", lo = B[1])))
     if (is.finite(lo)) rows <- c(list(c("0", tpl("x < `lo`", lo = B[1]))), rows)
     if (is.finite(hi)) rows <- c(rows, list(c("1", tpl("x \\ge `hi`", hi = B[2]))))
-    steps <- c(steps, list(step(
+    steps <- c(steps, cdf_steps(dens), list(step(
       "The CDF is the integral of the PDF up to x. The PDF does not look like a special distribution, so the integral must be solved by hand. The table below gives values to check the answer with.",
       paste0("F_X(x) = ", cases_tex(rows)))))
   }

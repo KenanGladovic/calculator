@@ -222,8 +222,8 @@ mod_mix_ui <- function(id) {
       ),
       input_hint
     ),
-    note_ids = c("total", "bayes"), plot = FALSE,
-    intro = "Example: toss a coin. Heads gives \\(X \\sim \\text{Uniform}(0, 5)\\), tails gives \\(X \\sim \\text{Uniform}(0, 10)\\). You see that \\(X\\) was between 4 and 7. What is \\(P(\\text{heads} \\mid 4 \\le X \\le 7)\\)? The page finds \\(P(A \\mid B_i)\\) from each distribution, \\(P(A)\\) with the law of total probability and \\(P(B_i \\mid A)\\) with Bayes' rule."
+    note_ids = c("total", "bayes"),
+    intro = "Example: toss a coin. Heads gives \\(X \\sim \\text{Uniform}(0, 5)\\), tails gives \\(X \\sim \\text{Uniform}(0, 10)\\). You see that \\(X\\) was between 4 and 7. What is \\(P(\\text{heads} \\mid 4 \\le X \\le 7)\\)? The page finds \\(P(A \\mid B_i)\\) from each distribution, \\(P(A)\\) with the law of total probability and \\(P(B_i \\mid A)\\) with Bayes' rule. It also gives the PDF \\(f_X(x)\\) and the CDF \\(F_X(x)\\) of \\(X\\) piece by piece (the PMF if all the distributions are discrete)."
   )
 }
 
