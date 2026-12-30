@@ -33,6 +33,9 @@ disc_query_help <- function(query, x, a, b, dist = "binomial", q = "", a_strict 
                    A, if (a_strict) "&lt;" else "≤", if (b_strict) "&lt;" else "≤", B, lo, hi, hi, lo1, hi, lo1,
                    r_call(dist, "cdf", hi), r_call(dist, "cdf", lo1), fail_note(dist)))
   }
+  if (query == "pmf") {
+    return("<b>Whole PMF.</b> \\(P(X = k)\\) for every value \\(k\\), one block per \\(k\\), and a check that the probabilities sum to 1. Best for small \\(n\\) (at most 5). In R: the d function with a vector, e.g. <code>dbinom(0:2, 2, 2/3)</code>.")
+  }
   if (query == "quantile") {
     return(sprintf("<b>Discrete quantile.</b> The smallest value x where P(X ≤ x) reaches at least %s. Used e.g. for \"how many throws are needed before the probability is at least 1/2?\". Since F jumps, you rarely hit q exactly, so you take the first value above. In R: <code>%s</code>.%s",
                    help_num(q, "q"), r_call(dist, "q"), fail_note(dist)))
@@ -108,14 +111,17 @@ mod_disc_server <- function(id) {
       req(input$dist)
       safe_solve({
         spec <- DISC_DISTS[[input$dist]]
-        P <- parse_params(spec, read_dist_params(input, spec))
+        raw <- read_dist_params(input, spec)
+        P <- parse_params(spec, raw)
         q <- input$query
         solve_disc(input$dist, P, q,
-                   x = if (!q %in% c("between", "quantile")) parse_num(input$x, "x") else NA,
+                   x = if (!q %in% c("between", "quantile", "pmf")) parse_num(input$x, "x") else NA,
                    a = if (q == "between") parse_num(input$a, "a") else NA,
                    b = if (q == "between") parse_num(input$b, "b") else NA,
                    q = if (q == "quantile") parse_num(input$q, "q") else NA,
-                   a_strict = identical(input$a_op, "lt"), b_strict = identical(input$b_op, "lt"))
+                   a_strict = identical(input$a_op, "lt"), b_strict = identical(input$b_op, "lt"),
+                   # Brøker i mellemregningerne, når en parameter er skrevet som brøk (p = 2/3)
+                   frac = any(grepl("/", unlist(raw), fixed = TRUE)))
       })
     }) |> debounce(300)
     bind_result(output, res)

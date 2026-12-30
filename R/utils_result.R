@@ -17,7 +17,14 @@ answer <- function(label, value, exact = TRUE, exact_tex = NULL, rel = "=") {
   list(label = label, value = value, exact = exact, exact_tex = exact_tex, rel = rel)
 }
 
-step <- function(text, tex = NULL) list(text = text, tex = tex)
+# table: valgfri tabel i selve trinnet (fx alle celler ved uafhængighed). fold = TRUE: tabellen er sammenklappelig.
+# Felterne kommer kun med, når de bruges, så almindelige trin er list(text, tex) som før
+step <- function(text, tex = NULL, table = NULL, fold = FALSE) {
+  s <- list(text = text, tex = tex)
+  if (!is.null(table)) s$table <- table
+  if (isTRUE(fold)) s$fold <- TRUE
+  s
+}
 
 new_result <- function(answers, steps, code = NULL, table = NULL,
                        plot = NULL, notes = NULL, plot_caption = NULL) {
@@ -45,7 +52,12 @@ steps_tag <- function(steps) {
   tags$ol(class = "steps", lapply(steps, function(s) {
     tags$li(
       if (!is.null(s$text)) tags$span(class = "step-text", s$text),
-      if (!is.null(s$tex)) tags$div(class = "step-math", sprintf("\\[%s\\]", s$tex))
+      if (!is.null(s$tex)) tags$div(class = "step-math", sprintf("\\[%s\\]", s$tex)),
+      if (!is.null(s$table)) {
+        if (isTRUE(s$fold)) tags$details(class = "step-table", tags$summary(sprintf("Show all %d rows", nrow(s$table))),
+                                         table_tag(s$table))
+        else table_tag(s$table)
+      }
     )
   }))
 }
@@ -180,11 +192,17 @@ render_calc <- function(res) {
       practice_toggle()),
     # res$code_first: R-koden er en del af svaret (fx "angiv R-koden"), så den står åben under svarene
     if (isTRUE(res$code_first)) code_tag(res$code, open = TRUE),
-    if (length(res$notes)) tags$div(class = "calc-notes", lapply(res$notes, tags$p)),
+    if (length(res$notes)) tags$div(class = "calc-notes", lapply(res$notes, note_tag)),
     tags$h3(class = "steps-title", "Steps"),
     steps_tag(res$steps),
     tags$button(type = "button", class = "btn btn-sm btn-outline-primary next-step", "Show next step")
   )
+}
+
+# En bemærkning er en tekst, eller list(summary, text) for en sammenklappelig forklaring (fx hvad (n k) betyder)
+note_tag <- function(n) {
+  if (!is.list(n)) return(tags$p(n))
+  tags$details(class = "note-fold", tags$summary(n$summary), tags$p(n$text))
 }
 
 # Kontakten til øvetilstanden (Kenan, 16.11.2026: flyttet fra menulinjen til resultatet). Den er ikke et Shiny-input:

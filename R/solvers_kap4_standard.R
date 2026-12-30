@@ -40,6 +40,7 @@ CONT_DISTS <- list(
     q = function(u, P) qexp(u, P$lambda),
     mean = function(P) 1 / P$lambda, var = function(P) 1 / P$lambda^2,
     pdf_tex = "f_X(x) = \\lambda e^{-\\lambda x}, \\quad x > 0",
+    cdf_tex = "F_X(x) = 1 - e^{-\\lambda x}, \\quad x > 0",
     cdf_step = function(x, P) {
       if (x <= 0) return(tpl("F_X(`x`) = 0", x = x))
       tpl("F_X(`x`) = 1 - e^{-\\lambda x} = 1 - e^{-`l` \\cdot `x`} = `v`", x = x, l = P$lambda, v = pexp(x, P$lambda))
@@ -150,9 +151,19 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
                        a_strict = TRUE, b_strict = TRUE) {
   D <- CONT_DISTS[[dist]]
   D$check(P)
+  # Exponential: E[X] = 1/λ og λ = 1/E[X] med tal i modeltrinnet. Ved spørgsmål, der bruger F,
+  # står CDF'en i trin 2 i stedet for PDF'en
+  is_exp <- dist == "exponential"
+  use_cdf <- is_exp && query %in% c("le", "gt", "between", "cond")
+  lam_tex <- if (is_exp) {
+    lam_num <- is.numeric(P$lambda)
+    paste0(", \\quad E[X] = \\frac{1}{\\lambda}", if (lam_num) paste0(" = ", val_tex(1 / P$lambda)),
+           ", \\quad \\lambda = \\frac{1}{E[X]}", if (lam_num) paste0(" = ", val_tex(P$lambda)))
+  }
   steps <- list(
-    step(paste(CONT_MODEL_WHY[[dist]], book_ref(dist)), sprintf("X \\sim %s", dist_name_tex(dist, P))),
-    step(paste("Probability density function (PDF)", book_ref("pdf")) |> paste0(":"), D$pdf_tex))
+    step(paste(CONT_MODEL_WHY[[dist]], book_ref(dist)), paste0(sprintf("X \\sim %s", dist_name_tex(dist, P)), lam_tex)),
+    if (use_cdf) step(paste("Cumulative distribution function (CDF)", book_ref("cdf")) |> paste0(":"), D$cdf_tex)
+    else step(paste("Probability density function (PDF)", book_ref("pdf")) |> paste0(":"), D$pdf_tex))
   notes <- if (!is.null(D$r_note)) list(D$r_note) else NULL
   shade <- NULL
 
@@ -211,12 +222,25 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
       num <- 1 - D$p(s + t, P); den <- 1 - D$p(s, P)
       if (den <= 0) stop("P(X > s) = 0, so the condition is impossible.", call. = FALSE)
       v <- num / den
-      steps <- c(steps, list(
-        step("Definition of conditional probability. The event \\(\\{X > s + t\\}\\) lies inside \\(\\{X > s\\}\\), so the intersection is \\(\\{X > s + t\\}\\):",
-             tpl("P(X > `st` \\mid X > `s`) = \\frac{P(X > `st`)}{P(X > `s`)} = \\frac{`n`}{`d`} = `v`",
-                 st = s + t, s = s, n = num, d = den, v = v))
-      ))
-      if (dist == "exponential") {
+      if (is_exp) {
+        # Tæller og nævner fra CDF'en før brøken, og A, B og A ∩ B = A i brøktrinnet
+        tail_step <- function(z) tpl("P(X > `z`) = e^{-\\lambda \\cdot `z`} = e^{-`e`} = `v`", z = z, e = P$lambda * z,
+                                     v = exp(-P$lambda * z))
+        steps <- c(steps, list(
+          step("The tail probabilities from the CDF (numerator and denominator):", "P(X > x) = 1 - F_X(x) = e^{-\\lambda x}"),
+          step(NULL, tail_step(s + t)), step(NULL, tail_step(s)),
+          step(tpl("Definition of conditional probability with \\(A = \\{X > `st`\\}\\) and \\(B = \\{X > `s`\\}\\). \\(A \\cap B = A\\), because \\(A\\) lies inside \\(B\\) (if \\(X > `st`\\), then \\(X > `s`\\)):",
+                   st = s + t, s = s),
+               tpl("P(X > `st` \\mid X > `s`) = \\frac{P(A \\cap B)}{P(B)} = \\frac{P(A)}{P(B)} = \\frac{P(X > `st`)}{P(X > `s`)} = \\frac{`n`}{`d`} = `v`",
+                   st = s + t, s = s, n = num, d = den, v = v))))
+      } else {
+        steps <- c(steps, list(
+          step("Definition of conditional probability. The event \\(\\{X > s + t\\}\\) lies inside \\(\\{X > s\\}\\), so the intersection is \\(\\{X > s + t\\}\\):",
+               tpl("P(X > `st` \\mid X > `s`) = \\frac{P(X > `st`)}{P(X > `s`)} = \\frac{`n`}{`d`} = `v`",
+                   st = s + t, s = s, n = num, d = den, v = v))
+        ))
+      }
+      if (is_exp) {
         steps <- c(steps, list(step("Memoryless property: for the exponential distribution the answer is always \\(P(X > t)\\).",
                                     tpl("P(X > `t`) = e^{-`l` \\cdot `t`} = `v`", t = t, l = P$lambda,
                                         v = exp(-P$lambda * t)))))

@@ -16,6 +16,54 @@ psum_tex <- function(v, max_terms = 6) {
   paste(vapply(v, ptex, ""), collapse = " + ")
 }
 
+# En middelværdi som sum skrevet ud med tal: "led = produkter = facit", fx
+#   0 · 1/9 + 1 · 4/9 + 2 · 4/9 = 0 + 4/9 + 8/9 = 12/9 = 4/3 ≈ 1.33333
+# fac: TeX for faktoren i hvert led (x, x^2, g(y) med tallet sat ind), p: sandsynlighederne, val: g-værdierne.
+# Er sandsynlighederne brøker, står produkterne over en fælles nævner; ellers som decimaltal.
+# drop_zero: udelad led, der giver 0 (én term pr. celle). Over 12 led: de første 3, … og det sidste
+# frac: skriv med brøker (TRUE, når tabellen har brøker som 1/18, så også 1/2 står som brøk); NULL afgør det ud fra p
+esum_tex <- function(fac, p, val, drop_zero = FALSE, frac = NULL) {
+  keep <- p != 0 & (!drop_zero | val != 0)
+  fac <- fac[keep]; p <- p[keep]; val <- val[keep]
+  prod <- val * p
+  total <- sum(prod)
+  if (!length(prod)) return("0")
+  short <- function(v) if (length(v) > 12) c(v[1:3], "\\dots", v[length(v)]) else v
+  rat <- function(v) if (abs(v - round(v)) < 1e-12) c(round(v), 1) else as_fraction(v, max_den = 1000)
+  fr <- lapply(prod, rat)
+  frac_mode <- (frac %||% has_frac(p)) && all(!vapply(fr, is.null, TRUE))
+  terms <- paste(short(sprintf("%s \\cdot %s", fac, vapply(p, if (frac_mode) val_tex else ptex, ""))), collapse = " + ")
+  lcm2 <- function(a, b) a / gcd(a, b) * b
+  D <- if (frac_mode) Reduce(lcm2, vapply(fr, `[`, 0, 2)) else NA
+  if (frac_mode && D <= 1000) {
+    k <- round(prod * D)
+    one <- function(n) if (n == 0) "0" else if (D == 1) fmt(n) else sprintf("%s\\frac{%d}{%d}", if (n < 0) "-" else "", as.integer(abs(n)), as.integer(D))
+    prods <- paste(short(vapply(k, one, "")), collapse = " + ")
+    K <- sum(k)
+    tot <- one(K)
+    red <- val_tex(total)
+    if (red != tot) tot <- paste(tot, "=", red)
+    dec <- signif(total, 6)
+    tot <- paste(tot, if (abs(total - dec) < 1e-12 && red != fmt(total)) paste("=", fmt(total)) else if (red != fmt(total)) paste("\\approx", fmt(total)) else "")
+  } else {
+    prods <- paste(short(vapply(prod, fmt, "")), collapse = " + ")
+    tot <- fmt(total)
+  }
+  prods <- gsub("\\+ -", "- ", prods)
+  out <- c(terms, if (length(prod) > 1 || prods != terms) prods, tot)
+  paste(unique(trimws(out)), collapse = " = ")
+}
+
+# Har sandsynlighederne brøker, der ikke er korte decimaltal (1/18, 4/9)?
+has_frac <- function(p) any(vapply(p[p != 0], function(v) grepl("frac", ptex(v), fixed = TRUE), TRUE))
+
+# Tallet sat ind i et udtryk i x og y, som TeX: (1 - 2y)^2 med y = 1 giver (1 - 2 \cdot 1)^2
+subst_tex <- function(expr, x = NULL, y = NULL) {
+  num <- function(v) if (v < 0) call("(", v) else v
+  e <- do.call(substitute, list(str2lang(expr), c(if (!is.null(x)) list(x = num(x)), if (!is.null(y)) list(y = num(y)))))
+  to_tex(e)
+}
+
 # Spørgsmål til en simultan PMF på gitteret (x, y) med sandsynligheder pj ------------------
 # ctx$term: TeX for én celle i en sum, fx "P(X = x)P(Y = y)" eller "p_{X,Y}(x, y)"
 # ctx$VX, VY, CXY: til kovarians-regnereglen for lineære U og V. ctx$indep: X og Y uafhængige
@@ -86,8 +134,25 @@ joint_questions <- function(grid, pj, questions, ctx) {
       ok <- pj > 0 & is.finite(g)
       Eg <- sum(g[ok] * pj[ok]); E2 <- sum(g[ok]^2 * pj[ok])
       gt <- var_tex(a)
-      steps <- c(steps, list(step(sprintf("LOTUS for two variables %s: multiply \\(g(x, y)\\) by the probability in each cell, and add:", book_ref("lotus2")),
-        sprintf("E[%s] = \\sum_{x}\\sum_{y} %s \\cdot p_{X,Y}(x, y) = %s", gt, to_tex(str2lang(a)), fmt(Eg)))))
+      vs <- intersect(all.vars(str2lang(a)), vars)
+      if (!isTRUE(ctx$expand)) {
+        steps <- c(steps, list(step(sprintf("LOTUS for two variables %s: multiply \\(g(x, y)\\) by the probability in each cell, and add:", book_ref("lotus2")),
+          sprintf("E[%s] = \\sum_{x}\\sum_{y} %s \\cdot p_{X,Y}(x, y) = %s", gt, to_tex(str2lang(a)), fmt(Eg)))))
+      } else if (length(vs) == 1) {
+        # g afhænger kun af den ene variabel: LOTUS for én variabel med dens marginal
+        v1 <- vs; V1 <- toupper(v1)
+        vals <- sort(unique(grid[[v1]]))
+        Pm <- vapply(vals, function(t) sum(pj[grid[[v1]] == t]), 0)
+        gv <- make_fun_vars(a, vars)(setNames(list(vals, vals), vars))
+        fac <- vapply(vals, function(t) paren(if (v1 == "x") subst_tex(a, x = t) else subst_tex(a, y = t)), "")
+        steps <- c(steps, list(step(sprintf("\\(g\\) only depends on \\(%s\\), so use the marginal \\(P_%s\\) and LOTUS for one variable %s:", v1, V1, book_ref("lotus")),
+          sprintf("E[%s] = \\sum_%s g(%s)\\,P_%s(%s) = %s", gt, v1, v1, V1, v1, esum_tex(fac, Pm, gv, frac = has_frac(pj))))))
+      } else {
+        fac <- vapply(seq_along(pj), function(k) paren(subst_tex(a, x = grid$x[k], y = grid$y[k])), "")
+        steps <- c(steps, list(step(sprintf("LOTUS for two variables %s: multiply \\(g(x, y)\\) by the probability in each cell, and add (cells that give 0 are left out):", book_ref("lotus2")),
+          sprintf("E[%s] = \\sum_{x}\\sum_{y} %s \\cdot p_{X,Y}(x, y) = %s", gt, paren(to_tex(str2lang(a))),
+                  esum_tex(fac, pj, ifelse(is.finite(g), g, 0), drop_zero = TRUE, frac = has_frac(pj))))))
+      }
       if (qq$type == "expect") {
         answers <- c(answers, list(answer(sprintf("E[%s]", gt), Eg)))
         code <- c(code, sprintf("sum(outer(x, y, function(x, y) %s) * joint)   # E[g(X, Y)]", a))
@@ -310,6 +375,7 @@ solve_joint_pmf <- function(xv = NULL, yv = NULL, M = NULL, p_expr = NULL, px = 
                             set_cond = NULL) {
   steps <- list(); answers <- list()
   code_tab <- NULL
+  given_px <- FALSE; given_py <- FALSE   # marginaler givet som input, når tabellen har ?
   if (!is.null(set_cond)) {
     cl <- tryCatch(parse_safe(set_cond, c("x", "y")),
                    error = function(e) stop(sprintf("The set C: %s", conditionMessage(e)), call. = FALSE))
@@ -378,6 +444,15 @@ solve_joint_pmf <- function(xv = NULL, yv = NULL, M = NULL, p_expr = NULL, px = 
       if (!is.null(py) && length(py) != length(yv)) stop(sprintf("P_Y must have %d numbers, one for each y.", length(yv)), call. = FALSE)
       fj <- fill_joint(M, xv, yv, px, py)
       M <- fj$M
+      # De givne marginaler først, så det er tydeligt, hvad cellerne udfyldes ud fra
+      gm <- if (has_frac(c(px, py))) val_tex else ptex
+      giv <- c(if (!is.null(px)) paste(sprintf("P_X(%s) = %s", fmt(xv), vapply(px, gm, "")), collapse = ",\\quad "),
+               if (!is.null(py)) paste(sprintf("P_Y(%s) = %s", fmt(yv), vapply(py, gm, "")), collapse = ",\\quad "))
+      if (length(giv)) {
+        steps <- c(steps, list(step("Given marginals (from the problem):",
+                                    sprintf("\\begin{aligned} %s \\end{aligned}", paste(giv, collapse = " \\\\ ")))))
+        given_px <- !is.null(px); given_py <- !is.null(py)
+      }
       steps <- c(steps, list(step("Fill in the missing cells one at a time. Use a row (or column) with only one unknown cell: the cells in the row sum to the marginal.",
                                   sprintf("\\begin{aligned} %s \\end{aligned}", paste(fj$steps, collapse = " \\\\ ")))))
     }
@@ -404,44 +479,62 @@ solve_joint_pmf <- function(xv = NULL, yv = NULL, M = NULL, p_expr = NULL, px = 
     sprintf("\\begin{aligned} %s \\end{aligned}", paste(rows, collapse = " \\\\ "))
   }
   steps <- c(steps, list(
-    step(sprintf("The marginal of \\(X\\) %s: add each row (the law of total probability):", book_ref("marginal_pmf")), marg_rows(xv, PX, TRUE, "P_X", "x")),
-    step("The marginal of \\(Y\\): add each column:", marg_rows(yv, PY, FALSE, "P_Y", "y"))))
+    step(if (given_px) "Check: the rows sum to the given marginals:" else
+           sprintf("The marginal of \\(X\\) %s: add each row (the law of total probability):", book_ref("marginal_pmf")),
+         marg_rows(xv, PX, TRUE, "P_X", "x")),
+    step(if (given_py) "Check: the columns sum to the given marginals:" else "The marginal of \\(Y\\): add each column:",
+         marg_rows(yv, PY, FALSE, "P_Y", "y"))))
   EX <- sum(xv * PX); EY <- sum(yv * PY)
   VX <- sum(xv^2 * PX) - EX^2; VY <- sum(yv^2 * PY) - EY^2
   EXY <- sum(outer(xv, yv) * M)
   CXY <- EXY - EX * EY
+  # E og E[·^2] med leddene skrevet ud, derefter variansen som før. Brøker, når tabellen har brøker
+  fr_tab <- has_frac(M)
+  mom_tex <- function(v, P, V, n, l) {
+    rows <- c(sprintf("E[%s] &= \\sum %s\\,P_%s(%s) = %s", n, l, n, l, esum_tex(fmt(v), P, v, frac = fr_tab)),
+              sprintf("E[%s^2] &= \\sum %s^2\\,P_%s(%s) = %s", n, l, n, l, esum_tex(paste0(fmtp(v), "^2"), P, v^2, frac = fr_tab)),
+              tpl(paste0("\\operatorname{Var}(", n, ") &= E[", n, "^2] - (E[", n, "])^2 = `e2` - `e`^2 = `vv`"),
+                  e2 = sum(v^2 * P), e = fmtp(sum(v * P)), vv = V))
+    sprintf("\\begin{aligned} %s \\end{aligned}", paste(rows, collapse = " \\\\ "))
+  }
   steps <- c(steps, list(
     step(sprintf("Expected value and variance of each variable from its marginal %s:", book_ref("forventning")),
-         tpl("E[X] = \\sum x\\,P_X(x) = `ex`, \\quad \\operatorname{Var}(X) = E[X^2] - (E[X])^2 = `x2` - `ex`^2 = `vx`",
-             ex = EX, x2 = sum(xv^2 * PX), vx = VX)),
-    step(NULL,
-         tpl("E[Y] = \\sum y\\,P_Y(y) = `ey`, \\quad \\operatorname{Var}(Y) = E[Y^2] - (E[Y])^2 = `y2` - `ey`^2 = `vy`",
-                   ey = EY, y2 = sum(yv^2 * PY), vy = VY))))
+         mom_tex(xv, PX, VX, "X", "x")),
+    step(NULL, mom_tex(yv, PY, VY, "Y", "y"))))
   G <- expand.grid(i = seq_along(xv), j = seq_along(yv))
-  nz <- which(M[cbind(G$i, G$j)] != 0 & xv[G$i] != 0 & yv[G$j] != 0)
-  exy_terms <- if (length(nz) && length(nz) <= 9) paste(vapply(nz, function(k) sprintf("%s \\cdot %s \\cdot %s", fmtp(xv[G$i[k]]), fmtp(yv[G$j[k]]), ptex(M[G$i[k], G$j[k]])), ""), collapse = " + ")
+  gx <- xv[G$i]; gy <- yv[G$j]
   steps <- c(steps, list(step(sprintf("Covariance %s. First \\(E[XY] = \\sum_x \\sum_y xy\\,p_{X,Y}(x, y)\\), where cells with \\(x = 0\\) or \\(y = 0\\) give 0:", book_ref("kovarians")),
-    paste0("E[XY] = ", if (!is.null(exy_terms)) paste(exy_terms, "= ") else "", fmt(EXY), ",\\qquad ",
+    paste0("E[XY] = ", esum_tex(sprintf("%s \\cdot %s", fmtp(gx), fmtp(gy)), M[cbind(G$i, G$j)], gx * gy, drop_zero = TRUE, frac = fr_tab), ",\\qquad ",
            tpl("\\operatorname{Cov}(X, Y) = E[XY] - E[X]E[Y] = `exy` - `ex` \\cdot `ey` = `c`", exy = EXY, ex = EX,
                ey = fmtp(EY), c = CXY)))))
 
-  # Uafhængighed: p(x, y) = P_X(x)P_Y(y) i alle celler
-  D <- abs(M - outer(PX, PY))
-  if (max(D) < 1e-10) {
-    steps <- c(steps, list(step(sprintf("Independence %s: check \\(p_{X,Y}(x, y) = P_X(x)P_Y(y)\\) in all cells. It holds everywhere, e.g.:", book_ref("uafh_disk2")),
-      sprintf("p_{X,Y}(%s, %s) = %s = %s \\cdot %s = P_X(%s)P_Y(%s)", fmt(xv[1]), fmt(yv[1]), ptex(M[1, 1]),
-              ptex(PX[1]), ptex(PY[1]), fmt(xv[1]), fmt(yv[1]))),
-      step("So \\(X\\) and \\(Y\\) are independent.")))
-    indep <- TRUE
+  # Uafhængighed: p(x, y) = P_X(x)P_Y(y) i alle celler, sammenlignet med tolerance. Cellerne i rækkefølge x, så y
+  G2 <- expand.grid(j = seq_along(yv), i = seq_along(xv))
+  pc <- M[cbind(G2$i, G2$j)]; prc <- PX[G2$i] * PY[G2$j]
+  ok <- abs(pc - prc) < 1e-9
+  itab <- data.frame(check.names = FALSE, "(x, y)" = sprintf("(%s, %s)", fmt_txt(xv[G2$i]), fmt_txt(yv[G2$j])),
+                     "P(X = x, Y = y)" = ptxt(pc), "P(X = x) · P(Y = y)" = ptxt(prc), "Equal?" = ifelse(ok, "✓", "✗"))
+  steps <- c(steps, list(step(sprintf("If \\(X\\) and \\(Y\\) were independent, then \\(p_{X,Y}(x, y) = P_X(x) P_Y(y)\\) would hold for all \\(x, y\\) %s. Compare every cell:", book_ref("uafh_disk2")),
+                              table = itab, fold = nrow(itab) > 12)))
+  indep <- all(ok)
+  if (indep) {
+    steps <- c(steps, list(step("All cells agree. Hence \\(X\\) and \\(Y\\) are independent.")))
   } else {
-    k <- which(D > 1e-10, arr.ind = TRUE)[1, ]
-    steps <- c(steps, list(step(sprintf("Independence %s: it is enough to find one cell where \\(p_{X,Y}(x, y) \\ne P_X(x)P_Y(y)\\):", book_ref("uafh_disk2")),
-      sprintf("p_{X,Y}(%s, %s) = %s \\ne %s = %s \\cdot %s = P_X(%s)P_Y(%s)", fmt(xv[k[1]]), fmt(yv[k[2]]),
-              ptex(M[k[1], k[2]]),
-              ptex(PX[k[1]] * PY[k[2]]), ptex(PX[k[1]]), ptex(PY[k[2]]), fmt(xv[k[1]]), fmt(yv[k[2]]))),
-      step(if (CXY != 0) "So \\(X\\) and \\(Y\\) are not independent (which can also be seen from \\(\\operatorname{Cov}(X, Y) \\ne 0\\))." else
-             "So \\(X\\) and \\(Y\\) are not independent, even though \\(\\operatorname{Cov}(X, Y) = 0\\). Covariance 0 is not enough for independence.")))
-    indep <- FALSE
+    k <- which(!ok)[1]
+    # Brøk og decimaltal (3 betydende cifre), eller kun decimaltallet, når det er kort
+    two <- function(v, frac_first) {
+      t <- ptex(v)
+      if (!grepl("frac", t, fixed = TRUE)) return(t)
+      if (frac_first) paste(t, "\\approx", fmt(v, 3)) else paste(fmt(v, 3), "\\approx", t)
+    }
+    xk <- fmt(xv[G2$i[k]]); yk <- fmt(yv[G2$j[k]])
+    mt <- if (fr_tab) val_tex else ptex   # marginalerne som brøk, når tabellen har brøker
+    steps <- c(steps, list(
+      step("The first cell that does not agree:",
+           sprintf("p_{X,Y}(%s, %s) = %s \\ne %s = %s \\cdot %s = P_X(%s) P_Y(%s)", xk, yk, two(pc[k], TRUE),
+                   two(prc[k], FALSE), mt(PX[G2$i[k]]), mt(PY[G2$j[k]]), xk, yk)),
+      step(if (CXY != 0) "Hence \\(X\\) and \\(Y\\) are not independent (which can also be seen from \\(\\operatorname{Cov}(X, Y) \\ne 0\\))." else
+             "Hence \\(X\\) and \\(Y\\) are not independent, even though \\(\\operatorname{Cov}(X, Y) = 0\\). Covariance 0 is not enough for independence.")))
   }
   answers <- c(answers, list(answer("E[X]", EX), answer("\\operatorname{Var}(X)", VX), answer("E[Y]", EY), answer("\\operatorname{Var}(Y)", VY),
                              answer("\\operatorname{Cov}(X, Y)", CXY),
@@ -457,7 +550,8 @@ solve_joint_pmf <- function(xv = NULL, yv = NULL, M = NULL, p_expr = NULL, px = 
 
   grid <- expand.grid(x = xv, y = yv)
   pj <- as.vector(M)
-  jq <- joint_questions(grid, pj, questions, list(term = "p_{X,Y}(x, y)", VX = VX, VY = VY, CXY = CXY, indep = FALSE))
+  jq <- joint_questions(grid, pj, questions, list(term = "p_{X,Y}(x, y)", VX = VX, VY = VY, CXY = CXY, indep = FALSE,
+                                                  expand = TRUE))
   res <- new_result(c(answers, jq$answers), c(steps, jq$steps), code = c(code, jq$code), table = joint_table(M, xv, yv))
   res$extra <- jq$extra
   res$main <- 0
