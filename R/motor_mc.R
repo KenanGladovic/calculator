@@ -350,6 +350,13 @@ mc_parse_scenario <- function(text) {
     }
   }
   if (anyDuplicated(out$order)) mc_stop(sprintf("The variable %s is defined twice.", out$order[duplicated(out$order)][1]))
+  # En afledt variabel må kun bruge variable med en fordeling, andre afledte variable og parametre
+  known <- c(out$order, names(out$params), "pi", "Inf", "x")
+  for (nm in names(out$derived)) {
+    miss <- setdiff(all.vars(out$derived[[nm]]), known)
+    if (length(miss)) mc_stop(sprintf("'%s' is used in %s, but has no distribution. Give it one, e.g. %s ~ N(0, 1), or write \"parameter %s > 0\" if it is a number.",
+                                      miss[1], nm, miss[1], miss[1]))
+  }
   for (g in out$indep) for (v in g) if (!v %in% c(names(out$dists), unlist(lapply(out$tables, `[[`, "vars")))) {
     mc_stop(sprintf("independent: '%s' is not a variable with a distribution.", v))
   }

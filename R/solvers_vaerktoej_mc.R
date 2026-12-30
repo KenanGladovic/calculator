@@ -395,8 +395,15 @@ mc_preprocess <- function(txt) {
   t
 }
 
+# Påstanden som R-udtryk. Et enkelt = øverst (Cov(U, V) = 0) betyder ==
+mc_claim_lang <- function(txt) {
+  e <- str2lang(mc_preprocess(txt))
+  if (is.call(e) && identical(e[[1]], as.name("="))) e[[1]] <- as.name("==")
+  e
+}
+
 mc_eval_claim <- function(txt, sc_list, ctx0) {
-  e <- tryCatch(str2lang(mc_preprocess(txt)),
+  e <- tryCatch(mc_claim_lang(txt),
                 error = function(err) mc_stop("cannot read the claim. Check brackets and signs such as == and <=."))
   f <- if (is.call(e)) as.character(e[[1]]) else ""
   eval_one <- function(sc) {
@@ -542,10 +549,19 @@ solve_mc <- function(scenario, claims_txt, N = 1e6, seed = 1) {
   ctx0 <- list(N = N, seed = seed)
   results <- list(); steps <- list(); rows <- list()
   sp_names <- c(names(sp$dists), unlist(lapply(sp$tables, `[[`, "vars")), names(sp$derived))
+  # Variablene i påstanden, også dem i de afledte variable, den bruger (så s i U = s*X - Y afprøves med værdier)
+  claim_vars <- function(e) {
+    v <- all.vars(e)
+    repeat {
+      nv <- unique(c(v, unlist(lapply(sp$derived[intersect(v, names(sp$derived))], all.vars))))
+      if (length(nv) == length(v)) return(v)
+      v <- nv
+    }
+  }
   for (cl in claims) {
     r <- tryCatch({
-      e <- str2lang(mc_preprocess(cl$txt))
-      used <- intersect(all.vars(e), pnames)
+      e <- mc_claim_lang(cl$txt)
+      used <- intersect(claim_vars(e), pnames)
       # Parametre i de fordelinger, påstanden bruger
       dep <- unique(c(used, unlist(lapply(sp$dists, function(d) intersect(all.vars(d), pnames)))))
       dep <- intersect(dep, pnames)
@@ -563,7 +579,7 @@ solve_mc <- function(scenario, claims_txt, N = 1e6, seed = 1) {
       }
       res <- mc_eval_claim(cl$txt, lst, ctx0)
       c(res, list(tex = mc_tex(e)))
-    }, mc_uncheckable = function(err) list(verdict = "ikke", why = conditionMessage(err), basis = "", lhs = NA, rhs = NA, se = 0, tex = tryCatch(mc_tex(str2lang(mc_preprocess(cl$txt))), error = function(e) NULL)),
+    }, mc_uncheckable = function(err) list(verdict = "ikke", why = conditionMessage(err), basis = "", lhs = NA, rhs = NA, se = 0, tex = tryCatch(mc_tex(mc_claim_lang(cl$txt)), error = function(e) NULL)),
        mc_error = function(err) list(verdict = "fejl", why = conditionMessage(err), basis = "", lhs = NA, rhs = NA,
                                      se = 0, tex = NULL),
        error = function(err) list(verdict = "fejl", why = sprintf("the statement could not be computed (%s)", conditionMessage(err)), basis = "", lhs = NA, rhs = NA, se = 0, tex = NULL))
@@ -578,7 +594,7 @@ solve_mc <- function(scenario, claims_txt, N = 1e6, seed = 1) {
     why <- if (nzchar(r$why %||% "")) paste0(" ", toupper(substr(r$why, 1, 1)), substring(r$why, 2), if (grepl("[.)]$", r$why)) "" else ".") else ""
     hint <- switch(r$verdict, tvivl = " Compute it exactly by hand, or increase N.", ikke = "", fejl = "", "")
     # Trinnenes nummer er listens; opgavens nummer skrives kun, når det er et andet
-    pre <- if (cl$nr != as.character(length(steps) + 1)) sprintf("Statement (%s):", cl$nr) else ""
+    pre <- if (cl$nr != as.character(length(steps) + 1)) sprintf("Statement (%s): ", cl$nr) else ""
     v_txt <- MC_VERDICT_TXT[[r$verdict]]
     if (!nzchar(pre)) v_txt <- paste0(toupper(substr(v_txt, 1, 1)), substring(v_txt, 2))
     steps[[length(steps) + 1]] <- step(sprintf("%s%s%s%s%s%s", pre, v_txt, if (nzchar(r$basis %||% "")) sprintf(" (%s).", r$basis) else ".", vals, why, hint), r$tex)
