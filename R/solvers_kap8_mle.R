@@ -324,6 +324,82 @@ mle_custom_core <- function(fl, lf, x, th_lo, th_hi) {
   out
 }
 
+# E[X̄] ved linearitet med n indsat: (1/n)(E[X_1] + ... + E[X_n]) = (1/n) · n·mu = mu (kun E[X_1] for n = 1)
+mle_lin_tex <- function(n, mu) {
+  if (n == 1) return(sprintf("E[X_1] = %s", mu))
+  ex <- if (n == 2) "E[X_1] + E[X_2]" else sprintf("E[X_1] + \\dots + E[X_{%d}]", n)
+  sprintf("\\frac{1}{%d}\\left(%s\\right) = \\frac{1}{%d} \\cdot %d%s = %s", n, ex, n, n, mu, mu)
+}
+MLE_LIN_WHY <- "Linearity of expectation: \\(E[aX + bY] = aE[X] + bE[Y]\\), and all \\(X_i\\) have the same mean."
+
+# Boksen "Write this on paper" for N(μ, σ²): estimaterne med tal, s² og argumentet for (u)biased med n indsat
+mle_paper_normal <- function(x) {
+  n <- length(x); xbar <- mean(x); ss <- sum((x - xbar)^2)
+  intro <- sprintf("Model: \\(X_1, \\dots, X_n\\) independent \\(N(\\mu, \\sigma^2)\\). From the data: \\(n = %d\\), \\(\\sum x_i = %s\\) and \\(\\sum (x_i - \\bar x)^2 = %s\\).",
+                   n, fmt(sum(x)), fmt(ss))
+  s2 <- if (n > 1) {
+    list(text = "Not the ML estimate. Used in t tests and confidence intervals.",
+         tex = tpl("s^2 = \\frac{1}{n-1}\\sum (x_i - \\bar x)^2 = \\frac{`s`}{`k`} = `v`", s = ss, k = n - 1, v = ss / (n - 1)))
+  } else {
+    list(text = "Not the ML estimate. Used in t tests and confidence intervals. With \\(n = 1\\), \\(n - 1 = 0\\), so \\(s^2\\) is not defined.",
+         tex = "s^2 = \\frac{1}{n-1}\\sum (x_i - \\bar x)^2 \\quad \\text{is not defined for } n = 1")
+  }
+  fac <- sprintf("\\frac{%d}{%d}", n - 1, n)
+  biased <- if (n > 1) {
+    list(text = "\\(\\hat\\sigma^2_{ML}\\) is biased. \\(S^2\\) is unbiased, \\(E[S^2] = \\sigma^2\\), and \\(\\hat\\sigma^2_{ML} = \\frac{n-1}{n} S^2\\). Hence",
+         tex = sprintf("E[\\hat\\sigma^2_{ML}] = %s E[S^2] = %s\\sigma^2 \\ne \\sigma^2", fac, fac),
+         why = "\\(S^2 = \\frac{1}{n-1}\\sum (X_i - \\bar X)^2\\), so \\(\\sum (X_i - \\bar X)^2 = (n-1)S^2\\) and \\(\\hat\\sigma^2_{ML} = \\frac{1}{n}(n-1)S^2\\).")
+  } else {
+    list(text = "\\(\\hat\\sigma^2_{ML}\\) is biased. With \\(n = 1\\), \\(\\hat\\sigma^2_{ML} = (x_1 - \\bar x)^2 = 0\\) for all data. Hence",
+         tex = "E[\\hat\\sigma^2_{ML}] = 0 \\ne \\sigma^2")
+  }
+  bias <- list(text = "Bias:", tex = if (n > 1) {
+    sprintf("E[\\hat\\sigma^2_{ML}] - \\sigma^2 = %s\\sigma^2 - \\sigma^2 = -\\frac{\\sigma^2}{n} = -\\frac{\\sigma^2}{%d}", fac, n)
+  } else "E[\\hat\\sigma^2_{ML}] - \\sigma^2 = 0 - \\sigma^2 = -\\frac{\\sigma^2}{n} = -\\sigma^2")
+  lines <- list(
+    list(tex = tpl("\\hat\\mu_{ML} = \\frac{1}{n}\\sum x_i = \\frac{`s`}{`n`} = `v`", s = sum(x), n = n, v = xbar),
+         why = "Set \\(\\frac{\\partial \\ell}{\\partial \\mu} = \\frac{1}{\\sigma^2}\\sum (x_i - \\mu) = 0\\), and solve for \\(\\mu\\)."),
+    list(tex = tpl("\\hat\\sigma^2_{ML} = \\frac{1}{n}\\sum (x_i - \\bar x)^2 = \\frac{`s`}{`n`} = `v`", s = ss, n = n, v = ss / n),
+         why = "Set \\(\\frac{\\partial \\ell}{\\partial \\sigma^2} = -\\frac{n}{2\\sigma^2} + \\frac{1}{2\\sigma^4}\\sum (x_i - \\hat\\mu)^2 = 0\\), and solve for \\(\\sigma^2\\)."),
+    s2,
+    list(text = "\\(\\hat\\mu_{ML}\\) is unbiased, since by linearity",
+         tex = sprintf("E[\\hat\\mu_{ML}] = E[\\bar X] = %s", mle_lin_tex(n, "\\mu")), why = MLE_LIN_WHY),
+    biased, bias)
+  step(NULL, paper = list(intro = intro, lines = lines))
+}
+
+# Boksen for de andre kendte modeller: estimatet med tal og argumentet for (u)biased, når det er kendt
+mle_paper_closed <- function(model, M, x, n, xbar, m, th) {
+  est <- sub(" = .*", "", M$tex)
+  ins <- switch(model,
+    bernoulli = , poisson = if (!is.null(x)) tpl(" = \\frac{`s`}{`n`}", s = sum(x), n = n) else "",
+    binomial = tpl(" = \\frac{`a`}{`b`}", a = xbar, b = m),
+    geometric = , exponential = tpl(" = \\frac{1}{`a`}", a = xbar),
+    uniform = "")
+  intro <- if (is.null(x)) sprintf("From the data: \\(n = %d\\) and \\(\\bar x = %s\\).", n, fmt(xbar))
+           else sprintf("From the data: \\(n = %d\\) and \\(\\sum x_i = %s\\).", n, fmt(sum(x)))
+  lines <- list(list(tex = sprintf("%s%s = %s", M$tex, ins, fmt(th))))
+  unb <- function(mu) list(text = sprintf("\\(%s\\) is unbiased, since by linearity", est),
+                           tex = sprintf("E[%s] = E[\\bar X] = %s", est, mle_lin_tex(n, mu)), why = MLE_LIN_WHY)
+  arg <- switch(model,
+    bernoulli = unb("p"), poisson = unb("\\lambda"),
+    binomial = list(text = sprintf("\\(%s\\) is unbiased, since by linearity, with \\(E[X_i] = mp\\),", est),
+                    tex = if (n == 1) tpl("E[\\hat p] = \\frac{1}{`m`} E[X_1] = \\frac{1}{`m`} \\cdot `m`p = p", m = m)
+                          else tpl("E[\\hat p] = \\frac{1}{`m`} E[\\bar X] = \\frac{1}{`m`} \\cdot \\frac{1}{`n`}\\left(E[X_1] + \\dots + E[X_{`n`}]\\right) = \\frac{1}{`m`} \\cdot \\frac{1}{`n`} \\cdot `n` \\cdot `m`p = p", m = m, n = n),
+                    why = MLE_LIN_WHY),
+    exponential = if (n > 1) {
+      list(text = sprintf("\\(%s = 1/\\bar X\\) is biased. For \\(n > 1\\), \\(E[1/\\bar X] = \\frac{n\\lambda}{n-1}\\). Hence", est),
+           tex = sprintf("E[%s] = \\frac{%d\\lambda}{%d} \\ne \\lambda", est, n, n - 1),
+           why = sprintf("\\(\\sum X_i \\sim \\text{Gamma}(n, \\lambda)\\) %s, and \\(E[1/T] = \\frac{\\lambda}{n-1}\\) for \\(T \\sim \\text{Gamma}(n, \\lambda)\\) with \\(n > 1\\). So \\(E[1/\\bar X] = n E[1/T]\\). Note that \\(E[1/\\bar X] \\ne 1/E[\\bar X]\\).",
+                         sheet_ref("saetning_b")))
+    } else {
+      list(text = sprintf("\\(%s = 1/X_1\\) is biased. With \\(n = 1\\), \\(E[1/X_1] = \\int_0^\\infty \\frac{1}{x}\\lambda e^{-\\lambda x}\\,dx = \\infty\\). Hence", est),
+           tex = sprintf("E[%s] = \\infty \\ne \\lambda", est))
+    },
+    list(text = sprintf("Whether \\(%s\\) is unbiased is not covered on this page. If the problem asks, find \\(E[%s]\\) by hand.", est, est)))
+  step(NULL, paper = list(intro = intro, lines = c(lines, list(arg))))
+}
+
 solve_mle <- function(model, x = NULL, n = NA, xbar = NA, m = NA, f_expr = "", th_lo = NA, th_hi = NA) {
   steps <- list(); answers <- list(); code <- character()
   if (model != "custom") {
@@ -341,14 +417,13 @@ solve_mle <- function(model, x = NULL, n = NA, xbar = NA, m = NA, f_expr = "", t
       step("Differentiate, set equal to 0, and solve. The result is the known formula:", M$tex)))
     if (model == "normal") {
       s2ml <- mean((x - xbar)^2)
-      steps <- c(steps, list(step("Insert the data:", tpl("\\hat\\mu = `m`, \\qquad \\hat\\sigma^2 = \\frac{1}{`n`}\\sum (x_i - `m`)^2 = `v`", m = xbar, n = n, v = s2ml)),
-                             step("\\(\\hat\\mu\\) is unbiased. \\(\\hat\\sigma^2\\) is biased, because \\(E[\\hat\\sigma^2] = \\frac{n-1}{n}\\sigma^2\\). The sample variance \\(S^2 = \\frac{1}{n-1}\\sum (X_i - \\bar X)^2\\) is unbiased.")))
+      steps <- c(steps, list(mle_paper_normal(x)))
       answers <- list(answer("\\hat\\mu_{ML}", xbar), answer("\\hat\\sigma^2_{ML}", s2ml), answer("s^2", var(x)))
-      code <- c(sprintf("x <- c(%s)", paste(rnum(x), collapse = ", ")), "mean(x)                  # mu-hat",
-                "mean((x - mean(x))^2)    # sigma^2-hat (ML)", "var(x)                   # s^2 (unbiased)")
+      code <- c(sprintf("x <- c(%s)", paste(rnum(x), collapse = ", ")), "mean(x)                  # ML estimate of mu",
+                "mean((x - mean(x))^2)    # ML estimate, divides by n", "var(x)                   # s^2, divides by n - 1")
     } else {
       th <- if (model == "binomial") { if (is.na(m)) stop("Write m.", call. = FALSE); xbar / m } else if (model == "uniform") max(x) else M$est(if (is.null(x)) xbar else x)
-      steps <- c(steps, list(step("Insert the data:", sprintf("%s = %s", sub(" = .*", "", M$tex), fmt(th)))))
+      steps <- c(steps, list(mle_paper_closed(model, M, x, n, xbar, m, th)))
       answers <- list(answer(sprintf("\\hat{%s}_{ML}", M$par), th))
       code <- c(if (!is.null(x)) sprintf("x <- c(%s)", paste(rnum(x), collapse = ", ")),
                 switch(model, bernoulli = , poisson = "mean(x)", binomial = sprintf("mean(x) / %s", rnum(m)),

@@ -19,10 +19,13 @@ answer <- function(label, value, exact = TRUE, exact_tex = NULL, rel = "=") {
 
 # table: valgfri tabel i selve trinnet (fx alle celler ved uafhængighed). fold = TRUE: tabellen er sammenklappelig.
 # Felterne kommer kun med, når de bruges, så almindelige trin er list(text, tex) som før
-step <- function(text, tex = NULL, table = NULL, fold = FALSE) {
+# paper: boksen "Write this on paper", list(intro, lines = list(list(text, tex, why), ...)). text (valgfri) står over
+# formlen, why vises sammenklappet. Fælles for alle sider (Joint PDF, Estimatorer og MLE)
+step <- function(text, tex = NULL, table = NULL, fold = FALSE, paper = NULL) {
   s <- list(text = text, tex = tex)
   if (!is.null(table)) s$table <- table
   if (isTRUE(fold)) s$fold <- TRUE
+  if (!is.null(paper)) s$paper <- paper
   s
 }
 
@@ -51,6 +54,7 @@ answer_tag <- function(a, main = FALSE) {
 steps_tag <- function(steps) {
   tags$ol(class = "steps", lapply(steps, function(s) {
     tags$li(
+      if (!is.null(s$paper)) paper_tag(s$paper),
       if (!is.null(s$text)) tags$span(class = "step-text", s$text),
       if (!is.null(s$tex)) tags$div(class = "step-math", sprintf("\\[%s\\]", s$tex)),
       if (!is.null(s$table)) {
@@ -60,6 +64,16 @@ steps_tag <- function(steps) {
       }
     )
   }))
+}
+
+paper_tag <- function(p) {
+  tags$div(class = "paper-box",
+    tags$strong(class = "paper-title", "Write this on paper"),
+    if (!is.null(p$intro)) tags$p(class = "paper-intro", p$intro),
+    lapply(p$lines, function(l) tags$div(class = "paper-line",
+      if (!is.null(l$text)) tags$p(class = "paper-text", l$text),
+      if (!is.null(l$tex)) tags$div(class = "step-math", sprintf("\\[%s\\]", l$tex)),
+      if (!is.null(l$why) && !is.na(l$why)) tags$details(class = "paper-why", tags$summary("Why?"), tags$p(l$why)))))
 }
 
 table_tag <- function(df) {

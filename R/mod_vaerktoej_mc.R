@@ -10,11 +10,43 @@ MC_EXAMPLE_CLAIMS <- paste(
   "9: Cov(Y + Z, Y - Z) == 0", "10: cor(X + Y, X + Z) == 1", sep = "
 ")
 
-# Skabelonen til knappen "Insert table template": y-værdierne øverst, én række pr. x-værdi
-MC_TABLE_TEMPLATE <- "(X, Y) table:
+# Skabelonerne til knappen "Insert template". De sættes ind nederst i feltet, og intet slettes
+MC_TEMPLATES <- list(
+  cdf = list(label = "CDF", text = "{A} cdf:
+  0, x <= 0
+  x^3/8, 0 < x < 2
+  1, x >= 2"),
+  pdf = list(label = "PDF", text = "{A} pdf:
+  3*x^2, 0 < x < 1
+  0, otherwise"),
+  pmf = list(label = "PMF", text = "{A} ~ pmf(c(0, 1, 2), c(0.25, 0.5, 0.25))"),
+  table = list(label = "Joint table", text = "({A}, {B}) table:
       0     1     2
 0     0.1   0.2   0.1
-1     0.2   0.3   0.1"
+1     0.2   0.3   0.1"),
+  piecewise = list(label = "Derived variable (piecewise)", text = "{A} = {
+  1, X <= 1
+  0, X > 1
+}"))
+
+# {A} og {B} i en skabelon bliver til navne, der ikke er brugt i scenariet endnu (X, Y, Z, W …),
+# så en ny blok ikke giver "defined twice". P, E og R er udeladt, fordi de er funktioner i påstandene
+mc_fill_template <- function(t, cur) {
+  used <- unique(unlist(regmatches(cur, gregexpr("[A-Za-z]\\w*", cur))))
+  free <- setdiff(c("X", "Y", "Z", "W", "V", "U", "S", "T", "A", "B", "C", "D", "G", "H", "K", "L", "M"), used)
+  t <- sub("{A}", free[1], t, fixed = TRUE)
+  sub("{B}", free[2], t, fixed = TRUE)
+}
+
+# Knappen "Insert template" som en Bootstrap-dropdown (lokal, ingen CDN). Et valg sender input$tmpl
+mc_template_menu <- function(ns) {
+  tags$div(class = "dropdown mc-template",
+    tags$button(type = "button", class = "btn btn-sm btn-outline-primary dropdown-toggle", `data-bs-toggle` = "dropdown",
+                `aria-expanded` = "false", "Insert template"),
+    tags$ul(class = "dropdown-menu", lapply(names(MC_TEMPLATES), function(k) tags$li(tags$a(
+      class = "dropdown-item", href = "#", MC_TEMPLATES[[k]]$label,
+      onclick = sprintf("Shiny.setInputValue('%s', '%s', {priority: 'event'}); return false;", ns("tmpl"), k))))))
+}
 
 # Et eksempel med tredje element "block" vises over flere linjer
 mc_help_table <- function(title, rows) {
@@ -30,13 +62,17 @@ mod_mc_ui <- function(id) {
   calc_page(ns,
     tagList(
       input_section("The scenario",
+        mc_template_menu(ns),
         textAreaInput(ns("scen"), "Variables, distributions and independence (one per line)", MC_EXAMPLE_SCEN, rows = 5,
                       resize = "vertical"),
-        actionButton(ns("tmpl"), "Insert table template", class = "btn-sm btn-outline-primary fact-add"),
+        uiOutput(ns("parsed")),
         mc_help_table("How to write the scenario", list(
           c("distribution ([IPSR]'s parameters)", "X ~ N(2, 9)   Y ~ Poisson(1)"),
           c("own PMF", "X ~ pmf(c(-1, 0, 1), c(0.2, 0.3, 0.5))"),
           c("own PDF or CDF", "X ~ pdf(3*x^2, 0, 1)   X ~ cdf(x^3/8, 0, 2)"),
+          c("PDF or CDF in pieces: 'formula, condition' on each line (otherwise = the rest)",
+            "X cdf:\n  0, x <= 0\n  x^3/8, 0 < x < 2\n  1, x >= 2", "block"),
+          c("derived variable in pieces, ending with }", "Y = {\n  1, X <= 1\n  0, X > 1\n}", "block"),
           c("joint table: first line the y values, then each x value with its row of probabilities",
             "(X, Y) table:\n      -1    0    2\n0     0.5   0    0.14\n1     0.04  0.2  0.08\n2     0.03  0.01 0", "block"),
           c("joint table in one line (row by row)", "(X, Y) ~ table(x = c(0, 1), y = c(0, 1), p = c(...))"),
@@ -80,12 +116,19 @@ mod_mc_server <- function(id) {
       solve_mc(input$scen, input$claims, N = N, seed = parse_int(input$seed, "Seed"))
     })) |> debounce(800)
     bind_result(output, res)
-    # Skabelonen erstatter eksemplet, ellers sættes den ind sidst i scenariet
+    # Skabelonen sættes ind nederst i feltet. Intet slettes, heller ikke eksemplet
     observeEvent(input$tmpl, {
-      cur <- input$scen %||% ""
-      new <- if (!nzchar(trimws(cur)) || identical(cur, MC_EXAMPLE_SCEN)) MC_TABLE_TEMPLATE
-             else paste0(sub("\\s+$", "", cur), "\n", MC_TABLE_TEMPLATE)
-      updateTextAreaInput(session, "scen", value = new)
+      cur <- sub("\\s+$", "", input$scen %||% "")
+      t <- MC_TEMPLATES[[input$tmpl]]$text
+      req(t)
+      t <- mc_fill_template(t, cur)
+      updateTextAreaInput(session, "scen", value = if (nzchar(cur)) paste0(cur, "\n", t) else t)
+    })
+    # Under feltet: hvad blokkene blev læst som (fejl vises i resultatet)
+    output$parsed <- renderUI({
+      info <- tryCatch(mc_scenario_blocks(norm_math(input$scen %||% ""))$info, error = function(e) NULL)
+      if (!length(info)) return(NULL)
+      tags$div(class = "input-hint mc-parsed", tags$strong("Read as:"), lapply(info, function(t) tags$div(tags$code(t))))
     })
   })
 }

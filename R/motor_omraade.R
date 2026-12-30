@@ -357,6 +357,64 @@ inner_sym <- function(fl, v, w, pc) {
   list(A = A, F = inner$F, rules = inner$rules, msf = msf)
 }
 
+# Boksen "Write this on paper" (30.12.2026) -----------------------------------------------------
+# Monomierne skrevet med de positive led først: 1/2 - 1/2 x^4, ikke -1/2 x^4 + 1/2
+pos_first_tex <- function(ms, v) {
+  if (ms_is_zero(ms)) return("0")
+  ms <- ms[order(vapply(ms, function(m) m$k < 0, logical(1)))]
+  ts <- vapply(ms, function(m) with_var(v, ms_tex(list(m))), "")
+  out <- ts[1]
+  for (t in ts[-1]) out <- if (startsWith(t, "-")) paste(out, "-", substring(t, 2)) else paste(out, "+", t)
+  out
+}
+paren_pos <- function(ms, v) {
+  t <- pos_first_tex(ms, v)
+  if (length(ms) > 1) sprintf("\\left(%s\\right)", t) else t
+}
+
+# Tal som led i en sum: positive først, 0 udelades, fx "\frac{1}{2} - \frac{1}{10}"
+terms_sum_tex <- function(vals) {
+  vals <- vals[abs(vals) > 1e-15]
+  if (!length(vals)) return("0")
+  vals <- vals[order(vals < 0)]
+  ct <- function(x) recognize_constant(x) %||% fmt(x)
+  out <- ct(vals[1])
+  for (x in vals[-1]) out <- paste(out, if (x < 0) "-" else "+", ct(abs(x)))
+  out
+}
+
+# Grænserne sat ind i stamfunktionen F (i w) led for led: F(b) - F(a), hvor F(a) udelades, når den er 0
+inserted_tex <- function(F, w, a, b) {
+  vb <- vapply(F, function(m) ms_value(ms_bound(list(m), w, b, NULL)), numeric(1))
+  va <- vapply(F, function(m) ms_value(ms_bound(list(m), w, a, NULL)), numeric(1))
+  if (!all(is.finite(c(vb, va)))) return(NULL)
+  tb <- terms_sum_tex(vb)
+  if (all(abs(va) < 1e-15)) return(tb)
+  # Parentes om en sum eller et negativt tal, så "0 - -1/2" bliver "0 - (-1/2)"
+  wrap <- function(t, v) if (sum(abs(v) > 1e-15) > 1 || startsWith(t, "-")) sprintf("\\left(%s\\right)", t) else t
+  paste(wrap(tb, vb), "-", wrap(terms_sum_tex(va), va))
+}
+
+# Sætningen om grænserne øverst i boksen. Mødes den nedre og øvre grænse for v i et endepunkt for w,
+# forklares endepunktet: "x^2 <= 1 requires x <= 1"
+limits_sentence <- function(pc, v, w, meets, k = NULL) {
+  lo <- bound_tex(pc$lo); hi <- bound_tex(pc$hi)
+  key <- paste(sort(c(deparse1(pc$lo), deparse1(pc$hi))), collapse = "|")
+  at_a <- FALSE; at_b <- FALSE
+  # "0 <= x requires x >= 0" siger ikke noget: grænserne er w selv og et tal
+  trivial <- (identical(pc$lo, as.symbol(w)) && is.numeric(pc$hi)) || (identical(pc$hi, as.symbol(w)) && is.numeric(pc$lo))
+  if (!trivial) for (m in meets) if (identical(m$key, key)) {
+    at_a <- at_a || any(abs(m$t - pc$a) < 1e-12); at_b <- at_b || any(abs(m$t - pc$b) < 1e-12)
+  }
+  cond <- if (at_a && at_b) sprintf("%s \\le %s \\le %s", bound_tex(pc$a), w, bound_tex(pc$b))
+          else if (at_b) sprintf("%s \\le %s", w, bound_tex(pc$b)) else if (at_a) sprintf("%s \\ge %s", w, bound_tex(pc$a))
+  req <- if (!is.null(cond)) sprintf("\\(%s \\le %s\\) requires \\(%s\\)", lo, hi, cond) else character()
+  sprintf("%sFor fixed \\(%s\\), \\(%s\\) runs from \\(%s\\) to \\(%s\\). %s\\(%s\\) runs from \\(%s\\) to \\(%s\\).",
+          if (!is.null(k)) sprintf("Piece %d: ", k) else "", w, v, lo, hi,
+          if (length(req)) paste0("Since ", req, ", ") else "Then ", w,
+          bound_tex(pc$a), bound_tex(pc$b))
+}
+
 # ∫∫ over stykkerne af fl (sprog-udtryk i x og y). label er venstresiden i TeX, fx "P(X < Y)".
 # Giver list(value, exact (TeX eller NULL), steps, sym)
 iter_integral <- function(fl, pcs, v, w, label, fxy = NULL) {
@@ -384,10 +442,18 @@ iter_integral <- function(fl, pcs, v, w, label, fxy = NULL) {
                              if (length(pcs) > 1) sprintf(", one integral for each of the %d pieces", length(pcs)) else ""),
                      sprintf("%s = %s", label, setup)))
   sym <- TRUE; vals <- numeric(); exacts <- character()
+  # Kæden til boksen: fem led pr. stykke (opstilling, indre stamfunktion, indre resultat, ydre stamfunktion,
+  # grænserne sat ind) og reglerne til "Why?"
+  chain <- list(); rules_in <- character(); rules_out <- character()
   for (k in seq_along(pcs)) {
     pc <- pcs[[k]]
     is_ <- inner_sym(fl, v, w, pc)
     if (is.null(is_)) { sym <- FALSE; break }
+    rules_in <- union(rules_in, is_$rules)
+    ab <- sprintf("\\int_{%s}^{%s}", bound_tex(pc$a), bound_tex(pc$b))
+    s1 <- sprintf("%s \\int_{%s}^{%s} %s \\,d%s\\,d%s", ab, bound_tex(pc$lo), bound_tex(pc$hi), fint, v, w)
+    s2 <- sprintf("%s \\Big[ %s \\Big]_{%s = %s}^{%s = %s} \\,d%s", ab, with_var(v, ms_tex(is_$F)), v, bound_tex(pc$lo), v,
+                  bound_tex(pc$hi), w)
     Atex <- ms_tex0(is_$A, w)
     steps <- c(steps, list(step(
       sprintf("%sInner integral: integrate in \\(%s\\), while \\(%s\\) is held fixed. Use %s, and insert the limits:",
@@ -395,7 +461,9 @@ iter_integral <- function(fl, pcs, v, w, label, fxy = NULL) {
       sprintf("\\int_{%s}^{%s} %s\\,d%s = \\Big[ %s \\Big]_{%s = %s}^{%s = %s} = %s",
               bound_tex(pc$lo), bound_tex(pc$hi), fint, v, with_var(v, ms_tex(is_$F)), v, bound_tex(pc$lo), v,
               bound_tex(pc$hi), Atex))))
-    if (ms_is_zero(is_$A)) { vals <- c(vals, 0); exacts <- c(exacts, "0"); next }
+    if (ms_is_zero(is_$A)) {
+      vals <- c(vals, 0); exacts <- c(exacts, "0"); chain[[k]] <- c(s1, s2, "0", "0", "0"); next
+    }
     outer <- tryCatch(ms_integrate(is_$A, w), error = function(e) NULL)
     if (is.null(outer)) {
       # Gang parenteser ud, fx (1 - x^2)^2, og prøv igen
@@ -411,6 +479,13 @@ iter_integral <- function(fl, pcs, v, w, label, fxy = NULL) {
     val <- Gb - Ga
     if (!is.finite(val) || abs(val - nums[k]) > 1e-7 * max(1, abs(nums[k]))) { sym <- FALSE; break }
     ex <- recognize_constant(val) %||% fmt(val)
+    rules_out <- union(rules_out, outer$rules)
+    ins <- tryCatch(inserted_tex(outer$F, w, pc$a, pc$b), error = function(e) NULL) %||%
+      sprintf("%s - \\left(%s\\right)", recognize_constant(Gb) %||% fmt(Gb), recognize_constant(Ga) %||% fmt(Ga))
+    # Stykkerne lægges sammen, så kun et led, der starter med minus, skal i parentes
+    if (k > 1 && startsWith(ins, "-")) ins <- sprintf("\\left(%s\\right)", ins)
+    chain[[k]] <- c(s1, s2, sprintf("%s %s \\,d%s", ab, paren_pos(is_$A, w), w),
+                    sprintf("\\Big[ %s \\Big]_{%s}^{%s}", pos_first_tex(outer$F, w), bound_tex(pc$a), bound_tex(pc$b)), ins)
     steps <- c(steps, list(step(
       sprintf("Outer integral: integrate in \\(%s\\) with %s:", w, int_rules_text(outer$rules, w)),
       sprintf("\\int_{%s}^{%s} %s\\,d%s = \\Big[ %s \\Big]_{%s}^{%s} = %s - \\left(%s\\right) = %s",
@@ -431,7 +506,40 @@ iter_integral <- function(fl, pcs, v, w, label, fxy = NULL) {
     exact <- recognize_constant(V)
   }
   steps <- c(steps, list(step("Check with numerical integration (integrate() twice, from the inside out):", tpl("`l` = `v`", l = label, v = V))))
-  list(value = V, exact = exact, steps = steps, sym = sym)
+  list(value = V, exact = exact, steps = steps, sym = sym, paper = paper_lines(chain, sym, label, setup, V, exact, v, w,
+                                                                                 rules_in, rules_out, pcs))
+}
+
+# Linjerne i boksen: venstresiden én gang, derefter "= …" flugtende under hinanden (\phantom), og reglerne
+# under "Why?" i stedet for i kæden
+paper_lines <- function(chain, sym, label, setup, V, exact, v, w, rules_in, rules_out, pcs) {
+  dec <- fmt(V)
+  final <- if (!is.null(exact) && !identical(exact, dec)) sprintf("%s \\quad \\left(= %s\\right)", dec, exact) else dec
+  ph <- sprintf("\\phantom{%s} = ", label)
+  if (!sym || length(chain) != length(pcs)) {
+    return(list(list(tex = sprintf("%s = %s", label, setup)),
+                list(tex = paste0(ph, final), why = "The integration rules do not go all the way here, so the value is found numerically. Compute the last integral by hand, e.g. with substitution.")))
+  }
+  stage <- function(i) paste(vapply(chain, `[`, "", i), collapse = " + ")
+  a <- vapply(pcs, function(pc) bound_tex(pc$a), ""); b <- vapply(pcs, function(pc) bound_tex(pc$b), "")
+  lo <- vapply(pcs, function(pc) bound_tex(pc$lo), ""); hi <- vapply(pcs, function(pc) bound_tex(pc$hi), "")
+  one <- length(pcs) == 1
+  whys <- c(NA,
+            sprintf("Inner integral in \\(%s\\), with \\(%s\\) held fixed: %s.", v, w, int_rules_text(rules_in, v)),
+            if (one) sprintf("Insert \\(%s = %s\\) and \\(%s = %s\\), and subtract.", v, hi, v, lo)
+            else sprintf("Insert the limits for \\(%s\\) in each piece, and subtract.", v),
+            sprintf("Outer integral in \\(%s\\): %s.", w, int_rules_text(rules_out, w)),
+            if (one) sprintf("Insert \\(%s = %s\\) and \\(%s = %s\\), and subtract.", w, b, w, a)
+            else sprintf("Insert the limits for \\(%s\\) in each piece, and subtract.", w))
+  out <- list(list(tex = sprintf("%s = %s", label, stage(1))))
+  prev <- stage(1)
+  for (i in 2:5) {
+    st <- stage(i)
+    if (identical(st, prev)) next
+    out <- c(out, list(list(tex = paste0(ph, st), why = whys[i])))
+    prev <- st
+  }
+  c(out, list(list(tex = paste0(ph, final), why = "The result as a decimal, with the exact value in brackets.")))
 }
 
 # Udtryk som TeX, som i hånden (x^2 y^2, ikke {x}^{2} · {y}^{2}). Ganges et produkt ud ved

@@ -219,6 +219,19 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 
 /* R-kode: knappen ligger i flowet over koden, ikke oven på den */
 .r-code, .formulas { margin-top: var(--s4); }
+/* Boksen "Write this on paper": hele udregningen som én kæde. Én ramme (blæk), indre afstand fra 4 px-skalaen */
+.paper-box { border: 1px solid var(--ink); border-radius: var(--radius); padding: var(--s3) var(--s4); background: var(--paper); max-width: 100%; }
+.paper-title { display: block; font-size: var(--fs-md); margin-bottom: var(--s2); }
+.paper-intro { margin: 0 0 var(--s2); max-width: 75ch; }
+.paper-text { margin: var(--s2) 0 0; max-width: 75ch; }
+.paper-line .katex-display { margin: var(--s1) 0 0; }
+.paper-why { font-size: var(--fs-sm); margin: 0 0 var(--s1); }
+.paper-why summary { cursor: pointer; color: var(--muted); width: fit-content; }
+.paper-why p { margin: var(--s1) 0 0; max-width: 75ch; }
+/* Multiple choice: knappen over scenariet og "Read as:" under det */
+.mc-template { margin-bottom: var(--s2); }
+.mc-parsed { margin-top: var(--s1); }
+.mc-parsed code { white-space: pre-wrap; }
 /* Sammenklappelig tabel i et trin (over 12 celler) */
 .step-table { margin-top: var(--s2); }
 .step-table summary { cursor: pointer; color: var(--ink); width: fit-content; font-size: var(--fs-sm); }

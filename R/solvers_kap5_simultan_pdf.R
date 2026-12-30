@@ -285,6 +285,11 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
                               meets_tex(mt, o[["v"]], o[["w"]]))))
     }
     r$steps <- c(lim, r$steps)
+    # Boksen "Write this on paper": grænserne i ord og hele udregningen som én kæde
+    mt_all <- piece_meets(r$pcs, o[["v"]], o[["w"]])
+    intro <- paste(vapply(seq_along(r$pcs), function(k) limits_sentence(r$pcs[[k]], o[["v"]], o[["w"]], mt_all,
+                                                                        if (length(r$pcs) > 1) k), ""), collapse = " ")
+    r$paper_step <- step(NULL, paper = list(intro = intro, lines = r$paper))
     r
   }
   prod_l <- function(g) call("*", call("(", g), call("(", fl))
@@ -301,7 +306,7 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
       if (is.null(first_event)) first_event <- A
       lab <- sprintf("P(%s)", event_tex2(A))
       r <- best(c(atoms, A), fl, lab, "D")
-      steps <- c(steps, list(step(sprintf("\\(%s\\): call the event \\(A\\). The probability is the integral of the PDF over \\(D = R_{XY} \\cap A\\), the part of \\(R_{XY}\\) where the event holds %s:", lab, book_ref("simultan_pdf")),
+      steps <- c(steps, list(r$paper_step, step(sprintf("\\(%s\\): call the event \\(A\\). The probability is the integral of the PDF over \\(D = R_{XY} \\cap A\\), the part of \\(R_{XY}\\) where the event holds %s:", lab, book_ref("simultan_pdf")),
                                   sprintf("A = \\{(x, y) : %s\\},\\qquad D = R_{XY} \\cap A,\\qquad %s = \\iint_D f(x, y)\\,dA", atoms_tex(A), lab))),
                  r$steps, frac_dec_step(lab, r))
       answers <- c(answers, list(answer(lab, r$value, exact_tex = if (is.null(frac_tex(r$value))) r$exact)))
@@ -325,7 +330,7 @@ solve_joint_pdf <- function(f_expr, region_txt, questions = list(), order = "aut
       g <- parse_safe(a, c("x", "y"))
       gt <- up_xy(to_tex(g))
       r <- Eof(g, sprintf("E[%s]", gt))
-      steps <- c(steps, list(step(sprintf("LOTUS for two variables %s: multiply \\(g(x, y) = %s\\) by the PDF, and integrate over \\(R_{XY}\\):", book_ref("lotus2"), to_tex(g)),
+      steps <- c(steps, list(r$paper_step, step(sprintf("LOTUS for two variables %s: multiply \\(g(x, y) = %s\\) by the PDF, and integrate over \\(R_{XY}\\):", book_ref("lotus2"), to_tex(g)),
                                   sprintf("E[%s] = \\iint_{R_{XY}} %s \\cdot f(x, y)\\,dA", gt,
                                           if (is.call(g) && as.character(g[[1]]) %in% c("+", "-")) sprintf("\\left(%s\\right)", to_tex(g)) else to_tex(g)))), r$steps)
       if (qq$type == "expect") {

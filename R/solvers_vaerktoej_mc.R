@@ -437,14 +437,22 @@ mc_eval_claim <- function(txt, sc_list, ctx0) {
     mc_numfail = function(err) list(verdict = "numfail", why = conditionMessage(err), pv = x$label, basis = "",
                                     lhs = NA, rhs = NA)))
   vs <- vapply(res, `[[`, "", "verdict")
+  big <- isTRUE(attr(sc_list, "big"))
+  # "n large" betyder grænsen n → ∞: i en sammenligning tæller kun n ≥ 1000. De små n vises stadig i tabellen
+  lim <- big && f != "~"
+  use <- if (lim) vapply(sc_list, function(x) all(unlist(x$sc$pv[attr(sc_list, "bigp")]) >= 1000), TRUE) else rep(TRUE, length(vs))
   # Kombinationer, hvor tallene er for store eller små til R, tæller hverken for eller imod
   nf <- vs == "numfail"
   nf_txt <- if (any(nf)) sprintf(". %d of %d combinations could not be computed precisely (the numbers are too large or too small for R) and are skipped", sum(nf), length(vs)) else ""
-  if (any(nf) && !all(nf)) { res <- res[!nf]; vs <- vs[!nf] }
-  big <- isTRUE(attr(sc_list, "big"))
+  if (any(nf) && !all(nf)) { res <- res[!nf]; vs <- vs[!nf]; use <- use[!nf] }
   rows <- data.frame(check.names = FALSE, "Value" = vapply(res, `[[`, "", "pv"), "Dom" = MC_VERDICT_TXT[vs],
                      "Left" = vapply(res, function(r) if (is.numeric(r$lhs) && is.finite(r$lhs)) fmt_txt(r$lhs) else "", ""),
                      "Right" = vapply(res, function(r) if (is.numeric(r$rhs) && is.finite(r$rhs)) fmt_txt(r$rhs) else "", ""))
+  lim_txt <- ""
+  if (lim && any(use)) {
+    res <- res[use]; vs <- vs[use]
+    lim_txt <- ". The parameter is large, so only the values from 1000 and up count (the limit); the smaller values are shown in the table"
+  }
   first <- res[[1]]
   if (big && f == "~") {
     dd <- vapply(res, function(r) as.numeric(r$dist %||% NA), 0)
@@ -457,18 +465,18 @@ mc_eval_claim <- function(txt, sc_list, ctx0) {
     k <- which(vs == "falsk")[1]
     return(list(verdict = "falsk", basis = res[[k]]$basis, lhs = res[[k]]$lhs, rhs = res[[k]]$rhs,
                 se = res[[k]]$se %||% 0,
-                why = sprintf("modeksempel: falsk for %s", res[[k]]$pv), param = rows))
+                why = sprintf("modeksempel: falsk for %s%s", res[[k]]$pv, lim_txt), param = rows))
   }
   if (all(vs == "sand")) {
     pvs <- vapply(res, `[[`, "", "pv")
     shown <- if (length(pvs) > 8) sprintf("%s, … i alt %d kombinationer", paste(pvs[1:6], collapse = "; "),
                                           length(pvs)) else paste(pvs, collapse = "; ")
     return(list(verdict = "sand_alle", basis = first$basis, lhs = NA, rhs = NA, se = 0,
-                why = sprintf("true for all values tried (%s). It is not a proof%s", shown, nf_txt),
+                why = sprintf("true for all values tried (%s). It is not a proof%s%s", shown, nf_txt, lim_txt),
                 param = rows))
   }
   list(verdict = "tvivl", basis = first$basis, lhs = NA, rhs = NA, se = 0,
-       why = "not true for all values tried, see the table", param = rows)
+       why = paste0("not true for all values tried, see the table", lim_txt), param = rows)
 }
 
 MC_VERDICT_TXT <- c(sand = "certainly true", falsk = "certainly false", tvivl = "uncertain", ikke = "cannot be checked",
@@ -576,6 +584,7 @@ solve_mc <- function(scenario, claims_txt, N = 1e6, seed = 1) {
         idx <- idx[!duplicated(keyv)]
         lst <- lapply(idx, get_sc)
         attr(lst, "big") <- any(sp$params[dep] == "big")
+        attr(lst, "bigp") <- dep[sp$params[dep] == "big"]
       }
       res <- mc_eval_claim(cl$txt, lst, ctx0)
       c(res, list(tex = mc_tex(e)))

@@ -104,7 +104,19 @@ mc_custom_cont <- function(expr, a, b, is_cdf) {
   fl <- tryCatch(parse_safe(deparse1(expr), "x"),
                  error = function(e) mc_stop(sprintf("The distribution: %s", conditionMessage(e))))
   ev <- function(x) { r <- eval(fl, list2env(list(x = x), parent = baseenv())); if (length(r) == 1) rep(r, length(x)) else r }
-  g <- seq(a, b, length.out = 4001)
+  # Gitteret skal være endeligt: en uendelig grænse erstattes af et punkt, hvor resten af massen er under 1e-10
+  tail_mass <- function(t, up) {
+    if (is_cdf) return(if (up) 1 - ev(t) else ev(t))
+    tryCatch(if (up) integrate(ev, t, Inf)$value else integrate(ev, -Inf, t)$value, error = function(e) 0)
+  }
+  far <- function(start, up) {
+    t <- start; step <- 1
+    for (i in 1:60) { if (abs(tail_mass(t, up)) < 1e-10) break; t <- t + if (up) step else -step; step <- step * 2 }
+    t
+  }
+  ga <- if (is.finite(a)) a else far(if (is.finite(b)) b - 1 else 0, FALSE)
+  gb <- if (is.finite(b)) b else far(if (is.finite(a)) a + 1 else 0, TRUE)
+  g <- seq(ga, gb, length.out = 4001)
   if (is_cdf) {
     dfl <- tryCatch(D(fl, "x"), error = function(e) NULL)
     dens <- if (!is.null(dfl)) function(x) { r <- eval(dfl, list2env(list(x = x), parent = baseenv())); if (length(r) == 1) r <- rep(r, length(x)); ifelse(x >= a & x <= b, r, 0) }
@@ -253,6 +265,232 @@ mc_table_blocks <- function(text) {
   paste(out, collapse = "\n")
 }
 
+# Blokke for CDF, PDF og stykkevise variable (30.12.2026) ---------------------------------------
+# "X cdf:" eller "X pdf:" efterfulgt af linjer "formel, betingelse", og "Y = {" … "}" med linjer
+# "værdi, betingelse". De oversættes til cdf(formel, lo, hi), pdf(formel, lo, hi), pmf(…) og ifelse(…),
+# før scenariet læses. Giver list(text, info), hvor info er én linje pr. blok: hvad der blev læst.
+mc_scenario_blocks <- function(text) mc_piece_blocks(mc_table_blocks(text))
+
+MC_OTHERWISE <- c("otherwise", "ellers", "else")
+
+# Er linjen en ny sætning i scenariet (og ikke et stykke i en blok)?
+mc_is_statement <- function(ln) {
+  grepl("^\\s*([A-Za-z]\\w*\\s*(~|=[^=]|:)|parameter\\s|\\(|\\})", ln)
+}
+
+# "formel, betingelse" → c(formel, betingelse), delt ved det sidste komma uden for parenteser
+mc_piece_split <- function(ln) {
+  parts <- split_depth0(trimws(ln), ",")
+  if (length(parts) < 2) return(NULL)
+  c(trimws(paste(parts[-length(parts)], collapse = ",")), trimws(parts[length(parts)]))
+}
+
+# Betingelsen på x som et interval: "x <= 0", "0 < x < 2", "x > 0", "2 > x" eller otherwise
+mc_cond_interval <- function(cond, hd) {
+  c0 <- gsub("\\s+", "", cond)
+  if (tolower(c0) %in% MC_OTHERWISE) return(list(other = TRUE))
+  bad <- function() mc_stop(sprintf("%s: cannot read the condition '%s'. Write e.g. 0 < x < 2, x <= 0, x > 0 or otherwise.",
+                                    hd, cond))
+  ops <- regmatches(c0, gregexpr("<=|>=|<|>", c0))[[1]]
+  parts <- strsplit(c0, "<=|>=|<|>")[[1]]
+  if (length(parts) != length(ops) + 1 || !length(ops) || any(!nzchar(parts))) bad()
+  isx <- tolower(parts) == "x"
+  num <- function(t) tryCatch(parse_num(t, "the limit"), error = function(e) bad())
+  out <- list(lo = -Inf, hi = Inf, lo_txt = "-Inf", hi_txt = "Inf", lo_in = FALSE, hi_in = FALSE)
+  set <- function(o, side, t, incl) {
+    o[[side]] <- num(t); o[[paste0(side, "_txt")]] <- t; o[[paste0(side, "_in")]] <- incl; o
+  }
+  up <- function(op) op %in% c("<", "<=")
+  if (length(parts) == 2 && isx[1]) {
+    out <- set(out, if (up(ops[1])) "hi" else "lo", parts[2], grepl("=", ops[1]))
+  } else if (length(parts) == 2 && isx[2]) {
+    out <- set(out, if (up(ops[1])) "lo" else "hi", parts[1], grepl("=", ops[1]))
+  } else if (length(parts) == 3 && isx[2] && !any(isx[-2]) && up(ops[1]) == up(ops[2])) {
+    if (up(ops[1])) { out <- set(out, "lo", parts[1], grepl("=", ops[1])); out <- set(out, "hi", parts[3], grepl("=", ops[2])) }
+    else { out <- set(out, "hi", parts[1], grepl("=", ops[1])); out <- set(out, "lo", parts[3], grepl("=", ops[2])) }
+  } else bad()
+  if (out$lo >= out$hi) bad()
+  out
+}
+
+mc_piece_blocks <- function(text) {
+  L <- strsplit(gsub("\r", "", text %||% ""), "\n", fixed = TRUE)[[1]]
+  head_fd <- "^\\s*([A-Za-z]\\w*)\\s*(~\\s*)?([cC][dD][fF]|[pP][dD][fF])\\s*:\\s*$"
+  head_y <- "^\\s*([A-Za-z]\\w*)\\s*=\\s*\\{\\s*$"
+  out <- character(); info <- character()
+  i <- 1
+  while (i <= length(L)) {
+    m <- regmatches(L[i], regexec(head_fd, L[i]))[[1]]
+    my <- regmatches(L[i], regexec(head_y, L[i]))[[1]]
+    if (!length(m) && !length(my)) { out <- c(out, L[i]); i <- i + 1; next }
+    rows <- list(); j <- i + 1
+    if (length(m)) {
+      # Stykkerne: linjer med "formel, betingelse", indtil en tom linje eller en ny sætning
+      while (j <= length(L) && nzchar(trimws(L[j])) && !mc_is_statement(L[j])) {
+        if (!startsWith(trimws(L[j]), "#")) {
+          pc <- mc_piece_split(L[j])
+          if (is.null(pc)) mc_stop(sprintf("%s %s: write each piece as 'formula, condition', e.g. x^3/8, 0 < x < 2.", m[2], tolower(m[4])))
+          rows <- c(rows, list(pc))
+        }
+        j <- j + 1
+      }
+      r <- if (tolower(m[4]) == "cdf") mc_cdf_block(m[2], rows) else mc_pdf_block(m[2], rows)
+    } else {
+      while (j <= length(L) && trimws(L[j]) != "}") {
+        if (nzchar(trimws(L[j])) && !startsWith(trimws(L[j]), "#")) {
+          pc <- mc_piece_split(L[j])
+          if (is.null(pc)) mc_stop(sprintf("%s = {: write each piece as 'value, condition', e.g. 1, X <= 1.", my[2]))
+          rows <- c(rows, list(pc))
+        }
+        j <- j + 1
+      }
+      if (j > length(L)) mc_stop(sprintf("%s = {: the block must end with a line with only }.", my[2]))
+      j <- j + 1
+      r <- mc_derived_block(my[2], rows)
+    }
+    out <- c(out, r$line); info <- c(info, r$info)
+    i <- j
+  }
+  list(text = paste(out, collapse = "\n"), info = info)
+}
+
+# Y = { værdi, betingelse … } → Y = ifelse(b1, v1, ifelse(b2, v2, v3)). Det sidste stykke er "ellers"
+mc_derived_block <- function(nm, rows) {
+  hd <- sprintf("%s = {", nm)
+  if (length(rows) < 2) mc_stop(sprintf("%s: write at least two pieces, e.g. 1, X <= 1 and 0, X > 1.", hd))
+  oth <- vapply(rows, function(r) tolower(gsub("\\s+", "", r[2])) %in% MC_OTHERWISE, logical(1))
+  if (any(oth[-length(oth)])) mc_stop(sprintf("%s: otherwise must be the last piece.", hd))
+  e <- rows[[length(rows)]][1]
+  for (k in rev(seq_len(length(rows) - 1))) e <- sprintf("ifelse(%s, %s, %s)", rows[[k]][2], rows[[k]][1], e)
+  line <- sprintf("%s = %s", nm, e)
+  list(line = line, info = sprintf("%s: piecewise → %s", nm, line))
+}
+
+# Stykkerne med intervaller, sorteret, og om formlen er en konstant
+mc_pieces <- function(hd, rows) {
+  pcs <- lapply(rows, function(r) {
+    iv <- mc_cond_interval(r[2], hd)
+    k <- tryCatch(parse_num(r[1], "value"), error = function(e) NA_real_)
+    f <- tryCatch(make_fun(r[1], "x"), error = function(e) mc_stop(sprintf("%s: %s", hd, conditionMessage(e))))
+    c(iv, list(f_txt = r[1], k = k, f = f))
+  })
+  oth <- vapply(pcs, function(p) isTRUE(p$other), logical(1))
+  list(pcs = pcs[!oth][order(vapply(pcs[!oth], `[[`, 0, "lo"))], other = pcs[oth])
+}
+
+# Midterstykkerne som én formel: ifelse(x <= b1, f1, ifelse(x < b2, f2, f3))
+mc_nested <- function(mid) {
+  e <- mid[[length(mid)]]$f_txt
+  for (k in rev(seq_len(length(mid) - 1))) {
+    p <- mid[[k]]
+    e <- sprintf("ifelse(x %s %s, %s, %s)", if (p$hi_in) "<=" else "<", p$hi_txt, p$f_txt, e)
+  }
+  e
+}
+
+# Et endeligt gitter i stykket (også når det er ubegrænset)
+mc_piece_grid <- function(p, n = 400) {
+  a <- if (is.finite(p$lo)) p$lo else if (is.finite(p$hi)) p$hi - 50 else -50
+  b <- if (is.finite(p$hi)) p$hi else a + 50
+  seq(a, b, length.out = n)
+}
+
+mc_cdf_block <- function(nm, rows) {
+  hd <- sprintf("%s cdf", nm)
+  P <- mc_pieces(hd, rows)
+  if (length(P$other)) mc_stop(sprintf("%s: write every condition for a CDF explicitly (no otherwise).", hd))
+  pcs <- P$pcs
+  if (length(pcs) < 2) mc_stop(sprintf("%s: write at least two pieces, e.g. 0, x <= 0 and so on.", hd))
+  for (k in seq_len(length(pcs) - 1)) if (abs(pcs[[k]]$hi - pcs[[k + 1]]$lo) > 1e-12) {
+    mc_stop(sprintf("%s: the pieces must follow each other without gaps or overlaps (x = %s and x = %s).", hd,
+                    pcs[[k]]$hi_txt, pcs[[k + 1]]$lo_txt))
+  }
+  if (is.finite(pcs[[1]]$lo) || is.finite(pcs[[length(pcs)]]$hi)) {
+    mc_stop(sprintf("%s: the pieces must cover all x, from the bottom (e.g. x <= 0) to the top (e.g. x >= 2).", hd))
+  }
+  # Værdien i bunden og toppen: konstanten, eller formlen langt ude
+  end_val <- function(p, x) if (!is.na(p$k)) p$k else p$f(x)
+  bottom <- end_val(pcs[[1]], -1e6); top <- end_val(pcs[[length(pcs)]], 1e6)
+  if (!is.finite(bottom) || abs(bottom) > 1e-6) mc_stop(sprintf("%s: a CDF must be 0 at the bottom, but it is %s there.", hd, fmt_txt(bottom)))
+  if (!is.finite(top) || abs(top - 1) > 1e-6) mc_stop(sprintf("%s: a CDF must be 1 at the top, but it is %s there.", hd, fmt_txt(top)))
+  ks <- vapply(pcs, `[[`, 0, "k")
+  if (!anyNA(ks)) {
+    # Kun konstanter: X er diskret, og springene er PMF'en
+    if (any(diff(ks) < -1e-12)) mc_stop(sprintf("%s: a CDF must be increasing, but it goes down from %s to %s.", hd,
+                                                fmt_txt(ks[which(diff(ks) < 0)[1]]), fmt_txt(ks[which(diff(ks) < 0)[1] + 1])))
+    jumps <- diff(ks); pts <- vapply(pcs[-1], `[[`, "", "lo_txt")
+    keep <- jumps > 1e-12
+    line <- sprintf("%s ~ pmf(c(%s), c(%s))", nm, paste(pts[keep], collapse = ", "), paste(rnum(signif(jumps[keep], 12)), collapse = ", "))
+    return(list(line = line, info = sprintf("%s: CDF with jumps only, so X is discrete → %s", nm, line)))
+  }
+  # Uden spring ved grænserne, og voksende i hvert stykke
+  for (k in seq_len(length(pcs) - 1)) {
+    b <- pcs[[k]]$hi
+    l <- pcs[[k]]$f(b); r <- pcs[[k + 1]]$f(b)
+    if (!is.finite(l) || !is.finite(r) || abs(l - r) > 1e-6) {
+      mc_stop(sprintf("%s: the CDF jumps at x = %s (from %s to %s). A CDF with a PDF has no jumps. If X is discrete, write every piece as a constant (then it becomes a PMF).",
+                      hd, pcs[[k]]$hi_txt, fmt_txt(l), fmt_txt(r)))
+    }
+  }
+  for (p in pcs) if (is.na(p$k)) {
+    g <- mc_piece_grid(p); v <- p$f(g)
+    d <- which(diff(v) < -1e-9)
+    if (length(d)) mc_stop(sprintf("%s: a CDF must be increasing, but F(%s) = %s > F(%s) = %s.", hd, fmt_txt(signif(g[d[1]], 4)),
+                                   fmt_txt(v[d[1]]), fmt_txt(signif(g[d[1] + 1], 4)), fmt_txt(v[d[1] + 1])))
+  }
+  # Konstant 0 nederst og 1 øverst skæres af. Resten er formlen i cdf(formel, lo, hi)
+  a <- 1; while (a < length(pcs) && isTRUE(pcs[[a]]$k == 0)) a <- a + 1
+  b <- length(pcs); while (b > a && isTRUE(pcs[[b]]$k == 1)) b <- b - 1
+  mid <- pcs[a:b]
+  line <- sprintf("%s ~ cdf(%s, %s, %s)", nm, mc_nested(mid), mid[[1]]$lo_txt, mid[[length(mid)]]$hi_txt)
+  list(line = line, info = sprintf("%s: CDF → %s", nm, line))
+}
+
+mc_pdf_block <- function(nm, rows) {
+  hd <- sprintf("%s pdf", nm)
+  P <- mc_pieces(hd, rows)
+  for (o in P$other) if (!isTRUE(o$k == 0)) mc_stop(sprintf("%s: otherwise must be 0 for a PDF.", hd))
+  pcs <- P$pcs
+  nz <- which(!vapply(pcs, function(p) isTRUE(p$k == 0), logical(1)))
+  if (!length(nz)) mc_stop(sprintf("%s: the PDF is 0 everywhere.", hd))
+  mid <- pcs[min(nz):max(nz)]
+  # Huller mellem stykkerne er 0
+  if (length(mid) > 1) {
+    full <- list(mid[[1]])
+    for (k in 2:length(mid)) {
+      if (mid[[k]]$lo > mid[[k - 1]]$hi + 1e-12) {
+        full <- c(full, list(list(lo = mid[[k - 1]]$hi, hi = mid[[k]]$lo, lo_txt = mid[[k - 1]]$hi_txt, hi_txt = mid[[k]]$lo_txt,
+                                  hi_in = FALSE, f_txt = "0", k = 0, f = function(x) 0 * x)))
+      }
+      full <- c(full, list(mid[[k]]))
+    }
+    mid <- full
+  }
+  for (p in mid) if (is.na(p$k) || p$k != 0) {
+    g <- mc_piece_grid(p); g <- g[g > p$lo & g < p$hi | (!is.finite(p$lo) | !is.finite(p$hi))]
+    v <- p$f(g)
+    if (any(!is.finite(v))) next
+    if (min(v) < -1e-9) {
+      i <- which.min(v)
+      mc_stop(sprintf("%s: a PDF cannot be negative, but f(%s) = %s.", hd, fmt_txt(signif(g[i], 4)), fmt_txt(signif(v[i], 6))))
+    }
+  }
+  area <- sum(vapply(mid, function(p) {
+    if (!is.na(p$k) && p$k == 0) return(0)
+    tryCatch(integrate(function(x) p$f(x), p$lo, p$hi)$value, error = function(e) NA_real_)
+  }, numeric(1)))
+  if (!is.finite(area)) mc_stop(sprintf("%s: the area under the PDF cannot be computed. Is it finite?", hd))
+  if (abs(area - 1) > 1e-6) {
+    last <- mid[[length(mid)]]
+    top <- if (is.finite(last$hi)) last$f(last$hi) else NA
+    hint <- if (isTRUE(abs(top - 1) < 1e-6)) sprintf(" The formula is 1 at the top (x = %s), so it looks like a CDF. Did you mean cdf? Then write \"%s cdf:\".",
+                                                    last$hi_txt, nm) else ""
+    mc_stop(sprintf("%s: the area under the PDF is %s, not 1.%s", hd, fmt_txt(signif(area, 6)), hint))
+  }
+  line <- sprintf("%s ~ pdf(%s, %s, %s)", nm, mc_nested(mid), mid[[1]]$lo_txt, mid[[length(mid)]]$hi_txt)
+  list(line = line, info = sprintf("%s: PDF → %s", nm, line))
+}
+
 # Én blok → den gamle syntaks på én linje, med klare fejl for rækker, negative tal og summen
 mc_table_line <- function(a, b, rows) {
   hd <- sprintf("(%s, %s) table", a, b)
@@ -305,7 +543,7 @@ mc_table_df <- function(tb) {
 
 # Læser scenariet én gang (uden parameterværdier). Fordelingerne bygges med mc_build()
 mc_parse_scenario <- function(text) {
-  text <- mc_table_blocks(text)
+  text <- mc_scenario_blocks(text)$text
   out <- list(dists = list(), tables = list(), derived = list(), indep = list(), params = list(), order = character())
   for (ln in mc_lines(text)) {
     if (grepl("^parameter\\s", ln)) {
