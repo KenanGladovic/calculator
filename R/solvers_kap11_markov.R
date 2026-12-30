@@ -298,6 +298,143 @@ markov_stationary_code <- function(P, unique, irreducible) {
 }
 
 # Navnet på matricen Pⁿ i TeX og i R-koden
+# Argumentet for grænsefordelingen ([IPSR] 11.2.6) ---------------------------------------------------------
+# Korteste vej from → to inden for members (BFS, mindste indeks først)
+mk_bfs <- function(A, from, members) {
+  prev <- rep(NA_integer_, nrow(A)); seen <- from; queue <- from
+  while (length(queue)) {
+    u <- queue[1]; queue <- queue[-1]
+    for (v in which(A[u, ] & members)) if (!v %in% seen) { seen <- c(seen, v); prev[v] <- u; queue <- c(queue, v) }
+  }
+  function(to) { p <- to; while (p[1] != from) p <- c(prev[p[1]], p); p }
+}
+
+# Rundtur gennem alle tilstande i members fra start: gå til den nærmeste tilstand, der ikke er besøgt, og til sidst tilbage
+mk_round_trip <- function(A, members, start) {
+  walk <- start; todo <- setdiff(which(members), start)
+  while (length(todo)) {
+    path <- mk_bfs(A, walk[length(walk)], members)
+    paths <- lapply(todo, path)
+    nxt <- paths[[which.min(lengths(paths))]]
+    walk <- c(walk, nxt[-1]); todo <- setdiff(todo, nxt)
+  }
+  c(walk, mk_bfs(A, walk[length(walk)], members)(start)[-1])
+}
+
+# Returveje til i: længderne n med p_ii^(n) > 0 (op til nmax), og en vej af længde n (mindste indeks først)
+mk_return_lengths <- function(A, i, nmax) {
+  B <- diag(nrow(A)) > 0; out <- integer()
+  for (n in seq_len(nmax)) { B <- (B %*% A) > 0; if (B[i, i]) out <- c(out, n) }
+  out
+}
+mk_return_path <- function(A, i, n) {
+  pw <- list(diag(nrow(A)) > 0)
+  for (k in seq_len(n)) pw[[k + 1]] <- (pw[[k]] %*% A) > 0
+  path <- i
+  for (t in seq_len(n)) {
+    u <- path[t]
+    path <- c(path, which(A[u, ] & pw[[n - t + 1]][, i])[1])
+  }
+  path
+}
+# Vælg returlængder, indtil gcd ikke bliver mindre (gcd = perioden)
+mk_gcd_lengths <- function(L) {
+  gcd2 <- function(a, b) if (b == 0) a else gcd2(b, a %% b)
+  pick <- L[1]; g <- L[1]
+  for (n in L[-1]) { if (g == 1) break; h <- gcd2(g, n); if (h < g) { pick <- c(pick, n); g <- h } }
+  list(lengths = pick, gcd = g)
+}
+
+# Boksen "Write this on paper": endeligt, irreducibelt, aperiodisk → grænsefordelingen findes (11.2.6). Ellers de rekurrente klasser
+markov_limit_paper <- function(P, states, st, cls_members, pi, eqs_tex) {
+  r <- nrow(P); A <- P > 1e-14
+  set_tex <- function(m) sprintf("\\{%s\\}", paste(states[m], collapse = ", "))
+  arrow <- function(path) paste(states[path], collapse = " \\to ")
+  probs <- function(path) paste(vapply(seq_len(length(path) - 1), function(t) mk_tex(P[path[t], path[t + 1]]), ""), collapse = " \\cdot ")
+  rec <- which(st$closed); irreducible <- st$n_cls == 1
+  lines <- list(list(text = "Finite:", tex = sprintf("S = %s \\text{ is finite.}", set_tex(rep(TRUE, r)))))
+  # Rundtur i en klasse: hver pil med sandsynlighed
+  trip_line <- function(m, text) {
+    if (sum(m) == 1) return(NULL)
+    w <- mk_round_trip(A, m, which(m)[1])
+    e <- unique(lapply(seq_len(length(w) - 1), function(t) w[t:(t + 1)]))
+    list(text = text, tex = sprintf("%s, \\quad\\text{so}\\quad %s.",
+                                    paste(vapply(e, function(x) sprintf("p_{%s%s} = %s > 0", states[x[1]], states[x[2]], mk_tex(P[x[1], x[2]])), ""), collapse = ",\\quad "),
+                                    arrow(w)),
+         why = "Along the round trip every state can be reached from every other, so they are all in the same class.")
+  }
+  # Periode i en klasse: løkke, ellers returveje med gcd; d > 1 vises med de mulige returlængder
+  period_lines <- function(m, what) {
+    loop <- which(m & diag(A))
+    if (length(loop)) {
+      i <- loop[1]
+      return(list(list(text = "Aperiodic:", tex = sprintf("p_{%s%s} = %s > 0", states[i], states[i], mk_tex(P[i, i]))),
+                  list(text = sprintf("so state %s has period 1. As %s, all states%s have period 1.", states[i], what,
+                                      if (irreducible) "" else " in the class"),
+                       why = "A loop means the chain can return in 1 step, and the period divides every return length. All states in a class have the same period.")))
+    }
+    cand <- lapply(which(m), function(i) { L <- mk_return_lengths(A, i, r * r + 1); c(list(i = i), mk_gcd_lengths(L), list(all = L)) })
+    best <- cand[[which.min(vapply(cand, function(c) sum(c$lengths), 0))]]
+    i <- best$i
+    paths <- lapply(best$lengths, function(n) mk_return_path(A, i, n))
+    plines <- lapply(seq_along(paths), function(k) list(text = if (k == 1) sprintf("%s paths that return to state %s:", if (best$gcd == 1) "Aperiodic:" else "Period:", states[i]),
+                                                     tex = sprintf("%s \\quad (%s > 0)", arrow(paths[[k]]), probs(paths[[k]]))))
+    if (best$gcd == 1) {
+      c(plines, list(list(text = sprintf("\\(\\gcd(%s) = 1\\), so state %s has period 1. As %s, all states%s have period 1.",
+                                         paste(best$lengths, collapse = ", "), states[i], what, if (irreducible) "" else " in the class"),
+                          why = "The period \\(d(i)\\) is the gcd of all \\(n\\) with \\(p_{ii}^{(n)} > 0\\). It divides every return length, so it divides their gcd. All states in a class have the same period.")))
+    } else {
+      d <- best$gcd
+      c(plines, list(list(text = sprintf("The chain can only return to state %s after %s, … steps, so \\(d(%s) = %d\\). As %s, all states%s have period %d > 1.",
+                                         states[i], paste(head(best$all, 3), collapse = ", "), states[i], d, what,
+                                         if (irreducible) "" else " in the class", d),
+                          tex = sprintf("d(%s) = %d", states[i], d))))
+    }
+  }
+  pi_dec <- function(v) {
+    rel <- if (all(abs(signif(v, 4) - v) < 1e-12)) "=" else "\\approx"
+    sprintf("\\pi %s \\left(%s\\right)", rel, paste(fmt(v, 4), collapse = ",\\ "))
+  }
+  pi_lines <- function(text) list(list(text = text, tex = eqs_tex), list(tex = pi_dec(pi)))
+  ref <- book_ref("mk_graense")
+  if (irreducible) {
+    lines <- c(lines, list(trip_line(rep(TRUE, r), "Irreducible:"),
+                           if (r > 1) list(text = "Hence all states communicate: the chain is irreducible.")),
+               period_lines(rep(TRUE, r), "the chain is irreducible"))
+    d <- st$period[1]
+    lines <- c(lines, if (d == 1) {
+      pi_lines(sprintf("The chain is finite, irreducible and aperiodic, so the limiting distribution exists %s, and it is the unique stationary distribution, regardless of where the chain starts. Solve \\(\\pi = \\pi P\\), \\(\\sum_j \\pi_j = 1\\):", ref))
+    } else {
+      pi_lines(sprintf("No limiting distribution: the chain is periodic with period %d, so \\(P(X_n = j \\mid X_0 = i)\\) oscillates and has no limit %s. The stationary distribution exists anyway (finite and irreducible). Solve \\(\\pi = \\pi P\\), \\(\\sum_j \\pi_j = 1\\):", d, ref))
+    })
+  } else {
+    cls_txt <- vapply(seq_len(st$n_cls), function(k) sprintf("%s \\text{ (%s)}", set_tex(cls_members[[k]]), if (st$closed[k]) "recurrent" else "transient"), "")
+    lines <- c(lines, list(list(text = "Irreducible: no, the chain is not irreducible. Look at the classes instead:", tex = paste(cls_txt, collapse = ", \\quad "),
+                                why = sprintf("A class is transient when the chain can leave it, and recurrent when it cannot %s.", sheet_ref("saetning_f")))))
+    if (length(rec) == 1) {
+      m <- cls_members[[rec]]; C <- set_tex(m); tr <- set_tex(!m)
+      lines <- c(lines, list(list(text = sprintf("There is exactly one recurrent class, \\(C = %s\\). The chain leaves the transient states %s with probability 1 and then stays in \\(C\\).", C,
+                                                 sprintf("\\(%s\\)", tr))),
+                             trip_line(m, "In \\(C\\):")),
+                 period_lines(m, "\\(C\\) is a class"))
+      d <- st$period[which(m)[1]]
+      lines <- c(lines, if (d == 1) {
+        pi_lines(sprintf("In \\(C\\) the chain is finite, irreducible and aperiodic, so the limiting distribution exists %s, regardless of where the chain starts. It is the unique stationary distribution, and it is 0 on the transient states. Solve \\(\\pi = \\pi P\\), \\(\\sum_j \\pi_j = 1\\):", ref))
+      } else {
+        pi_lines(sprintf("No limiting distribution: \\(C\\) is periodic with period %d, so \\(P(X_n = j \\mid X_0 = i)\\) oscillates and has no limit %s. The stationary distribution exists anyway (unique, and 0 on the transient states). Solve \\(\\pi = \\pi P\\), \\(\\sum_j \\pi_j = 1\\):", d, ref))
+      })
+    } else {
+      lines <- c(lines, list(
+        list(text = sprintf("There are %d recurrent classes. A chain that starts in one of them never leaves it:", length(rec)),
+             tex = paste(vapply(seq_along(rec), function(k) sprintf("X_0 \\in %s \\Rightarrow X_n \\in %s \\text{ for all } n", set_tex(cls_members[[rec[k]]]), set_tex(cls_members[[rec[k]]])), ""),
+                         collapse = ", \\qquad ")),
+        list(text = sprintf("No limiting distribution: where the chain ends up depends on where it starts, so \\(\\lim_{n \\to \\infty} P(X_n = j \\mid X_0 = i)\\) depends on \\(i\\) (or does not exist) %s. A limiting distribution must be the same for all starting states.", ref))))
+    }
+  }
+  step(NULL, paper = list(intro = "Does the limiting distribution exist? Check the conditions: finite, irreducible and aperiodic.",
+                          lines = Filter(Negate(is.null), lines)))
+}
+
 pn_tex <- function(n) if (n == 1) "P" else sprintf("P^{%d}", n)
 # Som Kiderlen (R-filen "11_01 Matrixprodukt"): P %^% n fra pakken expm, i parentes når der ganges med en vektor
 pn_code <- function(n, r, paren = FALSE) {
@@ -463,6 +600,9 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fract
     }, ""), collapse = " + ")
     sprintf("\\pi_{%s} &= %s", states[j], rhs)
   }, "")
+  eqs_tex <- sprintf("\\begin{aligned} %s \\\\ %s &= 1 \\end{aligned}", paste(eqs, collapse = " \\\\ "),
+                     paste(sprintf("\\pi_{%s}", states), collapse = " + "))
+  pos_limit <- length(steps)
   steps <- c(steps, list(step(
     sprintf("Stationary distribution %s: a distribution \\(\\pi\\) with \\(\\pi = \\pi P\\), i.e. \\(\\pi_j = \\sum_k \\pi_k p_{kj}\\) for all \\(j\\), and \\(\\sum_j \\pi_j = 1\\). The system of equations is:",
             ref("mk_stationaer")),
@@ -510,6 +650,7 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fract
     for (k in seq_along(stat)) answers <- c(answers, list(answer(sprintf("\\pi^{(%d)}", k), vec_exact_tex(stat[[k]]))))
     answers <- c(answers, list(answer("\\text{Stationary distribution unique}", "\\text{no}", rel = ":")))
   }
+  steps <- append(steps, list(markov_limit_paper(P, states, st, cls_members, pi, eqs_tex)), after = pos_limit)
   rec_aperiodic <- length(rec) == 1 && all(per[cls_members[[rec[1]]]] == 1)
   if (rec_aperiodic) {
     steps <- c(steps, list(step(

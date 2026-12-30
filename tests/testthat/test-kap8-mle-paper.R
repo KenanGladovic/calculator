@@ -5,7 +5,7 @@ mle_paper <- function(r) {
   expect_length(i, 1)
   r$steps[[i]]$paper
 }
-paper_all <- function(p) paste(vapply(p$lines, function(l) paste(l$text %||% "", l$tex), ""), collapse = "\n")
+paper_all <- function(p) paste(vapply(p$lines, function(l) paste(l[["text"]] %||% "", l[["tex"]] %||% ""), ""), collapse = "\n")
 
 test_that("Sommer 2026 reeksamen Opg 7: N(μ, σ²) med tal indsat og faktoren 9/10", {
   x <- c(566.4, 606.1, 566.7, 568.1, 573.1, 574.9, 565.7, 559.2, 602.1, 566.7)

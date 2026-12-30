@@ -71,9 +71,10 @@ paper_tag <- function(p) {
     tags$strong(class = "paper-title", "Write this on paper"),
     if (!is.null(p$intro)) tags$p(class = "paper-intro", p$intro),
     lapply(p$lines, function(l) tags$div(class = "paper-line",
-      if (!is.null(l$text)) tags$p(class = "paper-text", l$text),
-      if (!is.null(l$tex)) tags$div(class = "step-math", sprintf("\\[%s\\]", l$tex)),
-      if (!is.null(l$why) && !is.na(l$why)) tags$details(class = "paper-why", tags$summary("Why?"), tags$p(l$why)))))
+      if (!is.null(l[["text"]])) tags$p(class = "paper-text", l[["text"]]),
+      # [[ ]] og ikke $: l$tex ville matche l$text delvist på en linje med kun tekst
+      if (!is.null(l[["tex"]])) tags$div(class = "step-math", sprintf("\\[%s\\]", l[["tex"]])),
+      if (!is.null(l[["why"]]) && !is.na(l[["why"]])) tags$details(class = "paper-why", tags$summary("Why?"), tags$p(l[["why"]])))))
 }
 
 table_tag <- function(df) {
