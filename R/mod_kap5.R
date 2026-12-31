@@ -12,7 +12,8 @@ JPMF_QUESTIONS <- list(
   corr   = list(label = "Korrelation ρ(U, V)", a = c("U =", "e.g. x"), b = c("V =", "e.g. y")),
   dist   = list(label = "Distribution of Z = g(X, Y)", a = c("Z =", "e.g. abs(x) + y")),
   joint  = list(label = "Joint PMF of (Z, W)", a = c("Z =", "e.g. abs(x)"), b = c("W =", "e.g. y")),
-  indep  = list(label = "Are the events A and B independent?", a = c("A:", "e.g. x == 1"), b = c("B:", "e.g. y == 2"))
+  indep  = list(label = "Are the events A and B independent?", a = c("A:", "e.g. x == 1"), b = c("B:", "e.g. y == 2")),
+  cov0   = list(label = "Find s so that Cov(X, Y) = 0 (parameter in the table)")
 )
 
 mod_jpmf_ui <- function(id) {
@@ -23,13 +24,14 @@ mod_jpmf_ui <- function(id) {
         radioButtons(ns("mode"), NULL, c("Table" = "tabel", "Formula in x and y" = "formel",
                                          "Point chosen at random from a set C" = "maengde")),
         conditionalPanel(cond_js(ns, "mode", "tabel"),
+          radioButtons(ns("orient"), "The table has", c("x in rows" = "rows", "x in columns" = "cols"), inline = TRUE),
           layout_columns(col_widths = c(6, 6),
-            textInput(ns("xv"), "Values of x (rows)", "0, 1, 2"),
-            textInput(ns("yv"), "Values of y (columns)", "0, 1, 2")),
-          textAreaInput(ns("tab"), "Table: one row per x", "0.05 0.10 0.15\n0.20 0.05 0.15\n0.05 0.15 0.10", rows = 4,
+            textInput(ns("xv"), "Values of x", "0, 1, 2"),
+            textInput(ns("yv"), "Values of y", "0, 1, 2")),
+          textAreaInput(ns("tab"), "Table: one line per row", "0.05 0.10 0.15\n0.20 0.05 0.15\n0.05 0.15 0.10", rows = 4,
                         resize = "vertical"),
           tags$p(class = "input-hint",
-                 "Numbers separated by spaces. Write ? for a missing cell, and give the marginals below.")),
+                 "Numbers separated by spaces. Write ? for a missing cell, and give the marginals below. A cell may contain one letter, e.g. 0.48 - s (see Parameter in the table).")),
         conditionalPanel(cond_js(ns, "mode", "formel"),
           textInput(ns("pexpr"), "p(x, y) =", "(2*x^2 + y^2 + 2*x^2*y + 1)/21"),
           layout_columns(col_widths = c(6, 6),
@@ -51,6 +53,12 @@ mod_jpmf_ui <- function(id) {
             tags$tr(tags$td("or"), tags$td(tags$code("x == 1 | y == 2"))),
             tags$tr(tags$td("c on the set"), tags$td(tags$code("c*(x^2 + abs(y) <= 2)")))),
           "A condition in brackets is 1 when it is true, and 0 otherwise. Use == for equal to (a single = does not work).")),
+      conditionalPanel(cond_js(ns, "mode", "tabel"),
+        input_section("Parameter in the table", open = FALSE, hint = "for a letter such as s in the cells",
+          textInput(ns("prange"), "Interval for the parameter (optional)", "", placeholder = "e.g. 0 < s < 0.48"),
+          textInput(ns("pval"), "Value of the parameter (optional)", "", placeholder = "e.g. 0.38"),
+          tags$p(class = "input-hint",
+                 "The marginals, E, Var, Cov and P(A) are given as expressions in the parameter. The value is used to recognize a marginal that depends on it, and for the other questions."))),
       input_section("Known marginals", open = FALSE, hint = "for cells with ?",
         textInput(ns("px"), "P(X = x) for each x", "", placeholder = "e.g. 1/2, 1/2"),
         textInput(ns("py"), "P(Y = y) for each y", "", placeholder = "e.g. 1/9, 4/9, 4/9")),
@@ -60,7 +68,7 @@ mod_jpmf_ui <- function(id) {
       input_hint
     ),
     note_ids = c("simultan-pmf", "betinget-pmf", "uafh-to", "lotus-to", "kovarians"), plot = FALSE,
-    intro = "For problems with a joint PMF \\(p_{X,Y}(x, y)\\) given as a table, a formula or a point chosen at random from a set. Gives the marginals, \\(E\\), \\(\\operatorname{Var}\\), \\(\\operatorname{Cov}(X, Y)\\) and independence. Missing cells (?) are filled in from the marginals."
+    intro = "For problems with a joint PMF \\(p_{X,Y}(x, y)\\) given as a table, a formula or a point chosen at random from a set. Gives the marginals, \\(E\\), \\(\\operatorname{Var}\\), \\(\\operatorname{Cov}(X, Y)\\) and independence. Missing cells (?) are filled in from the marginals. A cell may contain a parameter such as \\(s\\), e.g. \\(0.48 - s\\)."
   )
 }
 
@@ -75,9 +83,16 @@ mod_jpmf_server <- function(id) {
                         questions = qs())
       } else {
         xv <- parse_vec(input$xv, "Values of x"); yv <- parse_vec(input$yv, "Values of y")
-        M <- parse_joint_table(input$tab, length(xv), length(yv))
-        solve_joint_pmf(xv, yv, M, px = opt_vec(input$px, "P(X = x)"), py = opt_vec(input$py, "P(Y = y)"),
-                        questions = qs())
+        # x i søjlerne: rækkerne er y, så tabellen transponeres til rækker = x
+        cols <- identical(input$orient, "cols")
+        cells <- if (cols) t(parse_joint_cells(input$tab, length(yv), length(xv), "y")) else parse_joint_cells(input$tab, length(xv), length(yv))
+        if (length(joint_param_name(cells))) {
+          solve_joint_pmf_param(xv, yv, cells, range = input$prange, value = input$pval, questions = qs())
+        } else {
+          M <- if (cols) t(parse_joint_table(input$tab, length(yv), length(xv), "y")) else parse_joint_table(input$tab, length(xv), length(yv))
+          solve_joint_pmf(xv, yv, M, px = opt_vec(input$px, "P(X = x)"), py = opt_vec(input$py, "P(Y = y)"),
+                          questions = qs())
+        }
       }
     })) |> debounce(400)
     bind_result(output, res)

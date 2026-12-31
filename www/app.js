@@ -280,6 +280,9 @@
           .map(function (g) { return document.getElementById(g.id); })
           .filter(function (o) { return o && o.closest(".shiny-html-output"); }) : [];
       setField(f.id, f.value);
+      // Et udfyldt felt i en lukket sektion (fx Parameter in the table) skal kunne ses: åbn sektionen
+      var sec = el && el.closest("details.input-section");
+      if (sec && f.value !== "") sec.open = true;
       if (isChoice) await sleep(400);
       for (var w0 = 0; w0 < 10 && later.some(function (o) { return o.isConnected; }); w0++) await sleep(200);
     }

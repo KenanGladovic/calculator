@@ -70,10 +70,26 @@ test_that("Exponential: 1/X̄ er biased med E[1/X̄] = nλ/(n − 1)", {
   expect_false(grepl("}{0}", all1, fixed = TRUE))
 })
 
-test_that("Geometric og Uniform: bias er ikke kendt på siden, og der gættes ikke", {
-  for (r in list(solve_mle("geometric", x = c(1, 3, 2)), solve_mle("uniform", x = c(1, 3, 2)))) {
-    all <- paper_all(mle_paper(r))
-    expect_match(all, "not covered on this page", fixed = TRUE)
-    expect_false(grepl("unbiased, since", all, fixed = TRUE))
-  }
+test_that("Geometric: bias er ikke kendt på siden, og der gættes ikke", {
+  all <- paper_all(mle_paper(solve_mle("geometric", x = c(1, 3, 2))))
+  expect_match(all, "not covered on this page", fixed = TRUE)
+  expect_false(grepl("unbiased, since", all, fixed = TRUE))
+})
+
+test_that("Uniform(0, θ): max er biased med E = nθ/(n + 1) og bias −θ/(n + 1) (31.12.2026)", {
+  r <- solve_mle("uniform", x = c(1, 3, 2))
+  expect_equal(v(r), 3)
+  all <- paper_all(mle_paper(r))
+  expect_false(grepl("not covered", all, fixed = TRUE))
+  expect_match(all, "is biased", fixed = TRUE)
+  expect_match(all, "F(t) = P(X_1 \\le t) \\cdots P(X_n \\le t) = \\left(\\frac{t}{\\theta}\\right)^n", fixed = TRUE)
+  expect_match(all, "\\int_0^\\theta t \\cdot \\frac{n t^{n-1}}{\\theta^n}\\,dt = ", fixed = TRUE)
+  expect_match(all, "\\frac{\\theta^{n+1}}{n+1} = \\frac{n\\theta}{n+1}", fixed = TRUE)
+  expect_match(all, "E[\\hat\\theta] = \\frac{3\\theta}{4} \\ne \\theta", fixed = TRUE)
+  expect_match(all, "= -\\frac{\\theta}{n+1} = -\\frac{\\theta}{4}", fixed = TRUE)
+  expect_match(all, "\\frac{n+1}{n}\\max", fixed = TRUE)
+  # n = 1: E = θ/2
+  all1 <- paper_all(mle_paper(solve_mle("uniform", x = 2)))
+  expect_match(all1, "E[\\hat\\theta] = \\frac{\\theta}{2} \\ne \\theta", fixed = TRUE)
+  expect_false(grepl("}{0}", all1, fixed = TRUE))
 })

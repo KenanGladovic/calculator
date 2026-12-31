@@ -396,8 +396,27 @@ mle_paper_closed <- function(model, M, x, n, xbar, m, th) {
       list(text = sprintf("\\(%s = 1/X_1\\) is biased. With \\(n = 1\\), \\(E[1/X_1] = \\int_0^\\infty \\frac{1}{x}\\lambda e^{-\\lambda x}\\,dx = \\infty\\). Hence", est),
            tex = sprintf("E[%s] = \\infty \\ne \\lambda", est))
     },
+    uniform = NULL,
     list(text = sprintf("Whether \\(%s\\) is unbiased is not covered on this page. If the problem asks, find \\(E[%s]\\) by hand.", est, est)))
-  step(NULL, paper = list(intro = intro, lines = c(lines, list(arg))))
+  args <- if (model == "uniform") mle_uniform_lines(n) else list(arg)
+  step(NULL, paper = list(intro = intro, lines = c(lines, args)))
+}
+
+# Uniform(0, θ): θ̂ = max Xᵢ er biased. CDF og PDF for maksimum, E[θ̂] = nθ/(n + 1) med n indsat, bias og den unbiased version
+mle_uniform_lines <- function(n) {
+  et <- if (n == 1) "\\frac{\\theta}{2}" else sprintf("\\frac{%d\\theta}{%d}", n, n + 1)
+  list(
+    list(text = "\\(\\hat\\theta = \\max X_i\\) is biased. For \\(0 \\le t \\le \\theta\\), by independence, the CDF and the PDF of the maximum are",
+         tex = "F(t) = P(X_1 \\le t) \\cdots P(X_n \\le t) = \\left(\\frac{t}{\\theta}\\right)^n, \\qquad f(t) = F'(t) = \\frac{n t^{n-1}}{\\theta^n}",
+         why = "\\(\\max X_i \\le t\\) exactly when every \\(X_i \\le t\\), and \\(P(X_i \\le t) = t/\\theta\\) for \\(X_i \\sim \\text{Uniform}(0, \\theta)\\)."),
+    list(text = "Hence",
+         tex = "E[\\hat\\theta] = \\int_0^\\theta t \\cdot \\frac{n t^{n-1}}{\\theta^n}\\,dt = \\frac{n}{\\theta^n} \\cdot \\frac{\\theta^{n+1}}{n+1} = \\frac{n\\theta}{n+1}",
+         why = "\\(\\int_0^\\theta t^n\\,dt = \\frac{\\theta^{n+1}}{n+1}\\)."),
+    list(text = sprintf("With \\(n = %d\\):", n), tex = sprintf("E[\\hat\\theta] = %s \\ne \\theta", et)),
+    list(text = "Bias:", tex = sprintf("E[\\hat\\theta] - \\theta = %s - \\theta = -\\frac{\\theta}{n+1} = -\\frac{\\theta}{%d}", et, n + 1)),
+    list(text = "So \\(\\hat\\theta\\) underestimates \\(\\theta\\) on average. An unbiased estimator is",
+         tex = if (n == 1) "\\frac{n+1}{n}\\max X_i = 2X_1" else sprintf("\\frac{n+1}{n}\\max X_i = \\frac{%d}{%d}\\max X_i", n + 1, n),
+         why = "By linearity \\(E\\left[\\frac{n+1}{n}\\hat\\theta\\right] = \\frac{n+1}{n} \\cdot \\frac{n\\theta}{n+1} = \\theta\\)."))
 }
 
 solve_mle <- function(model, x = NULL, n = NA, xbar = NA, m = NA, f_expr = "", th_lo = NA, th_hi = NA) {
