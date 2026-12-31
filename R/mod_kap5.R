@@ -263,3 +263,42 @@ mod_totvar_server <- function(id) {
     bind_result(output, res)
   })
 }
+
+# Fordelingen af Z = g(X, Y) med CDF-metoden ------------------------------------------------------------
+
+cdfz_var_ui <- function(ns, V, selected, lam, b) {
+  k <- tolower(V)
+  layout_columns(col_widths = c(7, 5),
+    selectInput(ns(paste0(k, "dist")), sprintf("%s follows", V),
+                c("Exponential(λ)" = "exp", "Uniform(0, b)" = "unif"), selected = selected),
+    tagList(
+      conditionalPanel(cond_js(ns, paste0(k, "dist"), "exp"), num_input(ns(paste0(k, "lam")), "λ =", lam)),
+      conditionalPanel(cond_js(ns, paste0(k, "dist"), "unif"), num_input(ns(paste0(k, "b")), "b =", b))))
+}
+
+mod_cdfz_ui <- function(id) {
+  ns <- NS(id)
+  calc_page(ns,
+    tagList(
+      input_section("X and Y (independent)",
+        cdfz_var_ui(ns, "X", "exp", "1", "1"), cdfz_var_ui(ns, "Y", "exp", "1", "1")),
+      input_section("Z",
+        selectInput(ns("transform"), "Z =", setNames(names(CDFZ_TRANSFORMS), CDFZ_TRANSFORMS), selected = "ratio_sum"),
+        textInput(ns("show"), "Show that Z has the distribution (optional)", "", placeholder = "e.g. Uniform(0, 1) or Gamma(2, 1)")),
+      input_hint
+    ),
+    note_ids = c("cdf-metode", "omraade", "uafh-generelt"),
+    intro = "For \"find the distribution of Z\" and \"show that Z has a Uniform(0, 1)-distribution\" with two independent variables. Finds \\(F_Z(z) = P(Z \\le z)\\) with \\(z\\) as a letter: the event as an inequality in \\(x\\) and \\(y\\), the double integral with primitives, and \\(f_Z\\) and the name of the distribution."
+  )
+}
+
+mod_cdfz_server <- function(id) {
+  moduleServer(id, function(input, output, session) {
+    res <- reactive(safe_solve({
+      req(input$xdist, input$ydist, input$transform)
+      par <- function(k) if (input[[paste0(k, "dist")]] == "exp") input[[paste0(k, "lam")]] else input[[paste0(k, "b")]]
+      solve_cdfz(input$xdist, par("x"), input$ydist, par("y"), input$transform, input$show %||% "")
+    })) |> debounce(300)
+    bind_result(output, res)
+  })
+}

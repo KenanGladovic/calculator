@@ -109,6 +109,23 @@ $$P(Y \le 2X^2) = \int_0^{1/2} \int_0^{2x^2} f\,dy\,dx + \int_{1/2}^1 \int_0^{x}
 
 For $f_Y(y)$ the region must be described "the other way": solve the inequalities for $x$. E.g. $0 \le y \le x^2$ with $0 \le x \le 1$ gives the limits $\sqrt{y} \le x \le 1$ for $0 \le y \le 1$.
 
+## The CDF method for Z = g(X, Y) {#cdf-metode}
+
+*[IPSR] 5.2.4 Functions of two random variables.*
+
+"Find the distribution of $Z = X/(X + Y)$" or "Show that $Z$ has a Uniform(0, 1)-distribution" for independent $X$ and $Y$:
+
+1. Find the range $R_Z$. $F_Z(z) = 0$ before it and $1$ after it.
+2. For $z$ in $R_Z$, rewrite $\{Z \le z\}$ as an inequality in $X$ and $Y$, one line at a time. Multiplying or dividing by something positive (here $X + Y > 0$ and $z > 0$) does not turn the inequality:
+   $$\Big\{\frac{X}{X + Y} \le z\Big\} = \{X \le z(X + Y)\} = \{(1 - z)X \le zY\} = \Big\{Y \ge \frac{1 - z}{z}X\Big\}.$$
+3. Write $c = (1 - z)/z$ for the constant, so $F_Z(z) = P(Y \ge cX)$.
+4. By independence $f(x, y) = f_X(x) f_Y(y)$ ([IPSR] 5.2.3, Ugeseddel 8).
+5. Sketch the region and compute the double integral with primitives, e.g. for two Exponential(1):
+   $$F_Z(z) = \int_0^\infty \int_{cx}^\infty e^{-x} e^{-y}\,dy\,dx = \int_0^\infty e^{-(1 + c)x}\,dx = \frac{1}{1 + c} = z.$$
+6. Insert $c$, write $F_Z$ for all $z$, and find $f_Z = F_Z'$. Compare with the CDF of a special distribution: $F_Z(z) = z$ on $(0, 1)$ is Uniform(0, 1). The CDF determines the distribution.
+
+With two Uniform variables the line $y = cx$ can leave the rectangle through the top or the side, so the integral has two cases.
+
 ## Conditional PDF {#betinget-pdf}
 
 *[IPSR] 5.2.3 Conditioning and independence, Conditional PDF.*

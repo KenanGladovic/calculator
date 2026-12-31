@@ -14,6 +14,7 @@
 #   "absorb": sandsynligheden for at nå en tilstand (absorptionssandsynlighed) fra i
 #   "tabs":   forventet tid, til kæden forlader de transiente tilstande
 #   "power":  kæden Y_n = X_{kn} med overgangsmatrix Pᵏ
+#   "long":   lim P(X_n = j) "efter lang tid" som én besvarelse til afskrift (markov_long_paper)
 # Matrixprodukter og ligningssystemer må regnes i R, når opstillingen vises (Ugeseddel 7), så hvert
 # trin viser først matricen eller ligningerne og derefter resultatet.
 
@@ -26,7 +27,8 @@ MARKOV_QUESTIONS <- list(
   hit    = list(label = "Mean hitting time from i to j", a = c("from", "e.g. 3"), b = c("to", "e.g. 2")),
   absorb = list(label = "Probability of reaching a state (absorption)", a = c("state", "e.g. 1"), b = c("from", "e.g. 3")),
   tabs   = list(label = "Expected time to absorption", a = c("from", "e.g. 2")),
-  power  = list(label = "The chain Yₙ = X_{kn} (the matrix Pᵏ)", a = c("k =", "e.g. 2"))
+  power  = list(label = "The chain Yₙ = X_{kn} (the matrix Pᵏ)", a = c("k =", "e.g. 2")),
+  long   = list(label = "Long-run probability of state j (after a long time)", a = c("state(s):", "e.g. 2 or 1, 3"))
 )
 
 # Indlæsning ------------------------------------------------------------------------------------
@@ -433,6 +435,149 @@ markov_limit_paper <- function(P, states, st, cls_members, pi, eqs_tex) {
   }
   step(NULL, paper = list(intro = "Does the limiting distribution exist? Check the conditions: finite, irreducible and aperiodic.",
                           lines = Filter(Negate(is.null), lines)))
+}
+
+# "Long-run probability of state j" ---------------------------------------------------------------------
+# Lineær kombination c₁π_a + c₂π_b som TeX (led med 0 udelades, koefficienten 1 skrives ikke)
+mk_lc <- function(cf, nm) {
+  keep <- abs(cf) > 1e-14
+  if (!any(keep)) return("0")
+  paste(mapply(function(c, n) if (abs(c - 1) < 1e-12) n else sprintf("%s\\,%s", mk_exact_tex(c), n), cf[keep], nm[keep]), collapse = " + ")
+}
+
+# π = πP løst ved substitution, når den rekurrente klasse m har højst 3 tilstande. Den sidste tilstand er reference.
+# Giver linjer til boksen "Write this on paper", eller NULL, hvis en division med 0 ville opstå (så bruges A, b)
+mk_subst_lines <- function(P, m, states) {
+  k <- length(m); nm <- sprintf("\\pi_{%s}", states[m]); p <- function(a, b) P[m[a], m[b]]
+  if (k == 1) return(list(list(text = sprintf("The recurrent class has one state, so \\(%s = 1\\).", nm[1]))))
+  if (k > 3) return(NULL)
+  eq <- function(a) sprintf("%s = %s", nm[a], mk_lc(vapply(seq_len(k), function(b) p(b, a), 0), nm))
+  out <- list()
+  # Første ligning: π₁ udtrykt ved de andre
+  d1 <- 1 - p(1, 1)
+  if (d1 < 1e-12) return(NULL)
+  c1 <- vapply(2:k, function(b) p(b, 1) / d1, 0)
+  out <- c(out, list(list(text = sprintf("From the equation for \\(%s\\):", nm[1]),
+                          tex = paste0(eq(1), if (p(1, 1) > 1e-14) sprintf(" \\;\\Rightarrow\\; %s\\,%s = %s \\;\\Rightarrow\\; %s = %s", mk_exact_tex(d1), nm[1],
+                                                                       mk_lc(vapply(2:k, function(b) p(b, 1), 0), nm[-1]), nm[1], mk_lc(c1, nm[-1])) else ""))))
+  if (k == 2) {
+    s <- 1 + c1[1]
+    out <- c(out, list(list(text = "Insert in the sum:",
+                            tex = sprintf("%s + %s = \\left(%s + 1\\right) %s = %s\\,%s = 1 \\;\\Rightarrow\\; %s = %s, \\quad %s = %s \\cdot %s = %s",
+                                          mk_lc(c1, nm[2]), nm[2], mk_exact_tex(c1[1]), nm[2], mk_exact_tex(s), nm[2], nm[2], mk_exact_tex(1 / s),
+                                          nm[1], mk_exact_tex(c1[1]), mk_exact_tex(1 / s), mk_exact_tex(c1[1] / s)))))
+    return(out)
+  }
+  # Anden ligning med π₁ = a π₂ + b π₃ sat ind: (1 − p₂₂ − p₁₂a) π₂ = (p₁₂b + p₃₂) π₃
+  a <- c1[1]; b <- c1[2]
+  lhs <- 1 - p(2, 2) - p(1, 2) * a; rhs <- p(1, 2) * b + p(3, 2)
+  if (abs(lhs) < 1e-12) return(NULL)
+  c2 <- rhs / lhs
+  ins <- if (p(1, 2) > 1e-14) {
+    terms <- c(sprintf("%s\\left(%s\\right)", mk_exact_tex(p(1, 2)), mk_lc(c1, nm[2:3])),
+               if (p(2, 2) > 1e-14) sprintf("%s\\,%s", mk_exact_tex(p(2, 2)), nm[2]),
+               if (p(3, 2) > 1e-14) sprintf("%s\\,%s", mk_exact_tex(p(3, 2)), nm[3]))
+    sprintf("%s = %s \\;\\Rightarrow\\; ", nm[2], paste(terms, collapse = " + "))
+  } else paste0(eq(2), " \\;\\Rightarrow\\; ")
+  out <- c(out, list(list(text = sprintf("Insert in the equation for \\(%s\\):", nm[2]),
+                          tex = sprintf("%s%s\\,%s = %s\\,%s \\;\\Rightarrow\\; %s = %s\\,%s", ins, mk_exact_tex(lhs), nm[2], mk_exact_tex(rhs), nm[3],
+                                        nm[2], mk_exact_tex(c2), nm[3]))))
+  c1n <- a * c2 + b
+  out <- c(out, list(list(text = sprintf("Then \\(%s\\):", nm[1]),
+                          tex = sprintf("%s = %s \\cdot %s\\,%s + %s\\,%s = %s\\,%s", nm[1], mk_exact_tex(a), mk_exact_tex(c2), nm[3], mk_exact_tex(b), nm[3],
+                                        mk_exact_tex(c1n), nm[3]))))
+  s <- c1n + c2 + 1
+  out <- c(out, list(list(text = "Insert in the sum:",
+                          tex = sprintf("%s + %s + %s = \\left(%s + %s + 1\\right) %s = %s\\,%s = 1 \\;\\Rightarrow\\; %s = %s",
+                                        nm[1], nm[2], nm[3], mk_exact_tex(c1n), mk_exact_tex(c2), nm[3], mk_exact_tex(s), nm[3], nm[3], mk_exact_tex(1 / s))),
+                     list(tex = sprintf("%s = %s \\cdot %s = %s, \\qquad %s = %s \\cdot %s = %s", nm[1], mk_exact_tex(c1n), mk_exact_tex(1 / s), mk_exact_tex(c1n / s),
+                                        nm[2], mk_exact_tex(c2), mk_exact_tex(1 / s), mk_exact_tex(c2 / s)))))
+  out
+}
+
+# Hele besvarelsen til "Long-run probability of state(s) js": hvad der spørges om, argumentet fra markov_limit_paper,
+# π = πP løst (substitution eller A, b), svaret og kontrollen med P^50. Periodisk: kun andelen af tiden.
+# Flere rekurrente klasser: absorptionssandsynlighederne fra starten pi0 (eller en besked om at skrive en start)
+markov_long_paper <- function(P, states, st, cls_members, pi, stat, eqs_tex, js, pi0) {
+  r <- nrow(P); rec <- which(st$closed)
+  set_tex <- function(m) sprintf("\\{%s\\}", paste(states[m], collapse = ", "))
+  jtex <- if (length(js) == 1) sprintf("X_n = %s", states[js]) else sprintf("X_n \\in %s", set_tex(seq_len(r) %in% js))
+  sum_names <- paste(sprintf("\\pi_{%s}", states[js]), collapse = " + ")
+  lab <- sprintf("\\lim_{n \\to \\infty} P(%s)", jtex)
+  # Introen er almindelig tekst (ingen KaTeX), fx "Long-run probability of states 1, 3"
+  intro <- sprintf("Long-run probability of %s %s", if (length(js) == 1) "state" else "states", paste(states[js], collapse = ", "))
+  num_tex <- function(v) { ex <- mk_exact_tex(v); if (grepl("frac", ex, fixed = TRUE)) sprintf("%s \\approx %s", ex, fmt(signif(v, 4))) else ex }
+  lines <- list(list(text = "\"After a long time\" asks for the limit as \\(n \\to \\infty\\), not for a particular \\(n\\):", tex = lab))
+  base <- markov_limit_paper(P, states, st, cls_members, pi, eqs_tex)$paper$lines
+  answers <- list(); code <- character()
+  if (length(rec) == 1) {
+    m <- cls_members[[rec]]; d <- st$period[which(m)[1]]
+    base <- base[-length(base)]   # π med decimaler: udregningen står nedenfor
+    sub <- mk_subst_lines(P, which(m), states)
+    if (is.null(sub)) {
+      A <- rbind((t(P) - diag(r))[-r, , drop = FALSE], rep(1, r))
+      sub <- list(list(text = sprintf("With %d states, set up \\(A\\pi = b\\) as on Ugeseddel 14: the first rows are the equations \\(\\pi = \\pi P\\) (the columns of \\(P\\) minus 1 on the diagonal), and the last row is the sum. Solve it in R with solve(A, b):", r),
+                       tex = sprintf("A = %s, \\qquad b = %s", mat_tex(A), sprintf("\\begin{bmatrix} %s \\end{bmatrix}", paste(c(rep("0", r - 1), "1"), collapse = " \\\\ ")))))
+    } else if (any(!m)) {
+      sub <- c(list(list(text = sprintf("The transient states get \\(\\pi_i = 0\\) for \\(i \\in %s\\). Solve the equations for \\(C\\):", set_tex(!m)))), sub)
+    }
+    val <- sum(pi[js])
+    lines <- c(lines, base, sub, list(list(text = "The solution:", tex = sprintf("\\pi = \\left(%s\\right) = %s", paste(sprintf("\\pi_{%s}", states), collapse = ",\\ "), vec_exact_tex(pi)))))
+    sum_tex <- if (length(js) > 1) sprintf("%s = %s = %s", sum_names, paste(vapply(pi[js], mk_exact_tex, ""), collapse = " + "), num_tex(val)) else sprintf("%s = %s", sum_names, num_tex(val))
+    if (d == 1) {
+      lines <- c(lines, list(
+        list(text = sprintf("Answer: after a long time%s", if (length(js) > 1) ", add the states:" else ":"), tex = sprintf("P(%s) \\approx %s", jtex, sum_tex)),
+        list(text = "Check (a check, not a proof): for a large \\(n\\) every row of \\(P^n\\) is almost \\(\\pi\\).", tex = sprintf("P^{50} = %s", mat_tex(mat_pow(P, 50)))),
+        list(text = "The initial distribution does not affect the answer: the limit is the same for every start.")))
+      answers <- list(answer(lab, val, exact = FALSE, exact_tex = mk_exact(val)))
+    } else {
+      lines <- c(lines, list(list(text = sprintf("Answer: \\(P(%s)\\) has no limit, because the chain is periodic with period %d. \\(%s\\) is only the long-run fraction of time the chain spends in %s:", jtex, d, sum_names, set_tex(seq_len(r) %in% js)),
+                                  tex = sprintf("\\frac{1}{n} \\sum_{k=1}^{n} 1\\{%s\\} \\to %s", sub("X_n", "X_k", jtex, fixed = TRUE), sum_tex))))
+      answers <- list(answer(lab, sprintf("\\text{does not exist (period %d)}", d), rel = ":"),
+                      answer(sprintf("\\text{Long-run fraction of time in } %s", set_tex(seq_len(r) %in% js)), val, exact = FALSE, exact_tex = mk_exact(val)))
+    }
+    code <- c(markov_stationary_code(P, unique = TRUE, irreducible = FALSE)[1:4],
+              sprintf("%s   # long-run P(%s)", if (length(js) == 1) sprintf("pi[%d]", js) else sprintf("sum(pi[c(%s)])", paste(js, collapse = ", ")),
+                      gsub("[\\{}]", "", jtex)),
+              if (d == 1) sprintf("%s   # check: all rows are almost pi", pn_code(50, r)))
+    return(list(step = step(NULL, paper = list(intro = intro, lines = lines)),
+                answers = answers, code = code))
+  }
+  # Flere rekurrente klasser
+  lines <- c(lines, base)
+  if (is.null(pi0)) {
+    lines <- c(lines, list(list(text = "Start: the answer depends on where the chain starts. Write the initial distribution under Start (e.g. X0 = 3), and the page finds the answer with absorption probabilities.")))
+    answers <- list(answer(lab, "\\text{depends on } X_0 \\text{ (write a start)}", rel = ":"))
+  } else {
+    one <- which(pi0 > 1 - 1e-12)
+    lines <- c(lines, list(list(text = "Start:", tex = if (length(one)) sprintf("X_0 = %s", states[one]) else sprintf("P(X_0 = i) = %s", vec_tex(pi0)))))
+    val <- 0; contrib <- character()
+    for (k in rec) {
+      C <- cls_members[[k]]; jin <- js[C[js]]
+      if (!length(jin)) next
+      H <- markov_hitting(P, C, st$reach); u <- which(H$can)
+      eq <- vapply(u, function(i) sprintf("a_{%s} &= %s", states[i], mk_lc(P[i, ], sprintf("a_{%s}", states))), "")
+      aC <- sum(pi0 * H$h); piC <- stat[[match(k, rec)]]; dC <- st$period[which(C)[1]]
+      lines <- c(lines, list(
+        list(text = sprintf("Absorption %s: let \\(a_i\\) be the probability that the chain ends in \\(C = %s\\) when it starts in \\(i\\). \\(a_i = 1\\) in \\(C\\), \\(a_i = 0\\) where \\(C\\) cannot be reached, and \\(a_i = \\sum_k p_{ik} a_k\\) (one step forward):",
+                             book_ref("mk_absorb"), set_tex(C)),
+             tex = if (length(eq)) sprintf("\\begin{aligned} %s \\end{aligned} \\qquad\\Rightarrow\\qquad %s", paste(eq, collapse = " \\\\ "),
+                                           paste(sprintf("a_{%s} = %s", states[u], vapply(H$h[u], mk_exact_tex, "")), collapse = ",\\ ")) else NULL),
+        list(text = sprintf("Inside \\(C\\) the chain follows the stationary distribution of \\(C\\)%s:", if (dC > 1) sprintf(" (C is periodic with period %d, so this is only the long-run fraction of time)", dC) else ""),
+             tex = sprintf("P(\\text{ends in } C) = \\sum_i P(X_0 = i)\\, a_i = %s, \\qquad %s = %s", mk_exact_tex(aC),
+                           paste(sprintf("\\pi^{(C)}_{%s}", states[jin]), collapse = " + "), mk_exact_tex(sum(piC[jin]))))))
+      val <- val + aC * sum(piC[jin])
+      contrib <- c(contrib, sprintf("%s \\cdot %s", mk_exact_tex(aC), mk_exact_tex(sum(piC[jin]))))
+      code <- c(code, sprintf("u <- c(%s); a <- solve(diag(%d) - P[u, u], rowSums(P[u, c(%s), drop = FALSE])); a   # absorption in {%s}",
+                              paste(u, collapse = ", "), length(u), paste(which(C), collapse = ", "), paste(states[C], collapse = ", ")))
+    }
+    tr <- js[!st$recurrent[js]]
+    lines <- c(lines, list(list(text = sprintf("Answer%s:", if (length(tr)) sprintf(" (the transient states %s get 0)", set_tex(seq_len(r) %in% tr)) else ""),
+                                tex = sprintf("%s = %s = %s", lab, if (length(contrib)) paste(contrib, collapse = " + ") else "0", num_tex(val)))))
+    answers <- list(answer(lab, val, exact = FALSE, exact_tex = mk_exact(val)))
+  }
+  list(step = step(NULL, paper = list(intro = intro, lines = lines)),
+       answers = answers, code = code)
 }
 
 pn_tex <- function(n) if (n == 1) "P" else sprintf("P^{%d}", n)
@@ -1035,6 +1180,11 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fract
       }
       code <- c(code, "# Expected time to absorption: (I - Q) t = 1, Q = P between the transient states",
                 sprintf("tr <- c(%s); solve(diag(%d) - P[tr, tr], rep(1, %d))", paste(tr, collapse = ", "), length(tr), length(tr)))
+    } else if (qq$type == "long") {
+      parts <- Filter(nzchar, strsplit(a, "[,;[:space:]]+")[[1]])
+      js <- unique(vapply(parts, function(x) idx(x, "The state"), 1L))
+      L <- markov_long_paper(P, states, st, cls_members, pi, stat, eqs_tex, js, pi0)
+      steps <- c(steps, list(L$step)); answers <- c(answers, L$answers); code <- c(code, L$code)
     } else if (qq$type == "power") {
       k <- parse_int(a, "k", 1); Pk <- mat_pow(P, k)
       ar <- which(Pk > 1e-14, arr.ind = TRUE); ar <- ar[order(ar[, 1], ar[, 2]), , drop = FALSE]

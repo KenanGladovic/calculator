@@ -205,6 +205,15 @@ top_pm <- function(t) {
 
 paren <- function(t) if (top_pm(t)) sprintf("(%s)", t) else t
 
+# Koefficient gange et TeX-udtryk, fx "\frac{3}{10}\lambda"
+coef_tex <- function(k, t) {
+  if (abs(k) < 1e-15) return("0")
+  if (abs(k - 1) < 1e-12) return(t)
+  if (abs(k + 1) < 1e-12) return(paste0("-", t))
+  sep <- if (grepl("^\\\\frac|^[0-9]", t) || top_pm(t)) " \\cdot " else " "
+  paste0(val_tex(k), sep, if (top_pm(t)) sprintf("\\left(%s\\right)", t) else t)
+}
+
 # x og y bliver til X og Y i en TeX-streng, også i 2x (men ikke i \max eller exp)
 up_xy <- function(tex) gsub("(?<![A-Za-z\\\\])y(?![A-Za-z])", "Y",
                             gsub("(?<![A-Za-z\\\\])x(?![A-Za-z])", "X", tex, perl = TRUE), perl = TRUE)

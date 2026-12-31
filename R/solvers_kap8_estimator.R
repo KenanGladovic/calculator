@@ -46,15 +46,6 @@ estimator_coefs <- function(txt, n) {
   list(a = a, c = lin[1])
 }
 
-# Koefficient gange et TeX-udtryk, fx "\frac{3}{10}\lambda"
-coef_tex <- function(k, t) {
-  if (abs(k) < 1e-15) return("0")
-  if (abs(k - 1) < 1e-12) return(t)
-  if (abs(k + 1) < 1e-12) return(paste0("-", t))
-  sep <- if (grepl("^\\\\frac|^[0-9]", t) || top_pm(t)) " \\cdot " else " "
-  paste0(val_tex(k), sep, if (top_pm(t)) sprintf("\\left(%s\\right)", t) else t)
-}
-
 # Middelværdi og varians af én observation som R-udtryk i parametrene (til den symbolske estimator)
 ESTIM_SYM <- list(
   poisson = list(M = quote(lambda), V = quote(lambda), par = "lambda"),
