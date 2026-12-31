@@ -13,7 +13,8 @@
 # til at gruppere kapitelkortene på forsiden.
 
 # Én opgavetype, som den formuleres i eksamensopgaverne. tab = underfane på siden
-qt <- function(q, hint = NULL, tab = NULL) list(q = q, hint = hint, tab = tab)
+# keys: ekstra søgeord, der ikke vises (fx danske ord som "overestimerer")
+qt <- function(q, hint = NULL, tab = NULL, keys = NULL) list(q = q, hint = hint, tab = tab, keys = keys)
 
 reg_page <- function(id, title, ui, server, types = list()) {
   list(id = id, title = title, ui = ui, server = server, types = types)
@@ -155,8 +156,11 @@ PARTS <- list(
         qt("Find the maximum likelihood estimates β̂₀ and β̂₁ of the intercept and the slope"),
         qt("Find the estimated regression line ŷ at x = 2", "Prediction"),
         qt("Set up a suitable model for the data, and find an estimate of y at a given x", "Prediction"),
-        qt("Give an estimate of the slope β₁, and give the bias and MSE of the estimate", "Bias and MSE"),
-        qt("Is β̂₁ unbiased? Find MSE(β̂₁)", "Bias and MSE"),
+        qt("Give an estimate of the slope β₁, and give the bias and MSE of the estimate", "Distribution of the slope"),
+        qt("Is β̂₁ unbiased? Find Var(β̂₁) and MSE(β̂₁)", "Distribution of the slope",
+           keys = "variance of beta1_hat variansen af hældningen fordelingen af beta1_hat"),
+        qt("Find the probability that β̂₁ overestimates β₁, or misses it by more than d", "Slope misses by d",
+           keys = "overestimerer underestimerer P(beta1_hat > beta1) sandsynligheden for at estimatet er for stort"),
         qt("Compute and interpret the coefficient of determination r²", "Coefficient of determination"),
         qt("Fitted values and residuals", "residuals"))),
       reg_page("crit", "Test with critical value and power", mod_crit_ui, mod_crit_server, list(

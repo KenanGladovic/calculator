@@ -780,7 +780,7 @@ solve_joint_pmf_param <- function(xv, yv, cells, range = "", value = "", questio
   CXY <- rp_sub(EXY, rp_mul(mx$E, my$E))
   cov_tex <- sprintf("\\operatorname{Cov}(X, Y) = E[XY] - E[X]E[Y] = %s - %s \\cdot %s = %s", rp_paren(EXY, v), rp_paren(mx$E, v), rp_paren(my$E, v), rp_show(CXY, v))
   steps <- c(steps, list(step(sprintf("Covariance %s.%s First \\(E[XY] = \\sum_x \\sum_y xy\\,p_{X,Y}(x, y)\\), where cells with \\(x = 0\\) or \\(y = 0\\) give 0:", book_ref("kovarians"), const_txt(CXY, "\\(\\operatorname{Cov}(X, Y)\\)")),
-                              sprintf("E[XY] = %s = %s,\\qquad %s", exy_terms, rp_show(EXY, v), cov_tex))))
+                              sprintf("\\begin{aligned} & E[XY] = %s = %s \\\\ & %s \\end{aligned}", exy_terms, rp_show(EXY, v), cov_tex))))
   val <- function(a) if (rp_is_const(a)) rp_eval(a, 0) else rp_show(a, v)
   answers <- list(answer("E[X]", val(mx$E)), answer("\\operatorname{Var}(X)", val(mx$Var)), answer("E[Y]", val(my$E)),
                   answer("\\operatorname{Var}(Y)", val(my$Var)), answer("\\operatorname{Cov}(X, Y)", val(CXY)))

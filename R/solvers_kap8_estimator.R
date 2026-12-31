@@ -14,8 +14,26 @@ ESTIM_DISTS <- list(
   exp_mean = list(label = "Exponential(λ), mean θ = 1/λ", th = "\\theta", k = 1, var_tex = "\\theta^2",
                   var = function(t) t^2),
   uniform = list(label = "Uniform(0, θ)", th = "\\theta", k = 1 / 2, var_tex = "\\frac{\\theta^2}{12}",
-                 var = function(t) t^2 / 12)
+                 var = function(t) t^2 / 12),
+  # Regnes altid som en egen tæthed f = 1/(b − a) på (a, b) (solve_estimator_density)
+  unif_ab = list(label = "Uniform(a, b), a and b in θ", th = "\\theta")
 )
+
+# Tætheden, når en standardfordeling regnes som egen tæthed (mean(g(x)) og Uniform(a, b)): f, grænser og navn i TeX
+estim_as_density <- function(dist, a = "0", b = "theta") {
+  if (dist == "uniform") return(list(f = "1/theta", lo = "0", hi = "theta", tex = "\\text{Uniform}(0, \\theta)"))
+  if (dist == "exp_mean") return(list(f = "exp(-x/theta)/theta", lo = "0", hi = "Inf",
+                                      tex = "\\text{Exponential}\\left(\\lambda = \\tfrac{1}{\\theta}\\right)"))
+  if (dist != "unif_ab") return(NULL)
+  bound <- function(txt, what) tryCatch(parse_safe(txt, "theta"), error = function(e) stop(sprintf("%s: %s", what, conditionMessage(e)), call. = FALSE))
+  ae <- bound(a, "a"); be <- bound(b, "b")
+  if (!"theta" %in% c(all.vars(ae), all.vars(be))) stop("a or b must contain theta.", call. = FALSE)
+  # b − a forenklet, så f fx bliver 1/sqrt(theta) og ikke 1/(sqrt(theta) - 0)
+  d <- if (identical(ae, 0)) be else tryCatch(with_var("theta", ms_expr(ms_of(call("-", be, call("(", ae)), function(z) NA))),
+                                              error = function(e) call("-", be, call("(", ae)))
+  list(f = deparse1(call("/", 1, if (is.call(d) && !is_fn(d, "sqrt")) call("(", d) else d)), lo = deparse1(ae), hi = deparse1(be),
+       tex = sprintf("\\text{Uniform}(%s, %s)", to_tex(ae), to_tex(be)))
+}
 
 # Estimatoren som udtryk i x1, …, xn, S = x1 + … + xn og xbar = S/n. Giver koefficienterne aᵢ og konstanten c
 estimator_coefs <- function(txt, n) {
@@ -48,12 +66,103 @@ ESTIM_SYM <- list(
 )
 
 est_tex <- function(e, var) {
-  t <- tryCatch(with_var(var, ms_tex(ms_of(e, function(z) NA))), error = function(err) to_tex(e))
+  t <- tex_pretty_pow(tryCatch(with_var(var, ms_tex(ms_of(e, function(z) NA))), error = function(err) to_tex(e)))
   t <- gsub("([A-Za-z0-9}]+) \\\\left\\(([^()]*)\\\\right\\)\\^\\{-1\\}", "\\\\frac{\\1}{\\2}", t, perl = TRUE)
   t <- gsub("\\\\left\\(([^()]*)\\\\right\\)\\^\\{-1\\}", "\\\\frac{1}{\\1}", t, perl = TRUE)
   # \frac{1}{n} \sigma^{2} skrives \frac{\sigma^{2}}{n}, som i hånden
   gsub("\\\\frac\\{1\\}\\{([^{}]+)\\} (\\\\?[A-Za-z]+(\\^\\{[^{}]+\\})?)(?=$| [+-])", "\\\\frac{\\2}{\\1}", t,
        perl = TRUE)
+}
+
+# Er E[T] = c·θ, hvor c ≠ 0 ikke afhænger af parameteren (men gerne af n), er T/c unbiased: E[T/c] = E[T]/c = θ
+# (linearitet). Giver NULL eller list(k = 1/c som tal eller TeX, kt = function(t) "k t", step = trinnet).
+# E og tgt er R-udtryk, Et og th_tex deres TeX, pv navnet på parameteren
+unbiased_fix <- function(E, tgt, lab, Et, th_tex, pv) {
+  pars <- setdiff(union(all.vars(E), all.vars(tgt)), "n")
+  ratio <- function(p, nn) {
+    env <- list2env(c(setNames(as.list(rep(p, length(pars))), pars), list(n = nn)), parent = baseenv())
+    as.numeric(eval(E, env)) / as.numeric(eval(tgt, env))
+  }
+  r <- tryCatch(outer(c(0.37, 1.9, 4.3), c(3, 7, 12), Vectorize(ratio)), error = function(e) NULL)
+  if (is.null(r) || any(!is.finite(r))) return(NULL)
+  if (max(abs(sweep(r, 2, r[1, ]))) > 1e-9 * max(1, abs(r))) return(NULL)   # c afhænger af parameteren
+  if (any(abs(r[1, ]) < 1e-12) || all(abs(r[1, ] - 1) < 1e-10)) return(NULL)  # c = 0, eller allerede unbiased
+  if (all(abs(r[1, ] - r[1, 1]) < 1e-9)) {
+    k <- snap(1 / r[1, 1], 1e-9)
+    k_tex <- val_tex(k); c_tex <- val_tex(snap(r[1, 1], 1e-9))
+    kt <- function(t) coef_tex(k, t)
+  } else {
+    k <- NULL
+    k_tex <- est_tex(call("/", call("(", tgt), call("(", E)), pv); c_tex <- est_tex(call("/", call("(", E), call("(", tgt)), pv)
+    if (grepl(th_tex, paste(k_tex, c_tex), fixed = TRUE)) return(NULL)
+    kt <- function(t) sprintf("%s %s", if (top_pm(k_tex)) sprintf("\\left(%s\\right)", k_tex) else k_tex, t)
+  }
+  list(k = k, k_tex = k_tex, kt = kt,
+       step = step(sprintf("Unbiased estimator: \\(E[%s] = c \\cdot %s\\) with \\(c = %s\\), which is not 0 and does not depend on \\(%s\\). Divide by \\(c\\): by linearity %s, \\(%s\\) is unbiased:",
+                           lab, paren(th_tex), c_tex, th_tex, book_ref("linearitet"), kt(lab)),
+                   sprintf("E\\left[%s\\right] = %s \\cdot E[%s] = %s \\cdot %s = %s", kt(lab), k_tex, lab, k_tex, paren(Et), th_tex)))
+}
+
+unbiased_label <- function(lab, two) if (two) sprintf("\\text{Unbiased from } %s", lab) else "\\text{Unbiased}"
+
+# Bruger estimatoren mean(…) eller sum(…)? Så regnes den som T = c0 + c1·mean(g(X)) i solve_estimator_density
+est_uses_mean <- function(txt) grepl("\\b(mean|sum)\\s*\\(", txt %||% "")
+
+# g(x) som TeX (forenklet, med kvadratrødder), og x skiftet ud med fx X_1
+est_g_tex <- function(h) tex_pretty_pow(tryCatch(with_var("x", ms_tex(ms_of(h, function(z) NA))), error = function(err) to_tex(h)))
+est_x_to <- function(t, i) gsub("(?<![A-Za-z\\\\])x(?![A-Za-z])", i, t, perl = TRUE)
+
+# T = c0 + c1·(1/n)Σ g(Xᵢ) ud fra fx mean(x^2), sum(x^2)/n, 3*mean(x^2) eller xbar (g(x) = x). Én g pr. estimator.
+# Giver g som R-udtryk, c0 og c1 (tal, eller udtryk i n) og TeX til mellemregningerne
+est_mean_parse <- function(txt, n_sym, nv) {
+  e <- tryCatch(parse_safe(txt, c("x", "xbar", "S", "s2", "n")), error = function(err) {
+    stop(sprintf("The estimator: %s Use mean(g(x)), sum(g(x)), xbar and n.", conditionMessage(err)), call. = FALSE)
+  })
+  if ("s2" %in% all.vars(e)) stop("Write the estimator with mean(g(x)) alone, or with xbar and s2 without mean().", call. = FALSE)
+  gs <- list()
+  walk <- function(z) {
+    if (is.symbol(z)) {
+      if (identical(z, quote(x))) stop("x must stand inside mean() or sum(), e.g. mean(x^2).", call. = FALSE)
+      if (identical(z, quote(xbar))) return(walk(quote(mean(x))))
+      if (identical(z, quote(S))) return(walk(quote(sum(x))))
+      return(z)
+    }
+    if (!is.call(z)) return(z)
+    if (is_fn(z, "mean") || is_fn(z, "sum")) {
+      if (length(z) != 2 || !identical(all.vars(z[[2]]), "x")) {
+        stop("Inside mean() and sum() write one function of x, e.g. mean(x^2).", call. = FALSE)
+      }
+      gs[[deparse1(z[[2]])]] <<- z[[2]]
+      return(if (is_fn(z, "sum")) quote(n * MG) else quote(MG))
+    }
+    as.call(c(z[[1]], lapply(as.list(z)[-1], walk)))
+  }
+  Tq <- walk(e)
+  if (length(gs) != 1) stop("Use one function g(x) in each estimator, e.g. 3*mean(x^2) (not mean(x^2) + xbar).", call. = FALSE)
+  if (!n_sym) Tq <- do.call(substitute, list(Tq, list(n = nv)))
+  h <- gs[[1]]
+  at <- function(e, mg, nn) as.numeric(eval(e, list2env(list(MG = mg, n = nn), parent = baseenv())))
+  c1q <- tryCatch(D(Tq, "MG"), error = function(err) NULL)
+  if (is.null(c1q)) stop("The estimator must be of the form a·mean(g(x)) + b.", call. = FALSE)
+  c0q <- do.call(substitute, list(Tq, list(MG = 0))); c1q <- do.call(substitute, list(c1q, list(MG = 0)))
+  lin_ok <- tryCatch(all(vapply(list(c(1.3, 5), c(-2.2, 9), c(0.6, 3)), function(p) {
+    abs(at(Tq, p[1], p[2]) - at(c0q, 0, p[2]) - at(c1q, 0, p[2]) * p[1]) < 1e-9
+  }, logical(1))), error = function(err) FALSE)
+  if (!lin_ok) stop("The estimator must be of the form a·mean(g(x)) + b, e.g. 3*mean(x^2).", call. = FALSE)
+  # Konstanter, der ikke afhænger af n, bliver tal
+  cnum <- function(q) { v <- vapply(c(3, 7, 12), function(nn) at(q, 0, nn), 0)
+    if (all(abs(v - v[1]) < 1e-12)) snap(v[1], 1e-9) else q }
+  c0 <- cnum(c0q); c1 <- cnum(c1q)
+  gx <- est_g_tex(h)
+  gX <- function(i) est_x_to(gx, i)
+  n_tex <- if (n_sym) "n" else fmt(nv)
+  is_x <- identical(h, quote(x))
+  mean_tex <- if (is_x) "\\bar X" else sprintf("\\frac{1}{%s}\\sum_{i=1}^{%s} %s", n_tex, n_tex, gX("X_i"))
+  ktex <- function(k) if (is.numeric(k)) val_tex(k) else est_tex(k, "theta")
+  times <- function(k, t) if (is.numeric(k)) coef_tex(k, t) else sprintf("\\left(%s\\right) %s", ktex(k), t)
+  c0_tex <- if (is.numeric(c0) && abs(c0) < 1e-15) "" else if (is.numeric(c0) && c0 < 0) paste(" -", val_tex(-c0)) else paste(" +", ktex(c0))
+  list(h = h, c0 = c0, c1 = c1, gx = gx, gX1 = gX("X_1"), gXi = gX("X_i"), mean_tex = mean_tex, n_tex = n_tex,
+       is_x = is_x, times = times, c0_tex = c0_tex, T_tex = paste0(times(c1, mean_tex), c0_tex))
 }
 
 # Estimatoren som TeX med \bar X og S^2
@@ -118,9 +227,11 @@ solve_estimator_sym <- function(dist, n_txt, est1, est2 = "", m = NA, target = "
     linear <- isTRUE(all.equal(eval(c2, list2env(list(n = 5), parent = baseenv())), 0)) && isTRUE(all.equal(eval(c3, list2env(list(n = 5), parent = baseenv())), 0))
     steps <- c(steps, list(
       step(sprintf("\\(%s = %s\\). Take the expected value term by term %s:", lab, est_show(ests[[j]]), book_ref("linearitet")), sprintf("E[%s] = %s", lab, Et)),
-      step(sprintf("Bias %s for parameteren \\(%s\\): %s", book_ref("estimator"), th_tex, if (zero) "it is 0 for all values, so the estimator is unbiased." else "it is not 0, so the estimator is biased."),
+      step(sprintf("Bias %s for the parameter \\(%s\\): %s", book_ref("estimator"), th_tex, if (zero) "it is 0 for all values, so the estimator is unbiased." else "it is not 0, so the estimator is biased."),
            sprintf("B(%s) = E[%s] - %s = %s", lab, lab, th_tex, Bt))))
     answers <- c(answers, list(answer(sprintf("E[%s]", lab), Et), answer(sprintf("B(%s)", lab), Bt)))
+    fx <- if (!zero) unbiased_fix(E, tgt, lab, Et, th_tex, pv)
+    if (!is.null(fx)) steps <- c(steps, list(fx$step))
     if (linear) {
       Var <- call("*", call("^", call("(", c1), 2), call("(", Vn))
       MSE <- if (zero) Var else call("+", Var, call("^", call("(", B), 2))
@@ -138,6 +249,12 @@ solve_estimator_sym <- function(dist, n_txt, est1, est2 = "", m = NA, target = "
     } else {
       steps <- c(steps, list(step("The estimator is not linear in the observations, so the variance requires fourth moments. The page gives only the expected value and the bias.")))
     }
+    if (!is.null(fx)) {
+      sh <- est_show(ests[[j]])
+      answers <- c(answers, list(answer(unbiased_label(lab, length(ests) > 1),
+                                        sprintf("%s = %s", fx$kt(lab), fx$kt(if (is.null(fx$k) && top_pm(sh)) sprintf("\\left(%s\\right)", sh) else sh)),
+                                        rel = ":")))
+    }
     out[[j]] <- list(zero = zero, lab = lab)
   }
   res <- new_result(answers, steps)
@@ -146,7 +263,13 @@ solve_estimator_sym <- function(dist, n_txt, est1, est2 = "", m = NA, target = "
   res
 }
 
-solve_estimator <- function(dist, n, est1, est2 = "", m = NA, target = "") {
+solve_estimator <- function(dist, n, est1, est2 = "", m = NA, target = "", a = "0", b = "theta") {
+  # mean(g(x)) og Uniform(a, b): LOTUS med tætheden (solve_estimator_density)
+  if (dist == "unif_ab" || any(vapply(c(est1, est2), est_uses_mean, logical(1)))) {
+    F <- estim_as_density(dist, a, b)
+    if (is.null(F)) stop("mean(g(x)) works for Uniform, Exponential and an own PDF. For this distribution write the estimator with xbar and s2, e.g. (n - 1)/n*s2 + xbar^2 for mean(x^2).", call. = FALSE)
+    return(solve_estimator_density(F$f, F$lo, F$hi, as.character(n), est1, est2, dist_tex = F$tex))
+  }
   # Bogstavet n, \bar X^2, S^2 eller en anden parameter end standard: den symbolske vej
   sym_needed <- is.character(n) || any(grepl("xbar\\s*\\^|s2", c(est1, est2))) || nzchar(trimws(target %||% ""))
   if (sym_needed) return(solve_estimator_sym(dist, as.character(n), est1, est2, m, target))
@@ -189,6 +312,15 @@ solve_estimator <- function(dist, n, est1, est2 = "", m = NA, target = "") {
       step("The MSE is the variance plus the bias squared:",
            sprintf("\\operatorname{MSE}(%s) = \\operatorname{Var}(%s) + B(%s)^2 = %s", lab, lab, lab, mse_tex))))
     answers <- c(answers, list(answer(sprintf("B(%s)", lab), if (unb) "0" else bias_tex), answer(sprintf("\\operatorname{MSE}(%s)", lab), mse_tex)))
+    if (abs(cf$c) < 1e-15) {
+      ps <- as.symbol(ESTIM_SYM[[dist]]$par[1])
+      fx <- unbiased_fix(call("*", k * sa, ps), ps, lab, coef_tex(k * sa, th), th, as.character(ps))
+      if (!is.null(fx)) {
+        steps <- c(steps, list(fx$step))
+        answers <- c(answers, list(answer(unbiased_label(lab, length(ests) > 1),
+                                          sprintf("%s = %s", fx$kt(lab), fx$kt(gsub("+ -", "- ", show_a, fixed = TRUE))), rel = ":")))
+      }
+    }
     out[[j]] <- list(unb = unb, sa2 = sa2, lab = lab)
   }
   if (length(out) == 2) {

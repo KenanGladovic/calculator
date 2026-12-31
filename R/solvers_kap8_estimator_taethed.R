@@ -19,8 +19,9 @@ sym_def_integral <- function(g, lo, hi) {
   at <- function(b) do.call(substitute, list(Fe, list(x = b)))
   r <- tryCatch(with_var("theta", ms_of(call("-", call("(", at(hi)), call("(", at(lo))), sg)), error = function(e) NULL)
   if (is.null(r)) return(NULL)
-  list(expr = with_var("theta", ms_expr(r)), tex = with_var("theta", ms_tex(r)),
-       g_tex = with_var("x", ms_tex(ms)), F_tex = with_var("x", ms_tex(I$F)))
+  ex <- with_var("theta", ms_expr(r))
+  list(expr = ex, tex = est_tex(ex, "theta"),
+       g_tex = tex_pretty_pow(with_var("x", ms_tex(ms))), F_tex = tex_pretty_pow(with_var("x", ms_tex(I$F))))
 }
 
 # a·θᵏ, der passer med fun i tre værdier af θ (k et helt eller halvt tal, a en pæn brøk), ellers NULL
@@ -40,7 +41,8 @@ fit_theta_power <- function(fun, ths) {
   list(expr = expr, tex = est_tex(expr, "theta"))
 }
 
-solve_estimator_density <- function(f_expr, lo_txt, hi_txt, n_txt, est1, est2 = "", theta0 = NA) {
+# dist_tex: navnet på en standardfordeling, der regnes som egen tæthed (fx \text{Uniform}(0, \sqrt{\theta})), til første trin
+solve_estimator_density <- function(f_expr, lo_txt, hi_txt, n_txt, est1, est2 = "", theta0 = NA, dist_tex = NULL) {
   fl <- tryCatch(parse_safe(f_expr, c("x", "theta")), error = function(e) stop(sprintf("f(x; θ): %s", conditionMessage(e)), call. = FALSE))
   if (!"theta" %in% all.vars(fl)) stop("The PDF must contain the parameter theta.", call. = FALSE)
   bound <- function(txt, what) tryCatch(parse_safe(txt, "theta"), error = function(e) stop(sprintf("%s: %s", what, conditionMessage(e)), call. = FALSE))
@@ -66,11 +68,12 @@ solve_estimator_density <- function(f_expr, lo_txt, hi_txt, n_txt, est1, est2 = 
   ftex <- to_tex(fl)
   wrap_f <- if (top_pm(ftex)) sprintf("\\left(%s\\right)", ftex) else ftex
 
-  # Momenterne E[X₁ᵏ] som formel i θ
-  moment <- function(k) {
-    g <- call("*", if (k == 1) quote(x) else call("^", quote(x), k), call("(", fl))
-    lab <- if (k == 1) "E[X_1]" else sprintf("E[X_1^{%d}]", k)
-    xk <- if (k == 1) "x" else sprintf("x^{%d}", k)
+  intro <- if (!is.null(dist_tex)) list(step(sprintf("Each \\(X_i \\sim %s\\), so the PDF is \\(f(x) = %s\\) for \\(%s < x < %s\\).",
+                                                     dist_tex, ftex, lo_tex, hi_tex)))
+  # E[h(X₁)] = ∫ h(x) f(x) dx som formel i θ (LOTUS). lab er venstresiden, xk h(x) i TeX
+  moment_h <- function(h, lab, xk) {
+    g <- call("*", h, call("(", fl))
+    if (top_pm(xk)) xk <- sprintf("\\left(%s\\right)", xk)
     S <- sym_def_integral(g, lo_e, hi_e)
     if (!is.null(S)) {
       ok <- tryCatch(abs(at_th(S$expr, ths[2]) - num_int(g, ths[2])) < 1e-7, error = function(e) FALSE)
@@ -87,17 +90,24 @@ solve_estimator_density <- function(f_expr, lo_txt, hi_txt, n_txt, est1, est2 = 
     }
     list(expr = NULL, tex = NULL, how = "num", chain = sprintf("%s = \\int_{%s}^{%s} %s \\cdot %s\\,dx", lab, lo_tex, hi_tex, xk, wrap_f))
   }
-  m1 <- moment(1); m2 <- moment(2)
-  if (is.null(m1$expr) && is.na(theta0)) {
-    stop("E[X₁] cannot be written as a formula in θ with the rules here. Write the value of θ the problem mentions, and it is computed with numbers.", call. = FALSE)
-  }
+  # Momenterne E[X₁ᵏ]
+  moment <- function(k) moment_h(if (k == 1) quote(x) else call("^", quote(x), k), if (k == 1) "E[X_1]" else sprintf("E[X_1^{%d}]", k),
+                                 if (k == 1) "x" else sprintf("x^{%d}", k))
   how_txt <- function(m) switch(m$how,
     sym = "Integrate term by term with \\(\\int x^a\\,dx = \\frac{x^{a+1}}{a+1}\\), and insert the limits:",
     fit = "Use \\(\\int_0^b x^a\\,dx = \\frac{b^{a+1}}{a+1}\\) for \\(a > -1\\), and simplify. The result is checked by numerical integration at several values of \\(\\theta\\):",
     num = "The integral cannot be reduced to a formula in \\(\\theta\\) with the rules here. It is computed with numbers below:")
-  pre <- list(
+  ests <- Filter(function(t) nzchar(trimws(t)), list(est1, est2))
+  if (any(vapply(ests, est_uses_mean, logical(1)))) {
+    return(estimator_mean_result(ests, n_txt, intro, moment_h, how_txt, fl, lo_e, hi_e, ths))
+  }
+  m1 <- moment(1); m2 <- moment(2)
+  if (is.null(m1$expr) && is.na(theta0)) {
+    stop("E[X₁] cannot be written as a formula in θ with the rules here. Write the value of θ the problem mentions, and it is computed with numbers.", call. = FALSE)
+  }
+  pre <- c(intro, list(
     step(sprintf("The expected value of one observation %s. %s", book_ref("kont_forv"), how_txt(m1)), m1$chain),
-    step(sprintf("The second moment (LOTUS with \\(g(x) = x^2\\)). %s", how_txt(m2)), m2$chain))
+    step(sprintf("The second moment (LOTUS with \\(g(x) = x^2\\)). %s", how_txt(m2)), m2$chain)))
   # Variansen som formel: E[X²] − (E[X])², ellers en potens, ellers kun tal
   V <- NULL
   if (!is.null(m1$expr) && !is.null(m2$expr)) {
@@ -159,5 +169,105 @@ solve_estimator_density <- function(f_expr, lo_txt, hi_txt, n_txt, est1, est2 = 
   res <- new_result(answers, steps, code = code)
   res$main <- 0
   res$check <- check
+  res
+}
+
+# T = c0 + c1·mean(g(X)) med LOTUS direkte: E[T] = c1·E[g(X₁)] + c0 og Var(T) = c1²·Var(g(X₁))/n, fordi Xᵢ er
+# uafhængige og ens fordelte. Fremme står kun E[g(X₁)], E[T], bias og den unbiased estimator; varians og MSE er
+# sammenklappet. moment_h, how_txt, fl, grænserne og ths kommer fra solve_estimator_density
+estimator_mean_result <- function(ests, n_txt, intro, moment_h, how_txt, fl, lo_e, hi_e, ths) {
+  n_sym <- grepl("^[A-Za-z]", trimws(n_txt))
+  nv <- if (n_sym) quote(n) else parse_int(n_txt, "n", 1)
+  two <- length(ests) > 1
+  simp <- function(d) {
+    m <- tryCatch(with_var("theta", ms_expr(ms_of(d, function(z) NA))), error = function(e) d)
+    list(expr = m, tex = est_tex(m, "theta"))
+  }
+  ev <- function(e, th, nn) as.numeric(eval(e, list2env(list(theta = th, n = nn), parent = baseenv())))
+  dedup <- function(x) x[c(TRUE, x[-1] != x[-length(x)])]
+  steps <- intro; answers <- list(); mse_fun <- NULL; code <- character(); seen <- character()
+  for (j in seq_along(ests)) {
+    P <- est_mean_parse(ests[[j]], n_sym, nv)
+    lab <- if (two) sprintf("\\hat\\theta_%d", j) else "\\hat\\theta"
+    n_tex <- P$n_tex
+    mg <- moment_h(P$h, sprintf("E[%s]", P$gX1), P$gx)
+    if (is.null(mg$expr)) stop("E[g(X₁)] cannot be written as a formula in θ with the rules here.", call. = FALSE)
+    if (!deparse1(P$h) %in% seen) {
+      steps <- c(steps, list(step(sprintf("LOTUS %s with \\(g(x) = %s\\): \\(E[g(X_1)] = \\int g(x) f(x)\\,dx\\). %s",
+                                          book_ref("kont_forv"), P$gx, how_txt(mg)), mg$chain)))
+      seen <- c(seen, deparse1(P$h))
+    }
+    # E[T] med linearitet, alle led skrevet ud
+    c1e <- if (is.numeric(P$c1)) num_expr(P$c1) else P$c1
+    c0e <- if (is.numeric(P$c0)) num_expr(P$c0) else P$c0
+    E <- simp(call("+", call("*", c1e, call("(", mg$expr)), c0e))
+    one <- is.numeric(P$c1) && abs(P$c1 - 1) < 1e-12
+    c1_tex <- if (is.numeric(P$c1)) val_tex(P$c1) else sprintf("\\left(%s\\right)", est_tex(P$c1, "theta"))
+    wrap <- function(t) paste0(if (one) "" else paste0(c1_tex, " \\cdot "), t, P$c0_tex)
+    links <- c(sprintf("E\\left[%s\\right]", P$mean_tex), sprintf("\\frac{1}{%s}\\sum_{i=1}^{%s} E[%s]", n_tex, n_tex, P$gXi),
+               sprintf("\\frac{1}{%s} \\cdot %s E[%s]", n_tex, n_tex, P$gX1), sprintf("E[%s]", P$gX1),
+               if (one && !nzchar(P$c0_tex)) mg$tex else paren(mg$tex))
+    steps <- c(steps, list(step(
+      sprintf("\\(%s = %s\\). The \\(X_i\\) are identically distributed, so \\(E[%s] = E[%s]\\) for all \\(i\\). The expected value is linear %s:",
+              lab, P$T_tex, P$gXi, P$gX1, book_ref("linearitet")),
+      paste(dedup(c(sprintf("E[%s]", lab), vapply(links, wrap, ""), E$tex)), collapse = " = "))))
+    # Bias og den unbiased estimator
+    B <- simp(call("-", E$expr, quote(theta)))
+    zero <- all(vapply(list(c(ths[1], 3), c(ths[3], 11)), function(p) abs(ev(B$expr, p[1], p[2])) < 1e-10, logical(1)))
+    Bt <- if (zero) "0" else B$tex
+    steps <- c(steps, list(step(sprintf("Bias %s for the parameter \\(\\theta\\): %s", book_ref("estimator"),
+                                        if (zero) sprintf("it is 0 for all values of \\(\\theta\\), so \\(%s\\) is unbiased.", lab)
+                                        else sprintf("it is not 0, so \\(%s\\) is biased.", lab)),
+                                paste(dedup(c(sprintf("B(%s) = E[%s] - \\theta", lab, lab), sprintf("%s - \\theta", E$tex), Bt)), collapse = " = "))))
+    fx <- if (!zero) unbiased_fix(E$expr, quote(theta), lab, E$tex, "\\theta", "theta")
+    if (!is.null(fx)) steps <- c(steps, list(fx$step))
+    answers <- c(answers, list(answer(sprintf("E[%s]", lab), E$tex), answer(sprintf("B(%s)", lab), Bt),
+                               answer(lab, if (zero) "\\text{unbiased}" else "\\text{biased}", rel = "\\text{ is }")))
+    if (!is.null(fx)) {
+      shown <- if (!is.null(fx$k) && is.numeric(P$c1) && !nzchar(P$c0_tex)) coef_tex(fx$k * P$c1, P$mean_tex) else fx$kt(paren(P$T_tex))
+      answers <- c(answers, list(answer(unbiased_label(lab, two), sprintf("%s = %s", fx$kt(lab), shown), rel = ":")))
+    }
+    # Varians og MSE (sammenklappet): Var(g(X₁)) = E[g(X₁)²] − (E[g(X₁)])²
+    h2r <- call("^", call("(", P$h), 2)
+    h2 <- tryCatch(with_var("x", ms_expr(ms_of(h2r, function(z) NA))), error = function(e) h2r)
+    g2x <- est_g_tex(h2); g2X1 <- est_x_to(g2x, "X_1")
+    m2 <- moment_h(h2, sprintf("E[%s]", g2X1), g2x)
+    sub <- list(step(sprintf("LOTUS with \\(g(x)^2 = %s\\). %s", g2x, how_txt(m2)), m2$chain))
+    if (!is.null(m2$expr)) {
+      Vg <- simp(call("-", m2$expr, call("^", call("(", mg$expr), 2)))
+      VarT <- simp(call("/", call("*", call("^", call("(", c1e), 2), call("(", Vg$expr)), nv))
+      c1sq <- if (one) "" else if (is.numeric(P$c1) && P$c1 > 0 && P$c1 == round(P$c1)) sprintf("%s^2 \\cdot ", c1_tex) else sprintf("\\left(%s\\right)^2 \\cdot ", c1_tex)
+      MSE <- if (zero) VarT else simp(call("+", VarT$expr, call("^", call("(", B$expr), 2)))
+      sub <- c(sub, list(
+        step(sprintf("The variance of one term %s:", book_ref("kont_forv")),
+             sprintf("\\operatorname{Var}(%s) = E[%s] - (E[%s])^2 = %s - \\left(%s\\right)^2 = %s", P$gX1, g2X1, P$gX1, m2$tex, mg$tex, Vg$tex)),
+        step(sprintf("The \\(X_i\\) are independent, so the variance of the sum is the sum of the variances %s:", book_ref("summer")),
+             sprintf("\\operatorname{Var}(%s) = %s\\frac{1}{%s^2} \\sum_{i=1}^{%s} \\operatorname{Var}(%s) = %s\\frac{\\operatorname{Var}(%s)}{%s} = %s",
+                     lab, c1sq, n_tex, n_tex, P$gXi, c1sq, P$gX1, n_tex, VarT$tex)),
+        step("The MSE is the variance plus the bias squared:",
+             sprintf("\\operatorname{MSE}(%s) = \\operatorname{Var}(%s) + B(%s)^2 = %s%s = %s", lab, lab, lab, VarT$tex,
+                     if (zero) " + 0" else sprintf(" + \\left(%s\\right)^2", B$tex), MSE$tex))))
+      answers <- c(answers, list(answer(sprintf("\\operatorname{Var}(%s)", lab), VarT$tex), answer(sprintf("\\operatorname{MSE}(%s)", lab), MSE$tex)))
+      if (!is.null(fx)) {
+        ke <- if (is.null(fx$k)) call("/", quote(theta), call("(", E$expr)) else num_expr(fx$k)
+        MU <- simp(call("*", call("^", call("(", ke), 2), call("(", VarT$expr)))
+        sub <- c(sub, list(step(sprintf("\\(%s\\) is unbiased, so its MSE is its variance, and \\(\\operatorname{Var}(aT) = a^2 \\operatorname{Var}(T)\\):", fx$kt(lab)),
+                                sprintf("\\operatorname{MSE}(%s) = %s^2 \\cdot \\operatorname{Var}(%s) = %s", fx$kt(lab),
+                                        if (!is.null(fx$k) && fx$k > 0 && fx$k == round(fx$k)) fx$k_tex else sprintf("\\left(%s\\right)", fx$k_tex), lab, MU$tex))))
+        answers <- c(answers, list(answer(sprintf("\\operatorname{MSE}(%s)", fx$kt(lab)), MU$tex)))
+      }
+      if (j == 1) mse_fun <- local({ e <- MSE$expr; function(...) eval(e, list2env(list(...), parent = baseenv())) })
+    } else {
+      sub <- c(sub, list(step("This integral cannot be written as a formula in \\(\\theta\\) here, so the variance and the MSE are not given.")))
+    }
+    steps <- c(steps, list(step(NULL, sub = list(summary = sprintf("Variance and MSE of \\(%s\\)", lab), steps = sub))))
+    sfx <- if (two) j else ""
+    code <- c(code, sprintf("EG%s <- integrate(function(x) %s * f(x), %s, %s)$value   # E[g(X1)]", sfx, deparse1(P$h), deparse1(lo_e), deparse1(hi_e)),
+              sprintf("VG%s <- integrate(function(x) (%s)^2 * f(x), %s, %s)$value - EG%s^2   # Var(g(X1))", sfx, deparse1(P$h), deparse1(lo_e), deparse1(hi_e), sfx))
+  }
+  code <- c(sprintf("theta <- %s   # example value to check the formulas", rnum(ths[2])), sprintf("f <- function(x) %s", deparse1(fl)), code)
+  res <- new_result(answers, steps, code = code)
+  res$main <- 0
+  res$check <- list(mse = mse_fun)
   res
 }

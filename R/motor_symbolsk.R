@@ -577,3 +577,50 @@ sym_fY <- function(f_lang, hs, consts, ylo, yhi, fY, cval = NULL) {
   if (!ok) return(NULL)
   list(tex = ms_tex(ms), expr = ex)
 }
+
+# Potenser med halve eksponenter som kvadratrod, til afskrift: θ^{1/2} → √θ, θ^{3/2} → θ√θ, og et led med negative
+# eksponenter som brøk: \frac{1}{3} θ^{-1/2} x^{3} → \frac{x^{3}}{3 √θ}. Led, der ikke er et rent produkt af en
+# koefficient og potenser (fx med \left( … \right)), får kun kvadratrødderne
+tex_pretty_pow <- function(t) {
+  base_re <- "([A-Za-z]|\\\\[A-Za-z]+|[A-Za-z]_\\{?[0-9]+\\}?)"
+  exp_re <- "(-?[0-9]+|-?\\\\frac\\{[0-9]+\\}\\{[0-9]+\\})"
+  ev <- function(s) { neg <- startsWith(s, "-"); s <- sub("^-", "", s)
+    v <- if (startsWith(s, "\\frac")) { d <- as.numeric(regmatches(s, gregexpr("[0-9]+", s))[[1]]); d[1] / d[2] } else as.numeric(s)
+    if (neg) -v else v }
+  pw <- function(b, k) {
+    if (abs(k - 1) < 1e-12) return(b)
+    if (abs(k * 2 - round(k * 2)) < 1e-12 && round(k * 2) %% 2 == 1) {
+      w <- (round(k * 2) - 1) / 2
+      return(paste0(if (w == 1) paste0(b, " ") else if (w > 1) sprintf("%s^{%d} ", b, w), sprintf("\\sqrt{%s}", b)))
+    }
+    sprintf("%s^{%s}", b, val_tex(k))
+  }
+  term <- function(s) {
+    f <- strsplit(s, " ", fixed = TRUE)[[1]]
+    coef <- 1; num <- character(); den <- character()
+    for (x in f) {
+      if (grepl("^-?([0-9]+|\\\\frac\\{[0-9]+\\}\\{[0-9]+\\})$", x)) { coef <- coef * ev(x); next }
+      m <- regmatches(x, regexec(sprintf("^%s(\\^\\{%s\\})?$", base_re, exp_re), x))[[1]]
+      if (!length(m)) return(NULL)
+      k <- if (nzchar(m[3])) ev(m[4]) else 1
+      if (k < 0) den <- c(den, pw(m[2], -k)) else num <- c(num, pw(m[2], k))
+    }
+    if (!length(den)) return(NULL)
+    fr <- as_fraction(abs(coef)) %||% c(abs(coef), 1)
+    top <- paste(c(if (fr[1] != 1 || !length(num)) fmt(fr[1]), num), collapse = " ")
+    bot <- paste(c(if (fr[2] != 1) fmt(fr[2]), den), collapse = " ")
+    sprintf("%s\\frac{%s}{%s}", if (coef < 0) "-" else "", top, bot)
+  }
+  # Leddene adskilles af " + " og " - ". Dele med \\left( … \\right) røres ikke
+  parts <- strsplit(gsub(" ([+-]) ", "\001\\1\001", t), "\001", fixed = TRUE)[[1]]
+  out <- vapply(parts, function(p) {
+    if (p %in% c("+", "-") || grepl("\\left", p, fixed = TRUE)) return(p)
+    r <- tryCatch(term(p), error = function(e) NULL)
+    if (is.null(r)) p else r
+  }, "")
+  t <- paste(out, collapse = " ")
+  # Halve eksponenter, der er tilbage (også inde i parenteser)
+  rpl <- c("\\\\sqrt{\\1}", "\\1 \\\\sqrt{\\1}", "\\1^{2} \\\\sqrt{\\1}")
+  for (i in 1:3) t <- gsub(sprintf("%s\\^\\{\\\\frac\\{%d\\}\\{2\\}\\}", base_re, 2 * i - 1), rpl[i], t, perl = TRUE)
+  t
+}

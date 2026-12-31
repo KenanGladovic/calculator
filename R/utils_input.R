@@ -11,7 +11,7 @@ SAFE_FUNS <- c(
   "sqrt", "exp", "log", "log2", "log10", "abs",
   "choose", "factorial", "gamma", "beta", "lgamma", "lchoose",
   "sin", "cos", "tan", "floor", "ceiling", "round",
-  "min", "max", "pmin", "pmax", "sum", "prod", "ifelse", "c",
+  "min", "max", "pmin", "pmax", "sum", "mean", "prod", "ifelse", "c",
   "pnorm", "dnorm", "qnorm", "pexp", "dexp", "punif", "dunif",
   "dbinom", "pbinom", "dpois", "ppois", "dgamma", "pgamma",
   "qchisq", "pchisq", "dchisq", "qt", "pt", "dt"

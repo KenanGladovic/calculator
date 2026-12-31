@@ -230,11 +230,18 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 .paper-why p { margin: var(--s1) 0 0; max-width: 75ch; }
 /* Multiple choice: knappen over scenariet og "Read as:" under det */
 .mc-template { margin-bottom: var(--s2); }
+/* Estimatorer: klikbare eksempler under feltet "Estimator 1" */
+.estim-examples { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); margin: calc(-1 * var(--s2)) 0 var(--s3); }
 .mc-parsed { margin-top: var(--s1); }
 .mc-parsed code { white-space: pre-wrap; }
 /* Sammenklappelig tabel i et trin (over 12 celler) */
 .step-table { margin-top: var(--s2); }
 .step-table summary { cursor: pointer; color: var(--ink); width: fit-content; font-size: var(--fs-sm); }
+/* Sammenklappet gruppe af trin (fx varians og MSE på Estimatorer). Undertrinnene nummereres a, b, c */
+.step-sub summary { cursor: pointer; color: var(--ink); font-weight: 600; width: fit-content; background: var(--paper); }
+.steps-sub { list-style: lower-alpha; padding-left: var(--s6); margin: var(--s2) 0 0; }
+.steps-sub > li { margin-bottom: var(--s3); }
+.steps-sub > li::marker { color: var(--muted); }
 .r-code summary, .formulas summary { cursor: pointer; font-weight: 600; font-size: var(--fs-md); width: fit-content; }
 .code-box { display: flex; flex-direction: column; align-items: flex-end; gap: var(--s1); margin-top: var(--s2); }
 .code-box pre {

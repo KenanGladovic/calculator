@@ -78,7 +78,7 @@ start_results <- function() {
   for (pt in PARTS) for (ch in pt$chapters) {
     for (p in ch$pages) for (t in p$types) {
       where <- paste0(sprintf("Ch. %s · %s", ch$nr, p$title), if (!is.null(t$hint)) paste(" →", t$hint) else "")
-      items <- c(items, list(result_item(t$q, where, p$id, t$tab, extra = ch$title)))
+      items <- c(items, list(result_item(t$q, where, p$id, t$tab, extra = paste(ch$title, t$keys %||% ""))))
     }
     for (pl in ch$planned) {
       items <- c(items, list(result_item(pl, sprintf("Ch. %s · %s · coming", ch$nr, ch$title), planned = TRUE)))

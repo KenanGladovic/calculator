@@ -178,6 +178,9 @@ mod_estim_ui <- function(id) {
           selectInput(ns("dist"), "Each Xᵢ follows",
                       c(setNames(names(ESTIM_DISTS), vapply(ESTIM_DISTS, `[[`, "", "label")), "Own PDF f(x; θ)" = "custom")),
           conditionalPanel(cond_js(ns, "dist", "binomial"), num_input(ns("m"), "m (kendt)", "3")),
+          conditionalPanel(cond_js(ns, "dist", "unif_ab"),
+            layout_columns(col_widths = c(6, 6), textInput(ns("ua"), "a =", "0"), textInput(ns("ub"), "b =", "sqrt(theta)")),
+            tags$p(class = "input-hint", "a and b may contain theta, e.g. a = 0 and b = sqrt(theta).")),
           conditionalPanel(cond_js(ns, "dist", "custom"),
             textInput(ns("ef"), "f(x; theta) =", "2*x/theta^2"),
             layout_columns(col_widths = c(6, 6), textInput(ns("elo"), "for x from", "0"), textInput(ns("ehi"), "to", "theta")),
@@ -186,10 +189,15 @@ mod_estim_ui <- function(id) {
                    "The limits may contain theta. The page finds E[X₁] and Var(X₁) as formulas in θ. Write the estimator with xbar or S, and n as a letter or a number.")),
           num_input(ns("n"), "Number of observations n (number or n)", "4"),
           textInput(ns("e1"), "Estimator 1", "xbar"),
+          # Klikbare eksempler: et klik skriver eksemplet i feltet (input$e1_ex)
+          tags$div(class = "estim-examples", tags$span(class = "input-hint", "Examples:"),
+            lapply(c("xbar", "mean(x^2)", "s2", "3/2*xbar"), function(k) tags$button(
+              type = "button", class = "btn btn-sm btn-outline-primary", k,
+              onclick = sprintf("Shiny.setInputValue('%s', '%s', {priority: 'event'});", ns("e1_ex"), k)))),
           textInput(ns("e2"), "Estimator 2 (optional, for comparison)", "(x1 + 2*x2 + 3*x3 + 4*x4)/10"),
           textInput(ns("target"), "Parameter to estimate (optional)", "", placeholder = "e.g. mu^2 or lambda"),
           tags$p(class = "input-hint",
-                 "Write in x1, …, xn, S (the sum) or xbar (= S/n). With n as a letter: use xbar, S, xbar^2 and s2 (the sample variance), e.g. xbar^2 - s2/n. Parameter names: lambda, p, mu, sigma, theta."))),
+                 "Write in x1, …, xn, S (the sum) or xbar (= S/n). With n as a letter: use xbar, S, xbar^2 and s2 (the sample variance), e.g. xbar^2 - s2/n. The mean of a function of the observations: mean(x^2), sum(x^2)/n or 3*mean(x^2) (Uniform, Exponential and own PDF). Parameter names: lambda, p, mu, sigma, theta."))),
       conditionalPanel(cond_js(ns, "mode", "mle"),
         input_section("Model and data",
           selectInput(ns("model"), "Each Xᵢ follows", mle_choices(), selected = "custom"),
@@ -230,6 +238,7 @@ mod_estim_server <- function(id) {
         updateTextInput(session, "e2", value = "")
       }
     }, ignoreInit = TRUE)
+    observeEvent(input$e1_ex, updateTextInput(session, "e1", value = input$e1_ex))
     res <- reactive(safe_solve({
       if (identical(input$mode, "bias") && identical(input$dist, "custom")) {
         solve_estimator_density(input$ef, input$elo, input$ehi, trimws(input$n %||% "n"), input$e1, input$e2 %||% "",
@@ -238,7 +247,7 @@ mod_estim_server <- function(id) {
         nn <- trimws(input$n %||% ""); nn <- if (grepl("^[A-Za-z]", nn)) nn else parse_int(nn, "n", 1)
         solve_estimator(input$dist, nn, input$e1, input$e2 %||% "",
                         m = if (input$dist == "binomial") parse_num(input$m, "m") else NA,
-                        target = input$target %||% "")
+                        target = input$target %||% "", a = input$ua %||% "0", b = input$ub %||% "theta")
       } else if (identical(input$model, "table")) {
         solve_mle_table(input$tvals, input$tpmf, opt_vec(input$tx, "The observations"),
                         th_lo = parse_num(input$plo, "Parameter from"), th_hi = parse_num(input$phi, "Parameter to"),
@@ -322,13 +331,15 @@ mod_regr_ui <- function(id) {
                  "One pair per bracket, as in the problem. With a decimal comma write ; between the numbers: (1,1; 4,5).")),
         conditionalPanel(cond_js(ns, "dmode", "lister"),
           textInput(ns("xs"), "x values", "1, 2, 3, 4"),
-          textInput(ns("ys"), "y values", "3, 4, 8, 9"))),
+          textInput(ns("ys"), "y values", "3, 4, 8, 9")),
+        num_input(ns("sigma2"), "Error variance: εᵢ ~ N(0, σ²) (optional)", "", placeholder = "e.g. 40"),
+        tags$p(class = "input-hint", "N(0, 40) means σ² = 40. Do not square it. Empty: the variance and MSE are given with σ².")),
       input_section("Questions",
         question_rows_ui(ns, REGR_QUESTIONS, defaults = list(list(type = "pred", a = "2.5")),
           hint = "The estimates of the intercept and the slope and the regression line are always given. Add only what the problem asks.")),
       input_hint),
     note_ids = c("regression", "regression-estimator", "saetning-d", "r2"),
-    intro = "For problems with data pairs \\((x_i, y_i)\\) and the model \\(Y_i = \\beta_0 + \\beta_1 x_i + \\varepsilon_i\\): the estimates \\(\\hat\\beta_0\\) and \\(\\hat\\beta_1\\) (least squares = maximum likelihood), the prediction \\(\\hat y\\) for a given \\(x\\), the bias and MSE of \\(\\hat\\beta_1\\) and the coefficient of determination \\(r^2\\)."
+    intro = "For problems with data pairs \\((x_i, y_i)\\) and the model \\(Y_i = \\beta_0 + \\beta_1 x_i + \\varepsilon_i\\): the estimates \\(\\hat\\beta_0\\) and \\(\\hat\\beta_1\\) (least squares = maximum likelihood), the prediction \\(\\hat y\\) for a given \\(x\\), the distribution, bias and MSE of \\(\\hat\\beta_1\\), the probability that \\(\\hat\\beta_1\\) misses \\(\\beta_1\\) by more than \\(d\\) and the coefficient of determination \\(r^2\\)."
   )
 }
 
@@ -339,7 +350,7 @@ mod_regr_server <- function(id) {
       d <- if (identical(input$dmode, "lister")) {
         list(x = parse_vec(input$xs, "the x values"), y = parse_vec(input$ys, "the y values"))
       } else parse_pairs(input$pairs)
-      solve_regression(d$x, d$y, qs())
+      solve_regression(d$x, d$y, qs(), sigma2 = input$sigma2 %||% "")
     })) |> debounce(400)
     bind_result(output, res)
   })

@@ -21,11 +21,13 @@ answer <- function(label, value, exact = TRUE, exact_tex = NULL, rel = "=") {
 # Felterne kommer kun med, når de bruges, så almindelige trin er list(text, tex) som før
 # paper: boksen "Write this on paper", list(intro, lines = list(list(text, tex, why), ...)). text (valgfri) står over
 # formlen, why vises sammenklappet. Fælles for alle sider (Joint PDF, Estimatorer og MLE)
-step <- function(text, tex = NULL, table = NULL, fold = FALSE, paper = NULL) {
+# sub: en sammenklappet gruppe af trin, list(summary, steps), fx varians og MSE på Estimatorer (tæller som ét trin i øvetilstanden)
+step <- function(text, tex = NULL, table = NULL, fold = FALSE, paper = NULL, sub = NULL) {
   s <- list(text = text, tex = tex)
   if (!is.null(table)) s$table <- table
   if (isTRUE(fold)) s$fold <- TRUE
   if (!is.null(paper)) s$paper <- paper
+  if (!is.null(sub)) s$sub <- sub
   s
 }
 
@@ -51,10 +53,11 @@ answer_tag <- function(a, main = FALSE) {
            sprintf("\\(%s %s %s\\)", a$label, if (is.null(a$rel)) "=" else a$rel, rhs))
 }
 
-steps_tag <- function(steps) {
-  tags$ol(class = "steps", lapply(steps, function(s) {
+steps_tag <- function(steps, cls = "steps") {
+  tags$ol(class = cls, lapply(steps, function(s) {
     tags$li(
       if (!is.null(s$paper)) paper_tag(s$paper),
+      if (!is.null(s$sub)) tags$details(class = "step-sub", tags$summary(s$sub$summary), steps_tag(s$sub$steps, "steps-sub")),
       if (!is.null(s$text)) tags$span(class = "step-text", s$text),
       if (!is.null(s$tex)) tags$div(class = "step-math", sprintf("\\[%s\\]", s$tex)),
       if (!is.null(s$table)) {

@@ -5,15 +5,21 @@
 #   β̂₁ = s_xy/s_xx,   β̂₀ = ȳ − β̂₁x̄,   s_xx = Σ(xᵢ − x̄)²,   s_xy = Σ(xᵢ − x̄)(yᵢ − ȳ)
 # Resten er spørgsmål, der tilføjes som rækker:
 #   pred   forudsigelsen ŷ = β̂₀ + β̂₁x for et givet x
-#   mse1   bias og MSE for β̂₁:  E[β̂₁] = β₁ og Var(β̂₁) = σ²/s_xx            ([IPSR] kap. 8 Problem 23)
+#   mse1   fordelingen af β̂₁: β̂₁ ~ N(β₁, σ²/s_xx), Var, sd, bias 0 og MSE = Var ([IPSR] kap. 8 Problem 23)
 #   mse0   bias og MSE for β̂₀:  E[β̂₀] = β₀ og Var(β̂₀) = σ²Σxᵢ²/(n s_xx)    ([IPSR] kap. 8 Problem 24)
+#   over, under, within   P(β̂₁ − β₁ > d), P(β̂₁ − β₁ < −d) og P(|β̂₁ − β₁| < d) ved standardisering (d = 0: 1/2)
+# σ² står i feltet sigma2 under Data. Et tal i spørgsmålets eget felt (q$a, gamle vejledninger) bruges først
 #   r2     coefficient of determination r² = s_xy²/(s_xx s_yy)
 #   resid  fittede værdier ŷᵢ og residualer eᵢ = yᵢ − ŷᵢ
 
 REGR_QUESTIONS <- list(
   pred  = list(label = "Prediction ŷ for a given x", a = c("x =", "e.g. 2")),
-  mse1  = list(label = "Bias and MSE of the slope β̂₁", a = c("σ² =", "empty: answer with σ²")),
-  mse0  = list(label = "Bias and MSE of the intercept β̂₀", a = c("σ² =", "empty: answer with σ²")),
+  mse1  = list(label = "Distribution of the slope: variance, bias, MSE"),
+  mse0  = list(label = "Bias and MSE of the intercept β̂₀"),
+  # "Probability that the slope estimate misses by d" i tre udgaver (korte navne, så valget kan ses i menuen)
+  over  = list(label = "P(β̂₁ overestimates by more than d)", a = c("d =", "0")),
+  under = list(label = "P(β̂₁ underestimates by more than d)", a = c("d =", "0")),
+  within = list(label = "P(β̂₁ is within d of the true slope)", a = c("d =", "e.g. 100")),
   r2    = list(label = "Coefficient of determination r²"),
   resid = list(label = "Fitted values and residuals")
 )
@@ -38,7 +44,7 @@ regr_line_tex <- function(b0, b1, x = "x") {
   sprintf("%s %s %s\\,%s", fmt(b0), if (b1 < 0) "-" else "+", fmt(abs(b1)), x)
 }
 
-solve_regression <- function(x, y, questions = list()) {
+solve_regression <- function(x, y, questions = list(), sigma2 = "") {
   n <- length(x)
   if (length(y) != n) {
     stop(sprintf("There must be as many x values as y values (there are %d and %d).", n, length(y)), call. = FALSE)
@@ -100,7 +106,9 @@ solve_regression <- function(x, y, questions = list()) {
     if (s2 <= 0) stop("The variance σ² must be positive.", call. = FALSE)
     list(value = s2 * factor, tex = sprintf("%s = %s", factor_tex(fmt(s2)), fmt(s2 * factor)), code = rnum(s2))
   }
-  extra <- list(); pred_x <- numeric()
+  # σ² fra spørgsmålets eget felt (gamle input) eller fra feltet under Data
+  s2_of <- function(q) if (nzchar(trimws(q$a %||% ""))) q$a else sigma2 %||% ""
+  extra <- list(); pred_x <- numeric(); sd_code <- FALSE; miss_intro <- FALSE; std_done <- FALSE
   for (q in questions) {
     type <- q$type
     if (!type %in% names(REGR_QUESTIONS)) stop("Unknown question.", call. = FALSE)
@@ -125,7 +133,9 @@ solve_regression <- function(x, y, questions = list()) {
       answers <- c(answers, list(answer(sprintf("\\hat y(%s)", fmt(x0)), yhat, exact = FALSE)))
       code <- c(code, rc(sprintf("h_beta0 + h_beta1 * %s", rnum(x0)), sprintf("the prediction at x = %s", rnum(x0))))
     } else if (type == "mse1") {
-      V <- with_sigma2(q$a, 1 / sxx, function(s) sprintf("\\frac{%s}{%s}", s, fmt(sxx)))
+      V <- with_sigma2(s2_of(q), 1 / sxx, function(s) sprintf("\\frac{%s}{%s}", s, fmt(sxx)))
+      sd_v <- if (is.numeric(V$value)) sqrt(V$value) else sprintf("%s\\,\\sigma", fmt(sqrt(1 / sxx)))
+      v_tex <- if (is.numeric(V$value)) fmt(V$value) else V$value
       steps <- c(steps, list(
         step(sprintf("The slope as an estimator ([IPSR] chapter 8, Problem 23, summed up in %s): because \\(\\sum (x_i - \\bar x) = 0\\), \\(s_{xy} = \\sum (x_i - \\bar x) Y_i\\). So \\(\\hat\\beta_1\\) is a linear combination of the independent normal \\(Y_i\\):", sheet_ref("saetning_d")),
              "\\hat\\beta_1 = \\frac{s_{xy}}{s_{xx}} = \\frac{1}{s_{xx}} \\sum_{i=1}^{n} (x_i - \\bar x)\\, Y_i"),
@@ -135,15 +145,20 @@ solve_regression <- function(x, y, questions = list()) {
              "B(\\hat\\beta_1) = E[\\hat\\beta_1] - \\beta_1 = 0"),
         step(sprintf("The variance %s: \\(Y_i\\) are independent with \\(\\text{Var}(Y_i) = \\sigma^2\\), so the constants are taken outside squared:", book_ref("varians_sum")),
              "\\text{Var}(\\hat\\beta_1) = \\frac{1}{s_{xx}^2} \\sum_{i=1}^{n} (x_i - \\bar x)^2 \\sigma^2 = \\frac{\\sigma^2 s_{xx}}{s_{xx}^2} = \\frac{\\sigma^2}{s_{xx}}"),
-        step(sprintf("The mean squared error %s is the variance plus the bias squared. Moreover \\(\\hat\\beta_1 \\sim N(\\beta_1, \\sigma^2/s_{xx})\\).", book_ref("estimator")),
-             sprintf("\\operatorname{MSE}(\\hat\\beta_1) = \\text{Var}(\\hat\\beta_1) + B(\\hat\\beta_1)^2 = \\frac{\\sigma^2}{s_{xx}} = %s", V$tex))))
-      answers <- c(answers, list(answer("B(\\hat\\beta_1)", 0), answer("\\operatorname{MSE}(\\hat\\beta_1)", V$value)))
+        step(sprintf("The distribution (%s): \\(\\hat\\beta_1\\) is a linear combination of independent normal variables, so it is normal. The standard deviation is the square root of the variance:", sheet_ref("saetning_d")),
+             sprintf("\\hat\\beta_1 \\sim N\\left(\\beta_1, \\frac{\\sigma^2}{s_{xx}}\\right) = N(\\beta_1, %s), \\qquad \\operatorname{sd}(\\hat\\beta_1) = \\sqrt{%s} = %s",
+                     v_tex, v_tex, if (is.numeric(sd_v)) fmt(sd_v) else sd_v)),
+        step(sprintf("The mean squared error %s: MSE = Var + bias\\(^2\\) = Var, because the estimator is unbiased:", book_ref("estimator")),
+             sprintf("\\operatorname{MSE}(\\hat\\beta_1) = \\text{Var}(\\hat\\beta_1) + B(\\hat\\beta_1)^2 = \\text{Var}(\\hat\\beta_1) = \\frac{\\sigma^2}{s_{xx}} = %s", V$tex))))
+      answers <- c(answers, list(answer("B(\\hat\\beta_1)", 0), answer("\\operatorname{MSE}(\\hat\\beta_1)", V$value),
+                                 answer("\\operatorname{Var}(\\hat\\beta_1)", V$value), answer("\\operatorname{sd}(\\hat\\beta_1)", sd_v, exact = FALSE),
+                                 answer("\\hat\\beta_1 \\sim", sprintf("N(\\beta_1, %s)", v_tex), rel = "")))
       if (!is.null(V$code)) {
         code <- c(code, rc(sprintf("%s / sum((x - mean(x))^2)", V$code), "MSE of the slope (Sætning D)"))
       }
     } else if (type == "mse0") {
       f0 <- sum(x^2) / (n * sxx)
-      V <- with_sigma2(q$a, f0, function(s) sprintf("%s \\left(\\frac{1}{%d} + \\frac{%s^2}{%s}\\right)", s, n, fmtp(xbar), fmt(sxx)))
+      V <- with_sigma2(s2_of(q), f0, function(s) sprintf("%s \\left(\\frac{1}{%d} + \\frac{%s^2}{%s}\\right)", s, n, fmtp(xbar), fmt(sxx)))
       steps <- c(steps, list(
         step(sprintf("The intercept as an estimator ([IPSR] chapter 8, Problem 24, summed up in %s): \\(\\hat\\beta_0 = \\bar Y - \\hat\\beta_1 \\bar x\\), where \\(E[\\bar Y] = \\beta_0 + \\beta_1 \\bar x\\) and \\(E[\\hat\\beta_1] = \\beta_1\\). The bias is 0, so \\(\\hat\\beta_0\\) is unbiased:", sheet_ref("saetning_d")),
              "E[\\hat\\beta_0] = E[\\bar Y] - \\bar x\\, E[\\hat\\beta_1] = \\beta_0 + \\beta_1 \\bar x - \\beta_1 \\bar x = \\beta_0, \\qquad B(\\hat\\beta_0) = 0"),
@@ -155,6 +170,45 @@ solve_regression <- function(x, y, questions = list()) {
       if (!is.null(V$code)) {
         code <- c(code, rc(sprintf("%s * sum(x^2) / (length(x) * sum((x - mean(x))^2))", V$code), "MSE of the intercept (Sætning D)"))
       }
+    } else if (type %in% c("over", "under", "within")) {
+      d <- if (nzchar(trimws(q$a %||% ""))) parse_num(q$a, "d") else 0
+      if (d < 0) stop("d must be 0 or more.", call. = FALSE)
+      if (type == "within" && d == 0) stop("\"Within d of the true slope\" needs d > 0, e.g. d = 100.", call. = FALSE)
+      lab <- if (d == 0) sprintf("P(\\hat\\beta_1 %s \\beta_1)", if (type == "over") ">" else "<")
+             else switch(type, over = sprintf("P(\\hat\\beta_1 - \\beta_1 > %s)", fmt(d)), under = sprintf("P(\\hat\\beta_1 - \\beta_1 < -%s)", fmt(d)),
+                         within = sprintf("P(|\\hat\\beta_1 - \\beta_1| < %s)", fmt(d)))
+      if (!miss_intro) steps <- c(steps, list(step(sprintf("The true \\(\\beta_1\\) is unknown, so the estimate \\(\\hat\\beta_1 = %s\\) must not be inserted for \\(\\beta_1\\). The question is about the error \\(\\hat\\beta_1 - \\beta_1\\), which is normal with mean 0 %s:",
+                                                       fmt(b1), sheet_ref("saetning_d")),
+                                               "\\hat\\beta_1 - \\beta_1 \\sim N\\left(0, \\frac{\\sigma^2}{s_{xx}}\\right)")))
+      miss_intro <- TRUE
+      if (d == 0) {
+        p <- 1 / 2
+        steps <- c(steps, list(step(sprintf("The normal distribution %s is symmetric around its mean, so the estimate is too large or too small with probability \\(\\tfrac{1}{2}\\) each. \\(\\sigma^2\\) is not needed:", book_ref("normal")),
+                                    sprintf("%s = P(\\hat\\beta_1 - \\beta_1 %s 0) = \\frac{1}{2}", lab, if (type == "over") ">" else "<"))))
+        code <- c(code, rc("1 - pnorm(0)", "= 1/2 by symmetry, sigma^2 is not needed"))
+      } else {
+        s2t <- sigma2 %||% ""
+        if (!nzchar(trimws(s2t))) stop("Write the error variance σ² under Data. It is needed when d > 0.", call. = FALSE)
+        s2 <- parse_num(s2t, "σ²")
+        if (s2 <= 0) stop("The variance σ² must be positive.", call. = FALSE)
+        sdb <- sqrt(s2 / sxx); z <- d / sdb
+        p <- switch(type, over = 1 - pnorm(z), under = pnorm(-z), within = 2 * pnorm(z) - 1)
+        if (!std_done) steps <- c(steps, list(step(sprintf("Standardise %s:", book_ref("normal")),
+          sprintf("Z = \\frac{\\hat\\beta_1 - \\beta_1}{\\sqrt{\\sigma^2/s_{xx}}} \\sim N(0, 1), \\qquad \\sqrt{\\frac{\\sigma^2}{s_{xx}}} = \\sqrt{\\frac{%s}{%s}} = %s", fmt(s2), fmt(sxx), fmt(sdb)))))
+        std_done <- TRUE
+        steps <- c(steps, list(
+          step(switch(type, over = "The estimate is too large by more than \\(d\\):", under = "The estimate is too small by more than \\(d\\):",
+                      within = "The estimate is within \\(d\\) of the true slope, and \\(\\Phi(-z) = 1 - \\Phi(z)\\):"),
+               switch(type,
+                      over = sprintf("%s = P\\left(Z > \\frac{%s}{%s}\\right) = 1 - \\Phi(%s) = %s", lab, fmt(d), fmt(sdb), fmt(z), fmt(p)),
+                      under = sprintf("%s = P\\left(Z < -\\frac{%s}{%s}\\right) = \\Phi(-%s) = %s", lab, fmt(d), fmt(sdb), fmt(z), fmt(p)),
+                      within = sprintf("%s = P(-%s < Z < %s) = 2\\Phi(%s) - 1 = %s", lab, fmt(z), fmt(z), fmt(z), fmt(p))))))
+        if (!sd_code) code <- c(code, rc(sprintf("sd_b1 <- sqrt(%s / sum((x - mean(x))^2))", rnum(s2)), "sd of the slope (Sætning D)"))
+        sd_code <- TRUE
+        code <- c(code, rc(switch(type, over = sprintf("1 - pnorm(%s / sd_b1)", rnum(d)), under = sprintf("pnorm(-%s / sd_b1)", rnum(d)),
+                                  within = sprintf("2 * pnorm(%s / sd_b1) - 1", rnum(d))), sprintf("P, d = %s", rnum(d))))
+      }
+      answers <- c(answers, list(answer(lab, p, exact = FALSE)))
     } else if (type == "r2") {
       r2 <- sxy^2 / (sxx * syy)
       steps <- c(steps, list(
