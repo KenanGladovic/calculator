@@ -339,7 +339,7 @@ mod_transform_ui <- function(id) {
       input_hint
     ),
     note_ids = c("transformation", "kont-middel"),
-    intro = "For problems of the type \"Let \\(X \\sim \\text{Exponential}(3)\\) and \\(Y = e^{2X}\\). Find \\(f_Y(y)\\)\". Gives \\(f_Y(y)\\) as a final expression with \"0 otherwise\", the range, \\(F_Y(y)\\), and whether \\(Y\\) has a known special distribution. Non-monotone g, such as x² and |x|, are split up automatically. If it rounds up (ceiling(x)), Y is discrete: then the PMF is shown, and whether Y is geometric."
+    intro = "For problems of the type \"Let \\(X \\sim \\text{Exponential}(3)\\) and \\(Y = e^{2X}\\). Find \\(f_Y(y)\\)\". Steps 1–7 follow the seven points on Kiderlen's slide. Gives \\(f_Y(y)\\) as a final expression with \"0 otherwise\", the range, \\(F_Y(y)\\), and whether \\(Y\\) has a known special distribution. Non-monotone g, such as x² and |x|, are split up automatically. If it rounds up (ceiling(x)), Y is discrete: then the PMF is shown, and whether Y is geometric."
   )
 }
 

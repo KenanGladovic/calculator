@@ -59,6 +59,7 @@ Kenan lagde 24.11.2026 Kiderlens R-filer fra forelæsningerne og transskriberede
 | Emne | Sådan gør Kiderlen | I værktøjet |
 |---|---|---|
 | Regression | `h_beta1 = cov(x, y) / var(x)`, `h_beta0 = mean(y) - h_beta1 * mean(x)`, r² = `cor(x, y)^2` | R-koden og trinnet for hældningen (s_xy/s_xx = cov(x, y)/var(x)), noten med tabellen var/cov/cor og de fire r²-eksempler |
+| Transformation | Syv punkter (opsamlingens slide 12): R_X, tjek g, R_Y, h, h'(y), \|h'(y)\| f_X(h(y)), gør prøve. Ikke-monoton g: CDF-metoden i hånden | Trin 1–7 på siden Transformation Y = g(X) har samme numre |
 | Monte Carlo | `X = runif(N, 0, 1)`, `Y = exp(X^2)`, `mean(Y)`. En sandsynlighed som `mean(X > 30)` | Simulering: X simuleres, `Y <- g(X)`, `mean(Y)` (store bogstaver) |
 | Matrixpotens | `library(expm)`, `P %^% n`, `pi0 %*% (P %^% n)` med parentes. `P^2` og `P * P` er indgangsvise | Markovkæder: `pn_code()` og `library(expm)` øverst i koden |
 | Stationær fordeling | A med søjlerne fra P minus 1 på diagonalen og en række 1-taller, `solve(A, b)`, prøve med `pi %*% P`, `1/pi` | `markov_stationary_code()` skriver A ud med tal (Ugeseddel 14, Eksempel 11.15) |

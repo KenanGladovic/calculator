@@ -48,16 +48,19 @@ $$f_Y(y) = \begin{cases} |h'(y)|\, f_X(h(y)) & y \in R_Y \\ 0 & \text{otherwise.
 
 This is the same as $f_X(x_1)\left|\frac{dx_1}{dy}\right|$, because $\frac{dx_1}{dy} = \frac{1}{g'(x_1)}$. With $f_X(x_1)/|g'(x_1)|$ you differentiate the original $g$, and the computation is often shorter.
 
-The method in six steps, as in Example 4.9:
+**The method in seven steps** (Kiderlen's review slides, "Transformationssætning"). The page Transformation Y = g(X) uses the same numbers:
 
-1. Find the range $R_Y$.
-2. Differentiate $g$, and show from the sign of $g'$ on $R_X$ that $g$ is strictly monotonic.
-3. Find $x_1 = g^{-1}(y)$ by isolating $x_1$ in $y = g(x_1)$. Check that $x_1$ lies in $R_X$ (the range of $X$: the $x$ where $f_X(x) > 0$, [IPSR] 4.1.1).
-4. Insert into $\frac{f_X(x_1)}{|g'(x_1)|}$, and simplify while everything is still in $x_1$.
-5. Express in $y$ with the power rules $(e^a)^b = e^{ab}$, $e^a e^b = e^{a+b}$ and $e^{a\ln b} = b^a$.
-6. Write the answer with "0 otherwise", and compare with the special distributions in 4.2.
+1. Find $R_X$.
+2. Check that $g$ is differentiable and strictly increasing or strictly decreasing on $R_X$ (the sign of $g'$).
+3. Find $R_Y = \{g(x) : x \in R_X\}$. When $g$ is monotone, the ends of $R_X$ give the ends of $R_Y$.
+4. Find the inverse function $h$: set $y = g(x)$, and isolate $x$.
+5. Compute $h'(y)$.
+6. Insert in $f_Y(y) = |h'(y)|\, f_X(h(y))$ for $y \in R_Y$, and write "0 otherwise". Useful rules: $(e^a)^b = e^{ab}$, $e^a e^b = e^{a+b}$ and $e^{a\ln b} = b^a$.
+7. Check: $f_Y(y) \ge 0$ and $\int_{R_Y} f_Y(y)\,dy = 1$.
 
-Example (Afleveringsopgave 7): $f_X(x) = 3x^2$ on $(0, 1)$ and $Y = -\frac{1}{2}\ln X$. Then $R_Y = (0, \infty)$, $g'(x) = -\frac{1}{2x} < 0$, $x_1 = e^{-2y}$, $\frac{3x_1^2}{1/(2x_1)} = 6x_1^3 = 6e^{-6y}$ for $y > 0$, so $Y \sim \text{Exponential}(6)$.
+If step 2 fails, do it by hand with the CDF method: $F_Y(y) = P(g(X) \le y)$ and $f_Y(y) = F_Y'(y)$. Remember the chain rule.
+
+Example (Afleveringsopgave 7): $f_X(x) = 3x^2$ on $(0, 1)$ and $Y = -\frac{1}{2}\ln X$. Then $g'(x) = -\frac{1}{2x} < 0$, $R_Y = (0, \infty)$, $h(y) = e^{-2y}$ and $|h'(y)| = 2e^{-2y}$. So $f_Y(y) = 2e^{-2y} \cdot 3(e^{-2y})^2 = 6e^{-6y}$ for $y > 0$, and $Y \sim \text{Exponential}(6)$.
 
 If $g$ is not monotonic (e.g. $Y = X^2$ or $Y = |X|$ on an interval around 0), use **the CDF method** above. Theorem 4.2 (adding $\frac{f_X(x_i)}{|g'(x_i)|}$ over monotonic pieces) is not in the syllabus. If $R_X$ is not symmetric, e.g. $X$ on $(-1, 2)$ and $Y = X^2$, the event changes with $y$: $F_Y(y) = F_X(\sqrt{y}) - F_X(-\sqrt{y})$ for $0 < y < 1$, but $F_Y(y) = F_X(\sqrt{y})$ for $1 < y < 4$, because all of $(-1, 0]$ is included.
 

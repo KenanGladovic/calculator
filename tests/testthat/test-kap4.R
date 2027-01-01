@@ -106,8 +106,9 @@ test_that("transformation: symbolsk invers, forenkling og parametre som symboler
   expect_match(fy, "\\frac{\\lambda}{2} \\left(y + 1\\right)^{-\\frac{\\lambda}{2} - 1} & y > 0", fixed = TRUE)
   expect_match(fy, "\\text{otherwise}", fixed = TRUE)
   tx <- vapply(r$steps, function(s) s$tex %||% "", "")
-  expect_true(any(grepl("x_1 &= \\frac{\\ln\\left(y + 1\\right)}{2}", tx, fixed = TRUE)))   # isoleringen af x
-  expect_true(any(grepl("\\left(e^{2x} - 1\\right) \\cdot f_X(x)", tx, fixed = TRUE)))  # parentes i LOTUS
+  expect_true(any(grepl("x &= \\frac{\\ln\\left(y + 1\\right)}{2} = h(y)", tx, fixed = TRUE)))   # isoleringen af x
+  lotus <- vapply(r$steps[[length(r$steps)]]$sub$steps, function(s) s$tex %||% "", "")
+  expect_true(any(grepl("\\left(e^{2x} - 1\\right) \\cdot f_X(x)", lotus, fixed = TRUE)))  # parentes i LOTUS
   nt <- paste(unlist(r$notes), collapse = " ")
   expect_match(nt, "\\lambda = 3", fixed = TRUE)                  # testværdien nævnes
   expect_match(nt, "depend on the parameters", fixed = TRUE)          # E[Y] kan være ∞ for nogle λ
@@ -127,44 +128,68 @@ test_that("transformation: symbolsk invers, forenkling og parametre som symboler
   # Uden symboler: samme svar som før, nu også med isoleringen af x
   r4 <- solve_transform("3*exp(-3*x)", 0, Inf, "exp(2*x)")
   expect_match(ans(r4, "f_Y(y)"), "\\frac{3}{2} y^{-\\frac{5}{2}} & y > 1", fixed = TRUE)
-  expect_true(any(grepl("x_1 &= \\frac{\\ln\\left(y\\right)}{2}", vapply(r4$steps, function(s) s$tex %||% "", ""), fixed = TRUE)))
+  expect_true(any(grepl("x &= \\frac{\\ln\\left(y\\right)}{2} = h(y)", vapply(r4$steps, function(s) s$tex %||% "", ""), fixed = TRUE)))
 })
 
-test_that("transformation som i [IPSR] Example 4.9 (Afleveringsopgave 7)", {
+test_that("transformation: trin 1-7 er Kiderlens syv punkter (opsamlingens slide 12, Afleveringsopgave 7)", {
   # f_X(x) = 3x^2 på (0, 1), Y = -1/2 ln X  ->  f_Y(y) = 6e^{-6y} for y > 0, Y ~ Exponential(6)
   r <- solve_transform("3*x^2", 0, 1, "-1/2*log(x)")
   expect_match(ans(r, "f_Y(y)"), "6e^{-6y} & y > 0", fixed = TRUE)
   expect_equal(r$recognized, "exponential")
-  st <- r$steps
-  txt <- vapply(st, function(s) s$text %||% "", "")
-  tx <- vapply(st, function(s) s$tex %||% "", "")
-  pos <- function(pat, v = txt) which(grepl(pat, v, fixed = TRUE))[1]
-  # Bogens rækkefølge: R_Y, g' og monotoni, x_1, indsæt, udtryk i y, fordeling. LOTUS til sidst
-  expect_true(pos("The range") < pos("monoton"))
-  expect_equal(pos("g'(x) &= -\\frac{1}{2x}", tx), pos("monoton"))            # g' vist, før g kaldes aftagende
-  expect_match(txt[pos("Check:")], "f_X(x) > 0", fixed = TRUE)                     # range R_X forklaret
-  expect_match(txt[pos("Check:")], "R_X", fixed = TRUE)                            # bogens ord, ikke "støtte"
-  expect_false(any(grepl("støtte", txt, fixed = TRUE)))
-  expect_false(any(grepl("x₁", txt, fixed = TRUE)))                               # x_1 som formel, ikke x₁ som tekst
-  expect_match(txt[pos("monoton")], "g'(x) < 0", fixed = TRUE)
-  expect_match(txt[pos("monoton")], "Theorem 4.1", fixed = TRUE)
-  expect_true(pos("monoton") < pos("x_1 &=", tx))
-  expect_true(any(grepl("-2y &= \\ln\\left(x_1\\right)", tx, fixed = TRUE)))   # forenklet med det samme
-  expect_true(any(grepl("x_1 &= e^{-2y}", tx, fixed = TRUE)))                  # ikke e^{y/(-1/2)}
-  expect_true(any(grepl("f_X(x_1) = 3x_1^{2}", tx, fixed = TRUE)))              # x_1 ligger i støtten
-  expect_true(any(grepl("\\left|g'(x_1)\\right| = \\frac{1}{2x_1}", tx, fixed = TRUE)))
-  expect_true(any(grepl("= 3x_1^{2} \\cdot 2x_1 = 6x_1^{3}", tx, fixed = TRUE)))
-  expect_true(any(grepl("6\\left(e^{-2y}\\right)^{3} = 6e^{-6y}", tx, fixed = TRUE)))
-  rules <- txt[pos("Expressed in y")]
-  expect_match(rules, "(e^a)^b = e^{ab}", fixed = TRUE)                       # reglen, der faktisk bruges
-  expect_false(grepl("\\ln b} = b^a", rules, fixed = TRUE))                      # e^{a ln b} bruges ikke her
-  expect_match(txt[pos("Compare")], "4.2.2", fixed = TRUE)
-  expect_true(pos("Compare") < pos("LOTUS"))                                  # kontrol til sidst
-  expect_true(any(grepl("E[Y] = \\int_{0}^{1} -\\frac{1}{2}\\ln\\left(x\\right) \\cdot f_X(x)\\,dx = \\frac{1}{6}", tx, fixed = TRUE)))
+  txt <- vapply(r$steps, function(s) s$text %||% "", "")
+  tx <- vapply(r$steps, function(s) s$tex %||% "", "")
+  expect_match(tx[1], "R_X = (0,\\ 1)", fixed = TRUE)                           # 1. R_X
+  expect_match(txt[2], "strictly decreasing", fixed = TRUE)                     # 2. tjek g
+  expect_match(txt[2], "Ugeseddel 6, Theorem 4.1′", fixed = TRUE)
+  expect_match(tx[2], "g'(x) = -\\frac{1}{2x} < 0", fixed = TRUE)
+  expect_match(tx[3], "x \\to 0: &\\quad g(x) \\to \\infty", fixed = TRUE)      # 3. R_Y fra enderne
+  expect_match(tx[3], "R_Y = (0,\\ \\infty)", fixed = TRUE)
+  expect_match(tx[4], "-2y &= \\ln\\left(x\\right)", fixed = TRUE)              # 4. den inverse h
+  expect_match(tx[4], "x &= e^{-2y} = h(y)", fixed = TRUE)
+  expect_match(tx[5], "h'(y) = -2e^{-2y}, \\qquad |h'(y)| = 2e^{-2y}", fixed = TRUE)   # 5. h'(y)
+  expect_match(tx[6], "= 2e^{-2y} \\cdot 3e^{-4y} \\\\ &= 6e^{-6y}", fixed = TRUE)     # 6. indsæt
+  expect_match(tx[6], "\\text{otherwise}", fixed = TRUE)
+  expect_match(txt[6], "(e^a)^b = e^{ab}", fixed = TRUE)                        # reglen, der faktisk bruges
+  expect_match(tx[7], "\\int_{0}^{\\infty} 6e^{-6y}\\,dy = 1", fixed = TRUE)    # 7. gør prøve
+  expect_match(txt[8], "4.2.2", fixed = TRUE)                                   # derefter standardfordelingen
+  # LOTUS er foldet sammen til sidst
+  sub <- r$steps[[length(r$steps)]]$sub
+  expect_match(sub$summary, "LOTUS", fixed = TRUE)
+  expect_true(any(grepl("E[Y] = \\int_{0}^{1} -\\frac{1}{2}\\ln\\left(x\\right) \\cdot f_X(x)\\,dx = \\frac{1}{6}",
+                        vapply(sub$steps, function(s) s$tex %||% "", ""), fixed = TRUE)))
   expect_equal(ans(r, "E[Y]"), 1 / 6, tolerance = 1e-8)
   expect_equal(ans(r, "Var"), 1 / 36, tolerance = 1e-8)
   expect_equal(to_tex("-1/2*log(x)"), "-\\frac{1}{2}\\ln\\left(x\\right)")
   expect_equal(to_tex("2*x"), "2x")
+  # R-koden kan køres, og prøven giver 1
+  e <- new.env(parent = globalenv())
+  out <- lapply(r$code, function(l) eval(parse(text = l), e))
+  expect_equal(out[[length(out)]], 1, tolerance = 1e-6)
+  expect_equal(e$fY(0.5), 6 * exp(-3), tolerance = 1e-10)
+})
+
+test_that("transformation: samme syv punkter for voksende g, med parameter og for ikke-monoton g", {
+  tx <- function(r) vapply(r$steps, function(s) s$tex %||% "", "")
+  tt <- tx(solve_transform("3*exp(-3*x)", 0, Inf, "exp(2*x)"))
+  expect_match(tt[5], "|h'(y)| = h'(y) = \\frac{1}{2y}", fixed = TRUE)          # voksende: intet fortegnsskift
+  expect_match(tt[7], "= 1", fixed = TRUE)
+  r <- solve_transform("lambda*exp(-lambda*x)", 0, Inf, "exp(2*x) - 1")         # testværdien skubber ikke numrene
+  expect_match(tx(r)[1], "R_X = ", fixed = TRUE)
+  expect_match(r$code[1], "lambda <- 3", fixed = TRUE)
+  expect_match(tx(solve_transform("exp(-x^2/2)/sqrt(2*pi)", -Inf, Inf, "x^3"))[2], "\\ge 0", fixed = TRUE)   # g'(0) = 0
+  tt <- tx(solve_transform("exp(-x^2/2)/sqrt(2*pi)", -Inf, Inf, "x^2"))         # CDF-metoden i trin 4-6
+  expect_match(tt[2], "(-\\infty,\\ 0) \\text{ and } (0,\\ \\infty)", fixed = TRUE)
+  expect_match(tt[4], "F_Y(y) = P(g(X) \\le y)", fixed = TRUE)
+  expect_match(tt[5], "f_Y(y) = F_Y'(y)", fixed = TRUE)
+  expect_match(tt[7], "= 1", fixed = TRUE)
+})
+
+test_that("par_sum og half_as_sqrt", {
+  expect_equal(par_sum("y + 1"), "\\left(y + 1\\right)")
+  expect_equal(par_sum("e^{y + 1}"), "e^{y + 1}")
+  expect_equal(par_sum("\\left(y - 1\\right)^{-2}"), "\\left(y - 1\\right)^{-2}")
+  expect_equal(half_as_sqrt("{y}^{\\frac{1}{2}}"), "\\sqrt{y}")
+  expect_equal(half_as_sqrt("{y}^{-\\frac{1}{3}}"), "{y}^{-\\frac{1}{3}}")
 })
 
 test_that("egen tæthed: CDF som input, betingelser og symbolske parametre", {
@@ -231,13 +256,13 @@ test_that("kap. 4: f_Y som polynomium samles, og en sum står i parentes (Vinter
 })
 
 test_that("transformation: ikke-monoton g løses med CDF-metoden (Theorem 4.2 er ikke pensum)", {
-  txt <- function(r) paste(vapply(r$steps, function(s) paste(s$text, s$tex), ""), collapse = "\n")
+  txt <- function(r) paste(vapply(r$steps, function(s) paste(s$text %||% "", s$tex %||% ""), ""), collapse = "\n")
   # Y = X² med X ~ Uniform(-1, 1): F_Y(y) = F_X(√y) − F_X(−√y), f_Y(y) = 1/(2√y)
   r <- solve_transform("1/2", -1, 1, "x^2", "", y0 = 0.25)
   t <- txt(r)
   expect_match(t, "CDF method", fixed = TRUE)
   expect_no_match(t, "Theorem 4.2", fixed = TRUE)
-  expect_match(t, "F_Y(y) = P(Y \\le y) = P(g(X) \\le y)", fixed = TRUE)
+  expect_match(t, "F_Y(y) = P(g(X) \\le y)", fixed = TRUE)
   expect_match(t, "F_X\\left(\\sqrt{y}\\right) - F_X\\left(-\\sqrt{y}\\right)", fixed = TRUE)
   expect_equal(ans(r, "f_Y(0.25)"), 1, tolerance = 1e-6)
   expect_true(any(grepl("FY <- function(y)", r$code, fixed = TRUE)))

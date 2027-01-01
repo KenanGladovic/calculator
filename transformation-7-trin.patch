@@ -1,0 +1,583 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index b7e22ac..c098db5 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -59,6 +59,7 @@ Kenan lagde 24.11.2026 Kiderlens R-filer fra forelæsningerne og transskriberede
+ | Emne | Sådan gør Kiderlen | I værktøjet |
+ |---|---|---|
+ | Regression | `h_beta1 = cov(x, y) / var(x)`, `h_beta0 = mean(y) - h_beta1 * mean(x)`, r² = `cor(x, y)^2` | R-koden og trinnet for hældningen (s_xy/s_xx = cov(x, y)/var(x)), noten med tabellen var/cov/cor og de fire r²-eksempler |
++| Transformation | Syv punkter (opsamlingens slide 12): R_X, tjek g, R_Y, h, h'(y), \|h'(y)\| f_X(h(y)), gør prøve. Ikke-monoton g: CDF-metoden i hånden | Trin 1–7 på siden Transformation Y = g(X) har samme numre |
+ | Monte Carlo | `X = runif(N, 0, 1)`, `Y = exp(X^2)`, `mean(Y)`. En sandsynlighed som `mean(X > 30)` | Simulering: X simuleres, `Y <- g(X)`, `mean(Y)` (store bogstaver) |
+ | Matrixpotens | `library(expm)`, `P %^% n`, `pi0 %*% (P %^% n)` med parentes. `P^2` og `P * P` er indgangsvise | Markovkæder: `pn_code()` og `library(expm)` øverst i koden |
+ | Stationær fordeling | A med søjlerne fra P minus 1 på diagonalen og en række 1-taller, `solve(A, b)`, prøve med `pi %*% P`, `1/pi` | `markov_stationary_code()` skriver A ud med tal (Ugeseddel 14, Eksempel 11.15) |
+diff --git a/R/mod_kap3_4.R b/R/mod_kap3_4.R
+index 2c7ff84..d6aa8d2 100644
+--- a/R/mod_kap3_4.R
++++ b/R/mod_kap3_4.R
+@@ -339,7 +339,7 @@ mod_transform_ui <- function(id) {
+       input_hint
+     ),
+     note_ids = c("transformation", "kont-middel"),
+-    intro = "For problems of the type \"Let \\(X \\sim \\text{Exponential}(3)\\) and \\(Y = e^{2X}\\). Find \\(f_Y(y)\\)\". Gives \\(f_Y(y)\\) as a final expression with \"0 otherwise\", the range, \\(F_Y(y)\\), and whether \\(Y\\) has a known special distribution. Non-monotone g, such as x² and |x|, are split up automatically. If it rounds up (ceiling(x)), Y is discrete: then the PMF is shown, and whether Y is geometric."
++    intro = "For problems of the type \"Let \\(X \\sim \\text{Exponential}(3)\\) and \\(Y = e^{2X}\\). Find \\(f_Y(y)\\)\". Steps 1–7 follow the seven points on Kiderlen's slide. Gives \\(f_Y(y)\\) as a final expression with \"0 otherwise\", the range, \\(F_Y(y)\\), and whether \\(Y\\) has a known special distribution. Non-monotone g, such as x² and |x|, are split up automatically. If it rounds up (ceiling(x)), Y is discrete: then the PMF is shown, and whether Y is geometric."
+   )
+ }
+ 
+diff --git a/R/solvers_kap4_transformation.R b/R/solvers_kap4_transformation.R
+index 1499eee..642b49b 100644
+--- a/R/solvers_kap4_transformation.R
++++ b/R/solvers_kap4_transformation.R
+@@ -1,7 +1,7 @@
+ # Kapitel 4: transformation Y = g(X) -----------------------------------------------------------
+ #
+-# g deles op i monotone stykker. På hvert stykke findes den inverse h (numerisk, eller
+-# symbolsk hvis den er givet), og f_Y(y) = Σ f_X(h(y)) / |g'(h(y))|. Resultatet tilpasses
++# g deles op i monotone stykker. På hvert stykke findes den inverse h (symbolsk, når x kan
++# isoleres, ellers numerisk), og f_Y(y) = Σ f_X(h(y)) / |g'(h(y))|. Resultatet tilpasses
+ # derefter en pæn lukket form og sammenlignes med standardfordelingerne.
+ 
+ # g'(x): symbolsk med D() hvis muligt, ellers numerisk
+@@ -49,6 +49,19 @@ sqrt_power <- function(e) {
+   as.call(lapply(as.list(e), sqrt_power))
+ }
+ 
++# Parentes om et TeX-udtryk, der er en sum på yderste niveau: y + 1, men ikke e^{y + 1} eller (y + 1)^2
++par_sum <- function(tex) {
++  ch <- strsplit(tex, "")[[1]]
++  depth <- cumsum((ch %in% c("{", "(")) - (ch %in% c("}", ")")))
++  pos <- as.integer(gregexpr(" [+-] ", tex)[[1]])
++  if (pos[1] > 0 && any(depth[pos] == 0)) sprintf("\\left(%s\\right)", tex) else tex
++}
++
++# {y}^{1/2} vist som √y i trinnene (kun visning)
++half_as_sqrt <- function(tex) {
++  gsub("\\{([^{}]*)\\}\\^\\{(\\\\left\\()?\\\\frac\\{1\\}\\{2\\}(\\\\right\\))?\\}", "\\\\sqrt{\\1}", tex)
++}
++
+ # CDF-metoden for en ikke-monoton g ([IPSR] 4.1.3): F_Y(y) = P(g(X) <= y) skrevet med F_X i x_i(y) = g^{-1}(y),
+ # ét udtryk pr. del af R_Y (hvor de samme stykker er "delvist" med), og f_Y(y) = F_Y'(y) med kædereglen.
+ # Stykkerne er monotone; inv_on(pc, y) giver x_i(y) numerisk, hs de symbolske inverse, dtex skriver x_i'(y) pænt.
+@@ -104,10 +117,10 @@ cdf_method_steps <- function(pieces, hs, lo, hi, ylo, yhi, inv_on, dtex) {
+     else sprintf("%s = \\begin{cases} %s \\end{cases}", lhs,
+                  paste(sprintf("%s, & %s", vals, conds), collapse = " \\\\ "))
+   list(
+-    step(sprintf("Write \\(\\{g(X) \\le y\\}\\) as an event for \\(X\\). For \\(y \\in R_Y\\)%s:",
++    step(sprintf("Find \\(F_Y(y)\\): solve \\(g(X) \\le y\\) for \\(X\\), and write the probability with \\(F_X\\)%s:",
+                  if (one_case) "" else ", the event changes where a piece is either fully included or not included at all"),
+          show("F_Y(y) = P(g(X) \\le y)", cases_F)),
+-    step("Differentiate with the chain rule, \\(\\frac{d}{dy} F_X(x_i(y)) = f_X(x_i(y))\\, x_i'(y)\\):",
++    step("Differentiate \\(F_Y\\). Remember the chain rule, \\(\\frac{d}{dy} F_X(x_i(y)) = f_X(x_i(y))\\, x_i'(y)\\):",
+          show("f_Y(y) = F_Y'(y)", cases_f)))
+ }
+ 
+@@ -124,12 +137,13 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
+   gtex <- to_tex(gl)
+   # Parentes om g i LOTUS, når g er en sum: (e^{2x} - 1) · f_X(x), ikke e^{2x} - 1 · f_X(x)
+   gtex_f <- if (is_fn(strip_paren(gl), "+") || is_fn(strip_paren(gl), "-")) paste0("\\left(", gtex, "\\right)") else gtex
+-  steps <- c(consts_step(consts), dens$steps)
++  # Kun c-trinnet står før de syv punkter. Testværdierne for λ, θ … hører til LOTUS, hvor de bruges
++  steps <- dens$steps
+   EY <- integ_or_inf(function(x) g(x) * f(x), lo, hi)
+   EY2 <- integ_or_inf(function(x) g(x)^2 * f(x), lo, hi)
+   VY <- if (is.finite(EY) && is.finite(EY2)) EY2 - EY^2 else Inf
+   lotus_steps <- list(
+-    step(paste("Optional check with LOTUS (does not require the distribution of \\(Y\\))", book_ref("kont_forv")) |> paste0(":"),
++    step(paste0("LOTUS ", book_ref("kont_forv"), ":"),
+          tpl("E[Y] = \\int_{`lo`}^{`hi`} `g` \\cdot f_X(x)\\,dx = `v`", lo = B[1], hi = B[2], g = gtex_f,
+              v = val_tex(EY))),
+     step(NULL, tpl("E[Y^2] = \\int g(x)^2 f_X(x)\\,dx = `a`, \\quad \\operatorname{Var}(Y) = E[Y^2] - E[Y]^2 = `a` - \\left(`b`\\right)^2 = `v`",
+@@ -137,7 +151,8 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
+   )
+   answers <- list(answer("E[Y]", EY), answer("\\operatorname{Var}(Y)", VY))
+   fdef <- if (is.null(dens$cval)) f_expr else sprintf("(function(c) %s)(%s)", f_expr, rnum(dens$cval))
+-  code <- c(sprintf("f <- function(x) %s   # on [%s, %s]", fdef, rnum(lo), rnum(hi)),
++  code <- c(if (length(consts)) sprintf("%s <- %s   # test value", names(consts), rnum(unlist(consts))),
++            sprintf("f <- function(x) %s   # on [%s, %s]", fdef, rnum(lo), rnum(hi)),
+             sprintf("g <- function(x) %s", g_expr),
+             sprintf("integrate(function(x) g(x) * f(x), %s, %s)$value   # E[Y]", rnum(lo), rnum(hi)))
+ 
+@@ -183,49 +198,26 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
+     s
+   }, numeric(1))
+ 
+-  # Mellemregningerne følger [IPSR] Example 4.9 (Theorem 4.1 i [IPSR], Theorem 4.1′ på Ugeseddel 6):
+-  # 1. R_Y, 2. g' og monotoni, 3. x_1 = g^{-1}(y), 4. f_X(x_1)/|g'(x_1)| i x_1, 5. udtrykt i y,
+-  # 6. resultat med "0 ellers" og standardfordeling. LOTUS kommer til sidst som valgfri kontrol.
++  # Mellemregningerne følger Kiderlens syv punkter fra opsamlingen (slide 12, Theorem 4.1′ på Ugeseddel 6), så
++  # trinnenes numre er slidets: 1. R_X, 2. tjek g, 3. R_Y, 4. den inverse h, 5. h'(y), 6. indsæt, 7. gør prøve.
++  # Er g ikke monoton, er 4-6 CDF-metoden ("gør det i hånden"). Bagefter: kendt fordeling, F_Y og LOTUS (foldet sammen)
+   one <- length(pieces) == 1
+   ref <- book_ref("transformation")
+   supp_tex <- sprintf("(%s,\\ %s)", fmt(lo), fmt(hi))
+   ry_tex <- sprintf("(%s,\\ %s)", fmt(ylo), fmt(yhi))
+   fl <- str2lang(f_expr)
+-  cval <- if (!is.null(dens$cval)) snap(dens$cval)
+-  x1 <- as.symbol("x_1")
+-  # Fortegn af et udtryk i variablen v på punkterne pts (bruges til |g'| og til at tjekke monotoni)
++  # Fortegn af et udtryk i variablen v på punkterne pts (bruges til |h'| og til at tjekke monotoni)
+   sgn_at <- function(v, pts) function(e) {
+     vals <- tryCatch(suppressWarnings(eval(e, list2env(c(setNames(list(pts), v), consts), parent = baseenv()))),
+                      error = function(err) NA)
+     if (length(vals) == 1) vals <- rep(vals, length(pts))
+     if (any(!is.finite(vals))) NA else if (all(vals > 0)) 1 else if (all(vals < 0)) -1 else NA
+   }
++  sgn_y <- sgn_at("y", y_pts(ylo, yhi))
+   pretty_tex <- function(e, v, sgn) tryCatch(with_var(v, ms_tex(ms_of(e, sgn))), error = function(err) to_tex(e))
++  add <- function(...) steps <<- c(steps, list(step(...)))
+ 
+-  # 1. Værdimængden
+-  # Teksten i trinnene bruger \( \), så symbolerne vises som formler (KaTeX), ikke som x₁ og |g'(x₁)|
+-  steps <- c(steps, list(step(sprintf("The range \\(R_Y\\): \\(X\\) lies in \\(R_X = %s\\), so \\(Y = g(X)\\) lies in \\(R_Y = %s\\) %s.", supp_tex, ry_tex, ref),
+-                              sprintf("R_Y = g\\big(%s\\big) = %s", supp_tex, ry_tex))))
+-
+-  # 2. g' og monotoni. Fortegnet af g' afgør, om g er voksende eller aftagende
+-  dg_tex <- if (!is.null(D1$expr)) pretty_tex(D1$expr, "x", sgn_at("x", y_pts(lo, hi)))
+-  if (one) {
+-    incr <- pieces[[1]]$incr
+-    steps <- c(steps, list(step(sprintf(
+-      "Check monotonicity: for \\(x \\in R_X = %s\\), \\(g'(x) %s 0\\), so \\(g\\) is strictly %s and differentiable. Therefore the transformation theorem applies %s %s:",
+-      supp_tex, if (incr) ">" else "<", if (incr) "increasing" else "decreasing", sheet_ref("thm41"), ref),
+-      paste0("\\begin{aligned} g'(x) &= ", if (!is.null(dg_tex)) dg_tex else "\\text{found numerically}",
+-             " \\\\ f_Y(y) &= \\begin{cases} \\dfrac{f_X(x_1)}{\\left|g'(x_1)\\right|}, & \\text{where } g(x_1) = y \\\\ 0, & \\text{if } g(x) = y \\text{ has no solution} \\end{cases} \\end{aligned}"))))
+-  } else {
+-    # Ikke monoton: Theorem 4.2 (sum over monotone stykker) er ikke pensum, så CDF-metoden bruges (Kenan, 28.12.2026)
+-    steps <- c(steps, list(step(sprintf(
+-      "Check monotonicity: \\(g'(x)\\) changes sign on \\(R_X = %s\\), so \\(g\\) is not monotone, and Theorem 4.1 cannot be used directly. Use the CDF method %s: find \\(F_Y(y) = P(g(X) \\le y)\\) as a probability for \\(X\\), and differentiate. \\(g\\) is monotone on each of the pieces %s:",
+-      supp_tex, ref, paste(vapply(pieces, function(p) sprintf("\\((%s, %s)\\)", fmt(p$a), fmt(p$b)), ""), collapse = ", ")),
+-      paste0(if (!is.null(dg_tex)) paste0("g'(x) = ", dg_tex, ", \\qquad ") else "",
+-             "F_Y(y) = P(Y \\le y) = P(g(X) \\le y), \\qquad f_Y(y) = F_Y'(y)"))))
+-  }
+-
+-  # 3. Den inverse: given af brugeren, ellers fundet symbolsk ved at isolere x_1 i y = g(x_1)
++  # Den inverse: given af brugeren, ellers fundet symbolsk ved at isolere x i y = g(x)
+   hs <- NULL
+   inv_eqs <- NULL
+   if (nzchar(trimws(h_expr))) {
+@@ -239,7 +231,7 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
+     tryCatch(D(hl, "y"), error = function(e) stop("Cannot differentiate h(y) symbolically. Use only +, -, *, /, ^, exp, log and sqrt.", call. = FALSE))
+     if (one) hs <- list(hl)
+   } else {
+-    cands <- tryCatch(sym_inverse(do.call(substitute, list(gl, list(x = x1))), v = "x_1"), error = function(e) list())
++    cands <- tryCatch(sym_inverse(gl), error = function(e) list())
+     picked <- lapply(pieces, function(pc) pick_inverse(cands, g, pc, consts))
+     if (length(cands) && !any(vapply(picked, is.null, logical(1)))) {
+       hs <- lapply(picked, `[[`, "h")
+@@ -247,125 +239,130 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
+     }
+   }
+ 
++  # f_Y symbolsk. En stykvis tæthed med betingelser, fx (x <= 0)*(x + 1), og stykker med hver sin del af R_Y
++  # kan ikke samles i ét udtryk: så findes formen numerisk
+   sym <- NULL
+-  y_ok <- function(ex) tryCatch({
+-    yp <- y_pts(ylo, yhi)
+-    a <- eval(ex, list2env(c(list(y = yp), consts), parent = baseenv()))
+-    if (length(a) == 1) a <- rep(a, length(yp))
+-    b <- fY(yp)
+-    all(is.finite(a)) && max(abs(a - b)) <= 1e-6 * max(1, abs(b))
+-  }, error = function(e) FALSE)
++  rules <- character()
++  same_range <- all(vapply(pieces, function(p) isTRUE(all.equal(c(p$ylo, p$yhi), c(ylo, yhi))), logical(1)))
++  if (!is.null(hs) && same_range && !grepl("[<>]", f_expr)) {
++    SYMV$rules <- character()
++    sym <- tryCatch(sym_fY(fl, hs, consts, ylo, yhi, fY, dens$cval), error = function(e) NULL)
++    rules <- SYMV$rules
++  }
++  cf <- if (!length(consts)) tryCatch(fit_closed_form(fY, ylo, yhi, "y"), error = function(e) NULL)
++  rec <- if (!length(consts) && is.finite(VY)) tryCatch(recognize_density(fY, ylo, yhi, EY, VY, "y"), error = function(e) NULL)
++  body_tex <- if (!is.null(sym)) sym$tex else if (!is.null(cf)) cf$tex
++  fY_tex <- if (!is.null(body_tex)) pdf_cases(body_tex, ylo, yhi, "y")
++  FY_tex <- if (!is.null(rec)) rec$F_tex else if (!is.null(cf)) cf$F_tex
+ 
+-  if (!is.null(hs) && one) {
+-    h1 <- hs[[1]]
+-    h1_tex <- to_tex(h1)
+-    steps <- c(steps, list(step(
+-      if (!is.null(inv_eqs)) "Find \\(x_1 = g^{-1}(y)\\): isolate \\(x_1\\) in \\(y = g(x_1)\\), one step at a time:" else "The inverse, as you have written it:",
+-      if (!is.null(inv_eqs)) inverse_tex(inv_eqs) else paste0("x_1 = ", h1_tex))))
+-    f1 <- do.call(substitute, list(fl, c(list(x = x1), if (!is.null(cval)) list(c = cval))))
+-    sx1 <- sgn_at("x_1", y_pts(lo, hi))
+-    steps <- c(steps, list(step(sprintf(
+-      "Check: \\(y \\in %s\\) gives \\(x_1 \\in %s = R_X\\), i.e. the range of \\(X\\): the \\(x\\) where \\(f_X(x) > 0\\) ([IPSR] 4.1.1). Therefore the part of \\(f_X\\) that is not 0 is used:",
+-      ry_tex, supp_tex),
+-                                paste0("f_X(x_1) = ", pretty_tex(f1, "x_1", sx1)))))
+-    code <- c(code, sprintf("h <- function(y) %s   # x_1 = g^{-1}(y)", paste(deparse(h1), collapse = "")),
+-              sprintf("dg <- D(quote(%s), \"x\")", g_expr),
+-              "fY <- function(y) f(h(y)) / abs(eval(dg, list(x = h(y))))   # Theorem 4.1′ (Ugeseddel 6)")
++  # 1. R_X
++  add(paste0("Find \\(R_X\\), the \\(x\\) where \\(f_X(x) > 0\\):"), sprintf("R_X = %s", supp_tex))
+ 
+-    # 4. Sæt ind: f_X(x_1) / |g'(x_1)|, stadig i x_1
+-    q <- NULL
+-    if (!is.null(D1$expr)) {
+-      dg1 <- do.call(substitute, list(D1$expr, list(x = x1)))
+-      s <- sx1(dg1)
+-      if (!is.na(s)) q <- tryCatch(with_var("x_1", {
+-        mf <- ms_of(f1, sx1)
+-        md <- ms_of(dg1, sx1)
+-        if (s < 0) md <- ms_neg(md)
+-        list(mf = mf, md = md, mq = ms_mul(mf, ms_inv(md)), s = s)
+-      }), error = function(e) NULL)
+-    }
+-    if (!is.null(q)) {
+-      with_var("x_1", {
+-        abs_tex <- ms_tex(q$md)
+-        fx_tex <- ms_tex(q$mf)
+-        q_tex <- ms_tex(q$mq)
+-        mid <- if (length(q$md) == 1 && length(q$mf) == 1 && fx_tex != "1") paste(fx_tex, "\\cdot", ms_tex(ms_inv(q$md)))
+-        q_expr <- ms_expr(q$mq)
+-      })
+-      chain <- unique(c(sprintf("\\frac{%s}{%s}", fx_tex, abs_tex), mid, q_tex))
+-      steps <- c(steps, list(
+-        step(sprintf("Insert. Since \\(g'(x_1) %s 0\\), \\(\\left|g'(x_1)\\right| = %sg'(x_1)\\):",
+-                     if (q$s > 0) ">" else "<", if (q$s > 0) "" else "-"),
+-             paste0("\\left|g'(x_1)\\right| = ", abs_tex)),
+-        step("Divide by \\(\\left|g'(x_1)\\right|\\), and keep everything in \\(x_1\\) for now:",
+-             paste0("f_Y(y) = \\frac{f_X(x_1)}{\\left|g'(x_1)\\right|} = ", paste(chain, collapse = " = ")))))
++  # 2. Tjek g. Fortegnet af g' afgør, om g er voksende eller aftagende
++  dg_tex <- if (!is.null(D1$expr)) pretty_tex(D1$expr, "x", sgn_at("x", y_pts(lo, hi))) 
++  if (one) {
++    incr <- pieces[[1]]$incr
++    # g' kan være 0 i x = 0 (fx x^3), og g er stadig strengt monoton
++    flat <- lo < 0 && hi > 0 && isTRUE(abs(D1$f(0)) < 1e-12)
++    add(sprintf("Check \\(g\\): it is differentiable and strictly %s on \\(R_X\\)%s, so the transformation theorem can be used %s:",
++                if (incr) "increasing" else "decreasing", if (flat) " (\\(g'(x) = 0\\) only at \\(x = 0\\))" else "",
++                sheet_ref("thm41")),
++        sprintf("g'(x)%s %s 0 \\quad \\text{for } x \\in %s", if (!is.null(dg_tex)) paste(" =", dg_tex) else "",
++                if (incr) (if (flat) "\\ge" else ">") else if (flat) "\\le" else "<", supp_tex))
++  } else {
++    # Enderne er R_X's egne (fx -∞), ikke de afskårne L og H
++    cut_tex <- vapply(c(lo, vapply(pieces[-1], `[[`, 0, "a"), hi), fmt, "")
++    # Theorem 4.2 (sum over monotone stykker) er ikke pensum, så CDF-metoden bruges (Kenan, 28.12.2026)
++    add(sprintf("Check \\(g\\): \\(g'(x)\\) changes sign on \\(R_X\\), so \\(g\\) is not monotone, and the transformation theorem cannot be used. Do it by hand with the CDF method %s:", ref),
++        sprintf("%s\\text{monotone only on each of } %s", if (!is.null(dg_tex)) sprintf("g'(x) = %s, \\qquad ", dg_tex) else "",
++                paste(sprintf("(%s,\\ %s)", cut_tex[-length(cut_tex)], cut_tex[-1]), collapse = " \\text{ and } ")))
++  }
+ 
+-      # 5. Udtryk i y: sæt x_1 = g^{-1}(y) ind og forenkl. Nævn kun de potensregler, der blev brugt
+-      SYMV$rules <- character()
+-      ey <- do.call(substitute, list(q_expr, list(x_1 = call("(", h1))))
+-      my <- tryCatch(with_var("y", ms_of(ey, sgn_at("y", y_pts(ylo, yhi)))), error = function(e) NULL)
+-      rules <- SYMV$rules
+-      if (!is.null(my) && y_ok(ms_expr(my))) {
+-        y_tex0 <- ms_tex(my)
+-        my <- with_var("y", ms_collect_poly(my, sgn_at("y", y_pts(ylo, yhi))))
+-        y_tex <- ms_tex(my)
+-        chain_y <- if (y_tex0 != y_tex) paste(y_tex0, "=", y_tex) else y_tex
+-        sub_tex <- gsub("x_1", paste0("\\left(", h1_tex, "\\right)"), q_tex, fixed = TRUE)
+-        rt <- rules_text(rules)
+-        steps <- c(steps, list(step(
+-          paste0("Expressed in y: put \\(x_1 =", h1_tex, "\\)", if (nzchar(rt)) paste0(", and use", rt) else "", ":"),
+-          paste0("f_Y(y) = ", if (sub_tex != y_tex0) paste0(sub_tex, " = ") else "", chain_y))))
+-        sym <- list(tex = y_tex, expr = ms_expr(my))
+-      }
++  # 3. R_Y fra enderne af R_X
++  if (one) {
++    ends <- if (incr) c(ylo, yhi) else c(yhi, ylo)
++    add("Find \\(R_Y\\). \\(g\\) is strictly monotone, so the ends of \\(R_X\\) give the ends of \\(R_Y\\):",
++        tpl("\\begin{aligned} x \\to `a`: &\\quad g(x) \\to `ga` \\\\ x \\to `b`: &\\quad g(x) \\to `gb` \\end{aligned} \\qquad \\Rightarrow \\qquad R_Y = `r`",
++            a = lo, b = hi, ga = ends[1], gb = ends[2], r = ry_tex))
++  } else {
++    add("Find \\(R_Y\\), all the values \\(g(x)\\) takes on \\(R_X\\):", sprintf("R_Y = \\{g(x) : x \\in R_X\\} = %s", ry_tex))
++  }
++
++  no_inverse <- "\\(x\\) could not be isolated automatically in \\(y = g(x)\\), so the values are found numerically. You can write the inverse in the field \"Inverse\"."
++  rt <- rules_text(rules)
++  use_rt <- if (nzchar(rt)) paste0(" Simplify with ", rt, ".") else ""
++  rows <- character()
++  if (one && !is.null(hs)) {
++    h1 <- hs[[1]]
++    h1_tex <- to_tex(h1)
++    # 4. Den inverse
++    add(if (!is.null(inv_eqs)) "Find the inverse function \\(h\\): set \\(y = g(x)\\), and isolate \\(x\\):" else "The inverse function \\(h\\), as you have written it:",
++        if (!is.null(inv_eqs)) sub(" \\end{aligned}", " = h(y) \\end{aligned}", half_as_sqrt(inverse_tex(inv_eqs)), fixed = TRUE)
++        else paste0("h(y) = ", h1_tex))
++    # 5. h'(y) og |h'(y)|. Fortegnet er det samme som for g'
++    dh <- D(h1, "y")
++    dh_tex <- pretty_tex(dh, "y", sgn_y)
++    abs_h <- if (incr) dh else call("-", call("(", dh))
++    abs_tex <- pretty_tex(abs_h, "y", sgn_y)
++    add(sprintf("Compute \\(h'(y)\\). It is %s, so \\(|h'(y)| = %sh'(y)\\):", if (incr) "positive" else "negative", if (incr) "" else "-"),
++        half_as_sqrt(if (incr) sprintf("|h'(y)| = h'(y) = %s", dh_tex)
++                     else sprintf("h'(y) = %s, \\qquad |h'(y)| = %s", dh_tex, abs_tex)))
++    # 6. Indsæt: |h'(y)| · f_X(h(y)), først med h(y) sat ind, så forenklet
++    if (!is.null(sym)) {
++      fh <- do.call(substitute, list(fl, c(list(x = call("(", h1)), if (!is.null(dens$cval)) list(c = snap(dens$cval)))))
++      prod_row <- function(tex) if (abs_tex == "1") tex else sprintf("%s \\cdot %s", par_sum(abs_tex), par_sum(tex))
++      rows <- unique(half_as_sqrt(c(prod_row(to_tex(fh)), prod_row(pretty_tex(fh, "y", sgn_y)), sym$tex)))
+     }
++    rows <- c("\\left|h'(y)\\right| \\cdot f_X\\big(h(y)\\big)", rows)
++    txt6 <- paste0("Insert in the formula \\(f_Y(y) = |h'(y)|\\, f_X(h(y))\\) for \\(y \\in R_Y\\)",
++                   if (is.finite(ylo) || is.finite(yhi)) ", and write \"0 otherwise\"", ".", use_rt)
++    code <- c(code, sprintf("h <- function(y) %s   # the inverse of g", paste(deparse(h1), collapse = "")),
++              sprintf("dh <- D(quote(%s), \"y\")   # h'(y)", paste(deparse(h1), collapse = "")),
++              "fY <- function(y) abs(eval(dh, list(y = y))) * f(h(y))   # Theorem 4.1′ (Ugeseddel 6)")
+   } else if (!is.null(hs)) {
+-    # Ikke monoton: CDF-metoden. x_i = g^{-1}(y) på stykke i, F_Y(y) skrevet med F_X, og f_Y = F_Y'
+-    steps <- c(steps, list(step("Find \\(x_i = g^{-1}(y)\\) on each piece (isolate \\(x\\) in \\(y = g(x)\\)):",
+-      paste(vapply(seq_along(hs), function(i) sprintf("x_{%d} = %s", i, to_tex(sqrt_power(hs[[i]]))), ""),
+-            collapse = ", \\quad "))))
+-    steps <- c(steps, cdf_method_steps(pieces, hs, lo, hi, ylo, yhi, inv_on,
+-                                       function(e) pretty_tex(e, "y", sgn_at("y", y_pts(ylo, yhi)))))
+-    same_range <- all(vapply(pieces, function(p) isTRUE(all.equal(c(p$ylo, p$yhi), c(ylo, yhi))), logical(1)))
+-    # En stykvis tæthed med betingelser, fx (x <= 0)*(x + 1), kan ikke forenkles symbolsk: så findes formen numerisk
+-    if (same_range && !grepl("[<>]", f_expr)) {
+-      SYMV$rules <- character()
+-      sym <- tryCatch(sym_fY(fl, hs, consts, ylo, yhi, fY, dens$cval), error = function(e) NULL)
+-      rt <- rules_text(SYMV$rules)
+-      if (!is.null(sym)) {
+-        steps <- c(steps, list(step(paste0("Insert \\(f_X\\) and add", if (nzchar(rt)) paste0(" (use ", rt, ")") else "", ":"),
+-                                    paste0("f_Y(y) = ", sym$tex))))
+-      }
+-    }
++    # 4.-6. CDF-metoden: F_Y(y) skrevet med F_X, og f_Y = F_Y'
++    steps <- c(steps, cdf_method_steps(pieces, hs, lo, hi, ylo, yhi, inv_on, function(e) pretty_tex(e, "y", sgn_y)))
++    if (!is.null(sym)) rows <- sym$tex
++    txt6 <- paste0("Insert \\(f_X\\), and write \"0 otherwise\" for \\(y \\notin R_Y\\).", use_rt)
+     code <- c(code, sprintf("FY <- function(y) integrate(function(x) f(x) * (g(x) <= y), %s, %s)$value   # F_Y(y) = P(g(X) <= y)",
+                             rnum(lo), rnum(hi)))
+   } else {
+-    code <- c(code, "# f_Y(y) = f(x_1) / |g'(x_1)|, where g(x_1) = y (x_1 is found numerically with uniroot)")
++    add(no_inverse)
++    txt6 <- "The result:"
++    code <- c(code, "# f_Y(y) = f(x) / |g'(x)|, where g(x) = y (x is found numerically with uniroot)")
+   }
+-
+-  # 6. Resultat og standardfordeling
+-  cf <- if (!length(consts)) tryCatch(fit_closed_form(fY, ylo, yhi, "y"), error = function(e) NULL)
+-  rec <- if (!length(consts) && is.finite(VY)) tryCatch(recognize_density(fY, ylo, yhi, EY, VY, "y"), error = function(e) NULL)
+-  fY_tex <- if (!is.null(sym)) pdf_cases(sym$tex, ylo, yhi, "y") else if (!is.null(cf)) pdf_cases(cf$tex, ylo, yhi, "y")
+   if (!is.null(fY_tex)) {
+-    steps <- c(steps, list(step("Result. For \\(y \\notin R_Y\\), \\(g(x) = y\\) has no solution, so \\(f_Y(y) = 0\\) there (Ugeseddel 6, Theorem 4.1′). Write \"0 otherwise\":",
+-                                paste0("f_Y(y) = ", fY_tex))))
+-    if (!is.null(sym)) code <- c(code, sprintf("fY_formula <- function(y) %s   # same as fY on R_Y", paste(deparse(sym$expr), collapse = "")))
++    chain <- if (length(rows)) paste0("f_Y(y) &= ", paste(rows, collapse = " \\\\ &= "), " \\\\[6pt] ") else ""
++    # Er R_Y hele R, er der intet "0 otherwise", og sidste linje i kæden er svaret
++    full <- length(rows) && identical(fY_tex, body_tex)
++    add(txt6, if (full) sprintf("\\begin{aligned} f_Y(y) &= %s \\end{aligned}", paste(rows, collapse = " \\\\ &= "))
++              else sprintf("\\begin{aligned} %sf_Y(y) &= %s \\end{aligned}", chain, fY_tex))
++    if (!is.null(sym)) code <- c(code, sprintf("fY_formula <- function(y) %s   # f_Y(y) on R_Y", paste(deparse(sym$expr), collapse = "")))
++    # 7. Gør prøve: f_Y ≥ 0 og arealet er 1, regnet numerisk ud fra det udtryk, der står i svaret
++    fcheck <- if (!is.null(sym)) make_fun(paste(deparse(sym$expr), collapse = ""), "y", consts) else fY
++    area <- tryCatch(integ(fcheck, ylo, yhi), error = function(e) NA)
++    if (is.finite(area) && abs(area - 1) < 1e-4) {
++      add("Check: \\(f_Y(y) \\ge 0\\), and the total area is 1:",
++          tpl("\\int_{`lo`}^{`hi`} `b`\\,dy = 1", lo = ylo, hi = yhi,
++              b = par_sum(body_tex)))
++      if (!is.null(sym)) code <- c(code, sprintf("integrate(fY_formula, %s, %s)$value   # check: must be 1", rnum(ylo), rnum(yhi)))
++    }
+   } else {
+-    steps <- c(steps, list(step("The expression could not be written in a simple form automatically. Simplify it by hand, and check with the plot and f_Y(y) at a point.")))
++    add("The expression could not be written in a simple form automatically. Simplify it by hand, and check with the plot and \\(f_Y(y)\\) at a point.")
+   }
+-  FY_tex <- if (!is.null(rec)) rec$F_tex else if (!is.null(cf)) cf$F_tex
++
++  # Efter de syv punkter: standardfordeling og F_Y
+   if (!is.null(rec)) {
+     br <- book_ref(rec$key)
+-    steps <- c(steps, list(step(paste0("Compare with the special distributions", if (nzchar(br)) paste0(" ", br) else "", ". ", rec$why,
+-                                       " (The PDF of the special distribution is called \\(f(y)\\) here, because \\(f_X\\) is already used.)"),
+-                                paste("Y \\sim", rec$name))))
++    add(paste0("Is it a special distribution", if (nzchar(br)) paste0(" ", br) else "", "? Yes. ", rec$why,
++               " (The PDF of the special distribution is called \\(f(y)\\) here, because \\(f_X\\) is already used.)"),
++        paste("Y \\sim", rec$name))
+   } else if (length(consts)) {
+-    steps <- c(steps, list(step("With parameters as symbols, known special distributions are not checked automatically. Write a number instead of the parameter to check it.")))
++    add("With parameters as symbols, known special distributions are not checked automatically. Write a number instead of the parameter to check it.")
+   } else {
+-    steps <- c(steps,
+-               list(step("Y does not look like any of the special distributions (uniform, exponential, normal, gamma).")))
++    add("Is it a special distribution? No, \\(Y\\) does not look like any of them (uniform, exponential, normal, gamma).")
+   }
+-  if (!is.null(FY_tex)) steps <- c(steps, list(step("Fordelingsfunktionen for \\(Y\\):", paste0("F_Y(y) = ", FY_tex))))
++  if (!is.null(FY_tex)) add("The CDF of \\(Y\\), if the problem asks for it:", paste0("F_Y(y) = ", FY_tex))
+ 
+   # Rækkefølge som i opgaverne: f_Y(y), værdimængden, kendt fordeling, F_Y(y), derefter E og Var
+   moments <- answers
+@@ -382,8 +379,10 @@ solve_transform <- function(f_expr, lo, hi, g_expr, h_expr = "", y0 = NA, consts
+     steps <- c(steps, list(step("At the point \\(y\\):", tpl("f_Y(`y`) = `v`, \\quad F_Y(`y`) = P(Y \\le `y`) = `F`", y = y0, v = v, F = FY))))
+     answers <- c(answers, list(answer(tpl("f_Y(`y`)", y = y0), v, exact = FALSE), answer(tpl("F_Y(`y`)", y = y0), FY)))
+   }
+-  # LOTUS til sidst: et tjek af E[Y] og Var(Y), ikke en del af bogens metode
+-  steps <- c(steps, lotus_steps)
++  # LOTUS til sidst og foldet sammen: E[Y] og Var(Y) uden f_Y, ikke en del af transformationen
++  steps <- c(steps, list(step(NULL, sub = list(
++    summary = "\\(E[Y]\\) and \\(\\operatorname{Var}(Y)\\) with LOTUS (does not require the distribution of \\(Y\\))",
++    steps = c(consts_step(consts), lotus_steps)))))
+ 
+   # Plotområde: Y-værdierne når X ligger mellem sin 0.5 %- og 99.5 %-fraktil
+   yplot <- c(ylo, yhi)
+diff --git a/docs/sider.md b/docs/sider.md
+index 787e3af..ee4b2a8 100644
+--- a/docs/sider.md
++++ b/docs/sider.md
+@@ -24,7 +24,7 @@ tabellen nedenfor er de danske arbejdsnavne; de engelske står i `R/registry.R`.
+ | | To uafhængige variable | Marginaler som tabel (standard) eller standardfordeling. Altid E og Var af X og Y og den simultane tabel med marginaler og forklaring. Spørgsmål som rækker: P(A), P(A \| B), fordelingen af Z = g(X, Y), Cov(U, V) (regnereglen vises, når U og V er lineære) |
+ | 4 Kontinuerte | Standardfordelinger | Uniform, Exponential, Normal, Gamma. CDF, hale, interval, fraktil, P(X > s+t \| X > s), f(x). Exponential (30.12.2026): modeltrinnet viser E[X] = 1/λ og λ = 1/E[X] med tal. Ved P(X ≤ x), P(X > x), P(a < X < b) og P(X > s + t \| X > s) viser trin 2 CDF'en F_X(x) = 1 − e^{−λx}, x > 0 i stedet for PDF'en (`cdf_tex` i `CONT_DISTS`). Ved den betingede står P(X > s + t) og P(X > s) som e^{−λz} med tal før brøken, og brøktrinnet skriver A = {X > s + t}, B = {X > s} og A ∩ B = A. Memoryless-trinnet er uændret. Tests i `test-kap4-eksp-cdf.R` |
+ | | Kontinuert variabel med given PDF | Tæthed eller CDF som input. c, E, Var, F(x) som formel ved genkendelse, eksakte svar som e^{−8} − e^{−20}, P(A \| B), symbolske parametre med testværdi. Fremgangsmåden til CDF'en før "The CDF is therefore" (`cdf_steps`, 29.12.2026): F(x) = ∫ₐˣ f(t) dt = [G(t)]ₐˣ = G(x) − G(a) med stamfunktionen fra `antiderivative()` (grænseværdi ved a = −∞), begrundelsen for 0 og 1, og prøven F′ = f. Uden pæn stamfunktion vises kun det opstillede integral. Spørgsmålet E[g(X)] viser E[(g(X))²] som eget trin og variansen med indsatte tal (uendelig, når integralet divergerer), og R-koden har `Eg`, `Eg2` og `Eg2 - Eg^2`. Tests i `test-kap4-cdf-trin.R`. Stykkevis PDF (29.12.2026, også på Transformation): PDF-feltet har flere linjer, ét stykke pr. linje (eller ;) som "udtryk if betingelse" ("hvis" virker, "0 otherwise"/"0 ellers" ignoreres). `parse_piecewise` i `R/utils_input.R` oversætter til (−1 < x & x <= 0)*(x + 1) + … med delte uligheder og giver From/To og skiftepunkterne; fejl ved overlap og ulæselige betingelser, huller giver f = 0. `use_piecewise` (i `solvers_kap4_egen_pdf.R`) bruges øverst i `solve_custom_cont`, `solve_transform`, `solve_round_transform` og `add_transform_probs`, og `local_integ_breaks` får `integ()` til at dele integralerne ved skiftepunkterne. Trinene viser gaffelforskriften og E[X], E[X²] og c som en sum af integraler pr. stykke. CDF-udledningen (`cdf_steps`) springes over ved flere stykker. Tests i `test-kap4-stykkevis.R` (S25 Opg 11). Spørgsmålet Cov(U, V) (29.12.2026, `cov_question`): U og V i x, Cov = E[UV] − E[U]E[V] med de tre LOTUS-integraler opstillet og delt, hvor stykkerne eller en |·| skifter regel (`abs_breaks` i `utils_numerik.R`), også numerisk. Note om at Cov = 0 ikke betyder uafhængighed (`COV_INDEP_NOTE`), R-kode med EU, EV, EUV, og "does not exist" ved et divergent integral. S25 Opg 11.3 bruger den. Tests i `test-kap4-cov.R` |
+-| | Transformation Y = g(X) | Ikke-monoton g (28.12.2026): Theorem 4.2 er ikke pensum, så trinnene viser CDF-metoden (`cdf_method_steps`): F_Y(y) = P(g(X) ≤ y) skrevet med F_X(x_i(y)), ét udtryk pr. del af R_Y, hvor de samme stykker er med (fx X på (−1, 2) og Y = X²), og f_Y = F_Y′ med kædereglen; R-koden giver `FY` som integral af f·(g ≤ y). Stykkerne findes stadig automatisk og bruges til tallene. y^(1/2) vises som √y (`sqrt_power`). Stykvise tætheder med betingelser forenkles ikke symbolsk. Vendepunktet snappes, så R_Y for √\|X\| er (0, ∞). Monotone g: f_Y(y) som færdigt udtryk med "0 ellers", R_Y, F_Y, genkendelse af standardfordeling. Den inverse findes symbolsk, når x kun står ét sted i g (isoleringen vises trin for trin), og f_X(h(y))·\|h'(y)\| forenkles med potensreglerne (e^{a ln b} = b^a). Parametre som λ må stå som navn, også i standardfordelingens felter (`lambda`), og får selv en testværdi (3). Øvelse A: X ~ Exp(λ), Y = e^{2X} − 1 giver λ/2 (y + 1)^{−λ/2 − 1}. Mellemregningerne følger [IPSR] Example 4.9 og Theorem 4.1 (Kenan, 9.10.2026): 1. R_Y, 2. g' og monotoni ud fra fortegnet af g', 3. x₁ = g⁻¹(y) isoleret og forenklet (e^{−2y}) og tjek af støtten, 4. f_X(x₁)/|g'(x₁)| forenklet i x₁ (3x₁²·2x₁ = 6x₁³), 5. udtrykt i y med netop de potensregler, der blev brugt, 6. svar med "0 ellers" og standardfordeling med [IPSR] 4.2.x. LOTUS står til sidst som valgfri kontrol med eksakte brøker. Afleveringsopgave 7 (3x², Y = −½ ln X → Exp(6)) er test Afrunding (14.11.2026): `ceiling(x)` eller `floor(x)` (også indsat som ⌈x⌉) giver en diskret Y: `solve_round_transform` (`R/solvers_kap4_afrunding.R`) viser R_Y, P(Y = k) = F_X(k) − F_X(k − 1), og genkender ⌈X⌉ ~ Geometric(1 − e^{−λ}) for X ~ Exponential(λ), også med λ som bogstav (S23 Opg 8, S26 Opg 10). Nyt spørgsmål "Sandsynlighed P(A) eller P(A \| B)" (`add_transform_probs`): hændelser i x og y skrives om til X (`event_intervals`) og integreres, fx P(Y > 7 \| X > 6) = e^{−λ} |
++| | Transformation Y = g(X) | Trin 1–7 er Kiderlens syv punkter fra opsamlingen (slide 12; Kenan, 1.1.2027): R_X, tjek g, R_Y, h, h'(y), indsæt i \|h'(y)\| f_X(h(y)), gør prøve. Derefter standardfordeling og F_Y; LOTUS er foldet sammen. Har tætheden et ukendt c, kommer c-trinnet først, og numrene rykker én. Ikke-monoton g (28.12.2026): Theorem 4.2 er ikke pensum, så trinnene viser CDF-metoden (`cdf_method_steps`): F_Y(y) = P(g(X) ≤ y) skrevet med F_X(x_i(y)), ét udtryk pr. del af R_Y, hvor de samme stykker er med (fx X på (−1, 2) og Y = X²), og f_Y = F_Y′ med kædereglen; R-koden giver `FY` som integral af f·(g ≤ y). Stykkerne findes stadig automatisk og bruges til tallene. y^(1/2) vises som √y (`sqrt_power`). Stykvise tætheder med betingelser forenkles ikke symbolsk. Vendepunktet snappes, så R_Y for √\|X\| er (0, ∞). Monotone g: f_Y(y) som færdigt udtryk med "0 ellers", R_Y, F_Y, genkendelse af standardfordeling. Den inverse findes symbolsk, når x kun står ét sted i g (isoleringen vises trin for trin), og f_X(h(y))·\|h'(y)\| forenkles med potensreglerne (e^{a ln b} = b^a). Parametre som λ må stå som navn, også i standardfordelingens felter (`lambda`), og får selv en testværdi (3). Øvelse A: X ~ Exp(λ), Y = e^{2X} − 1 giver λ/2 (y + 1)^{−λ/2 − 1}. Mellemregningerne følger [IPSR] Example 4.9 og Theorem 4.1 (Kenan, 9.10.2026): 1. R_Y, 2. g' og monotoni ud fra fortegnet af g', 3. x₁ = g⁻¹(y) isoleret og forenklet (e^{−2y}) og tjek af støtten, 4. f_X(x₁)/|g'(x₁)| forenklet i x₁ (3x₁²·2x₁ = 6x₁³), 5. udtrykt i y med netop de potensregler, der blev brugt, 6. svar med "0 ellers" og standardfordeling med [IPSR] 4.2.x. LOTUS står til sidst som valgfri kontrol med eksakte brøker. Afleveringsopgave 7 (3x², Y = −½ ln X → Exp(6)) er test Afrunding (14.11.2026): `ceiling(x)` eller `floor(x)` (også indsat som ⌈x⌉) giver en diskret Y: `solve_round_transform` (`R/solvers_kap4_afrunding.R`) viser R_Y, P(Y = k) = F_X(k) − F_X(k − 1), og genkender ⌈X⌉ ~ Geometric(1 − e^{−λ}) for X ~ Exponential(λ), også med λ som bogstav (S23 Opg 8, S26 Opg 10). Nyt spørgsmål "Sandsynlighed P(A) eller P(A \| B)" (`add_transform_probs`): hændelser i x og y skrives om til X (`event_intervals`) og integreres, fx P(Y > 7 \| X > 6) = e^{−λ} |
+ | Simulering | | Monte Carlo for E[g(X)], i to trin (Y givet X) og integraler. N = 1 000 000 som standard (som Kiderlen), seed, SE, store tals lov som sætning, eksakt værdi, R-koden åben under svaret i Kiderlens form (`X <- …`, `Y <- g(X)`, `mean(Y)`) |
+ | Lommeregner (Værktøjer) | | Lokal "Wolfram Alpha" i base R (`solve_cas`, `R/solvers_vaerktoej_cas.R`): forenkl og gang ud (symbolsk motor, `SYMV$expand`), beregn værdi eksakt, differentiér n gange (D() + forenkling), integrér (genbruger Integraler), løs ligning (isolering trin for trin med `sym_inverse(start = …)` og numerisk med fortegnsskift/uniroot på et søgeinterval), sum Σ (endelig eksakt, uendelig med delsummer), grænseværdi (numerisk, med note om at vise den i hånden) og plot. Alt tjekkes numerisk. Hver funktion har sit eget plot. Kun brøker foldes til tal (`as_num`), så ln(4)/2 forbliver eksakt. Tre eksempler pr. kategori (`CAS_EXAMPLE_SETS`, `CAS_EXAMPLE_ABOUT`): skift af kategori viser det første, "Vis et andet eksempel" skifter. Uendelige summer stopper, når leddene er ~0 og R giver ∞/∞ (fx 2^k/k!). Kenan, 9.10.2026 |
+ | Integraler (Værktøjer) | | Enkelt: ∫ₐᵇ f(x) dx med `solve_integral` og plot af arealet under grafen. Dobbelt: ∬_D f dA som itereret integral (dy dx eller dx dy), indre grænser som funktion af den ydre variabel, som på Kiderlens slides "Rumfangberegning ved brug af integraler". Indre og ydre integral symbolsk med `ms_integrate` (konstant, vⁿ, 1/v, e^{av}; den anden variabel er konstant), ellers numerisk. Altid tjek med `integrate()` to gange. Plot: området D med én fast værdi af den ydre variabel, og grafen af f over D (`persp`) med D på gulvet og lodrette streger. Skydere (ren R, ingen nye pakker) til at dreje og hælde grafen; plottet tegnes om uden at regne integralet om (`res$plot(view = …)`). Skyderen for fast x₀ med A(x₀) blev fjernet igen efter ønske fra Kenan (ikke relevant til eksamen). `res$plot_height` styrer plottets højde. Kenan, 9.10.2026 |
+diff --git a/notes/04-kontinuerte.md b/notes/04-kontinuerte.md
+index c5edaa6..f79461e 100644
+--- a/notes/04-kontinuerte.md
++++ b/notes/04-kontinuerte.md
+@@ -48,16 +48,19 @@ $$f_Y(y) = \begin{cases} |h'(y)|\, f_X(h(y)) & y \in R_Y \\ 0 & \text{otherwise.
+ 
+ This is the same as $f_X(x_1)\left|\frac{dx_1}{dy}\right|$, because $\frac{dx_1}{dy} = \frac{1}{g'(x_1)}$. With $f_X(x_1)/|g'(x_1)|$ you differentiate the original $g$, and the computation is often shorter.
+ 
+-The method in six steps, as in Example 4.9:
++**The method in seven steps** (Kiderlen's review slides, "Transformationssætning"). The page Transformation Y = g(X) uses the same numbers:
+ 
+-1. Find the range $R_Y$.
+-2. Differentiate $g$, and show from the sign of $g'$ on $R_X$ that $g$ is strictly monotonic.
+-3. Find $x_1 = g^{-1}(y)$ by isolating $x_1$ in $y = g(x_1)$. Check that $x_1$ lies in $R_X$ (the range of $X$: the $x$ where $f_X(x) > 0$, [IPSR] 4.1.1).
+-4. Insert into $\frac{f_X(x_1)}{|g'(x_1)|}$, and simplify while everything is still in $x_1$.
+-5. Express in $y$ with the power rules $(e^a)^b = e^{ab}$, $e^a e^b = e^{a+b}$ and $e^{a\ln b} = b^a$.
+-6. Write the answer with "0 otherwise", and compare with the special distributions in 4.2.
++1. Find $R_X$.
++2. Check that $g$ is differentiable and strictly increasing or strictly decreasing on $R_X$ (the sign of $g'$).
++3. Find $R_Y = \{g(x) : x \in R_X\}$. When $g$ is monotone, the ends of $R_X$ give the ends of $R_Y$.
++4. Find the inverse function $h$: set $y = g(x)$, and isolate $x$.
++5. Compute $h'(y)$.
++6. Insert in $f_Y(y) = |h'(y)|\, f_X(h(y))$ for $y \in R_Y$, and write "0 otherwise". Useful rules: $(e^a)^b = e^{ab}$, $e^a e^b = e^{a+b}$ and $e^{a\ln b} = b^a$.
++7. Check: $f_Y(y) \ge 0$ and $\int_{R_Y} f_Y(y)\,dy = 1$.
+ 
+-Example (Afleveringsopgave 7): $f_X(x) = 3x^2$ on $(0, 1)$ and $Y = -\frac{1}{2}\ln X$. Then $R_Y = (0, \infty)$, $g'(x) = -\frac{1}{2x} < 0$, $x_1 = e^{-2y}$, $\frac{3x_1^2}{1/(2x_1)} = 6x_1^3 = 6e^{-6y}$ for $y > 0$, so $Y \sim \text{Exponential}(6)$.
++If step 2 fails, do it by hand with the CDF method: $F_Y(y) = P(g(X) \le y)$ and $f_Y(y) = F_Y'(y)$. Remember the chain rule.
++
++Example (Afleveringsopgave 7): $f_X(x) = 3x^2$ on $(0, 1)$ and $Y = -\frac{1}{2}\ln X$. Then $g'(x) = -\frac{1}{2x} < 0$, $R_Y = (0, \infty)$, $h(y) = e^{-2y}$ and $|h'(y)| = 2e^{-2y}$. So $f_Y(y) = 2e^{-2y} \cdot 3(e^{-2y})^2 = 6e^{-6y}$ for $y > 0$, and $Y \sim \text{Exponential}(6)$.
+ 
+ If $g$ is not monotonic (e.g. $Y = X^2$ or $Y = |X|$ on an interval around 0), use **the CDF method** above. Theorem 4.2 (adding $\frac{f_X(x_i)}{|g'(x_i)|}$ over monotonic pieces) is not in the syllabus. If $R_X$ is not symmetric, e.g. $X$ on $(-1, 2)$ and $Y = X^2$, the event changes with $y$: $F_Y(y) = F_X(\sqrt{y}) - F_X(-\sqrt{y})$ for $0 < y < 1$, but $F_Y(y) = F_X(\sqrt{y})$ for $1 < y < 4$, because all of $(-1, 0]$ is included.
+ 
+diff --git a/tests/testthat/test-kap4.R b/tests/testthat/test-kap4.R
+index 4222782..317654c 100644
+--- a/tests/testthat/test-kap4.R
++++ b/tests/testthat/test-kap4.R
+@@ -106,8 +106,9 @@ test_that("transformation: symbolsk invers, forenkling og parametre som symboler
+   expect_match(fy, "\\frac{\\lambda}{2} \\left(y + 1\\right)^{-\\frac{\\lambda}{2} - 1} & y > 0", fixed = TRUE)
+   expect_match(fy, "\\text{otherwise}", fixed = TRUE)
+   tx <- vapply(r$steps, function(s) s$tex %||% "", "")
+-  expect_true(any(grepl("x_1 &= \\frac{\\ln\\left(y + 1\\right)}{2}", tx, fixed = TRUE)))   # isoleringen af x
+-  expect_true(any(grepl("\\left(e^{2x} - 1\\right) \\cdot f_X(x)", tx, fixed = TRUE)))  # parentes i LOTUS
++  expect_true(any(grepl("x &= \\frac{\\ln\\left(y + 1\\right)}{2} = h(y)", tx, fixed = TRUE)))   # isoleringen af x
++  lotus <- vapply(r$steps[[length(r$steps)]]$sub$steps, function(s) s$tex %||% "", "")
++  expect_true(any(grepl("\\left(e^{2x} - 1\\right) \\cdot f_X(x)", lotus, fixed = TRUE)))  # parentes i LOTUS
+   nt <- paste(unlist(r$notes), collapse = " ")
+   expect_match(nt, "\\lambda = 3", fixed = TRUE)                  # testværdien nævnes
+   expect_match(nt, "depend on the parameters", fixed = TRUE)          # E[Y] kan være ∞ for nogle λ
+@@ -127,44 +128,68 @@ test_that("transformation: symbolsk invers, forenkling og parametre som symboler
+   # Uden symboler: samme svar som før, nu også med isoleringen af x
+   r4 <- solve_transform("3*exp(-3*x)", 0, Inf, "exp(2*x)")
+   expect_match(ans(r4, "f_Y(y)"), "\\frac{3}{2} y^{-\\frac{5}{2}} & y > 1", fixed = TRUE)
+-  expect_true(any(grepl("x_1 &= \\frac{\\ln\\left(y\\right)}{2}", vapply(r4$steps, function(s) s$tex %||% "", ""), fixed = TRUE)))
++  expect_true(any(grepl("x &= \\frac{\\ln\\left(y\\right)}{2} = h(y)", vapply(r4$steps, function(s) s$tex %||% "", ""), fixed = TRUE)))
+ })
+ 
+-test_that("transformation som i [IPSR] Example 4.9 (Afleveringsopgave 7)", {
++test_that("transformation: trin 1-7 er Kiderlens syv punkter (opsamlingens slide 12, Afleveringsopgave 7)", {
+   # f_X(x) = 3x^2 på (0, 1), Y = -1/2 ln X  ->  f_Y(y) = 6e^{-6y} for y > 0, Y ~ Exponential(6)
+   r <- solve_transform("3*x^2", 0, 1, "-1/2*log(x)")
+   expect_match(ans(r, "f_Y(y)"), "6e^{-6y} & y > 0", fixed = TRUE)
+   expect_equal(r$recognized, "exponential")
+-  st <- r$steps
+-  txt <- vapply(st, function(s) s$text %||% "", "")
+-  tx <- vapply(st, function(s) s$tex %||% "", "")
+-  pos <- function(pat, v = txt) which(grepl(pat, v, fixed = TRUE))[1]
+-  # Bogens rækkefølge: R_Y, g' og monotoni, x_1, indsæt, udtryk i y, fordeling. LOTUS til sidst
+-  expect_true(pos("The range") < pos("monoton"))
+-  expect_equal(pos("g'(x) &= -\\frac{1}{2x}", tx), pos("monoton"))            # g' vist, før g kaldes aftagende
+-  expect_match(txt[pos("Check:")], "f_X(x) > 0", fixed = TRUE)                     # range R_X forklaret
+-  expect_match(txt[pos("Check:")], "R_X", fixed = TRUE)                            # bogens ord, ikke "støtte"
+-  expect_false(any(grepl("støtte", txt, fixed = TRUE)))
+-  expect_false(any(grepl("x₁", txt, fixed = TRUE)))                               # x_1 som formel, ikke x₁ som tekst
+-  expect_match(txt[pos("monoton")], "g'(x) < 0", fixed = TRUE)
+-  expect_match(txt[pos("monoton")], "Theorem 4.1", fixed = TRUE)
+-  expect_true(pos("monoton") < pos("x_1 &=", tx))
+-  expect_true(any(grepl("-2y &= \\ln\\left(x_1\\right)", tx, fixed = TRUE)))   # forenklet med det samme
+-  expect_true(any(grepl("x_1 &= e^{-2y}", tx, fixed = TRUE)))                  # ikke e^{y/(-1/2)}
+-  expect_true(any(grepl("f_X(x_1) = 3x_1^{2}", tx, fixed = TRUE)))              # x_1 ligger i støtten
+-  expect_true(any(grepl("\\left|g'(x_1)\\right| = \\frac{1}{2x_1}", tx, fixed = TRUE)))
+-  expect_true(any(grepl("= 3x_1^{2} \\cdot 2x_1 = 6x_1^{3}", tx, fixed = TRUE)))
+-  expect_true(any(grepl("6\\left(e^{-2y}\\right)^{3} = 6e^{-6y}", tx, fixed = TRUE)))
+-  rules <- txt[pos("Expressed in y")]
+-  expect_match(rules, "(e^a)^b = e^{ab}", fixed = TRUE)                       # reglen, der faktisk bruges
+-  expect_false(grepl("\\ln b} = b^a", rules, fixed = TRUE))                      # e^{a ln b} bruges ikke her
+-  expect_match(txt[pos("Compare")], "4.2.2", fixed = TRUE)
+-  expect_true(pos("Compare") < pos("LOTUS"))                                  # kontrol til sidst
+-  expect_true(any(grepl("E[Y] = \\int_{0}^{1} -\\frac{1}{2}\\ln\\left(x\\right) \\cdot f_X(x)\\,dx = \\frac{1}{6}", tx, fixed = TRUE)))
++  txt <- vapply(r$steps, function(s) s$text %||% "", "")
++  tx <- vapply(r$steps, function(s) s$tex %||% "", "")
++  expect_match(tx[1], "R_X = (0,\\ 1)", fixed = TRUE)                           # 1. R_X
++  expect_match(txt[2], "strictly decreasing", fixed = TRUE)                     # 2. tjek g
++  expect_match(txt[2], "Ugeseddel 6, Theorem 4.1′", fixed = TRUE)
++  expect_match(tx[2], "g'(x) = -\\frac{1}{2x} < 0", fixed = TRUE)
++  expect_match(tx[3], "x \\to 0: &\\quad g(x) \\to \\infty", fixed = TRUE)      # 3. R_Y fra enderne
++  expect_match(tx[3], "R_Y = (0,\\ \\infty)", fixed = TRUE)
++  expect_match(tx[4], "-2y &= \\ln\\left(x\\right)", fixed = TRUE)              # 4. den inverse h
++  expect_match(tx[4], "x &= e^{-2y} = h(y)", fixed = TRUE)
++  expect_match(tx[5], "h'(y) = -2e^{-2y}, \\qquad |h'(y)| = 2e^{-2y}", fixed = TRUE)   # 5. h'(y)
++  expect_match(tx[6], "= 2e^{-2y} \\cdot 3e^{-4y} \\\\ &= 6e^{-6y}", fixed = TRUE)     # 6. indsæt
++  expect_match(tx[6], "\\text{otherwise}", fixed = TRUE)
++  expect_match(txt[6], "(e^a)^b = e^{ab}", fixed = TRUE)                        # reglen, der faktisk bruges
++  expect_match(tx[7], "\\int_{0}^{\\infty} 6e^{-6y}\\,dy = 1", fixed = TRUE)    # 7. gør prøve
++  expect_match(txt[8], "4.2.2", fixed = TRUE)                                   # derefter standardfordelingen
++  # LOTUS er foldet sammen til sidst
++  sub <- r$steps[[length(r$steps)]]$sub
++  expect_match(sub$summary, "LOTUS", fixed = TRUE)
++  expect_true(any(grepl("E[Y] = \\int_{0}^{1} -\\frac{1}{2}\\ln\\left(x\\right) \\cdot f_X(x)\\,dx = \\frac{1}{6}",
++                        vapply(sub$steps, function(s) s$tex %||% "", ""), fixed = TRUE)))
+   expect_equal(ans(r, "E[Y]"), 1 / 6, tolerance = 1e-8)
+   expect_equal(ans(r, "Var"), 1 / 36, tolerance = 1e-8)
+   expect_equal(to_tex("-1/2*log(x)"), "-\\frac{1}{2}\\ln\\left(x\\right)")
+   expect_equal(to_tex("2*x"), "2x")
++  # R-koden kan køres, og prøven giver 1
++  e <- new.env(parent = globalenv())
++  out <- lapply(r$code, function(l) eval(parse(text = l), e))
++  expect_equal(out[[length(out)]], 1, tolerance = 1e-6)
++  expect_equal(e$fY(0.5), 6 * exp(-3), tolerance = 1e-10)
++})
++
++test_that("transformation: samme syv punkter for voksende g, med parameter og for ikke-monoton g", {
++  tx <- function(r) vapply(r$steps, function(s) s$tex %||% "", "")
++  tt <- tx(solve_transform("3*exp(-3*x)", 0, Inf, "exp(2*x)"))
++  expect_match(tt[5], "|h'(y)| = h'(y) = \\frac{1}{2y}", fixed = TRUE)          # voksende: intet fortegnsskift
++  expect_match(tt[7], "= 1", fixed = TRUE)
++  r <- solve_transform("lambda*exp(-lambda*x)", 0, Inf, "exp(2*x) - 1")         # testværdien skubber ikke numrene
++  expect_match(tx(r)[1], "R_X = ", fixed = TRUE)
++  expect_match(r$code[1], "lambda <- 3", fixed = TRUE)
++  expect_match(tx(solve_transform("exp(-x^2/2)/sqrt(2*pi)", -Inf, Inf, "x^3"))[2], "\\ge 0", fixed = TRUE)   # g'(0) = 0
++  tt <- tx(solve_transform("exp(-x^2/2)/sqrt(2*pi)", -Inf, Inf, "x^2"))         # CDF-metoden i trin 4-6
++  expect_match(tt[2], "(-\\infty,\\ 0) \\text{ and } (0,\\ \\infty)", fixed = TRUE)
++  expect_match(tt[4], "F_Y(y) = P(g(X) \\le y)", fixed = TRUE)
++  expect_match(tt[5], "f_Y(y) = F_Y'(y)", fixed = TRUE)
++  expect_match(tt[7], "= 1", fixed = TRUE)
++})
++
++test_that("par_sum og half_as_sqrt", {
++  expect_equal(par_sum("y + 1"), "\\left(y + 1\\right)")
++  expect_equal(par_sum("e^{y + 1}"), "e^{y + 1}")
++  expect_equal(par_sum("\\left(y - 1\\right)^{-2}"), "\\left(y - 1\\right)^{-2}")
++  expect_equal(half_as_sqrt("{y}^{\\frac{1}{2}}"), "\\sqrt{y}")
++  expect_equal(half_as_sqrt("{y}^{-\\frac{1}{3}}"), "{y}^{-\\frac{1}{3}}")
+ })
+ 
+ test_that("egen tæthed: CDF som input, betingelser og symbolske parametre", {
+@@ -231,13 +256,13 @@ test_that("kap. 4: f_Y som polynomium samles, og en sum står i parentes (Vinter
+ })
+ 
+ test_that("transformation: ikke-monoton g løses med CDF-metoden (Theorem 4.2 er ikke pensum)", {
+-  txt <- function(r) paste(vapply(r$steps, function(s) paste(s$text, s$tex), ""), collapse = "\n")
++  txt <- function(r) paste(vapply(r$steps, function(s) paste(s$text %||% "", s$tex %||% ""), ""), collapse = "\n")
+   # Y = X² med X ~ Uniform(-1, 1): F_Y(y) = F_X(√y) − F_X(−√y), f_Y(y) = 1/(2√y)
+   r <- solve_transform("1/2", -1, 1, "x^2", "", y0 = 0.25)
+   t <- txt(r)
+   expect_match(t, "CDF method", fixed = TRUE)
+   expect_no_match(t, "Theorem 4.2", fixed = TRUE)
+-  expect_match(t, "F_Y(y) = P(Y \\le y) = P(g(X) \\le y)", fixed = TRUE)
++  expect_match(t, "F_Y(y) = P(g(X) \\le y)", fixed = TRUE)
+   expect_match(t, "F_X\\left(\\sqrt{y}\\right) - F_X\\left(-\\sqrt{y}\\right)", fixed = TRUE)
+   expect_equal(ans(r, "f_Y(0.25)"), 1, tolerance = 1e-6)
+   expect_true(any(grepl("FY <- function(y)", r$code, fixed = TRUE)))
