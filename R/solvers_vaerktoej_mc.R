@@ -599,6 +599,8 @@ mc_tex <- function(e) {
 solve_mc <- function(scenario, claims_txt, N = 1e6, seed = 1) {
   # "events: A, B, C" vælger motoren for hændelser (R/solvers_vaerktoej_mc_haendelser.R)
   if (mc_is_events(scenario)) return(solve_mc_events(scenario, claims_txt))
+  # "markov:" vælger motoren for Markovkæder (R/solvers_vaerktoej_mc_markov.R)
+  if (mc_is_markov(scenario)) return(solve_mc_markov(scenario, claims_txt))
   sp <- mc_parse_scenario(mc_greek(norm_math(scenario)))
   claims <- mc_parse_claims(mc_greek(norm_math(claims_txt)))
   if (!length(claims)) mc_stop("Write at least one statement.")

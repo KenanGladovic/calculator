@@ -72,17 +72,24 @@ test_that("Events are shown with the events parser", {
 })
 
 test_that("Every example in the help can be read", {
+  mkv_s24 <- "markov:\n0 1 0 0 0 0\n0 0 0.3 0 0.7 0\n0.5 0 0 0.5 0 0\n0 0 0 0.1 0.9 0\n0 0 0 0.6 0.4 0\n0.15 0 0 0 0.8 0.05"
   base <- "X ~ N(0, 1)\nY ~ Poisson(1)\nZ ~ N(0, 1)"
   for (g in MC_HELP_SCEN) for (it in g$items) {
     ex <- it[2]
     scen <- if (g$title == "Derived variables") paste("X ~ N(0, 1)\nY ~ Poisson(1)", ex, sep = "\n")
             else if (g$title == "Independence") paste(base, ex, sep = "\n")
-            else if (g$title == "Events" && !startsWith(ex, "events")) paste("events: A, B, C\nP(A) = 0.2\nP(B) = 0.6", ex, sep = "\n") else ex
+            else if (g$title == "Events" && !startsWith(ex, "events")) paste("events: A, B, C\nP(A) = 0.2\nP(B) = 0.6", ex, sep = "\n")
+            else if (g$title == "Markov chains" && !startsWith(ex, "markov")) {
+              if (grepl(":", ex)) paste("markov:\n0.5 0.5\n1 0", ex, sep = "\n") else paste("markov: any finite chain", ex, sep = "\n")
+            } else ex
     expect_length(mcv_errors(mc_view_scenario(scen)), 0)
-    if (g$title == "Events") expect_error(mce_scenario(scen), NA) else expect_error(mc_parse_scenario(scen), NA)
+    if (g$title == "Events") expect_error(mce_scenario(scen), NA)
+    else if (g$title == "Markov chains") expect_error(mkc_scenario(scen), NA) else expect_error(mc_parse_scenario(scen), NA)
   }
   for (g in MC_HELP_CLAIMS) for (it in g$items) {
-    scen <- if (g$title == "Events") "events: A, B, C\nP(A) = 0.6\nP(B) = 0.2\nP(C) = 0.25" else MCV_CLAIM_SCEN
+    scen <- if (g$title == "Events") "events: A, B, C\nP(A) = 0.6\nP(B) = 0.2\nP(C) = 0.25"
+            else if (g$title == "Markov chains" && grepl("\\bi\\b|irreducible then", it[2])) "markov: any finite chain"
+            else if (g$title == "Markov chains") mkv_s24 else MCV_CLAIM_SCEN
     expect_length(mcv_errors(mc_view_claims(it[2], scen)), 0)
     r <- solve_mc(scen, it[2], N = 1e4)
     expect_false(r$mc[[1]]$verdict == "fejl", info = it[2])

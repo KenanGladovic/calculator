@@ -242,7 +242,11 @@ TOOLS <- list(
     qt("Statements about E, Var, Cov and correlation for independent variables", "comparison"),
     qt("Statements with a parameter: for all s > 0, when n is very large", "parameter"),
     qt("Statements about events A, B, C: which are necessarily true?", "events",
-       keys = "P(A ∪ B) P(A ∩ B ∩ C) subset disjoint partition empty set only some probabilities known"))),
+       keys = "P(A ∪ B) P(A ∩ B ∩ C) subset disjoint partition empty set only some probabilities known"),
+    qt("Statements about a given Markov chain: irreducible, recurrent, period, P(X1 = 5 | X0 = 4)", "Markov chain",
+       keys = "transition matrix classes absorbing stationary Markov property multiple choice"),
+    qt("Statements about all finite Markov chains: which are always true?", "any Markov chain",
+       keys = "counterexample general chain irreducible aperiodic limiting distribution theorem"))),
   reg_page("quick", "Quick look-up", mod_quick_ui, mod_quick_server, list(
     qt("Φ(x), Φ⁻¹(p) and binomial coefficient"),
     qt("Smallest n so that 1 − (5/6)ⁿ ≥ 1/2", "Smallest n", tab = "minn"),

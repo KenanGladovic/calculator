@@ -134,6 +134,7 @@ mc_view_scenario <- function(text) {
   text <- mc_greek(norm_math(text %||% ""))
   if (!nzchar(trimws(text))) return(list())
   if (mc_is_events(text)) return(mcv_events_scenario(text))
+  if (mc_is_markov(text)) return(mcv_markov_scenario(text))
   bl <- tryCatch(mc_scenario_blocks(text), error = function(e) e)
   if (inherits(bl, "error")) return(list(list(error = conditionMessage(bl), raw = "")))
   # Linjerne læses én ad gangen oven på de gode linjer før dem, så kun den dårlige linje markeres
@@ -172,6 +173,36 @@ mcv_events_scenario <- function(text) {
     }
     tryCatch(list(tex = mce_tex(mce_parse(ln))), error = function(e) list(error = conditionMessage(e), raw = ln))
   })
+}
+
+# Markovkæde: A viser matricen med rækkesummer, tilstande og start (diagram = TRUE: modulet tegner diagrammet),
+# B viser antagelserne i ord
+mcv_markov_scenario <- function(text) {
+  sc <- tryCatch(mkc_scenario(text, check_rows = FALSE), error = function(e) e)
+  if (inherits(sc, "error")) return(list(list(error = conditionMessage(sc), raw = "")))
+  if (sc$mode == "B") {
+    rows <- list(list(note = "Any finite Markov chain. The tool looks for a counterexample among small chains; a statement without one is only true if a theorem says so."))
+    for (k in seq_along(sc$assume)) rows <- c(rows, list(list(note = paste("Assumption:", mkc_english(sc$assume[[k]]$e, sc$assume[[k]]$probs)))))
+    return(rows)
+  }
+  P <- sc$P; rs <- rowSums(P)
+  tab <- data.frame(from = sc$states, check.names = FALSE)
+  for (k in seq_along(sc$states)) tab[[sc$states[k]]] <- vapply(P[, k], mk_txt, "")
+  tab[["sum"]] <- ifelse(abs(rs - 1) > 1e-8, paste(vapply(rs, mk_txt, ""), "≠ 1"), "1")
+  rows <- list(list(tex = "P", note = sprintf("transition matrix with %d states (rows: from, columns: to)", length(sc$states)),
+                    table = tab, diagram = all(abs(rs - 1) <= 1e-8) && all(P >= 0)))
+  bad <- which(abs(rs - 1) > 1e-8)
+  if (length(bad)) rows <- c(rows, list(list(error = sprintf("The row for state %s sums to %s, not 1. Each row of P must sum to 1.",
+                                                             sc$states[bad[1]], mk_txt(rs[bad[1]])), raw = "")))
+  st <- sc$start
+  rows <- c(rows, list(if (is.null(st) || !length(st)) {
+    list(note = "No start given. Statements such as P(X2 = 1) without a condition need a start: add start: X0 = 3.")
+  } else {
+    t0 <- attr(st, "t") %||% 0
+    if (sum(st == 1) == 1) list(tex = sprintf("X_{%s} = %s", t0, sc$states[st == 1]), note = "the start")
+    else list(tex = sprintf("X_{%s} \\sim (%s)", t0, paste(vapply(st, mk_txt, ""), collapse = ", ")), note = "the start distribution")
+  }))
+  rows
 }
 
 # Påstande ------------------------------------------------------------------------------------------------------
@@ -214,6 +245,7 @@ mc_view_claims <- function(text, scenario = "") {
   scenario <- mc_greek(norm_math(scenario %||% ""))
   claims <- mc_parse_claims(mc_greek(norm_math(text %||% "")))
   events <- mc_is_events(scenario)
+  if (!events && mc_is_markov(scenario)) return(mcv_markov_claims(claims, scenario))
   known <- if (events) {
     ln <- grep("^\\s*(events|hændelser|haendelser)\\s*:", mc_lines(scenario), ignore.case = TRUE, value = TRUE)[1]
     ev <- trimws(strsplit(sub("^[^:]*:", "", ln), "[,;[:space:]]+")[[1]]); c(ev[nzchar(ev)], "empty", "S", "Omega")
@@ -249,5 +281,17 @@ mc_view_claims <- function(text, scenario = "") {
       if (length(unk)) row$unknown <- unk
     }
     row
+  })
+}
+
+# Markovkæde: hver påstand i almindeligt engelsk, læst med samme parser som beregningen
+mcv_markov_claims <- function(claims, scenario) {
+  sc <- tryCatch(mkc_scenario(scenario, check_rows = FALSE), error = function(e) NULL)
+  general <- !is.null(sc) && sc$mode == "B"
+  lapply(claims, function(cl) {
+    row <- list(nr = cl$nr, raw = cl$txt)
+    p <- tryCatch(mkc_parse(cl$txt, if (!general && !is.null(sc)) sc$states, general), error = function(e) e)
+    if (inherits(p, "error")) return(c(row, list(error = conditionMessage(p))))
+    c(row, list(note = mkc_claim_english(p, general)))
   })
 }

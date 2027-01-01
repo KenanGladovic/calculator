@@ -4,7 +4,7 @@ Til Claude Code. Læs `CLAUDE.md` først. Alle regler dér gælder også her: re
 
 Planen erstatter punkt B11 "Multiple choice-hjælper" i `CLAUDE.md`.
 
-**Status (27.12.2026):** planen er gennemført 3.11.2026 og gemt som baggrund for beslutningerne. Det, der står tilbage, er modeksempeljagt for "gælder altid" og udsagn om Markovkæder (se "Mangler" i `CLAUDE.md`). Siden er beskrevet i `docs/sider.md`. Kiderlens facitliste (`Dokumenter/Gamle-eksamens-opgaver_2017-nuFACIT.pdf`) findes nu og kan bruges til at tjekke facit i afsnittet nedenfor.
+**Status (27.12.2026):** planen er gennemført 3.11.2026 og gemt som baggrund for beslutningerne. Udsagn om Markovkæder kom til 1.1.2027 (`R/solvers_vaerktoej_mc_markov.R`): en given kæde regnes eksakt, og for "alle endelige kæder" ledes efter modeksempler blandt K1–K8 og alle 353 grafstrukturer med højst 3 tilstande, med en liste af sætninger som eneste vej til "sikkert sand" (se noten `mc-markov`). Modeksempeljagt for "gælder altid" uden Markovkæder står stadig tilbage. Siden er beskrevet i `docs/sider.md`. Kiderlens facitliste (`Dokumenter/Gamle-eksamens-opgaver_2017-nuFACIT.pdf`) findes nu og kan bruges til at tjekke facit i afsnittet nedenfor.
 
 ## 1. Formål
 
@@ -95,7 +95,7 @@ Begrundelse: en simulering kan aldrig vise, at to tal er præcis ens. Den kan he
 | **Summer** | Summer af uafhængige Poisson, Binomial med samme p og Gamma med samme λ (Ugeseddel 8, Sætning B) | Fordelingspåstande eksakt, også `mean_n` for Poisson |
 | **Én kontinuert variabel** | Udtrykket afhænger kun af én kontinuert variabel | E via `integrate()`, P via intervaller (`event_intervals`) |
 | **Simulering** | Alt andet | Afsnit 5 |
-| *(senere)* Modeksempeljagt | Markovkæder, "gælder altid" | Ikke nu |
+| Modeksempeljagt (Markovkæder) | `markov: any finite chain` | Lavet 1.1.2027: bibliotek K1–K8 + alle strukturer med r ≤ 3, sætninger i `MKC_RULES`, ny dom "No counterexample found" (aldrig sikkert sand) |
 
 Motorerne skal have samme grænseflade (fx `engine_try(claim, scenario)` returnerer `NULL` eller et resultat med `estimate`, `se = 0`, `basis`), så en ny motor kan sættes ind i listen uden at røre resten.
 
@@ -169,7 +169,7 @@ Sommer 2025, Opg 4: kun nogle sandsynligheder er kendt (P(A) = 0.6, P(B) = 0.2, 
 | Begrebsudsagn | "P-værdien er sandsynligheden for at H₀ er korrekt" (V24/25 Opg 7), "Y kan tolkes som antal forsøg indtil anden succes" | Kan ikke skrives som påstand. Noten "Multiple choice: typiske fælder" bruges i stedet |
 | Ukendt fælles fordeling | Sommer 2026, Opg 3 (9) | "Kan ikke tjekkes: fælles fordeling ikke givet". Foreslå Bayes i hånden |
 | "Gælder altid" for vilkårlige variable/kæder | Sommer 2023, Opg 4 (U vilkårlig diskret), Sommer 2025, Opg 10 | Venter på modeksempeljagten |
-| Markovkæde-udsagn med given P | Sommer 2024, Opg 8 | Kommer, når Markovkæde-modulet findes. Scenarie-sproget skal kunne udvides med `P = matrix(...)` |
+| Markovkæde-udsagn med given P | Sommer 2024, Opg 8 | Lavet 1.1.2027: `markov:` med matricen eller pile, `start:` og `states:`. Generelle udsagn: Sommer 2025 Opg 10 og Vinter 2025/26 Opg 9 |
 
 Opsummeringen nederst lister kun **sikkert sande** udsagn som svar. "I tvivl" og "kan ikke tjekkes" listes separat, så Kenan ved, hvad han selv skal afgøre.
 

@@ -10,7 +10,8 @@ MC_EXAMPLE_CLAIMS <- paste(
   "9: Cov(Y + Z, Y - Z) == 0", "10: cor(X + Y, X + Z) == 1", sep = "
 ")
 
-# Skabelonerne til knappen "Insert template". De sættes ind nederst i feltet, og intet slettes
+# Skabelonerne til knappen "Insert template". De sættes ind nederst i feltet, og intet slettes.
+# claims: forslag til påstande, som sættes ind nederst i påstandsfeltet (heller intet slettet her)
 MC_TEMPLATES <- list(
   cdf = list(label = "CDF", text = "{A} cdf:
   0, x <= 0
@@ -32,7 +33,21 @@ MC_TEMPLATES <- list(
 P(A) = 0.6
 P(B) = 0.2
 P(A and B) = 0.05
-P(C) = 0.25"))
+P(C) = 0.25"),
+  markov = list(label = "Markov chain (matrix)", text = "markov:
+0.5 0.5 0
+0 0.5 0.5
+1 0 0
+start: X0 = 1"),
+  markov_arrows = list(label = "Markov chain (arrows)", text = "markov:
+1 -> 2: 0.5
+1 -> 1: 0.5
+2 -> 3: 1
+3 -> 1: 1"),
+  markov_any = list(label = "Any Markov chain", text = "markov: any finite chain",
+    claims = "if irreducible then all_recurrent
+if has_selfloop then aperiodic
+if i -> j then steps(i, j) < r"))
 
 # {A} og {B} i en skabelon bliver til navne, der ikke er brugt i scenariet endnu (X, Y, Z, W …),
 # så en ny blok ikke giver "defined twice". P, E og R er udeladt, fordi de er funktioner i påstandene
@@ -83,7 +98,15 @@ MC_HELP_SCEN <- list(
   list(title = "Events", hint = "Instead of variables, at most 4 events. Only what the problem gives.",
        items = list(c("the events and what is known", "events: A, B, C\nP(A) = 0.6\nP(A and B) = 0.05"),
                     c("disjoint events", "disjoint(A, B)"), c("a subset", "A subset B"),
-                    c("independent events", "independent: A, B"), c("no outcome has probability 0", "all outcomes positive"))))
+                    c("independent events", "independent: A, B"), c("no outcome has probability 0", "all outcomes positive"))),
+  list(title = "Markov chains", hint = "Only the chain in the scenario. Each row of P must sum to 1. Start and states are optional.",
+       items = list(c("a given chain: the matrix P, one row per state", "markov:\n0.5 0.5\n1 0"),
+                    c("or as arrows from the diagram", "markov:\n1 -> 2: 0.4\n1 -> 1: 0.6\n2 -> 1: 1"),
+                    c("the start state", "start: X0 = 2"), c("a start distribution", "start: X0: 1/2, 1/2"),
+                    c("other names for the states", "states: 0, 1"),
+                    c("any finite chain: the tool looks for counterexamples", "markov: any finite chain"),
+                    c("an assumption for all chains (one per line after markov:)", "irreducible"),
+                    c("at most 2 states", "r <= 2"))))
 
 MC_HELP_CLAIMS <- list(
   list(title = "Comparison of numbers", hint = "Write ==, !=, <, <=, > or >=. A single = also works. Write E(X) (E[X] also works).",
@@ -107,7 +130,21 @@ MC_HELP_CLAIMS <- list(
                     c("unbiased estimate of 1/θ (with parameter theta)", "E(V/6) == 1/theta"))),
   list(title = "Events", hint = "Only with events: A, B, C in the scenario. A statement is true if it necessarily holds.",
        items = list(c("union, intersection, difference", "P(A or B) <= 0.75"), c("not empty", "A != empty"),
-                    c("not a subset", "not (C subset B)"), c("if … then", "if P(C - A) == 0 then C subset A"))))
+                    c("not a subset", "not (C subset B)"), c("if … then", "if P(C - A) == 0 then C subset A"))),
+  list(title = "Markov chains",
+       hint = "Only with markov: in the scenario. With any finite chain, i and j mean all states. Danish words (irreducibel, rekurrent …) also work.",
+       items = list(c("the whole chain", "irreducible"), c("aperiodic: every state has period 1", "aperiodic"),
+                    c("number of classes", "classes == 2"), c("a limiting distribution exists", "has_limiting"),
+                    c("exactly one stationary distribution", "unique_stationary"),
+                    c("at most one stationary distribution", "n_stationary <= 1"),
+                    c("one state", "recurrent(4)"), c("absorbing state", "absorbing(5)"), c("period", "period(3) == 1"),
+                    c("mean return time", "mean_return(2) == 3.5"), c("can be reached", "1 -> 3"), c("communicate", "1 <-> 2"),
+                    c("transition probability", "P(X1 = 5 | X0 = 4) == 0.9"), c("a path", "P(X0 = 3, X1 = 4, X2 = 4) == 0.05"),
+                    c("a stationary distribution", "stationary(0, 0, 0, 0.4, 0.6, 0)"),
+                    c("the Markov property", "independent(X1, X3 | X2 = 3)"),
+                    c("for all chains: if … then", "if irreducible then all_recurrent"),
+                    c("for some state", "aperiodic(i) for some i"),
+                    c("the fewest steps from i to j", "if i -> j then steps(i, j) < r"))))
 
 # Hjælpen som sammenklappelig boks (samme mønster som input_section). target er feltets fulde id
 mc_help_box <- function(title, groups, target, link = NULL) {
@@ -126,7 +163,8 @@ mc_help_box <- function(title, groups, target, link = NULL) {
 }
 
 # Sådan er input læst: rækkerne fra mc_view_scenario/mc_view_claims som HTML. Al brugertekst escapes af htmltools
-mc_view_ui <- function(rows, title) {
+# diagram: UI (plotOutput), der sættes ind i rækken med diagram = TRUE (Markovkædens matrix)
+mc_view_ui <- function(rows, title, diagram = NULL) {
   if (!length(rows)) return(NULL)
   tags$div(class = "mc-view", `aria-live` = "polite",
     tags$div(class = "mc-view-head", title),
@@ -145,7 +183,8 @@ mc_view_ui <- function(rows, title) {
             sprintf(" %s is not in the scenario.", paste(r$unknown, collapse = ", "))),
           if (!is.null(r$table)) tags$div(class = "mc-view-table-wrap", tags$table(class = "mc-view-table",
             tags$thead(tags$tr(lapply(names(r$table), function(h) tags$th(if (grepl("^c[0-9]+$", h)) "" else h)))),
-            tags$tbody(lapply(seq_len(nrow(r$table)), function(i) tags$tr(lapply(r$table[i, ], function(v) tags$td(v)))))))))
+            tags$tbody(lapply(seq_len(nrow(r$table)), function(i) tags$tr(lapply(r$table[i, ], function(v) tags$td(v))))))),
+          if (isTRUE(r$diagram)) diagram))
     }))
 }
 
@@ -172,8 +211,8 @@ mod_mc_ui <- function(id) {
         tags$p(class = "input-hint",
                "The same seed gives the same result. A larger N gives fewer \"uncertain\", but takes longer.")),
       input_hint),
-    note_ids = c("mc-oversaet", "mc-regler", "mc-tjek", "mc-haendelser", "mc-faelder"), plot = FALSE,
-    intro = "For \"List uden argumenter alle korrekte udsagn\" (list, without arguments, all correct statements). Write the scenario once and each statement as a claim. Each statement gets a verdict: certainly true, certainly false or uncertain, with the basis (exact or simulation). With events (A, B, C and only some probabilities known), a statement is true if it necessarily holds."
+    note_ids = c("mc-oversaet", "mc-regler", "mc-tjek", "mc-haendelser", "mc-markov", "mc-faelder"),
+    intro = "For \"List uden argumenter alle korrekte udsagn\" (list, without arguments, all correct statements). Write the scenario once and each statement as a claim. Each statement gets a verdict: certainly true, certainly false or uncertain, with the basis (exact or simulation). With events (A, B, C and only some probabilities known), a statement is true if it necessarily holds. With a Markov chain, either P is given, or the statements must hold for all finite chains."
   )
 }
 
@@ -192,12 +231,24 @@ mod_mc_server <- function(id) {
       req(t)
       t <- mc_fill_template(t, cur)
       updateTextAreaInput(session, "scen", value = if (nzchar(cur)) paste0(cur, "\n", t) else t)
+      cl <- MC_TEMPLATES[[input$tmpl]][["claims"]]
+      if (!is.null(cl)) {
+        cc <- sub("\\s+$", "", input$claims %||% "")
+        updateTextAreaInput(session, "claims", value = if (nzchar(cc)) paste0(cc, "\n", cl) else cl)
+      }
     })
     # Under felterne: sådan er input læst. Uafhængigt af resultatet og uden beregning af påstandene
     scen_d <- reactive(input$scen) |> debounce(300)
     claims_d <- reactive(input$claims) |> debounce(300)
     output$view_scen <- renderUI(mc_view_ui(tryCatch(mc_view_scenario(scen_d()),
-      error = function(e) list(list(error = conditionMessage(e), raw = ""))), "Read as"))
+      error = function(e) list(list(error = conditionMessage(e), raw = ""))), "Read as",
+      diagram = plotOutput(session$ns("view_diagram"), height = "220px")))
+    # Markovkædens diagram under matricen (kun når rækkerne summer til 1)
+    output$view_diagram <- renderPlot({
+      sc <- tryCatch(mkc_scenario(scen_d()), error = function(e) NULL)
+      req(!is.null(sc), sc$mode == "A")
+      markov_diagram(sc$P, sc$states, markov_structure(sc$P))
+    }, res = 96)
     output$view_claims <- renderUI(mc_view_ui(tryCatch(mc_view_claims(claims_d(), scen_d()),
       error = function(e) list(list(error = conditionMessage(e), raw = ""))), "Read as"))
   })

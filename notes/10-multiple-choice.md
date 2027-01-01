@@ -94,6 +94,54 @@ When only some probabilities are given (e.g. $P(A) = 0.6$, $P(B) = 0.2$, $P(A \c
 | Not necessarily true | Holds in some cases, but not all (a counterexample is shown) |
 | Certainly false | Holds in no case |
 
+## Multiple choice with Markov chains {#mc-markov}
+
+*[IPSR] 11.2 Discrete-time Markov chains. Ugeseddel 13, Sætning E and F.*
+
+Start the scenario with `markov:`. There are two kinds of problems.
+
+**A given chain.** The matrix $P$ is given (one row per state, or arrows `1 -> 2: 0.4`), maybe with `start: X0 = 3` and `states: 0, 1`. Everything is computed exactly: classes, periods, stationary distributions, $P^n$ and path probabilities (Sætning E). A statement that depends on the start, e.g. $P(X_2 = 1)$ without a condition, cannot be checked without `start:`.
+
+**Any finite chain** (`markov: any finite chain`). A statement must hold for **all** finite chains, and $i$, $j$ mean all states. The page looks for a counterexample. Lines after `markov:` are assumptions, e.g. `irreducible` or `r <= 2`.
+
+| Verdict | Means |
+|---|---|
+| Certainly false | A counterexample is shown with its matrix and diagram |
+| Certainly true (theorem) | No counterexample, and one of the theorems below proves it |
+| No counterexample found | No counterexample among the chains tried, but no theorem either. **This is not a proof**: decide it by hand |
+
+The chains tried are K1–K8 below and all graph structures with at most 3 states (353 chains, each row with equal probabilities). The start is each single state and the uniform distribution.
+
+| Chain | Arrows | Shows |
+|---|---|---|
+| K1 | 1 → 2, 2 → 1 | periodic (period 2), irreducible, a stationary distribution but no limiting distribution |
+| K2 | 1 → 1, 1 → 2, 2 → 1, 2 → 2 | irreducible and aperiodic |
+| K3 | 1 → 1, 2 → 2 | two absorbing states: all recurrent, not irreducible, many stationary distributions |
+| K4 | 1 → 1, 2 → 1, 2 → 2 | state 2 is transient, state 1 absorbing |
+| K5 | 1 → 1, 2 → 3, 3 → 2 | an absorbing state and a periodic class: not always absorbed |
+| K6 | 1 → 1, 1 → 2, 2 → 3, 3 → 2 | a self-loop in a transient state, the chain is still periodic |
+| K7 | 1 → 2, 1 → 4, 2 → 3, 4 → 3, 3 → 1 | irreducible with period 3, but $P(X_3 = 2 \mid X_0 = 2) = 1/2$: period 3 does not mean "back after 3 steps" |
+| K8 | all arrows between 3 states, no loops | irreducible and aperiodic without self-loops |
+
+The theorems ("Certainly true" only when the statement's condition contains the theorem's condition):
+
+| Condition | Conclusion | Why |
+|---|---|---|
+| given $X_u$, with $s < u < t$ | $X_s$ and $X_t$ are independent | the Markov property |
+| irreducible | all states recurrent | Ugeseddel 13, Sætning F |
+| irreducible | exactly one stationary distribution | [IPSR] 11.2.6 |
+| irreducible and a self-loop | aperiodic | a loop gives period 1, and a class has one period |
+| irreducible and aperiodic | a limiting distribution | [IPSR] 11.2.6 |
+| a limiting distribution | exactly one stationary distribution | the limit is stationary and unique |
+| $i \leftrightarrow j$ | $d(i) = d(j)$ | states in a class have the same period |
+| $i$ recurrent | the chain stays in the class of $i$ | a recurrent class is closed |
+| $i$ absorbing | mean return time 1 | the chain returns after one step |
+| $i \to j$ | fewest steps $< r$ | a shortest path visits no state twice |
+| (none) | a stationary distribution and a recurrent state | every finite chain has both |
+
+- **Definitions used.** The chain is *aperiodic* when **all** states have period 1, and *periodic* when at least one state has a finite period $> 1$. $d(i) = \infty$ when the chain never returns to $i$. *Always absorbed* means absorbed with probability 1 from every start. *A limiting distribution* means exactly one recurrent class, and it is aperiodic. The mean return time is $1/\pi_i$ in a recurrent class and $\infty$ for a transient state ([IPSR] 11.2.6).
+- **Typical traps.** "if has_limiting then irreducible" is false (Sommer 2024 Opg 8: a limiting distribution, but transient states). "if has_selfloop then aperiodic" is false without irreducible (K6). "at most one stationary distribution" is written `n_stationary <= 1` and is false (K3).
+
 ## Multiple choice: typical traps {#mc-faelder}
 
 | Statement | Right or wrong |
