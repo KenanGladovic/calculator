@@ -27,7 +27,12 @@ MC_TEMPLATES <- list(
   piecewise = list(label = "Derived variable (piecewise)", text = "{A} = {
   1, X <= 1
   0, X > 1
-}"))
+}"),
+  events = list(label = "Events", text = "events: A, B, C
+P(A) = 0.6
+P(B) = 0.2
+P(A and B) = 0.05
+P(C) = 0.25"))
 
 # {A} og {B} i en skabelon bliver til navne, der ikke er brugt i scenariet endnu (X, Y, Z, W …),
 # så en ny blok ikke giver "defined twice". P, E og R er udeladt, fordi de er funktioner i påstandene
@@ -48,13 +53,100 @@ mc_template_menu <- function(ns) {
       onclick = sprintf("Shiny.setInputValue('%s', '%s', {priority: 'event'}); return false;", ns("tmpl"), k))))))
 }
 
-# Et eksempel med tredje element "block" vises over flere linjer
-mc_help_table <- function(title, rows) {
-  tags$div(class = "input-hint cond-help mc-help",
-    tags$strong(title),
-    tags$table(class = "cond-table", lapply(rows, function(r) {
-      tags$tr(tags$td(r[1]), tags$td(tags$code(class = if (length(r) > 2) "mc-block", r[2])))
-    })))
+# Hjælpen: grupper med overskrift, én forklaring over hvert eksempel og en knap "Insert", der sætter eksemplet
+# ind nederst i feltet (www/app.js, .mc-insert). Eksemplerne testes i test-mc-visning.R, så de altid kan læses
+MC_HELP_SCEN <- list(
+  list(title = "Distributions", hint = "[IPSR]'s parameters. Also Bernoulli, Binomial, Pascal, Uniform, Gamma, chisq and t.",
+       items = list(c("Normal N(μ, σ²) with the variance", "X ~ N(2, 9)"),
+                    c("Poisson(λ)", "Y ~ Poisson(1)"),
+                    c("Geometric(p) counts trials, so it starts at 1", "W ~ Geometric(1/2)"),
+                    c("Exponential(λ) with rate λ, so the mean is 1/λ", "T ~ Exponential(3)"))),
+  list(title = "Own PMF, PDF or CDF",
+       items = list(c("own PMF: the values, then the probabilities", "X ~ pmf(c(-1, 0, 1), c(0.2, 0.3, 0.5))"),
+                    c("own PDF on (a, b)", "X ~ pdf(3*x^2, 0, 1)"),
+                    c("own CDF on (a, b)", "X ~ cdf(x^3/8, 0, 2)"),
+                    c("in pieces: 'formula, condition' on each line (otherwise = the rest)", "X cdf:\n  0, x <= 0\n  x^3/8, 0 < x < 2\n  1, x >= 2"),
+                    c("a PDF in pieces", "X pdf:\n  3*x^2, 0 < x < 1\n  0, otherwise"))),
+  list(title = "Joint table",
+       items = list(c("first line the y values, then each x value with its row of probabilities",
+                      "(X, Y) table:\n      -1    0    2\n0     0.5   0    0.14\n1     0.04  0.2  0.08\n2     0.03  0.01 0"),
+                    c("in one line, row by row", "(X, Y) ~ table(x = c(0, 1), y = c(0, 1), p = c(0.1, 0.2, 0.3, 0.4))"))),
+  list(title = "Derived variables", hint = "|Y| may be written as abs(Y) or |Y| in a definition.",
+       items = list(c("a function of the variables", "Z = X * abs(Y)"),
+                    c("in pieces, ending with }", "U = {\n  1, X <= 1\n  0, X > 1\n}"))),
+  list(title = "Independence", hint = "Must be written. Without it, statements about both X and Y cannot be checked.",
+       items = list(c("independent variables", "independent: X, Y, Z"))),
+  list(title = "Parameters", hint = "Greek letters are allowed. Several values are tried, which is not a proof.",
+       items = list(c("positive", "parameter s > 0"), c("a probability", "parameter p in (0, 1)"),
+                    c("any real number", "parameter mu in R"), c("a whole number", "parameter n integer >= 1"),
+                    c("n → ∞", "parameter n large"))),
+  list(title = "Events", hint = "Instead of variables, at most 4 events. Only what the problem gives.",
+       items = list(c("the events and what is known", "events: A, B, C\nP(A) = 0.6\nP(A and B) = 0.05"),
+                    c("disjoint events", "disjoint(A, B)"), c("a subset", "A subset B"),
+                    c("independent events", "independent: A, B"), c("no outcome has probability 0", "all outcomes positive"))))
+
+MC_HELP_CLAIMS <- list(
+  list(title = "Comparison of numbers", hint = "Write ==, !=, <, <=, > or >=. A single = also works. Write E(X) (E[X] also works).",
+       items = list(c("mean", "E(X^2) == 1"), c("variance", "Var(2*X - Y) == 3"), c("standard deviation", "sd(X) == 3"))),
+  list(title = "Probabilities", hint = "Inside P() and E(), | means \"given\". Write \"or\" and \"and\" as words. A double inequality 1 <= X <= 2 cannot be read.",
+       items = list(c("probability", "P(X > 0) == 0.5"), c("given", "P(X == 1 | Y == 0) == 0.2"),
+                    c("or", "P(X == 2 or Y == -1) < 0.5"), c("between 1 and 2", "P(1 <= X and X <= 2) > 0.5"),
+                    c("mean given an event", "E(X | Y == 0) == 1"))),
+  list(title = "Correlation", hint = "The sign of the correlation is the sign of Cov. Use cor only when the statement names a number.",
+       items = list(c("negatively correlated", "Cov(X, Y) < 0"), c("positively correlated", "Cov(X, Y) > 0"),
+                    c("uncorrelated", "Cov(X, Y) == 0"), c("the correlation is 1", "cor(X, Z) == 1"))),
+  list(title = "Distribution and range",
+       items = list(c("distribution", "X - Y ~ N(2, 8)"), c("same distribution (not X = Y)", "same(X, Y/2)"),
+                    c("continuous or discrete", "continuous(X^2 + Y^2)"), c("range, finite", "R(Z) == {0, 1, 2, 4}"),
+                    c("range, an interval", "R(X) == (0, Inf)"), c("quantile and median", "quantile(Z, 0.9) == 1.28"))),
+  list(title = "Independence",
+       items = list(c("independent variables", "independent(X, Y)"))),
+  list(title = "Large n and estimators",
+       hint = "\"… is an estimate\" cannot be checked: an estimate must not contain the unknown parameter, so θ²·V/6 is not one. Conceptual statements (e.g. about the p-value) cannot be written as claims: see the note \"Multiple choice: typical traps\".",
+       items = list(c("mean of n copies (with parameter n large)", "P(mean_n(Y, n) > 2) > 0.9"),
+                    c("unbiased estimate of 1/θ (with parameter theta)", "E(V/6) == 1/theta"))),
+  list(title = "Events", hint = "Only with events: A, B, C in the scenario. A statement is true if it necessarily holds.",
+       items = list(c("union, intersection, difference", "P(A or B) <= 0.75"), c("not empty", "A != empty"),
+                    c("not a subset", "not (C subset B)"), c("if … then", "if P(C - A) == 0 then C subset A"))))
+
+# Hjælpen som sammenklappelig boks (samme mønster som input_section). target er feltets fulde id
+mc_help_box <- function(title, groups, target, link = NULL) {
+  tags$details(class = "input-section mc-help",
+    tags$summary(tags$span(class = "input-section-title", title)),
+    tags$div(class = "input-section-body",
+      link,
+      lapply(groups, function(g) tags$section(class = "mc-help-group",
+        tags$h4(class = "mc-help-title", g$title),
+        if (!is.null(g$hint)) tags$p(class = "mc-help-hint", g$hint),
+        lapply(g$items, function(it) tags$div(class = "mc-help-item",
+          tags$div(class = "mc-help-text", tags$span(it[1]),
+            tags$button(type = "button", class = "btn btn-sm btn-outline-primary mc-insert", `data-target` = target,
+                        `data-text` = it[2], `aria-label` = paste("Insert", it[2]), "Insert")),
+          tags$code(class = if (grepl("\n", it[2])) "mc-help-ex mc-help-block" else "mc-help-ex", it[2])))))))
+}
+
+# Sådan er input læst: rækkerne fra mc_view_scenario/mc_view_claims som HTML. Al brugertekst escapes af htmltools
+mc_view_ui <- function(rows, title) {
+  if (!length(rows)) return(NULL)
+  tags$div(class = "mc-view", `aria-live` = "polite",
+    tags$div(class = "mc-view-head", title),
+    lapply(rows, function(r) {
+      nr <- if (!is.null(r$nr)) tags$span(class = "mc-view-nr", sprintf("(%s)", r$nr))
+      if (!is.null(r$error)) {
+        return(tags$div(class = "mc-view-row mc-view-error", nr,
+          tags$div(tags$strong("Cannot read:"), " ", if (nzchar(r$raw %||% "")) tags$code(r$raw),
+                   tags$div(class = "mc-view-note", r$error))))
+      }
+      tags$div(class = "mc-view-row", nr,
+        tags$div(
+          if (!is.null(r$tex)) tags$span(class = "mc-view-tex", sprintf("\\(%s\\)", r$tex)),
+          if (!is.null(r$note)) tags$span(class = "mc-view-note", r$note),
+          if (!is.null(r$unknown)) tags$div(class = "mc-view-note mc-view-warn", tags$strong("Unknown:"),
+            sprintf(" %s is not in the scenario.", paste(r$unknown, collapse = ", "))),
+          if (!is.null(r$table)) tags$div(class = "mc-view-table-wrap", tags$table(class = "mc-view-table",
+            tags$thead(tags$tr(lapply(names(r$table), function(h) tags$th(if (grepl("^c[0-9]+$", h)) "" else h)))),
+            tags$tbody(lapply(seq_len(nrow(r$table)), function(i) tags$tr(lapply(r$table[i, ], function(v) tags$td(v)))))))))
+    }))
 }
 
 mod_mc_ui <- function(id) {
@@ -65,46 +157,23 @@ mod_mc_ui <- function(id) {
         mc_template_menu(ns),
         textAreaInput(ns("scen"), "Variables, distributions and independence (one per line)", MC_EXAMPLE_SCEN, rows = 5,
                       resize = "vertical"),
-        uiOutput(ns("parsed")),
-        mc_help_table("How to write the scenario", list(
-          c("distribution ([IPSR]'s parameters)", "X ~ N(2, 9)   Y ~ Poisson(1)"),
-          c("own PMF", "X ~ pmf(c(-1, 0, 1), c(0.2, 0.3, 0.5))"),
-          c("own PDF or CDF", "X ~ pdf(3*x^2, 0, 1)   X ~ cdf(x^3/8, 0, 2)"),
-          c("PDF or CDF in pieces: 'formula, condition' on each line (otherwise = the rest)",
-            "X cdf:\n  0, x <= 0\n  x^3/8, 0 < x < 2\n  1, x >= 2", "block"),
-          c("derived variable in pieces, ending with }", "Y = {\n  1, X <= 1\n  0, X > 1\n}", "block"),
-          c("joint table: first line the y values, then each x value with its row of probabilities",
-            "(X, Y) table:\n      -1    0    2\n0     0.5   0    0.14\n1     0.04  0.2  0.08\n2     0.03  0.01 0", "block"),
-          c("joint table in one line (row by row)", "(X, Y) ~ table(x = c(0, 1), y = c(0, 1), p = c(...))"),
-          c("derived variable (|Y| = abs(Y))", "Z = X * |Y|   Z = X * abs(Y)"),
-          c("independence (must be written)", "independent: X, Y, Z"),
-          c("unknown parameter (Greek letters allowed)", "parameter σ > 0   parameter p in (0, 1)   parameter μ in R"),
-          c("integer or n → ∞", "parameter n integer >= 1   parameter n large")))),
+        uiOutput(ns("view_scen")),
+        mc_help_box("How to write the scenario", MC_HELP_SCEN, ns("scen"))),
       input_section("The statements",
         textAreaInput(ns("claims"), "One claim per line, with the number from the problem", MC_EXAMPLE_CLAIMS, rows = 10,
                       resize = "vertical"),
-        mc_help_table("How to write statements", list(
-          c("comparison", "E(X^2) == 1   Var(2*X - Y) == 3"),
-          c("probability and given", "P(X > 0)   P(X == 1 | Y == 0)"),
-          c("or, and", "P(X == 2 or Y == -1)   P(X > 0 and Y > 0)"),
-          c("distribution", "X - Y ~ N(2, 8)   Y ~ Bernoulli(1/2)"),
-          c("Cov, correlation, quantile", "Cov(X, Y) < 0   cor(X, Z) > 0   quantile(Z, 0.5) == 0"),
-          c("positively, negatively correlated, uncorrelated", "cor(X, Y) > 0   cor(X, Y) < 0   cor(X, Y) == 0"),
-          c("independent, same distribution", "independent(X, Y)   same(X, Y/2)"),
-          c("continuous, discrete", "continuous(X^2 + Y^2)   discrete(W)"),
-          c("range", "R(Z) == {0, 1, 2, 4}   R(X) == (0, Inf)"),
-          c("mean of n copies", "P(mean_n(Y, n) > 2) > 0.9"),
-          c("unbiased estimate of 1/θ (with parameter theta in the scenario)", "E(V/6) == 1/theta"))),
-        tags$p(class = "input-hint",
-               "Inside P(), | means \"given\". Write \"or\" and \"and\" as words. \"… is an estimate\" cannot be checked: an estimate must not contain the unknown parameter, so θ²·V/6 is not one. Conceptual statements (e.g. about the p-value) cannot be written as claims: see the note \"Multiple choice: typical traps\".")),
+        uiOutput(ns("view_claims")),
+        mc_help_box("How to write statements", MC_HELP_CLAIMS, ns("claims"),
+          link = tags$p(class = "mc-help-hint", "From the words in the problem to a claim: see the note ",
+                        tags$a(href = "#", class = "note-jump", `data-note` = "mc-oversaet", "From the text to a claim", .noWS = "after"), "."))),
       input_section("Simulation", open = FALSE, hint = "only when there is no exact method",
         layout_columns(col_widths = c(6, 6), num_input(ns("N"), "Number N", "1000000"),
                        num_input(ns("seed"), "Seed", "1")),
         tags$p(class = "input-hint",
                "The same seed gives the same result. A larger N gives fewer \"uncertain\", but takes longer.")),
       input_hint),
-    note_ids = c("mc-tjek", "mc-faelder"), plot = FALSE,
-    intro = "For \"List uden argumenter alle korrekte udsagn\" (list, without arguments, all correct statements). Write the scenario once and each statement as a claim. Each statement gets a verdict: certainly true, certainly false or uncertain, with the basis (exact or simulation)."
+    note_ids = c("mc-oversaet", "mc-regler", "mc-tjek", "mc-haendelser", "mc-faelder"), plot = FALSE,
+    intro = "For \"List uden argumenter alle korrekte udsagn\" (list, without arguments, all correct statements). Write the scenario once and each statement as a claim. Each statement gets a verdict: certainly true, certainly false or uncertain, with the basis (exact or simulation). With events (A, B, C and only some probabilities known), a statement is true if it necessarily holds."
   )
 }
 
@@ -124,11 +193,12 @@ mod_mc_server <- function(id) {
       t <- mc_fill_template(t, cur)
       updateTextAreaInput(session, "scen", value = if (nzchar(cur)) paste0(cur, "\n", t) else t)
     })
-    # Under feltet: hvad blokkene blev læst som (fejl vises i resultatet)
-    output$parsed <- renderUI({
-      info <- tryCatch(mc_scenario_blocks(norm_math(input$scen %||% ""))$info, error = function(e) NULL)
-      if (!length(info)) return(NULL)
-      tags$div(class = "input-hint mc-parsed", tags$strong("Read as:"), lapply(info, function(t) tags$div(tags$code(t))))
-    })
+    # Under felterne: sådan er input læst. Uafhængigt af resultatet og uden beregning af påstandene
+    scen_d <- reactive(input$scen) |> debounce(300)
+    claims_d <- reactive(input$claims) |> debounce(300)
+    output$view_scen <- renderUI(mc_view_ui(tryCatch(mc_view_scenario(scen_d()),
+      error = function(e) list(list(error = conditionMessage(e), raw = ""))), "Read as"))
+    output$view_claims <- renderUI(mc_view_ui(tryCatch(mc_view_claims(claims_d(), scen_d()),
+      error = function(e) list(list(error = conditionMessage(e), raw = ""))), "Read as"))
   })
 }

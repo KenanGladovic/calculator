@@ -268,7 +268,8 @@ mc_table_blocks <- function(text) {
 # Blokke for CDF, PDF og stykkevise variable (30.12.2026) ---------------------------------------
 # "X cdf:" eller "X pdf:" efterfulgt af linjer "formel, betingelse", og "Y = {" … "}" med linjer
 # "værdi, betingelse". De oversættes til cdf(formel, lo, hi), pdf(formel, lo, hi), pmf(…) og ifelse(…),
-# før scenariet læses. Giver list(text, info), hvor info er én linje pr. blok: hvad der blev læst.
+# før scenariet læses. Giver list(text, info, blocks), hvor info er én linje pr. blok (hvad der blev læst) og
+# blocks stykkerne (til visningen under feltet).
 mc_scenario_blocks <- function(text) mc_piece_blocks(mc_table_blocks(text))
 
 MC_OTHERWISE <- c("otherwise", "ellers", "else")
@@ -317,7 +318,7 @@ mc_piece_blocks <- function(text) {
   L <- strsplit(gsub("\r", "", text %||% ""), "\n", fixed = TRUE)[[1]]
   head_fd <- "^\\s*([A-Za-z]\\w*)\\s*(~\\s*)?([cC][dD][fF]|[pP][dD][fF])\\s*:\\s*$"
   head_y <- "^\\s*([A-Za-z]\\w*)\\s*=\\s*\\{\\s*$"
-  out <- character(); info <- character()
+  out <- character(); info <- character(); blocks <- list()
   i <- 1
   while (i <= length(L)) {
     m <- regmatches(L[i], regexec(head_fd, L[i]))[[1]]
@@ -349,9 +350,12 @@ mc_piece_blocks <- function(text) {
       r <- mc_derived_block(my[2], rows)
     }
     out <- c(out, r$line); info <- c(info, r$info)
+    # Stykkerne gemmes, så visningen under feltet kan skrive dem som en gaffelforskrift
+    blocks <- c(blocks, list(list(line = r$line, name = if (length(m)) m[2] else my[2],
+                                  kind = if (length(m)) tolower(m[4]) else "derived", rows = rows)))
     i <- j
   }
-  list(text = paste(out, collapse = "\n"), info = info)
+  list(text = paste(out, collapse = "\n"), info = info, blocks = blocks)
 }
 
 # Y = { værdi, betingelse … } → Y = ifelse(b1, v1, ifelse(b2, v2, v3)). Det sidste stykke er "ellers"

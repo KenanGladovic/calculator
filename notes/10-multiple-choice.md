@@ -2,6 +2,61 @@
 
 Not from [IPSR]. Help for the problems "List without arguments all correct statements among the 10 below".
 
+## From the text to a claim {#mc-oversaet}
+
+How the words in a statement are written on the page Multiple choice check. Write the scenario first (the variables, their distributions and `independent: X, Y`), then one claim per statement.
+
+**Correlation and independence**
+
+| Text in the problem | Write | Rule |
+|---|---|---|
+| X og Y er negativt korrelerede (negatively correlated) | `Cov(X, Y) < 0` | Same sign as the correlation, because $\rho = \frac{\operatorname{Cov}(X, Y)}{\sigma_X \sigma_Y}$ and $\sigma_X \sigma_Y > 0$ |
+| X og Y er positivt korrelerede (positively correlated) | `Cov(X, Y) > 0` | Same sign as the correlation |
+| X og Y er ukorrelerede (uncorrelated) | `Cov(X, Y) == 0` | Not the same as independent |
+| korrelationen er 1 (the correlation is 1) | `cor(X, Y) == 1` | Use cor only when the statement names a number. $\lvert\rho\rvert = 1$ means $Y = aX + b$ |
+| X og Y er uafhængige (independent) | `independent(X, Y)` | Independent ⇒ $\operatorname{Cov} = 0$, but not the other way |
+
+**Distributions**
+
+| Text in the problem | Write | Rule |
+|---|---|---|
+| X og Y har samme fordeling (same distribution) | `same(X, Y)` | Not the same as $X = Y$ |
+| $P(X = Y) = 1$ | `P(X == Y) == 1` | The variables are equal, not only their distributions |
+| X er kontinuert / diskret (continuous / discrete) | `continuous(X)` / `discrete(X)` | |
+| værdimængden er {0, 1, 2} / (0, ∞) (the range) | `R(X) == {0, 1, 2}` / `R(X) == (0, Inf)` | Geometric starts at 1, Poisson at 0 |
+| X + Y er Poisson(4) | `X + Y ~ Poisson(4)` | Requires independence |
+| X er glemsom (memoryless) | `P(X > 3 \| X > 1) == P(X > 2)` | Tries only one pair of numbers. False rejects the property, but true does not prove it. Only Geometric and Exponential are memoryless |
+
+**Probabilities and numbers**
+
+| Text in the problem | Write | Rule |
+|---|---|---|
+| højst / mindst / mere end / mindre end 3 (at most / at least / more than / less than) | `P(X <= 3)` / `P(X >= 3)` / `P(X > 3)` / `P(X < 3)` | |
+| mellem 1 og 2 (between 1 and 2) | `P(1 <= X and X <= 2)` | The double inequality `1 <= X <= 2` cannot be read |
+| X = 0 eller Y = 0 (or) | `P(X == 0 or Y == 0)` | |
+| P(X > 1 givet Y = 0) (given) | `P(X > 1 \| Y == 0)` | `\|` means "given" |
+| X er lige (X is even) | `P(X %% 2 == 0)` | |
+| standardafvigelsen er 2 (the standard deviation) | `sd(X) == 2` | $N(\mu, \sigma^2)$ uses the variance |
+| medianen / 0.9-fraktilen (the median / the 0.9 quantile) | `median(X)` / `quantile(X, 0.9)` | |
+| gennemsnittet er med stor sandsynlighed > 2, når n er stor (the mean, for large n) | scenario: `parameter n large`, claim: `P(mean_n(Y, n) > 2) > 0.9` | The law of large numbers |
+| for alle s > 0 (for all s) | scenario: `parameter s > 0` | "True for all values tried" is not a proof |
+
+- **Spelling:** Cov, cor, Var, sd, E( ) and P( ). Write E(X), not E[X] (E[X], cov, corr, SD and var are also read).
+- **Independence must be in the scenario** (`independent: X, Y`). Otherwise statements about both X and Y cannot be checked.
+
+## Rules for calculating {#mc-regler}
+
+The rules most statements about E, Var, Cov and correlation need. The traps are in [Multiple choice: typical traps](#mc-faelder).
+
+- $E(aX + bY + c) = aE(X) + bE(Y) + c$ always holds, also without independence.
+- $\operatorname{Var}(X) = E(X^2) - E(X)^2$, so $E(X^2) = \operatorname{Var}(X) + E(X)^2$.
+- $\operatorname{Var}(aX + bY) = a^2\operatorname{Var}(X) + b^2\operatorname{Var}(Y) + 2ab\operatorname{Cov}(X, Y)$. The last term is 0 when X and Y are uncorrelated.
+- $\operatorname{Cov}(X, Y) = E(XY) - E(X)E(Y)$, $\operatorname{Cov}(X, X) = \operatorname{Var}(X)$, and Cov is linear in each place.
+- $\operatorname{Cov}(X + Y, X - Y) = \operatorname{Var}(X) - \operatorname{Var}(Y)$.
+- $\rho(aX + b, cY + d) = \rho(X, Y)$ if $ac > 0$, and it changes sign if $ac < 0$. Always $-1 \le \rho \le 1$.
+- $E(g(X))$ is usually not $g(E(X))$, e.g. $E(X^2) \ne E(X)^2$ and $E(1/X) \ne 1/E(X)$.
+- **Example.** $X \sim \text{Poisson}(1)$ and $Y \sim \text{Poisson}(3)$ independent, $U = sX - Y$, $V = X + sY$ with $s > 0$. Then $\operatorname{Cov}(U, V) = s\operatorname{Var}(X) - s\operatorname{Var}(Y) = s - 3s = -2s < 0$, so U and V are negatively correlated.
+
 ## How to read the multiple choice check {#mc-tjek}
 
 Each statement gets one of these verdicts:
@@ -20,6 +75,25 @@ Each statement gets one of these verdicts:
 - Simulation can never show that two numbers are exactly equal, or tell $<$ from $\le$. Therefore such statements are "uncertain" if there is no exact method.
 - **Independence must be written** in the scenario. If X and Z are not declared independent, nothing that requires their joint distribution is checked.
 
+## Multiple choice with events {#mc-haendelser}
+
+*[IPSR] 1.2 Review of set theory, 1.3.3 Finding probabilities.*
+
+When only some probabilities are given (e.g. $P(A) = 0.6$, $P(B) = 0.2$, $P(A \cap B) = 0.05$, $P(C) = 0.25$), a statement is **correct only if it necessarily holds**: for every probability measure that fits the numbers. Start the scenario with `events: A, B, C`.
+
+- **Atoms.** Three events split $S$ into $2^3 = 8$ atoms, e.g. $A \cap B^c \cap C$. Every event is a union of atoms, and its probability is the sum of theirs. The given numbers are linear equations in the atoms' probabilities, with all atoms $\ge 0$ and sum $1$.
+- **Smallest and largest value.** The page finds the exact range of each probability in the corners of the region the equations allow. $P(A \cup B \cup C)$ from $0.75$ to $1$ means that $\ge 0.75$ is certain, but $> 0.75$ is not.
+- **An empty set is not the same as a set with probability 0.** $P(C - A) = 0$ does not give $C \subset A$: $C - A$ may contain outcomes with probability 0. Subset, disjoint, $= \emptyset$ and partition require the atoms to be **empty**. Only when all outcomes have positive probability ($P(\{x\}) > 0$ for all $x$) does probability 0 mean empty.
+- **Not empty** follows from a positive probability: $P(C - B) \ge P(C) - P(B) = 0.05 > 0$, so $C \not\subset B$.
+- **if … then.** The condition is added to the assumptions. If the condition can never hold, the statement is vacuously true.
+- **Independence** $P(A \cap B) = P(A)P(B)$ is linear when $P(A)$ or $P(B)$ is known. Otherwise the page looks for a counterexample and says "uncertain" if it finds none.
+
+| Verdict | Means |
+|---|---|
+| Necessarily true | Holds in every case the numbers allow |
+| Not necessarily true | Holds in some cases, but not all (a counterexample is shown) |
+| Certainly false | Holds in no case |
+
 ## Multiple choice: typical traps {#mc-faelder}
 
 | Statement | Right or wrong |
@@ -28,6 +102,7 @@ Each statement gets one of these verdicts:
 | $\frac{\bar X - \mu}{S/\sqrt n} \sim t(n - 1)$ for normal data | Right. With known $\sigma$ instead of $S$ it is $N(0, 1)$ |
 | $aX + bY + c$ for independent normal variables | $N(a\mu_X + b\mu_Y + c,\ a^2\sigma_X^2 + b^2\sigma_Y^2)$. The sign of $b$ disappears in the variance: $\operatorname{Var}(X - Y) = \operatorname{Var}(X) + \operatorname{Var}(Y)$ |
 | Poisson$(\lambda_1)$ + Poisson$(\lambda_2)$ independent | Poisson$(\lambda_1 + \lambda_2)$. But $Y - X$ is **not** Poisson (it can be negative), and $2X$ is not Poisson |
+| $P(C - A) = 0$ ⇒ $C \subset A$ | Wrong. $C - A$ may contain outcomes with probability 0. It is right only if all outcomes have positive probability |
 | $P(A \cup B) = P(A)P(B)$ | Wrong. For independent events $P(A \cup B) = P(A) + P(B) - P(A)P(B)$ |
 | $\operatorname{Cov}(X + 2, Y + 3)$ | $= \operatorname{Cov}(X, Y)$. Constants give no extra terms, and $\operatorname{Cov}(X, 3) = 0$ |
 | $\operatorname{Var}(aX + b)$ | $= a^2 \operatorname{Var}(X)$. The constant $b$ disappears, and $a$ is squared |

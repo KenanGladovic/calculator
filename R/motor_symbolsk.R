@@ -624,3 +624,30 @@ tex_pretty_pow <- function(t) {
   for (i in 1:3) t <- gsub(sprintf("%s\\^\\{\\\\frac\\{%d\\}\\{2\\}\\}", base_re, 2 * i - 1), rpl[i], t, perl = TRUE)
   t
 }
+
+# Forenkl et udtryk i x (fx g(x)·f_X(x) = sin(x)/3 · 3e^{-3x} = sin(x)e^{-3x}) og tjek det numerisk mod
+# check(x) i punkter inde i (lo, hi). NULL, hvis forenklingen fejler eller ikke stemmer
+sym_simplify_x <- function(e, lo, hi, check) {
+  pts <- y_pts(lo, hi)
+  sgn <- function(a) {
+    v <- tryCatch(suppressWarnings(eval(a, list2env(list(x = pts), parent = SAFE_ENV))), error = function(err) NA)
+    if (length(v) == 1) v <- rep(v, length(pts))
+    if (any(!is.finite(v))) NA else if (all(v > 0)) 1 else if (all(v < 0)) -1 else NA
+  }
+  ms <- tryCatch(with_var("x", ms_of(e, sgn)), error = function(err) NULL)
+  if (is.null(ms)) return(NULL)
+  ex <- with_var("x", ms_expr(ms))
+  ok <- tryCatch({
+    a <- suppressWarnings(eval(ex, list2env(list(x = pts), parent = SAFE_ENV)))
+    if (length(a) == 1) a <- rep(a, length(pts))
+    b <- check(pts)
+    all(is.finite(a)) && max(abs(a - b)) <= 1e-9 * max(1, abs(b))
+  }, error = function(err) FALSE)
+  if (!ok) return(NULL)
+  tex <- tex_pretty_pow(with_var("x", ms_tex(ms)))
+  # Pænere til afskrift: (sin(x)) → sin(x), (x + 2)^{1/2} → √(x + 2)
+  tex <- gsub("\\\\left\\(\\\\(sin|cos|tan)\\\\left\\(([A-Za-z0-9 +-]+)\\\\right\\)\\\\right\\)", "\\\\\\1(\\2)", tex)
+  tex <- gsub("\\\\(sin|cos|tan)\\\\left\\(([A-Za-z0-9 +-]+)\\\\right\\)", "\\\\\\1(\\2)", tex)
+  tex <- gsub("\\\\left\\(([^\\\\{}]+)\\\\right\\)\\^\\{\\\\frac\\{1\\}\\{2\\}\\}", "\\\\sqrt{\\1}", tex)
+  list(tex = tex, expr = ex)
+}

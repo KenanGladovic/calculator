@@ -137,6 +137,15 @@ plot(Z)
 lines(c(0, N), c(2, 2), col = 'red')
 ```
 
+**The reverse problem: which integral does the code approximate?** (Sommer 2025, Opg 3.) Read the code as $X \sim$ a distribution and $Y = g(X)$. Then:
+
+1. Write the PDF of $X$ with its range, e.g. `rexp(N, 3)` gives $f_X(x) = 3e^{-3x}$ for $x > 0$.
+2. LOTUS: $E[g(X)] = \int_{R_X} g(x) f_X(x)\,dx$, with the limits from $R_X$. If $X$ is discrete, it is a **sum** $\sum_k g(k) P(X = k)$, not an integral.
+3. Insert and simplify, and multiply a factor outside `mean()` in: $\int_0^\infty \frac{\sin x}{3} \cdot 3e^{-3x}\,dx = \int_0^\infty \sin(x) e^{-3x}\,dx$.
+4. The law of large numbers: $Y_1, \ldots, Y_N$ i.i.d. with finite mean $E[Y]$ gives $P(|\bar{Y}_N - E[Y]| \ge \varepsilon) \to 0$ for every $\varepsilon > 0$. Here $Y_i = g(X_i)$ are i.i.d., so `mean(Y)` is close to the integral for large $N$.
+
+Check that $E[|g(X)|] < \infty$ first: for `X = runif(N); Y = 1/X` the integral $\int_0^1 \frac{1}{x}\,dx$ diverges, and the law of large numbers cannot be used. Pitfalls: `rnorm(N, 2, 3)` has standard deviation 3, so it is $N(2, 9)$. `rgeom(N, p)` counts failures and starts at 0; `rgeom(N, p) + 1` is [IPSR]'s Geometric(p). `mean(X > 1)` is $P(X > 1) = \int_1^\infty f_X(x)\,dx$. The page Simulation reads the code (mode "R code: which integral?") without running it.
+
 Two stages, e.g. $X \sim \text{Exp}(1)$ and $Y \mid X = x \sim N(x, 1)$: first simulate $X$, then $Y$ with the values of $X$ as the mean: `X = rexp(N); Y = rnorm(N, mean = X, sd = 1)`.
 
 R's simulation functions with the parametrization from [IPSR]: `rbinom`, `rpois`, `rgeom(N, p) + 1` ([IPSR] counts trials), `rnbinom(N, m, p) + m`, `runif`, `rexp`, `rnorm(N, mu, sqrt(sigma2))`, `rgamma(N, alpha, rate = lambda)`.

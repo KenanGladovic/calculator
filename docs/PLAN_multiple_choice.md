@@ -150,6 +150,18 @@ Gælder både parametre i scenariet (fx θ ukendt) og påstande som "for alle s 
   - **I tvivl** ellers, med en tabel pr. værdi.
 - Grænseværdipåstande ("når n er meget stor", "lim Binomial(n, 1/n) = Poisson(1)") afprøves for stigende n, og tendensen vises i en tabel. Dommen må højst være "sand for alle afprøvede værdier".
 
+## 6b. Udsagn om hændelser (lavet 1.1.2027)
+
+Sommer 2025, Opg 4: kun nogle sandsynligheder er kendt (P(A) = 0.6, P(B) = 0.2, P(A ∩ B) = 0.05, P(C) = 0.25), og et udsagn er korrekt, hvis det **nødvendigvis** gælder. Kiderlens facit: 1, 3, 4, 6, 10.
+
+- Scenariet starter med `events: A, B, C` (højst 4). Uden den linje kører alt som før.
+- `R/solvers_vaerktoej_mc_haendelser.R` (præfiks `mce_`): 2ᵏ atomer med sandsynligheder ≥ 0 og sum 1. Forudsætningerne er lineære bånd. Min og max af et lineært udtryk findes eksakt i polytopens hjørner (basisløsninger med `combn` og `qr`, slackvariable til uligheder, `qr` fjerner afhængige rækker). Ingen simulering.
+- Teksten parses med en hvidliste (`mce_translate`, `mce_check`) og køres aldrig. ∪ ∩ ∅ ⊂ ⊆ \ ᶜ, `or`/`and`/`not`, `union()`, `intersect()`, `A^c`, `P(A | B)`, `if … then`, `subset`, `disjoint()`, `partition()`, `independent()`, `all outcomes positive`. "and" uden for parenteser binder udsagn sammen, inde i P() er det ∩. `-` mellem hændelser er mængdedifferens.
+- Tom mængde ≠ nulmængde: subset, disjoint, `== empty`, `A == B` og partition kræver, at atomerne er **tomme** (antaget i scenariet eller sandsynlighed 0 med "all outcomes positive"). `!= empty` og `not subset` følger af et positivt minimum.
+- P(A | B) mod et tal c bliver P(A ∩ B) − c·P(B) og kræver P(B) > 0. Uafhængighed er lineær, når den ene sandsynlighed er fast; ellers søges et modeksempel i hjørner og midtpunkter, og findes intet, er dommen "uncertain".
+- Domme: sand (gælder altid), ikke_noedv ("not necessarily true", med modeksempel), falsk (gælder aldrig), tvivl. En umulig betingelse i `if` giver "vacuously true", et umuligt scenarie en fejl.
+- Tests: `test-mc-haendelser.R`.
+
 ## 7. Hvad værktøjet ikke kan, og hvordan det siges
 
 | Type | Eksempel | Svar fra værktøjet |

@@ -213,7 +213,9 @@ TOOLS <- list(
     qt("Find EY and Var(Y) by simulating N outcomes of Y = g(X)", "E[g(X)]"),
     qt("Given X = x, Y is normal with mean x: simulate Y", "In two stages"),
     qt("Compute the integral by Monte Carlo simulation in R", "Integral"),
-    qt("What does the law of large numbers say, and how is it used here?", "the theorem in the steps"))),
+    qt("What does the law of large numbers say, and how is it used here?", "the theorem in the steps"),
+    qt("Explain which integral the R code approximates", "R code: which integral?",
+       keys = "hvilket integral approksimerer koden forklar R-koden store tals lov mean(Y) rexp runif Monte Carlo"))),
   reg_page("cas", "Calculator", mod_cas_ui, mod_cas_server, list(
     qt("Simplify an expression, e.g. exp(2 log x) · x³ or (x²)³/x", "Simplify"),
     qt("Expand a bracket, e.g. (x + 1)²", "Expand"),
@@ -238,7 +240,9 @@ TOOLS <- list(
     qt("Multiple choice: check each statement as certainly true, certainly false or uncertain"),
     qt("Statements about distributions: X - Y ~ N(2, 8), X² ~ χ²(1), Y - X ~ Poisson(1)", "distribution"),
     qt("Statements about E, Var, Cov and correlation for independent variables", "comparison"),
-    qt("Statements with a parameter: for all s > 0, when n is very large", "parameter"))),
+    qt("Statements with a parameter: for all s > 0, when n is very large", "parameter"),
+    qt("Statements about events A, B, C: which are necessarily true?", "events",
+       keys = "P(A ∪ B) P(A ∩ B ∩ C) subset disjoint partition empty set only some probabilities known"))),
   reg_page("quick", "Quick look-up", mod_quick_ui, mod_quick_server, list(
     qt("Φ(x), Φ⁻¹(p) and binomial coefficient"),
     qt("Smallest n so that 1 − (5/6)ⁿ ≥ 1/2", "Smallest n", tab = "minn"),

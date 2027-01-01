@@ -40,6 +40,14 @@ mc_delta_txt <- function(txt) {
 }
 
 # Størrelser ------------------------------------------------------------------------------------
+# Indeholder udtrykket "|" (givet)? Inde i P() håndteres det af P selv
+mc_has_bar <- function(e) {
+  if (!is.call(e)) return(FALSE)
+  if (is_fn(e, "|")) return(TRUE)
+  if (is_fn(e, "P")) return(FALSE)
+  any(vapply(as.list(e)[-1], mc_has_bar, TRUE))
+}
+
 MC_QFUNS <- c("E", "Var", "sd", "Cov", "cor", "P", "fraktil", "median")
 
 # Middelværdi i en verden (vægtet eller simuleret med batches)
@@ -101,6 +109,26 @@ mc_quantity <- function(e, ctx) {
   }
   prep <- function(g) mc_sub_mean_n(mc_expand(g, sc), ctx)
   sc2 <- function() ctx$holder$sc
+  # "|" betyder "givet". E, Var og sd givet en hændelse H regnes som E(g · 1_H)/P(H); resten kan ikke tjekkes
+  given <- f %in% c("E", "Var", "sd") && is_fn(strip_paren(args[[1]]), "|") && length(strip_paren(args[[1]])) == 3
+  if (!given && f != "P" && any(vapply(args, mc_has_bar, TRUE))) {
+    mc_uncheck(sprintf("%s(… | …) cannot be checked: \"given\" (|) is only read in P(A | B), E(g | H), Var(g | H) and sd(g | H)", f))
+  }
+  if (given) {
+    gh <- strip_paren(args[[1]]); g <- gh[[2]]; H <- gh[[3]]
+    if (mc_has_bar(g) || mc_has_bar(H)) mc_uncheck("only one | (given) can be read in E(g | H).")
+    if (f != "E") {
+      q2 <- mc_quantity(call("E", call("|", call("^", call("(", g), 2), H)), ctx)
+      q1 <- mc_quantity(call("E", gh), ctx)
+      r <- mc_q_combine(function(a, b) a - b^2, list(q2, q1))
+      return(if (f == "sd") mc_q_combine(sqrt, list(r)) else r)
+    }
+    den <- mc_quantity(call("P", H), ctx)
+    if (den$v <= 0) mc_uncheck("the condition has probability 0.")
+    if (!is.null(den$b) && any(den$b * ctx$N / MC_BATCH < 30)) mc_uncheck("the condition is too rare in the simulation. Compute it by hand, or increase N.")
+    num <- mc_quantity(call("E", call("*", call("(", g), call("(", H))), ctx)
+    return(mc_q_combine(function(a, b) a / b, list(num, den)))
+  }
   if (f == "E") {
     g <- prep(args[[1]]); s <- sc2()
     vs <- mc_vars(g, s); mc_need_joint(vs, s)
@@ -359,6 +387,10 @@ mc_predicate <- function(e, ctx, op = NULL, rhs = NULL) {
     }
     if (is_fn(rhs, "interval")) {
       a <- eval(rhs[[2]], baseenv()); b <- eval(rhs[[3]], baseenv())
+      if (length(vs) && all(vapply(vs, function(v) s$rvs[[v]]$disc, logical(1)))) {
+        return(out(if (op == "==") "falsk" else "sand", "exact",
+                   "all variables in the expression are discrete, so the range is a set of points, not an interval"))
+      }
       if (length(vs) == 1 && !s$rvs[[vs]]$disc) {
         rv <- s$rvs[[vs]]
         lo <- if (is.finite(rv$lo)) rv$lo else rv$q(1e-12); hi <- if (is.finite(rv$hi)) rv$hi else rv$q(1 - 1e-12)
@@ -390,9 +422,33 @@ mc_preprocess <- function(txt) {
   t <- gsub("\\bcontinuous\\(", "kontinuert(", t, perl = TRUE)
   t <- gsub("\\bdiscrete\\(", "diskret(", t, perl = TRUE)
   t <- gsub("\\bquantile\\(", "fraktil(", t, perl = TRUE)
+  # Andre stavemåder (kun foran en parentes, så variabelnavne som var eller corr ikke røres)
+  t <- gsub("\\bcov\\(", "Cov(", t, perl = TRUE)
+  t <- gsub("\\b(Cor|corr|Corr)\\(", "cor(", t, perl = TRUE)
+  t <- gsub("\\bSD\\(", "sd(", t, perl = TRUE)
+  t <- gsub("\\b(var|VAR)\\(", "Var(", t, perl = TRUE)
+  t <- mc_square_brackets(t)
   t <- gsub("\\{([^}]*)\\}", "set(\\1)", t, perl = TRUE)
   t <- sub("(R\\([^)]*\\)\\s*(==|!=)\\s*)\\(([^(),]+),([^()]+)\\)\\s*$", "\\1interval(\\3,\\4)", t, perl = TRUE)
   t
+}
+
+# E[...] og P[...] → E(...) og P(...). Den tilhørende ] findes ved at tælle klammer
+mc_square_brackets <- function(t) {
+  repeat {
+    m <- regexpr("(?<![A-Za-z0-9_.])(E|P)\\[", t, perl = TRUE)
+    if (m < 0) return(t)
+    open <- m + attr(m, "match.length") - 1
+    ch <- strsplit(t, "")[[1]]
+    depth <- 0; close <- NA
+    for (k in open:length(ch)) {
+      if (ch[k] == "[") depth <- depth + 1
+      if (ch[k] == "]") { depth <- depth - 1; if (depth == 0) { close <- k; break } }
+    }
+    if (is.na(close)) return(t)
+    ch[open] <- "("; ch[close] <- ")"
+    t <- paste(ch, collapse = "")
+  }
 }
 
 # Påstanden som R-udtryk. Et enkelt = øverst (Cov(U, V) = 0) betyder ==
@@ -515,8 +571,13 @@ mc_tex <- function(e) {
   if (tolower(f) %in% names(dn)) return(sprintf("%s(%s)", dn[[tolower(f)]], paste(vapply(a, mc_tex, ""), collapse = ", ")))
   if (f == "set") return(sprintf("\\{%s\\}", paste(vapply(a, mc_tex, ""), collapse = ", ")))
   if (f == "interval") return(sprintf("(%s, %s)", mc_tex(a[[1]]), mc_tex(a[[2]])))
-  if (f %in% c("fraktil", "median", "uafh", "samme", "kontinuert", "diskret", "R",
-               "sd")) return(sprintf("\\text{%s}(%s)", f, paste(vapply(a, mc_tex, ""), collapse = ", ")))
+  # De interne danske navne skrives med de engelske ord, der står i påstanden
+  shown <- c(fraktil = "quantile", median = "median", uafh = "independent", samme = "same distribution",
+             kontinuert = "continuous", diskret = "discrete", R = "R", sd = "sd")
+  if (f %in% names(shown)) {
+    nm <- if (f %in% c("R", "sd", "median")) sprintf("\\operatorname{%s}", shown[[f]]) else sprintf("\\text{%s}", shown[[f]])
+    return(sprintf("%s(%s)", nm, paste(vapply(a, mc_tex, ""), collapse = ", ")))
+  }
   if (f %in% c("+", "-", "*", "/", "^", "(") || f %in% SAFE_FUNS) {
     # Erstat indre MC-kald med pladsholdere, så to_tex kan formatere resten
     holders <- list(); k <- 0
@@ -536,6 +597,8 @@ mc_tex <- function(e) {
 
 # Hele tjekket ----------------------------------------------------------------------------------
 solve_mc <- function(scenario, claims_txt, N = 1e6, seed = 1) {
+  # "events: A, B, C" vælger motoren for hændelser (R/solvers_vaerktoej_mc_haendelser.R)
+  if (mc_is_events(scenario)) return(solve_mc_events(scenario, claims_txt))
   sp <- mc_parse_scenario(mc_greek(norm_math(scenario)))
   claims <- mc_parse_claims(mc_greek(norm_math(claims_txt)))
   if (!length(claims)) mc_stop("Write at least one statement.")
@@ -568,7 +631,8 @@ solve_mc <- function(scenario, claims_txt, N = 1e6, seed = 1) {
   }
   for (cl in claims) {
     r <- tryCatch({
-      e <- mc_claim_lang(cl$txt)
+      e <- tryCatch(mc_claim_lang(cl$txt),
+                    error = function(err) mc_stop("cannot read the claim. Check brackets and signs such as == and <=."))
       used <- intersect(claim_vars(e), pnames)
       # Parametre i de fordelinger, påstanden bruger
       dep <- unique(c(used, unlist(lapply(sp$dists, function(d) intersect(all.vars(d), pnames)))))

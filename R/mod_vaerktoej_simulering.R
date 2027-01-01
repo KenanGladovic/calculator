@@ -7,7 +7,7 @@ mod_sim_ui <- function(id) {
     tagList(
       input_section("What should be simulated?",
         radioButtons(ns("mode"), NULL, c("E[g(X)] for a distribution" = "expect", "In two stages: Y given X" = "two",
-                                         "An integral ∫ g(x) dx" = "integral")),
+                                         "An integral ∫ g(x) dx" = "integral", "R code: which integral?" = "code")),
         conditionalPanel(cond_js(ns, "mode", "expect"),
           dist_picker_ui(ns("X"), "X follows", selected = "exponential"),
           textInput(ns("g"), "g(x)", "sin(x)")),
@@ -20,17 +20,21 @@ mod_sim_ui <- function(id) {
           tags$p(class = "input-hint", "Write Y's parameters as expressions in x, e.g. mean x and variance 1.")),
         conditionalPanel(cond_js(ns, "mode", "integral"),
           textInput(ns("gi"), "g(x)", "x*sqrt(x + 2)"),
-          layout_columns(col_widths = c(6, 6), num_input(ns("a"), "From a", "-2"), num_input(ns("b"), "To b", "3")))
+          layout_columns(col_widths = c(6, 6), num_input(ns("a"), "From a", "-2"), num_input(ns("b"), "To b", "3"))),
+        conditionalPanel(cond_js(ns, "mode", "code"),
+          textAreaInput(ns("code"), "The R code from the problem", "N = 1000000\nX = rexp(N,3)\nY = sin(X)/3\nmean(Y)",
+                        rows = 7, resize = "vertical"),
+          tags$p(class = "input-hint", "Paste the code as it stands. It is read, never run. N is read from the code."))
       ),
-      input_section("The simulation",
+      conditionalPanel(cond_js(ns, "mode", "code", negate = TRUE), input_section("The simulation",
         layout_columns(col_widths = c(6, 6),
           num_input(ns("N"), "Number N", "1000000"), num_input(ns("seed"), "Seed", "1")),
         tags$p(class = "input-hint", "Use the N the problem mentions. The same seed gives the same numbers.")
-      ),
+      )),
       input_hint
     ),
     note_ids = c("simulering", "middelvaerdi", "kont-middel"),
-    intro = "For problems of the type \"Find \\(E[g(X)]\\) by simulation in R, and give the R code\". Gives the R code, the estimate with its uncertainty, a statement of the law of large numbers and the exact value for comparison."
+    intro = "For problems of the type \"Find \\(E[g(X)]\\) by simulation in R, and give the R code\", and the reverse: \"Which integral does this R code approximate? Explain with the law of large numbers\" (R code: which integral?). Gives the R code, the estimate with its uncertainty, the integral, a statement of the law of large numbers and the exact value for comparison."
   )
 }
 
@@ -43,8 +47,10 @@ mod_sim_server <- function(id) {
       y_given_x_inputs(session$ns, input$ydist)
     })
     res <- reactive(safe_solve({
-      N <- parse_int(input$N, "N", 10); seed <- parse_int(input$seed, "Seed")
-      if (input$mode == "expect") {
+      if (input$mode != "code") { N <- parse_int(input$N, "N", 10); seed <- parse_int(input$seed, "Seed") }
+      if (input$mode == "code") {
+        solve_mc_from_code(input$code %||% "")
+      } else if (input$mode == "expect") {
         x <- X()
         solve_mc_expect(x$dist, x$P, input$g, N, seed)
       } else if (input$mode == "two") {

@@ -230,6 +230,26 @@
     $(document).on("shiny:connected", function () { Shiny.addCustomMessageHandler("filter-notes", filterNotes); });
   }
 
+  // Multiple choice: "Insert" sætter et eksempel ind som ny linje nederst i feltet og sletter intet
+  $(document).on("click", ".mc-insert", function () {
+    var ta = document.getElementById(this.dataset.target);
+    if (!ta) return;
+    var cur = ta.value.replace(/\s+$/, "");
+    ta.value = cur ? cur + "\n" + this.dataset.text : this.dataset.text;
+    $(ta).trigger("change");
+    ta.focus();
+  });
+
+  // Link til et noteafsnit på samme side: åbn "Formulas and definitions" og rul til afsnittet
+  $(document).on("click", ".note-jump", function (e) {
+    e.preventDefault();
+    var page = this.closest(".tab-pane") || document;
+    var note = page.querySelector('.formulas .note[data-note="' + this.dataset.note + '"]');
+    if (!note) return;
+    note.closest("details").open = true;
+    note.scrollIntoView({ block: "start" });
+  });
+
   // Eksamenssæt: "Gå til siden" og "Udfyld siden for mig" ------------------------------------
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
