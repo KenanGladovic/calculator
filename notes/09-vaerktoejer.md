@@ -148,4 +148,17 @@ Check that $E[|g(X)|] < \infty$ first: for `X = runif(N); Y = 1/X` the integral 
 
 Two stages, e.g. $X \sim \text{Exp}(1)$ and $Y \mid X = x \sim N(x, 1)$: first simulate $X$, then $Y$ with the values of $X$ as the mean: `X = rexp(N); Y = rnorm(N, mean = X, sd = 1)`.
 
+**Simulation and the exact value side by side** (Sommer 2024, Opg 10: $X \sim \text{Exponential}(3)$, $Y \mid X = x \sim N(x, 1)$). The exam often asks for both: 10.1 the simulation, 10.2 $E[Y]$ exactly. The page Simulation shows three things apart:
+
+1. The simulation with its R code (set.seed, N, X, Y, mean).
+2. The exact value by hand: (a) the model, (b) the conditional mean ("the mean of $N(\mu, \sigma^2)$ is $\mu$, so $E[Y \mid X] = X$"; the variance 1 is not used), (c) the law of total expectation $E[Y] = E\big[E[Y \mid X]\big]$, (d) insert $E[Y] = E[X] = 1/\lambda = 1/3$, (e) the same as an integral $\int_0^\infty x \cdot 3e^{-3x}\,dx$. $\operatorname{Var}(Y)$ with the law of total variance is folded, because it is only needed when asked.
+3. R code that checks the exact value without simulation:
+
+```
+integrate(function(x) x * dexp(x, rate = 3), 0, Inf)$value   # 0.333333
+k <- 0:200; sum(k * dpois(k, 2))                            # discrete X: a sum
+```
+
+`integrate()` is a numerical check, not an exact calculation: write the steps in the exam. If simulated and exact differ by more than about 4 standard errors, something is wrong. $E[Y] \ne 1/E[X]$ in general: for $Y \mid X = x \sim \text{Exponential}(x)$ with $X \sim \text{Uniform}(1, 2)$, $E[Y] = E[1/X] = \int_1^2 \frac1x\,dx = \ln 2$, not $1/E[X] = 2/3$.
+
 R's simulation functions with the parametrization from [IPSR]: `rbinom`, `rpois`, `rgeom(N, p) + 1` ([IPSR] counts trials), `rnbinom(N, m, p) + m`, `runif`, `rexp`, `rnorm(N, mu, sqrt(sigma2))`, `rgamma(N, alpha, rate = lambda)`.

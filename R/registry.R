@@ -212,6 +212,7 @@ TOOLS <- list(
     qt("Find E[g(X)] by simulation in R, and give the R code", "E[g(X)]"),
     qt("Find EY and Var(Y) by simulating N outcomes of Y = g(X)", "E[g(X)]"),
     qt("Given X = x, Y is normal with mean x: simulate Y", "In two stages"),
+    qt("Simulate Y and compute E[Y] exactly", "In two stages"),
     qt("Compute the integral by Monte Carlo simulation in R", "Integral"),
     qt("What does the law of large numbers say, and how is it used here?", "the theorem in the steps"),
     qt("Explain which integral the R code approximates", "R code: which integral?",

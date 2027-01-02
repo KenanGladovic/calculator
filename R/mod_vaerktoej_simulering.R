@@ -34,7 +34,7 @@ mod_sim_ui <- function(id) {
       input_hint
     ),
     note_ids = c("simulering", "middelvaerdi", "kont-middel"),
-    intro = "For problems of the type \"Find \\(E[g(X)]\\) by simulation in R, and give the R code\", and the reverse: \"Which integral does this R code approximate? Explain with the law of large numbers\" (R code: which integral?). Gives the R code, the estimate with its uncertainty, the integral, a statement of the law of large numbers and the exact value for comparison."
+    intro = "For problems of the type \"Find \\(E[g(X)]\\) by simulation in R, and give the R code\", and the reverse: \"Which integral does this R code approximate? Explain with the law of large numbers\" (R code: which integral?). Three things apart: the simulation with its R code, the exact value by hand step by step, and R code that checks the exact value without simulation (integrate() or a sum)."
   )
 }
 

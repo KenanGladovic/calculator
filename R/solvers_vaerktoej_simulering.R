@@ -4,26 +4,6 @@
 # Integraler: ∫_a^b g(x) dx = (b - a) · E[g(U)] med U ~ Uniform(a, b).
 # set.seed() gør resultatet reproducerbart, så appen er deterministisk.
 
-cont_support <- function(dist, P) {
-  switch(dist, uniform = c(P$a, P$b), exponential = c(0, Inf), gamma = c(0, Inf), normal = c(-Inf, Inf))
-}
-
-# Den eksakte værdi af E[h(X)] til sammenligning (sum eller integral)
-exact_expect <- function(dist, P, h) {
-  spec <- dist_spec(dist)
-  if (spec$kind == "disc") {
-    # Hele halen tages med (op til 5000 værdier), fordi h(x) kan vokse hurtigt, fx e^x
-    sup <- spec$support(P)
-    xs <- seq(sup[1], if (is.finite(sup[2])) sup[2] else sup[1] + 5000)
-    p <- spec$d(xs, P)
-    v <- suppressWarnings(h(xs))
-    ok <- p > 0 & is.finite(v)
-    return(sum(v[ok] * p[ok]))
-  }
-  s <- cont_support(dist, P)
-  integ_or_inf(function(x) h(x) * spec$d(x, P), s[1], s[2])
-}
-
 mc_summary_steps <- function(est, se, N) {
   list(
     step("The law of large numbers: the mean of many independent simulations approaches the expected value. The uncertainty (the standard error) decreases as \\(1/\\sqrt{N}\\):",
@@ -46,7 +26,6 @@ running_mean_plot <- function(vals, exact, ylab) {
 
 solve_mc_expect <- function(dist, P, g_expr = "x", N = 1000000, seed = 1) {
   if (N < 10 || N > 1e7) stop("N must lie between 10 and 10,000,000.", call. = FALSE)
-  spec <- dist_spec(dist)
   g <- make_fun(g_expr, "x")
   set.seed(seed)
   x <- DIST_SAMPLERS[[dist]]$r(N, P)
@@ -54,48 +33,97 @@ solve_mc_expect <- function(dist, P, g_expr = "x", N = 1000000, seed = 1) {
   if (any(!is.finite(gx))) stop("g(x) gives infinite or invalid values for some of the simulated x.",
                                 call. = FALSE)
   est <- mean(gx); s <- sd(gx); se <- s / sqrt(N)
-  ex <- exact_expect(dist, P, g)
-  ex2 <- exact_expect(dist, P, function(t) g(t)^2)
-  exV <- if (is.finite(ex) && is.finite(ex2)) ex2 - ex^2 else NA
-  gtex <- to_tex(str2lang(g_expr))
+  g_lang <- parse_safe(g_expr, "x")
+  gX <- to_tex(str2lang(gsub("\\bx\\b", "X", g_expr, perl = TRUE)))
   name <- dist_name_tex(dist, P)
 
-  steps <- c(list(
-    step(sprintf("Simulate \\(N = %s\\) independent values of \\(X\\), and compute \\(g(x)\\) for each:",
-                 format(N, big.mark = ".", decimal.mark = ",", scientific = FALSE)),
-         sprintf("X_1, \\ldots, X_N \\sim %s, \\quad g(x) = %s", name, gtex)),
-    mc_lotus_step(dist, P, g_expr),
+  # (2) Den eksakte værdi i hånden, (3) tjekket i R uden simulering
+  EH <- expect_hand(dist, P, g_lang, "E[g(X)]", gX)
+  g2 <- call("^", call("(", g_lang), 2)
+  EH2 <- if (EH$exists) expect_hand(dist, P, g2, "E[g(X)^2]", sprintf("\\left(%s\\right)^2", gX))
+  ex <- if (EH$exists) EH$value else NA
+  exV <- if (EH$exists && is.finite(EH2$value)) EH2$value - ex^2 else NA
+  lot_intro <- if (EH$L$disc) sprintf("\\(X\\) is discrete, so \\(E[g(X)]\\) is a sum %s, with \\(g(x) = %s\\):", book_ref("lotus"), to_tex(g_lang))
+               else sprintf("LOTUS %s with \\(g(x) = %s\\) and the limits from \\(R_X\\):", book_ref("kont_forv"), to_tex(g_lang))
+  if (!EH$exists) {
+    ex_steps <- list(step(paste(lot_intro, sprintf("But \\(E[|g(X)|] = \\infty\\): the %s of \\(|g(x)|\\) times the %s diverges, so \\(E[g(X)]\\) does not exist, and there is no exact value. The law of large numbers requires a finite mean, so mean(Y) does not settle down as \\(N\\) grows.",
+                                                  if (EH$L$disc) "sum" else "integral", if (EH$L$disc) "PMF" else "PDF")),
+                          EH$L$general, heading = "Exact value by hand"))
+  } else {
+    ex_steps <- c(list(expect_lotus_step(EH, lot_intro)),
+                  if (!is.null(EH$poly) && !identical(EH$poly$lin, "E[X]"))
+                    list(expect_poly_step(EH, "The same with linearity and the formulas for the distribution of \\(X\\).")))
+    ex_steps[[1]]$heading <- "Exact value by hand"
+    c2 <- lotus_r_code(dist, P, g2); c1 <- lotus_r_code(dist, P, g_lang)
+    vstep <- step("\\(\\operatorname{Var}(g(X)) = E[g(X)^2] - (E[g(X)])^2\\), with \\(E[g(X)^2]\\) from LOTUS:",
+                  sprintf("\\operatorname{Var}(g(X)) = %s - %s = %s", num_exact_tex(EH2$value), sq_exact_tex(ex), num_exact_tex(exV)))
+    ex_steps <- c(ex_steps, list(
+      step(NULL, sub = list(summary = "Variance, only if the problem asks for it",
+                            steps = list(expect_lotus_step(EH2, lot_intro), vstep,
+                                         mc_check_step(c("# Var(g(X)) = E[g(X)^2] - (E[g(X)])^2", c1$pre,
+                                                         sprintf("Eg <- %s", c1$expr), sprintf("Eg2 <- %s", c2$expr),
+                                                         sprintf("Eg2 - Eg^2   # %s", fmt_txt(exV))),
+                                                       "Check in R: the variance", EH$L$disc)))),
+      mc_check_step(c(sprintf("# E[g(X)] = %s", if (EH$L$disc) "sum of g(k) * P(X = k)" else "integral of g(x) * f_X(x)"),
+                      c1$pre, sprintf("%s   # %s", c1$expr, fmt_txt(ex))), "Check in R (no simulation)", EH$L$disc)))
+  }
+
+  sim_steps <- c(list(
+    step(sprintf("Simulate \\(N = %s\\) independent values of \\(X\\), and compute \\(g(x)\\) for each:", mc_N_txt(N)),
+         sprintf("X_1, \\ldots, X_N \\sim %s, \\quad g(x) = %s", name, to_tex(g_lang)),
+         heading = "Simulation: law of large numbers and standard error"),
     step("The estimate is the mean:", tpl("\\hat{E}[g(X)] = \\frac{1}{N} \\sum_{i=1}^{N} g(X_i) = `e`", e = est)),
     step("The variance of \\(g(X)\\) is estimated by the sample variance:",
          tpl("\\widehat{\\operatorname{Var}}(g(X)) = s^2 = `v`", v = s^2)),
-    lln_step(N, est, se, list(var = sprintf("g(X) = %s", to_tex(str2lang(gsub("\\bx\\b", "X", g_expr, perl = TRUE)))), target = "E[g(X)]"))
+    lln_step(N, est, se, list(var = sprintf("g(X) = %s", gX), target = "E[g(X)]"))
   ), mc_summary_steps(est, se, N))
-  if (is.finite(ex)) {
-    steps <- c(steps, list(step(
-      if (spec$kind == "disc") "Exact value for comparison (sum over the possible values):" else "Exact value for comparison (numerical integral):",
-      tpl("E[g(X)] = `e`, \\quad \\text{difference} = `d` \\approx `k` \\cdot \\text{SE}", e = ex, d = est - ex,
-          k = round((est - ex) / se, 2)))))
-  }
 
-  code <- c(sprintf("set.seed(%s)", seed), sprintf("N <- %s", format(N, scientific = FALSE)),
+  code <- sd_code_nice(c(sprintf("set.seed(%s)", seed), sprintf("N <- %s", format(N, scientific = FALSE)),
             sprintf("X <- %s", DIST_SAMPLERS[[dist]]$code(P)),
             sprintf("Y <- %s   # Y = g(X)", gsub("\\bx\\b", "X", g_expr)),
             "mean(Y)             # estimate of E[g(X)]",
             "var(Y)              # estimate of Var(g(X))",
-            "sd(Y) / sqrt(N)     # standard error")
-  answers <- list(answer("\\hat{E}[g(X)]", est, exact = FALSE),
-                  answer("\\widehat{\\operatorname{Var}}(g(X))", s^2, exact = FALSE),
+            "sd(Y) / sqrt(N)     # standard error"))
+  answers <- list(answer("\\hat{E}[g(X)]\\ (\\text{simulated})", est, exact = FALSE),
+                  answer("\\widehat{\\operatorname{Var}}(g(X))\\ (\\text{simulated})", s^2, exact = FALSE),
                   answer("\\text{SE}", se, exact = FALSE))
-  if (is.finite(ex)) answers <- c(answers, list(answer("E[g(X)]\\ (\\text{exact})", ex, exact = FALSE)))
-  if (is.finite(exV)) answers <- c(answers,
-                                   list(answer("\\operatorname{Var}(g(X))\\ (\\text{exact})", exV, exact = FALSE)))
+  if (is.finite(ex)) answers <- c(answers, list(mc_exact_answer("E[g(X)]", ex, EH$hand)))
+  if (is.finite(exV)) answers <- c(answers, list(mc_exact_answer("\\operatorname{Var}(g(X))", exV, EH$hand && EH2$hand)))
 
-  res <- new_result(answers, steps, code = code,
-    notes = list("The same seed gives the same numbers every time. Change the seed to see how much the estimate varies."),
+  res <- new_result(answers, c(ex_steps, sim_steps), code = code,
+    notes = c(if (is.finite(ex)) list(mc_compare_note(est, ex, se, EH$hand)),
+              list("The same seed gives the same numbers every time. Change the seed to see how much the estimate varies.")),
     plot_caption = c("<b>Running mean.</b> The curve shows the mean of the first \\(n\\) simulations. The dashed black line is the exact value. As \\(n\\) grows, the curve settles around it: that is the law of large numbers."),
-    plot = running_mean_plot(gx, ex, "mean of g(X)"))
+    plot = running_mean_plot(gx, if (is.finite(ex)) ex else NA, "mean of g(X)"))
   res$code_first <- TRUE   # opgaven beder om R-koden, så den står lige under svaret
   res
+}
+
+# N som tekst med punktum som tusindtalsskilletegn (1.000.000)
+mc_N_txt <- function(N) format(N, big.mark = ".", decimal.mark = ",", scientific = FALSE)
+
+# Svaret med den eksakte værdi: "exact" med brøken (1/3 ≈ 0.333333), når den er regnet i hånden, ellers "numerical"
+mc_exact_answer <- function(lab, v, hand) {
+  if (hand) answer(paste0(lab, "\\ (\\text{exact})"), v, exact = FALSE, exact_tex = exact_tex_or_null(v))
+  else answer(paste0(lab, "\\ (\\text{numerical})"), v, exact = FALSE)
+}
+
+# Sammenligningen på én linje: "Simulated 0.3281, exact 0.3333, difference 0.14 standard errors."
+mc_compare_note <- function(est, ex, se, hand) {
+  k <- abs(est - ex) / se
+  paste0(sprintf("Simulated %s, %s %s, difference %s standard errors.", fmt_txt(signif(est, 4)),
+                 if (hand) "exact" else "numerical", fmt_txt(signif(ex, 4)), fmt_txt(round(k, 2))),
+         if (k > 4) " More than 4 standard errors almost never happens by chance: something is wrong in the simulation code or in the exact calculation.")
+}
+
+# Kodeblokken, der regner den eksakte værdi uden simulering (adskilt fra simuleringskoden)
+mc_check_step <- function(code, title, disc = FALSE) {
+  s <- step(paste(if (disc) "sum() over the values" else "integrate()",
+                  "is a numerical check, not an exact calculation. Write the steps above in the exam."),
+            heading = if (title == "Check in R (no simulation)") title)
+  s$code <- code
+  s$code_title <- title
+  s
 }
 
 solve_mc_integral <- function(g_expr, a, b, N = 1000000, seed = 1) {
@@ -110,20 +138,35 @@ solve_mc_integral <- function(g_expr, a, b, N = 1000000, seed = 1) {
   w <- b - a
   est <- w * mean(gu); se <- w * sd(gu) / sqrt(N)
   ex <- integ_or_inf(g, a, b)
-  gtex <- to_tex(str2lang(g_expr))
+  g_lang <- parse_safe(g_expr, "x")
+  gtex <- to_tex(g_lang)
+  itex <- tpl("\\int_{`a`}^{`b`} `g` \\,dx", a = a, b = b, g = gtex)
 
-  steps <- c(list(
+  # (2) I hånden med en stamfunktion, (3) integrate() uden simulering
+  ex_steps <- list()
+  H <- NULL
+  if (is.finite(ex)) {
+    H <- def_integral_hand(g_lang, a, b, ex)
+    s1 <- if (!is.null(H)) step(sprintf("Find an antiderivative with the rules from the overview of integration rules, \\(G(x) = %s\\), and insert the limits:", H$G_tex),
+                                paste(itex, "=", H$tex))
+          else step("No exact calculation by hand found. The value below is numerical integration.", paste(itex, "\\approx", fmt(ex)))
+    s1$heading <- "Exact value by hand"
+    if (!is.null(H) && length(H$steps)) s1$sub <- list(summary = "The integration rules used", steps = H$steps)
+    ex_steps <- list(s1, mc_check_step(c("# The integral without simulation",
+                                          sprintf("integrate(function(x) %s, %s, %s)$value   # %s", g_expr, rnum(a), rnum(b), fmt_txt(ex))),
+                                        "Check in R (no simulation)"))
+  }
+
+  sim_steps <- c(list(
     step("Write the integral as an expected value. If \\(U \\sim \\text{Uniform}(a, b)\\), the PDF is \\(1/(b - a)\\), so:",
          tpl("\\int_{`a`}^{`b`} `g` \\,dx = (b - a) \\cdot E[g(U)] = `w` \\cdot E[g(U)]", a = a, b = b,
-             g = gtex, w = w)),
-    step(sprintf("Simulate \\(N = %s\\) uniform values, and take the mean:",
-                 format(N, big.mark = ".", decimal.mark = ",", scientific = FALSE)),
+             g = gtex, w = w), heading = "Simulation: law of large numbers and standard error"),
+    step(sprintf("Simulate \\(N = %s\\) uniform values, and take the mean:", mc_N_txt(N)),
          tpl("\\int \\approx `w` \\cdot \\frac{1}{N}\\sum_{i=1}^{N} g(U_i) = `w` \\cdot `m` = `e`", w = w,
              m = mean(gu), e = est)),
     lln_step(N, mean(gu), sd(gu) / sqrt(N),
              list(var = "g(U)\\text{ with }U \\sim \\text{Uniform}(a, b)", target = "E[g(U)]"))
   ), mc_summary_steps(est, se, N))
-  if (is.finite(ex)) steps <- c(steps, list(step("Exact value with integrate() for comparison:", tpl("\\int_{`a`}^{`b`} `g`\\,dx = `e`", a = a, b = b, g = gtex, e = ex))))
 
   code <- c(sprintf("set.seed(%s)", seed), sprintf("N <- %s", format(N, scientific = FALSE)),
             sprintf("X <- runif(N, min = %s, max = %s)", rnum(a), rnum(b)),
@@ -131,13 +174,13 @@ solve_mc_integral <- function(g_expr, a, b, N = 1000000, seed = 1) {
             if (a == 0 && b == 1) "mean(Y)                  # Monte Carlo estimate"
             else sprintf("(%s - %s) * mean(Y)          # Monte Carlo estimate", rnum(b), rnum(a)),
             if (a == 0 && b == 1) "sd(Y) / sqrt(N)          # standard error"
-            else sprintf("(%s - %s) * sd(Y) / sqrt(N)  # standard error", rnum(b), rnum(a)),
-            sprintf("integrate(function(x) %s, %s, %s)$value   # exact for comparison", g_expr, rnum(a), rnum(b)))
-  answers <- list(answer("\\text{MC estimate}", est, exact = FALSE), answer("\\text{SE}", se, exact = FALSE))
-  if (is.finite(ex)) answers <- c(answers, list(answer(tpl("\\int_{`a`}^{`b`} `g`\\,dx", a = a, b = b, g = gtex), ex)))
+            else sprintf("(%s - %s) * sd(Y) / sqrt(N)  # standard error", rnum(b), rnum(a)))
+  answers <- list(answer("\\text{MC estimate}\\ (\\text{simulated})", est, exact = FALSE), answer("\\text{SE}", se, exact = FALSE))
+  if (is.finite(ex)) answers <- c(answers, list(mc_exact_answer(itex, ex, !is.null(H))))
 
-  res <- new_result(answers, steps, code = code,
-    notes = list("The same seed gives the same numbers every time. Change the seed to see how much the estimate varies."),
+  res <- new_result(answers, c(ex_steps, sim_steps), code = code,
+    notes = c(if (is.finite(ex)) list(mc_compare_note(est, ex, se, !is.null(H))),
+              list("The same seed gives the same numbers every time. Change the seed to see how much the estimate varies.")),
     plot_caption = "<b>Running estimate</b> of the integral after \\(n\\) simulations. The dashed black line is the exact value.",
     plot = running_mean_plot(w * gu, ex, "estimate of the integral"))
   res$code_first <- TRUE
@@ -154,7 +197,6 @@ lln_step <- function(N, est, se, what) {
 
 solve_mc_two_stage <- function(distX, PX, distY, y_exprs, N = 1000000, seed = 1) {
   if (N < 10 || N > 1e7) stop("N must lie between 10 and 10,000,000.", call. = FALSE)
-  specY <- dist_spec(distY)
   pars <- names(Y_GIVEN_X[[distY]]$params)
   missing <- pars[!nzchar(trimws(unlist(y_exprs[pars])))]
   if (length(missing)) stop(sprintf("Write the parameter %s of Y as an expression in x, e.g. x.", paste(missing, collapse = ", ")), call. = FALSE)
@@ -168,155 +210,41 @@ solve_mc_two_stage <- function(distX, PX, distY, y_exprs, N = 1000000, seed = 1)
                                call. = FALSE)
   est <- mean(y); s <- sd(y); se <- s / sqrt(N)
 
-  cm <- function(t) specY$mean(Pof(t)); cv <- function(t) specY$var(Pof(t))
-  EY <- exact_expect(distX, PX, cm)
-  VY <- exact_expect(distX, PX, cv) + exact_expect(distX, PX, function(t) cm(t)^2) - EY^2
-  ytex <- sprintf("\\text{%s}", sub("\\(.*", "", Y_GIVEN_X[[distY]]$label))
-  if (distY == "normal") ytex <- "N"
+  # (2) E[Y] i hånden (trin a–e), Var(Y) foldet, (3) tjek i R uden simulering. Samme trin som Total varians
+  tv <- tv_derivation(distX, PX, distY, y_exprs)
+  ex_steps <- tv$e_steps
+  ex_steps[[1]]$heading <- "Exact value by hand"
+  ex_steps <- c(ex_steps, list(
+    step(NULL, paper = list(intro = "E[Y] with the law of total expectation.", lines = tv$paper_lines)),
+    step(NULL, sub = list(summary = "Variance, only if the problem asks for it",
+                          steps = c(tv$v_steps, list(mc_check_step(tv$code_V, "Check in R: the variance", grepl("sum", tv$code_E[1])))))),
+    mc_check_step(tv$code_E, "Check in R (no simulation)", grepl("sum", tv$code_E[1]))))
+
+  ytex <- if (distY == "normal") "N" else sprintf("\\text{%s}", sub("\\(.*", "", Y_GIVEN_X[[distY]]$label))
   ypar <- paste(vapply(pars, function(nm) to_tex(str2lang(y_exprs[[nm]])), ""), collapse = ",\\ ")
-  Nf <- format(N, big.mark = ".", decimal.mark = ",", scientific = FALSE)
-  steps <- list(
-    step(sprintf("Simulate in two stages. First \\(N = %s\\) values of \\(X\\), then for each \\(x\\) one value of \\(Y\\) with the parameters \\(x\\) gives:", Nf),
-         sprintf("X_i \\sim %s, \\qquad Y_i \\mid X_i = x \\sim %s(%s)", dist_name_tex(distX, PX), ytex, ypar)),
+  sim_steps <- c(list(
+    step(sprintf("Simulate in two stages. First \\(N = %s\\) values of \\(X\\), then for each \\(x\\) one value of \\(Y\\) with the parameters \\(x\\) gives:", mc_N_txt(N)),
+         sprintf("X_i \\sim %s, \\qquad Y_i \\mid X_i = x \\sim %s(%s)", dist_name_tex(distX, PX), ytex, ypar),
+         heading = "Simulation: law of large numbers and standard error"),
     step("The estimate of \\(E[Y]\\) is the mean of the simulated \\(Y\\) values:",
          tpl("\\bar{Y} = \\frac{1}{N}\\sum_{i=1}^N Y_i = `e`", e = est)),
-    lln_step(N, est, se, list(var = "Y", target = "E[Y]")),
-    step("Exact value for comparison, with the law of total expectation and total variance:",
-         tpl("E[Y] = E\\big[E[Y \\mid X]\\big] = `e`, \\qquad \\operatorname{Var}(Y) = E[\\operatorname{Var}(Y \\mid X)] + \\operatorname{Var}(E[Y \\mid X]) = `v`", e = EY, v = VY)))
-  code <- c(sprintf("set.seed(%s)", seed), sprintf("N <- %s", format(N, scientific = FALSE)),
+    lln_step(N, est, se, list(var = "Y", target = "E[Y]"))), mc_summary_steps(est, se, N))
+  code <- sd_code_nice(c(sprintf("set.seed(%s)", seed), sprintf("N <- %s", format(N, scientific = FALSE)),
             sprintf("X <- %s", DIST_SAMPLERS[[distX]]$code(PX)),
             sprintf("Y <- %s   # one Y for each X", Y_GIVEN_X[[distY]]$code(lapply(y_exprs, function(e) gsub("\\bx\\b", "X", e)))),
             "mean(Y)              # estimate of E[Y]",
-            "var(Y)               # estimate of Var(Y)")
-  answers <- list(answer("\\bar{Y}", est, exact = FALSE),
-                  answer("\\widehat{\\operatorname{Var}}(Y)", s^2, exact = FALSE),
-                  answer("\\text{SE}", se, exact = FALSE), answer("E[Y]\\ (\\text{exact})", EY),
-                  answer("\\operatorname{Var}(Y)\\ (\\text{exact})", VY))
-  res <- new_result(answers, steps, code = code,
-    notes = list("The same seed gives the same numbers every time. Change the seed to see how much the estimate varies."),
+            "var(Y)               # estimate of Var(Y)"))
+  answers <- list(answer("\\bar{Y}\\ (\\text{simulated})", est, exact = FALSE),
+                  answer("\\widehat{\\operatorname{Var}}(Y)\\ (\\text{simulated})", s^2, exact = FALSE),
+                  answer("\\text{SE}", se, exact = FALSE), mc_exact_answer("E[Y]", tv$EY, tv$hand),
+                  mc_exact_answer("\\operatorname{Var}(Y)", tv$VY, tv$v_hand))
+  res <- new_result(answers, c(ex_steps, sim_steps), code = code,
+    notes = list(mc_compare_note(est, tv$EY, se, tv$hand),
+                 "The same seed gives the same numbers every time. Change the seed to see how much the estimate varies."),
     plot_caption = "<b>Running mean</b> of \\(Y\\) after \\(n\\) simulations. The dashed black line is the exact \\(E[Y]\\).",
-    plot = running_mean_plot(y, EY, "mean of Y"))
+    plot = running_mean_plot(y, tv$EY, "mean of Y"))
   res$code_first <- TRUE
   res
-}
-
-# E[g(X)] som integral eller sum (LOTUS) ---------------------------------------------------------------------
-#
-# Fælles for "E[g(X)]" og "R code: which integral?". g_txt er et udtryk i x. k: en faktor uden for mean().
-# shift > 0: variablen tæller fiaskoer (rgeom/rnbinom uden + 1), K = X − shift med X fra [IPSR].
-# prob = TRUE: g_txt er en hændelse, og resultatet er P(hændelse) = integralet af tætheden over den.
-
-mc_var_range_tex <- function(dist, P) {
-  switch(dist, uniform = sprintf("%s < x < %s", val_tex(P$a), val_tex(P$b)), normal = "x \\in \\mathbb{R}", "x > 0")
-}
-
-mc_lim_tex <- function(v) if (is.infinite(v)) (if (v > 0) "\\infty" else "-\\infty") else val_tex(v)
-
-mc_lotus <- function(dist, P, g_txt, k = 1, shift = 0, prob = FALSE) {
-  spec <- dist_spec(dist)
-  g_lang <- str2lang(g_txt)
-  g <- make_fun(g_txt, "x")
-  kpref <- if (abs(k - 1) < 1e-12) "" else paste0(val_tex(k), " \\cdot ")
-  out <- list(disc = spec$kind == "disc", k = k)
-  if (!out$disc) {
-    s <- cont_support(dist, P); lo <- s[1]; hi <- s[2]
-    fexpr <- cont_density_expr(dist, P)$f
-    if (dist == "uniform") fexpr <- if (P$b - P$a == 1) "1" else fexpr
-    ftex <- if (dist == "uniform") val_tex(1 / (P$b - P$a)) else to_tex(str2lang(fexpr))
-    dK <- function(x) spec$d(x, P)
-    out$dens_tex <- sprintf("f_X(x) = %s \\quad \\text{for } %s%s", ftex, mc_var_range_tex(dist, P),
-                            if (dist == "normal") "" else ", \\text{ and 0 otherwise}")
-    lt <- mc_lim_tex(lo); ht <- mc_lim_tex(hi)
-    integrand <- if (prob) str2lang(fexpr) else call("*", g_lang, str2lang(fexpr))
-    if (nzchar(kpref)) integrand <- call("*", k, integrand)
-    chk <- if (prob) function(x) k * dK(x) else function(x) k * g(x) * dK(x)
-    S <- sym_simplify_x(integrand, lo, hi, chk)
-    if (prob) {
-      iv <- event_intervals(g_txt, lo, hi)
-      ev <- var_tex(g_txt)
-      simp <- if (is.null(S)) paste0(kpref, ftex) else S$tex
-      piece <- function(body) paste(vapply(seq_len(nrow(iv)), function(i) sprintf("\\int_{%s}^{%s} %s \\, dx", mc_lim_tex(iv$from[i]),
-                                                                              mc_lim_tex(iv$to[i]), body), ""), collapse = " + ")
-      if (!nrow(iv)) { pieces <- "0"; raw <- "0" } else { pieces <- piece(simp); raw <- piece(ftex) }
-      out$label <- sprintf("%sP(%s)", kpref, ev)
-      out$general <- sprintf("P(%s) = E\\left[1_{\\{%s\\}}\\right] = \\int_{\\{x \\,:\\, %s\\}} f_X(x) \\, dx", ev, ev, to_tex(g_lang))
-      lhs <- paste0(kpref, if (nzchar(kpref)) paste0("\\left(", raw, "\\right)") else raw)
-      out$insert <- if (identical(lhs, pieces)) pieces else sprintf("%s = %s", lhs, pieces)
-      out$main <- sprintf("%s = %s", out$label, pieces)
-      out$value <- k * integ_intervals(dK, iv)
-      out$exists <- TRUE
-      body_r <- if (is.null(S)) paste(deparse(integrand), collapse = "") else paste(deparse(S$expr), collapse = "")
-      out$code <- vapply(seq_len(max(1, nrow(iv))), function(i) if (!nrow(iv)) "0" else
-        sprintf("integrate(function(x) %s, %s, %s)$value", body_r, rnum(iv$from[i]), rnum(iv$to[i])), "")
-    } else {
-      gtex <- to_tex(g_lang)
-      gp <- if (top_pm(gtex)) sprintf("\\left(%s\\right)", gtex) else gtex
-      simp <- if (is.null(S)) sprintf("%s%s \\cdot %s", kpref, gp, ftex) else S$tex
-      out$label <- sprintf("%sE[g(X)]", kpref)
-      out$general <- sprintf("E[g(X)] = \\int_{%s}^{%s} g(x) f_X(x) \\, dx", lt, ht)
-      out$insert <- sprintf("%s\\int_{%s}^{%s} %s \\cdot %s \\, dx = \\int_{%s}^{%s} %s \\, dx", kpref, lt, ht, gp, ftex, lt, ht, simp)
-      out$main <- sprintf("\\int_{%s}^{%s} %s \\, dx", lt, ht, simp)
-      out$simplified <- !is.null(S)
-      out$value <- k * exact_expect(dist, P, g)
-      out$exists <- is.finite(integ_or_inf(function(x) abs(g(x)) * dK(x), lo, hi))
-      body_r <- paste(deparse(if (is.null(S)) integrand else S$expr, width.cutoff = 500), collapse = "")
-      out$code <- sprintf("integrate(function(x) %s, %s, %s)$value", body_r, rnum(lo), rnum(hi))
-    }
-    return(out)
-  }
-  # Diskret: en sum over de mulige værdier
-  sup <- spec$support(P) - shift
-  dK <- function(x) spec$d(x + shift, P)
-  pmf_rhs <- if (shift == 0) sub("^P\\(X = k\\) = ", "", spec$pmf_par(P, val_tex)) else if (dist == "geometric")
-    sprintf("%s^{k} \\cdot %s", pow_base(1 - P$p, val_tex), val_tex(P$p))
-  else sprintf("\\binom{k + %s}{k} %s^{%s} %s^{k}", fmt(P$m - 1), pow_base(P$p, val_tex), fmt(P$m), pow_base(1 - P$p, val_tex))
-  ks <- if (is.finite(sup[2])) sprintf("k = %s, %s, \\ldots, %s", fmt(sup[1]), fmt(sup[1] + 1), fmt(sup[2]))
-        else sprintf("k = %s, %s, %s, \\ldots", fmt(sup[1]), fmt(sup[1] + 1), fmt(sup[1] + 2))
-  out$dens_tex <- sprintf("P(X = k) = %s, \\quad %s", pmf_rhs, ks)
-  top <- if (is.finite(sup[2])) fmt(sup[2]) else "\\infty"
-  cap <- if (is.finite(sup[2])) sup[2] else sup[1] + 5000
-  xs <- seq(sup[1], cap)
-  p <- dK(xs)
-  gk <- to_tex(do.call(substitute, list(g_lang, list(x = quote(k)))))
-  pmf_r <- switch(dist, poisson = sprintf("dpois(k, %s)", rnum(P$lambda)), binomial = sprintf("dbinom(k, %s, %s)", P$n, rnum(P$p)),
-                  bernoulli = sprintf("dbinom(k, 1, %s)", rnum(P$p)),
-                  geometric = if (shift) sprintf("dgeom(k, %s)", rnum(P$p)) else sprintf("dgeom(k - 1, %s)", rnum(P$p)),
-                  pascal = if (shift) sprintf("dnbinom(k, %s, %s)", P$m, rnum(P$p)) else sprintf("dnbinom(k - %s, %s, %s)", P$m, P$m, rnum(P$p)))
-  g_r <- paste(deparse(do.call(substitute, list(g_lang, list(x = quote(k))))), collapse = "")
-  kcode <- sprintf("k <- %s:%s", rnum(sup[1]), rnum(if (is.finite(sup[2])) sup[2] else sup[1] + 200))
-  if (prob) {
-    inside <- suppressWarnings(g(xs)); inside[is.na(inside)] <- FALSE
-    ev <- var_tex(g_txt)
-    out$label <- sprintf("%sP(%s)", kpref, ev)
-    out$general <- sprintf("P(%s) = \\sum_{k \\,:\\, %s} P(X = k)", ev, to_tex(do.call(substitute, list(g_lang, list(x = quote(k))))))
-    out$main <- sprintf("%s = %s\\sum_{k \\,:\\, %s} %s", out$label, kpref, to_tex(do.call(substitute, list(g_lang, list(x = quote(k))))), pmf_rhs)
-    out$insert <- out$main
-    out$value <- k * sum(p[inside])
-    out$exists <- TRUE
-    out$code <- c(kcode, sprintf("sum(%s[%s])", pmf_r, g_r))
-  } else {
-    gp <- if (top_pm(gk)) sprintf("\\left(%s\\right)", gk) else gk
-    out$label <- sprintf("%sE[g(X)]", kpref)
-    out$general <- sprintf("E[g(X)] = \\sum_{k=%s}^{%s} g(k) P(X = k)", fmt(sup[1]), top)
-    out$main <- sprintf("%s\\sum_{k=%s}^{%s} %s \\cdot %s", kpref, fmt(sup[1]), top, gp, pmf_rhs)
-    out$insert <- out$main
-    terms <- suppressWarnings(abs(g(xs)) * p)
-    terms[p == 0] <- 0
-    tot <- sum(terms)
-    out$exists <- is.finite(tot) && (is.finite(sup[2]) || sum(tail(terms, 100)) < 1e-10 * max(1, tot))
-    out$value <- if (out$exists) k * exact_expect(dist, P, function(x) g(x - shift)) else Inf
-    out$code <- c(kcode, sprintf("sum(%s * %s)", g_r, pmf_r))
-  }
-  out
-}
-
-# Trinnet med E[g(X)] som integral eller sum, til tilstanden E[g(X)]
-mc_lotus_step <- function(dist, P, g_expr) {
-  L <- mc_lotus(dist, P, g_expr)
-  step(if (L$disc) sprintf("The value being estimated: \\(X\\) is discrete, so \\(E[g(X)]\\) is a sum %s:", book_ref("lotus"))
-       else sprintf("The value being estimated, by LOTUS %s:", book_ref("kont_forv")),
-       sprintf("%s = %s", sub(" \\\\, dx$", "", sub("^E\\[g\\(X\\)\\] = ", "E[g(X)] = ", L$general)) |> paste0(if (L$disc) "" else " \\, dx"),
-               if (L$disc) L$main else sub("^.*? = ", "", L$insert)))
 }
 
 # R-kode → hvilket integral (Sommer 2025, Opg 3) -------------------------------------------------------------

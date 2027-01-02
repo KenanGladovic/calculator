@@ -392,7 +392,7 @@ EKSAMEN_VEJLEDNING <- list(
              tip = "\\(P_Y\\) is in the marginal table. 2.3: compare \\(P(Y = y \\mid Z = 1)\\) with \\(P(Y = y)\\) for each y; independence requires that it holds for all values of Z.")),
     `3` = ex_opg("Integral by Monte Carlo",
       ex_del("sim", mode = "integral", gi = "log(1 + sin(x))", a = "0", b = "1.5",
-             tip = "The R code and the sentence on the law of large numbers are below the answer.")),
+             tip = "The R code is below the answers. The sentence on the law of large numbers is under \"Simulation\" in the steps, after the exact value.")),
     `4` = ex_opg("Joint PDF 21y² on 0 ≤ y ≤ x²",
       ex_del("jpdf", f = "21*y^2", D = "0 <= x <= 1, 0 <= y <= x^2", spm = list(ex_q("var", "13/sqrt(x)"), ex_q("prob", "y <= x^3")))),
     `5` = ex_opg("Pivot and confidence interval for θ",
@@ -535,9 +535,9 @@ EKSAMEN_VEJLEDNING <- list(
       ex_del("markov", P = "0 0.8 0.2\n0.46 0 0.54\n0.14 0.86 0", spm = list(ex_q("ret", "1")))),
     `10` = ex_opg("Y | X = x ~ N(x, 1): simulation and E[Y]",
       ex_del("sim", mode = "two", `X2-dist` = "exponential", `X2-par_lambda` = "3", ydist = "normal", y_mu = "x", y_sigma2 = "1",
-             N = "800", del = "10.1: simulation in two stages"),
-      ex_del("totvar", `X-dist` = "exponential", `X-par_lambda` = "3", ydist = "normal", y_mu = "x", y_sigma2 = "1",
-             del = "10.2: E[Y] exactly", svar = "\\(E[Y] = E[X] = 1/3\\)"))
+             N = "800", del = "10.1 and 10.2: simulation and E[Y] exactly",
+             tip = "10.1: the R code is open below the answers. 10.2: under \"Exact value by hand\", steps (a)–(d) are also in the box \"Write this on paper\". \"Check in R\" computes \\(E[Y]\\) without simulation. The same steps are on the page Conditional expectation and total variance.",
+             svar = "\\(E[Y] = E\\big[E[Y \\mid X]\\big] = E[X] = 1/3\\)"))
   ),
 
   Vinter_2024_2025 = list(

@@ -60,7 +60,12 @@ test_that("skabelonerne får ledige navne og kan læses", {
   expect_true(startsWith(mc_fill_template(MC_TEMPLATES$table$text, "X ~ N(0, 1)"), "(Y, Z) table:"))
   # Hver skabelon kan læses alene
   for (k in setdiff(names(MC_TEMPLATES), "piecewise")) {
-    expect_silent(mc_parse_scenario(mc_fill_template(MC_TEMPLATES[[k]]$text, "")))
+    t <- mc_fill_template(MC_TEMPLATES[[k]]$text, "")
+    # hændelser og Markovkæder læses af deres egne motorer (solve_mc_events, solve_mc_markov)
+    if (mc_is_events(t) || mc_is_markov(t)) next
+    expect_silent(mc_parse_scenario(t))
   }
+  expect_true(all(vapply(c("events", "markov", "markov_arrows", "markov_any"), function(k)
+    mc_is_events(MC_TEMPLATES[[k]]$text) || mc_is_markov(MC_TEMPLATES[[k]]$text), TRUE)))
   expect_silent(mc_parse_scenario(paste("X ~ N(0, 1)", mc_fill_template(MC_TEMPLATES$piecewise$text, "X ~ N(0, 1)"), sep = "\n")))
 })

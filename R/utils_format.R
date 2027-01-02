@@ -287,3 +287,9 @@ recognize_constant <- function(v) {
   }
   NULL
 }
+
+# Et tal i anden, med parentes om brøker og negative tal: (1/3)^2
+sq_tex <- function(v) {
+  t <- ptex(v)
+  if (v < 0 || grepl("frac", t, fixed = TRUE)) sprintf("\\left(%s\\right)^2", t) else paste0(t, "^2")
+}

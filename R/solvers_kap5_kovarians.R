@@ -8,11 +8,6 @@
 # solve_total_var(): X følger en fordeling, og givet X = x følger Y en fordeling med parametre
 #   i x. E[Y] = E[E[Y | X]] og Var(Y) = E[Var(Y | X)] + Var(E[Y | X]).
 
-# Et tal i anden, med parentes om brøker og negative tal: (1/3)^2
-sq_tex <- function(v) {
-  t <- ptex(v)
-  if (v < 0 || grepl("frac", t, fixed = TRUE)) sprintf("\\left(%s\\right)^2", t) else paste0(t, "^2")
-}
 
 solve_cov <- function(U_txt, V_txt, mode = c("tal", "fordelinger"), VX = NA, VY = NA, CXY = 0, EX = NA, EY = NA,
                       dists = list()) {
@@ -150,72 +145,16 @@ solve_cov <- function(U_txt, V_txt, mode = c("tal", "fordelinger"), VX = NA, VY 
   res
 }
 
-# Loven om total forventning og total varians -----------------------------------------------
-# Betinget middelværdi og varians for hver fordeling, som udtryk i parametrene (bogens parametre)
-COND_MOMENTS <- list(
-  normal = function(e) list(m = e$mu, v = e$sigma2),
-  poisson = function(e) list(m = e$lambda, v = e$lambda),
-  exponential = function(e) list(m = call("/", 1, call("(", e$lambda)),
-                                 v = call("/", 1, call("^", call("(", e$lambda), 2))),
-  uniform = function(e) list(m = call("/", call("(", call("+", e$a, e$b)), 2),
-                             v = call("/", call("^", call("(", call("-", e$b, e$a)), 2), 12)),
-  binomial = function(e) list(m = call("*", e$n, e$p), v = call("*", call("*", e$n, e$p), call("(", call("-", 1, e$p))))
-)
-COND_FORMULA_TEX <- list(
-  normal = "N(\\mu, \\sigma^2):\\ E = \\mu,\\ \\operatorname{Var} = \\sigma^2",
-  poisson = "\\text{Poisson}(\\lambda):\\ E = \\operatorname{Var} = \\lambda",
-  exponential = "\\text{Exponential}(\\lambda):\\ E = 1/\\lambda,\\ \\operatorname{Var} = 1/\\lambda^2",
-  uniform = "\\text{Uniform}(a, b):\\ E = \\tfrac{a + b}{2},\\ \\operatorname{Var} = \\tfrac{(b - a)^2}{12}",
-  binomial = "\\text{Binomial}(n, p):\\ E = np,\\ \\operatorname{Var} = np(1 - p)")
-
-nice_x <- function(e) tryCatch(with_var("x", ms_tex(ms_of(e, function(z) NA))), error = function(err) to_tex(e))
-
+# Trinnene og tallene kommer fra tv_derivation() (motor_total_forventning.R), som Simulation i to trin også bruger
 solve_total_var <- function(distX, PX, distY, y_exprs) {
-  pars <- names(Y_GIVEN_X[[distY]]$params)
-  missing <- pars[!nzchar(trimws(unlist(y_exprs[pars])))]
-  if (length(missing)) stop(sprintf("Write the parameter %s of Y as an expression in x, e.g. x.", paste(missing, collapse = ", ")), call. = FALSE)
-  el <- lapply(setNames(pars, pars), function(nm) tryCatch(parse_safe(y_exprs[[nm]], "x"), error = function(e) stop(sprintf("%s: %s", nm, conditionMessage(e)), call. = FALSE)))
-  cm <- COND_MOMENTS[[distY]](el)
-  mf <- make_fun(deparse1(cm$m), "x"); vf <- make_fun(deparse1(cm$v), "x")
-  EX <- exact_expect(distX, PX, function(t) t); VX <- exact_expect(distX, PX, function(t) t^2) - EX^2
-  Em <- snap(exact_expect(distX, PX, mf), 1e-9); Em2 <- snap(exact_expect(distX, PX, function(t) mf(t)^2), 1e-9)
-  Ev <- snap(exact_expect(distX, PX, vf), 1e-9)
-  Vm <- Em2 - Em^2; VYv <- Ev + Vm
-  mt <- nice_x(cm$m); vt <- nice_x(cm$v)
-  up <- function(t) gsub("(?<![A-Za-z\\\\])x(?![A-Za-z])", "X", t, perl = TRUE)
-  ytex <- if (distY == "normal") "N" else sprintf("\\text{%s}", sub("\\(.*", "", Y_GIVEN_X[[distY]]$label))
-  ypar <- paste(vapply(pars, function(nm) to_tex(el[[nm]]), ""), collapse = ",\\ ")
-  # E[m(X)] led for led, når m er et polynomium i x
-  lin_E <- function(e, val) {
-    m <- tryCatch(mp_of(e, "x"), error = function(err) NULL)
-    if (is.null(m) || mp_deg(m) > 4) return(sprintf("E[%s] = %s", up(nice_x(e)), ptex(val)))
-    mom <- list(function(k) snap(exact_expect(distX, PX, function(t) t^k), 1e-9))
-    ex <- mp_expect(m, mom, "X")
-    parts <- unique(c(sprintf("E[%s]", up(nice_x(e))), ex$tex, ptex(val)))
-    paste(parts, collapse = " = ")
-  }
-  steps <- list(
-    step("The model in two stages:",
-         sprintf("X \\sim %s, \\qquad Y \\mid X = x \\sim %s(%s)", dist_name_tex(distX, PX), ytex, ypar)),
-    step("The conditional expectation and variance follow from the formulas for the distribution of \\(Y\\) given \\(X = x\\):",
-         sprintf("%s \\quad\\Rightarrow\\quad E[Y \\mid X = x] = %s, \\quad \\operatorname{Var}(Y \\mid X = x) = %s",
-                 COND_FORMULA_TEX[[distY]], mt, vt)),
-    step(sprintf("The law of total expectation %s: take the expected value of \\(E[Y \\mid X]\\) over \\(X\\). Use \\(E[X] = %s\\) and \\(E[X^2] = \\operatorname{Var}(X) + (E[X])^2 = %s\\):",
-                 book_ref("itereret"), ptex(EX), ptex(VX + EX^2)),
-         sprintf("E[Y] = E\\big[E[Y \\mid X]\\big] = %s", lin_E(cm$m, Em))),
-    step(sprintf("The law of total variance %s, \\(\\operatorname{Var}(Y) = E[\\operatorname{Var}(Y \\mid X)] + \\operatorname{Var}(E[Y \\mid X])\\). First term:", book_ref("total_varians")),
-         lin_E(cm$v, Ev)),
-    step("Second term, the variance of \\(E[Y \\mid X]\\):",
-         sprintf("\\operatorname{Var}(%s) = E[(%s)^2] - (E[%s])^2 = %s - %s = %s", up(mt), up(mt), up(mt), ptex(Em2),
-                 sq_tex(Em), ptex(Vm))),
-    step("Add the two terms:", sprintf("\\operatorname{Var}(Y) = %s + %s = %s", ptex(Ev), ptex(Vm), ptex(VYv))))
-  answers <- list(answer("E[Y \\mid X]", up(mt)), answer("\\operatorname{Var}(Y \\mid X)", up(vt)),
-                  answer("E[Y]", Em), answer("\\operatorname{Var}(Y)", VYv))
+  tv <- tv_derivation(distX, PX, distY, y_exprs)
+  answers <- list(answer("E[Y \\mid X]", tv$M), answer("\\operatorname{Var}(Y \\mid X)", tv$V),
+                  answer("E[Y]", tv$EY), answer("\\operatorname{Var}(Y)", tv$VY))
   code <- c("set.seed(1); N <- 1e6   # check by simulation in two stages",
             sprintf("x <- %s", DIST_SAMPLERS[[distX]]$code(PX)),
             sprintf("y <- %s   # one Y for each x", Y_GIVEN_X[[distY]]$code(y_exprs)),
             "mean(y); var(y)   # close to E[Y] and Var(Y)")
-  res <- new_result(answers, steps, code = code)
+  res <- new_result(answers, c(tv$e_steps, tv$v_steps), code = code)
   res$main <- 0
   res
 }

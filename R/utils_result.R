@@ -65,6 +65,10 @@ steps_tag <- function(steps, cls = "steps") {
       if (!is.null(s$tex)) tags$div(class = "step-math", sprintf("\\[%s\\]", s$tex)),
       # figure: lille SVG lavet af solveren (ingen brugertekst), fx arealet under PDF'en på Egen tæthed
       if (!is.null(s$figure)) tags$div(class = "step-figure", HTML(s$figure)),
+      # code (sættes som s$code, med s$code_title): en egen kodeblok i trinnet, fx tjekket uden simulering
+      # Står titlen allerede som overskrift over trinnet, hedder blokken bare "R code"
+      if (!is.null(s$code)) code_tag(s$code, open = TRUE,
+                                     title = if (identical(s$heading, s$code_title)) "R code" else s$code_title %||% "R code"),
       # sub står under trinnets formel, så en foldet gruppe hører til trinnet over den
       if (!is.null(s$sub)) tags$details(class = "step-sub", tags$summary(s$sub$summary), steps_tag(s$sub$steps, "steps-sub")),
       if (!is.null(s$table)) {
@@ -102,10 +106,11 @@ table_tag <- function(df) {
   tags$div(class = "table-wrap", tags$table(class = cls, tags$thead(head), tags$tbody(rows)))
 }
 
-code_tag <- function(code, open = FALSE) {
+# title: overskriften på blokken, fx "Check in R (no simulation)" ved siden af simuleringskoden
+code_tag <- function(code, open = FALSE, title = "R code") {
   if (is.null(code)) return(NULL)
   tags$details(class = "r-code", open = if (open) NA,
-    tags$summary("R code"),
+    tags$summary(title),
     tags$div(class = "code-box",
       tags$button(type = "button", class = "copy-code", "Copy"),
       # Uden mellemrum mellem <pre> og <code>, ellers bliver første linje rykket ind

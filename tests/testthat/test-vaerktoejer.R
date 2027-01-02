@@ -21,11 +21,11 @@ test_that("hurtige opslag: Φ, Φ⁻¹ og (n k)", {
 test_that("simulering og integraler (gamle eksamenssæt)", {
   # 18/19: E[sin X] med X ~ Exp(2). Eksakt: λ/(λ² + 1) = 2/5
   r <- solve_mc_expect("exponential", list(lambda = 2), "sin(x)", N = 20000, seed = 1)
-  expect_equal(ans(r, "exact"), 0.4, tolerance = 1e-8)
+  expect_equal(ans(r, "E[g(X)]\\ (\\text{numerical})"), 0.4, tolerance = 1e-8)   # ingen stamfunktion: numerisk
   expect_lt(abs(v(r) - 0.4), 5 * ans(r, "SE"))
   # 2019: E[e^X] med X ~ Poisson(1) er e^{e - 1}
   r <- solve_mc_expect("poisson", list(lambda = 1), "exp(x)", N = 20000, seed = 2)
-  expect_equal(ans(r, "exact"), exp(exp(1) - 1), tolerance = 1e-8)
+  expect_equal(ans(r, "E[g(X)]\\ (\\text{numerical})"), exp(exp(1) - 1), tolerance = 1e-8)
   # 24/25: ∫_{-2}^{3} x sqrt(x + 2) dx
   r <- solve_mc_integral("x*sqrt(x+2)", -2, 3, N = 20000, seed = 1)
   ex <- integrate(function(x) x * sqrt(x + 2), -2, 3)$value
@@ -101,7 +101,7 @@ test_that("simulering i to trin (Vinter 2024/25, opg. 10) og R-kode under svaret
   expect_equal(r$answers[[5]]$value, 1 + 1 / 9, tolerance = 1e-8)   # Var(Y) eksakt
   expect_lt(abs(v(r) - 1 / 3), 5 * ans(r, "SE"))
   expect_true(r$code_first)
-  expect_match(paste(r$code, collapse = "\n"), "Y <- rnorm(N, mean = X, sd = sqrt(1))", fixed = TRUE)
+  expect_match(paste(r$code, collapse = "\n"), "Y <- rnorm(N, mean = X, sd = 1)", fixed = TRUE)
   expect_error(solve_mc_two_stage("exponential", list(lambda = 3), "normal", list(mu = "x", sigma2 = ""), N = 100), "sigma2")
   # Store tals lov står som en sætning i mellemregningerne
   r <- solve_mc_expect("exponential", list(lambda = 2), "sin(x)", N = 1000)
