@@ -495,6 +495,67 @@ mk_subst_lines <- function(P, m, states) {
   out
 }
 
+# Lineær kombination med fortegn: -π₁ + 0.1 π₂ − 0.5 π₃ (led med 0 udelades, 1 skrives ikke)
+mk_lc_signed <- function(cf, nm) {
+  keep <- which(abs(cf) > 1e-14)
+  if (!length(keep)) return("0")
+  out <- ""
+  for (t in seq_along(keep)) {
+    c <- cf[keep[t]]; n <- nm[keep[t]]
+    term <- if (abs(abs(c) - 1) < 1e-12) n else sprintf("%s\\,%s", mk_tex(abs(c)), n)
+    out <- if (t == 1) paste0(if (c < 0) "-" else "", term) else paste(out, if (c < 0) "-" else "+", term)
+  }
+  out
+}
+
+# Fremgangsmåden til π, når den stationære fordeling er entydig (Ugeseddel 14, Kiderlens Eksempel 11.15):
+# (1) πP = π som rækkevektor gange matrix, (2) én ligning pr. søjle, (3) den sidste byttes ud med summen,
+# (4) alt på venstre side, så koefficienterne er A og b fra R-koden, (5) løsningen: i hånden ved substitution
+# (foldet, højst 3 tilstande i den rekurrente klasse) eller solve(A, b), (6) prøven πP = π.
+# m: den rekurrente klasse (logisk vektor). Ændrer ingen resultater: π er den samme som før
+markov_pi_steps <- function(P, states, m, pi, eqs, irreducible) {
+  r <- nrow(P); nm <- sprintf("\\pi_{%s}", states)
+  pvec <- sprintf("\\left(%s\\right)", paste(nm, collapse = ",\\ "))
+  sum_tex <- paste(nm, collapse = " + ")
+  aligned <- function(x) sprintf("\\begin{aligned} %s \\end{aligned}", paste(x, collapse = " \\\\ "))
+  steps <- list(
+    step(sprintf("Stationary distribution %s: a distribution \\(\\pi\\) that does not change after one step. Write \\(\\pi\\) as a row vector and multiply by \\(P\\):",
+                 book_ref("mk_stationaer")),
+         sprintf("%s %s = %s, \\qquad %s = 1", pvec, mat_tex(P), pvec, sum_tex)),
+    step("Multiply out, column by column: entry \\(j\\) of \\(\\pi P\\) is \\(\\pi\\) times column \\(j\\) of \\(P\\), so \\(\\pi_j = \\sum_k \\pi_k p_{kj}\\). This gives one equation per state:",
+         aligned(eqs)),
+    step(sprintf("One of the equations is redundant: each row of \\(P\\) sums to 1, so adding all %d equations gives \\(%s = %s\\), which is always true. So the equations are not independent, and the last one follows from the others. Replace it by \\(%s = 1\\), which also rules out \\(\\pi = 0\\):",
+                 r, sum_tex, sum_tex, sum_tex),
+         aligned(c(eqs[seq_len(r - 1)], sprintf("%s &= 1", sum_tex)))))
+  # (4) Koefficienterne: søjlerne i P med 1 trukket fra på diagonalen, og en række 1-taller
+  A <- rbind(t(P)[seq_len(r - 1), , drop = FALSE] - diag(r)[seq_len(r - 1), , drop = FALSE], rep(1, r))
+  b <- c(rep(0, r - 1), 1)
+  left <- c(vapply(seq_len(r - 1), function(j) sprintf("%s &= 0", mk_lc_signed(A[j, ], nm)), ""), sprintf("%s &= 1", sum_tex))
+  steps <- c(steps, list(step(
+    sprintf("Move everything to the left side. Row \\(j\\) of the coefficients is column \\(j\\) of \\(P\\) with 1 subtracted from \\(p_{jj}\\), and the last row is all 1s %s. This is the system \\(A\\pi^T = b\\) from the R code:",
+            "(Ugeseddel 14, Eksempel 11.15)"),
+    sprintf("%s \\qquad A = %s, \\quad b = %s", aligned(left), mat_tex(A),
+            sprintf("\\begin{bmatrix} %s \\end{bmatrix}", paste(b, collapse = " \\\\ "))))))
+  # (5) Løsningen
+  why <- if (irreducible) "The chain is finite and irreducible, so the system has exactly one solution: the stationary distribution is unique."
+         else sprintf("There is exactly one recurrent class, \\(C = \\{%s\\}\\), so the system has exactly one solution: the stationary distribution is unique. The transient states get \\(\\pi_i = 0\\), because the chain leaves them for good.",
+                      paste(states[m], collapse = ", "))
+  sub <- mk_subst_lines(P, which(m), states)
+  s5 <- step(paste("Solve the system.", why,
+                   "A system of equations may be solved in R once it is set up (Ugeseddel 7): \\(\\texttt{solve(A, b)}\\) in the R code below.",
+                   if (!is.null(sub)) "By hand: substitution, below."),
+             sprintf("\\pi = %s = %s", pvec, vec_exact_tex(pi)))
+  if (!is.null(sub)) {
+    intro <- if (!irreducible) list(step("Only the equations for \\(C\\) are needed, since \\(\\pi_i = 0\\) for the transient states:"))
+    s5$sub <- list(summary = "By hand: substitution", steps = c(intro, lapply(sub, function(l) step(l[["text"]], l[["tex"]]))))
+  }
+  # (6) Prøven
+  piP <- as.numeric(pi %*% P)
+  s6 <- step("Check (as in Kiderlen's R code, \\(\\texttt{pi \\%*\\% P}\\)): multiplying by \\(P\\) gives \\(\\pi\\) again, and the entries sum to 1.",
+             sprintf("\\pi P = %s = \\pi, \\qquad %s = 1", vec_exact_tex(piP), paste(vapply(pi, mk_exact_tex, ""), collapse = " + ")))
+  c(steps, list(s5, s6))
+}
+
 # Hele besvarelsen til "Long-run probability of state(s) js": hvad der spørges om, argumentet fra markov_limit_paper,
 # π = πP løst (substitution eller A, b), svaret og kontrollen med P^50. Periodisk: kun andelen af tiden.
 # Flere rekurrente klasser: absorptionssandsynlighederne fra starten pi0 (eller en besked om at skrive en start)
@@ -748,7 +809,9 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fract
   eqs_tex <- sprintf("\\begin{aligned} %s \\\\ %s &= 1 \\end{aligned}", paste(eqs, collapse = " \\\\ "),
                      paste(sprintf("\\pi_{%s}", states), collapse = " + "))
   pos_limit <- length(steps)
-  steps <- c(steps, list(step(
+  # Entydig og uden parameter: fremgangsmåden trin for trin (markov_pi_steps). Ellers definitionen og svaret som før
+  pi_by_steps <- is.null(sym) && length(rec) == 1
+  if (!pi_by_steps) steps <- c(steps, list(step(
     sprintf("Stationary distribution %s: a distribution \\(\\pi\\) with \\(\\pi = \\pi P\\), i.e. \\(\\pi_j = \\sum_k \\pi_k p_{kj}\\) for all \\(j\\), and \\(\\sum_j \\pi_j = 1\\). The system of equations is:",
             ref("mk_stationaer")),
     sprintf("\\begin{aligned} %s \\\\ %s &= 1 \\end{aligned}", paste(eqs, collapse = " \\\\ "),
@@ -775,7 +838,7 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fract
       pi_sym <- vector("list", r); for (a in seq_len(n)) pi_sym[[m[a]]] <- sol$sol[[a]]
       steps <- c(steps, sym_result_steps(sprintf("\\pi_{%s}", states[m]), sol, pi[m]))
     }
-    steps <- c(steps, list(step(
+    steps <- c(steps, if (pi_by_steps) markov_pi_steps(P, states, cls_members[[rec[1]]], pi, eqs, irreducible) else list(step(
       if (irreducible) "The chain is finite and irreducible, so the system has exactly one solution: the stationary distribution is unique."
       else "There is exactly one recurrent class, so the system has exactly one solution (the transient states get probability 0): the stationary distribution is unique.",
       sprintf("\\pi = %s = %s", pi_names, vec_exact_tex(pi)))))

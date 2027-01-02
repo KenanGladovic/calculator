@@ -23,8 +23,10 @@ answer <- function(label, value, exact = TRUE, exact_tex = NULL, rel = "=") {
 # formlen, why vises sammenklappet. Fælles for alle sider (Joint PDF, Estimatorer og MLE)
 # sub: en sammenklappet gruppe af trin, list(summary, steps), fx varians og MSE på Estimatorer.
 # Den vises under trinnets tekst og formel. figure (sættes som s$figure): en SVG-streng, der vises under formlen
-step <- function(text, tex = NULL, table = NULL, fold = FALSE, paper = NULL, sub = NULL) {
+# heading: en overskrift over trinnet, fx "Expected value and variance" efter en lang udregning
+step <- function(text, tex = NULL, table = NULL, fold = FALSE, paper = NULL, sub = NULL, heading = NULL) {
   s <- list(text = text, tex = tex)
+  if (!is.null(heading)) s$heading <- heading
   if (!is.null(table)) s$table <- table
   if (isTRUE(fold)) s$fold <- TRUE
   if (!is.null(paper)) s$paper <- paper
@@ -58,6 +60,7 @@ steps_tag <- function(steps, cls = "steps") {
   tags$ol(class = cls, lapply(steps, function(s) {
     tags$li(
       if (!is.null(s$paper)) paper_tag(s$paper),
+      if (!is.null(s$heading)) tags$strong(class = "step-heading", s$heading),
       if (!is.null(s$text)) tags$span(class = "step-text", s$text),
       if (!is.null(s$tex)) tags$div(class = "step-math", sprintf("\\[%s\\]", s$tex)),
       # figure: lille SVG lavet af solveren (ingen brugertekst), fx arealet under PDF'en på Egen tæthed

@@ -193,6 +193,8 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 .steps > li { margin-bottom: var(--s3); }
 .steps > li::marker { color: var(--muted); }
 .step-text { display: block; background: var(--paper); max-width: 75ch; }
+/* Overskrift over en gruppe trin, fx "Expected value and variance" efter en lang udregning */
+.step-heading { display: block; font-weight: 600; background: var(--paper); margin-top: var(--s2); }
 .step-math { color: var(--ink); }
 .step-math .katex-display { margin: var(--s1) 0; text-align: left; }
 /* KaTeX' skrift har lavere x-højde end systemfonten; 1.1em får formler og tekst til at se lige store ud */

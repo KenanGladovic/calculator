@@ -113,6 +113,15 @@ As a system of equations (Ugeseddel 14): let $A$ be the $r \times r$ matrix whos
 
 $$A = \begin{pmatrix} p_{11} - 1 & p_{21} & \cdots & p_{r1} \\ \vdots & & \ddots & \vdots \\ p_{1(r-1)} & p_{2(r-1)} & \cdots & p_{r(r-1)} \\ 1 & 1 & \cdots & 1 \end{pmatrix}, \qquad b = \begin{pmatrix} 0 \\ \vdots \\ 0 \\ 1 \end{pmatrix}.$$
 
+**Step by step** (as on the page Markov chains):
+
+1. Write $\pi$ as a row vector: $(\pi_1, \ldots, \pi_r)\,P = (\pi_1, \ldots, \pi_r)$ and $\sum_j \pi_j = 1$.
+2. Multiply out column by column: $\pi_j = \sum_k \pi_k p_{kj}$, one equation per state.
+3. One equation is redundant (adding them all gives $\sum_j \pi_j = \sum_j \pi_j$). Replace the last one by $\sum_j \pi_j = 1$.
+4. Move everything to the left side. The coefficients are $A$ and $b$ above.
+5. Solve: by hand with substitution (express $\pi_1$ by the others, insert, and use the sum at the end), or in R with `solve(A, b)`, which is allowed once the system is set up (Ugeseddel 7). Transient states get $\pi_i = 0$.
+6. Check: $\pi P = \pi$ and $\sum_j \pi_j = 1$ (`pi %*% P` in R).
+
 Example 11.15 from the lecture, with rows $(\frac14, \frac12, \frac14)$, $(\frac13, 0, \frac23)$ and $(\frac12, 0, \frac12)$:
 
 ```

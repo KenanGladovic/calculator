@@ -20,6 +20,7 @@ DISC_DISTS <- list(
     mean_tex = function(P) tpl("E[X] = p = `m`", m = P$p),
     var_tex = function(P) tpl("\\operatorname{Var}(X) = p(1-p) = `p` \\cdot `q` = `v`", p = P$p, q = 1 - P$p,
                               v = P$p * (1 - P$p)),
+    mean_r = c(code = "p", form = "p"), var_r = c(code = "p * (1 - p)", form = "p(1 - p)"),
     r_d = function(x, P) sprintf("dbinom(%s, size = 1, prob = %s)", x, rnum(P$p)),
     r_p = function(x, P) sprintf("pbinom(%s, size = 1, prob = %s)", x, rnum(P$p))
   ),
@@ -40,6 +41,7 @@ DISC_DISTS <- list(
     mean_tex = function(P) tpl("E[X] = np = `n` \\cdot `p` = `m`", n = P$n, p = P$p, m = P$n * P$p),
     var_tex = function(P) tpl("\\operatorname{Var}(X) = np(1-p) = `n` \\cdot `p` \\cdot `q` = `v`", n = P$n, p = P$p,
                               q = 1 - P$p, v = P$n * P$p * (1 - P$p)),
+    mean_r = c(code = "n * p", form = "np"), var_r = c(code = "n * p * (1 - p)", form = "np(1 - p)"),
     r_d = function(x, P) sprintf("dbinom(%s, size = %s, prob = %s)", x, P$n, rnum(P$p)),
     r_p = function(x, P) sprintf("pbinom(%s, size = %s, prob = %s)", x, P$n, rnum(P$p))
   ),
@@ -59,6 +61,7 @@ DISC_DISTS <- list(
     mean_tex = function(P) tpl("E[X] = \\frac{1}{p} = \\frac{1}{`p`} = `m`", p = P$p, m = 1 / P$p),
     var_tex = function(P) tpl("\\operatorname{Var}(X) = \\frac{1-p}{p^2} = \\frac{`q`}{`p`^2} = `v`", q = 1 - P$p,
                               p = P$p, v = (1 - P$p) / P$p^2),
+    mean_r = c(code = "1 / p", form = "1/p"), var_r = c(code = "(1 - p) / p^2", form = "(1 - p)/p^2"),
     r_d = function(x, P) sprintf("dgeom(%s - 1, prob = %s)", x, rnum(P$p)),
     r_p = function(x, P) sprintf("pgeom(%s - 1, prob = %s)", x, rnum(P$p)),
     r_note = "R's dgeom() counts the number of failures before the first success. X in [IPSR] counts trials, so 1 is subtracted: P(X = x) = dgeom(x - 1, p)."
@@ -80,6 +83,7 @@ DISC_DISTS <- list(
     mean_tex = function(P) tpl("E[X] = \\frac{m}{p} = \\frac{`m`}{`p`} = `r`", m = P$m, p = P$p, r = P$m / P$p),
     var_tex = function(P) tpl("\\operatorname{Var}(X) = \\frac{m(1-p)}{p^2} = \\frac{`m` \\cdot `q`}{`p`^2} = `v`",
                               m = P$m, q = 1 - P$p, p = P$p, v = P$m * (1 - P$p) / P$p^2),
+    mean_r = c(code = "m / p", form = "m/p"), var_r = c(code = "m * (1 - p) / p^2", form = "m(1 - p)/p^2"),
     r_d = function(x, P) sprintf("dnbinom(%s - %s, size = %s, prob = %s)", x, P$m, P$m, rnum(P$p)),
     r_p = function(x, P) sprintf("pnbinom(%s - %s, size = %s, prob = %s)", x, P$m, P$m, rnum(P$p)),
     r_note = "R's dnbinom() counts the number of failures before the m-th success. X in [IPSR] counts trials, so m is subtracted: P(X = x) = dnbinom(x - m, m, p)."
@@ -103,6 +107,7 @@ DISC_DISTS <- list(
     kdesc = function(k, P) sprintf("%s event%s", fmt_txt(k), if (k == 1) "" else "s"),
     mean_tex = function(P) tpl("E[X] = \\lambda = `l`", l = P$lambda),
     var_tex = function(P) tpl("\\operatorname{Var}(X) = \\lambda = `l`", l = P$lambda),
+    mean_r = c(code = "lambda", form = "lambda"), var_r = c(code = "lambda", form = "lambda"),
     r_d = function(x, P) sprintf("dpois(%s, lambda = %s)", x, rnum(P$lambda)),
     r_p = function(x, P) sprintf("ppois(%s, lambda = %s)", x, rnum(P$lambda))
   )
@@ -217,6 +222,7 @@ terms_steps <- function(D, P, ks, ev, nt, frac) {
 solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict = FALSE, b_strict = FALSE,
                        frac = NULL) {
   D <- DISC_DISTS[[dist]]
+  PS <- std_sym(D)   # parametrene som navne i R-koden (n, p), se std_code()
   sup <- D$support(P)
   lo <- sup[1]
   Fx <- function(t) if (t < lo) 0 else D$p(t, P)
@@ -256,11 +262,11 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
     xq <- lo
     while (Fx(xq) < q - 1e-12 && xq - lo < 1e6) xq <- xq + 1
     r_q <- switch(dist,
-      bernoulli = sprintf("qbinom(%s, size = 1, prob = %s)", rnum(q), rnum(P$p)),
-      binomial = sprintf("qbinom(%s, size = %s, prob = %s)", rnum(q), P$n, rnum(P$p)),
-      geometric = sprintf("qgeom(%s, prob = %s) + 1", rnum(q), rnum(P$p)),
-      pascal = sprintf("qnbinom(%s, size = %s, prob = %s) + %s", rnum(q), P$m, rnum(P$p), P$m),
-      poisson = sprintf("qpois(%s, lambda = %s)", rnum(q), rnum(P$lambda)))
+      bernoulli = sprintf("qbinom(%s, size = 1, prob = p)", rnum(q)),
+      binomial = sprintf("qbinom(%s, size = n, prob = p)", rnum(q)),
+      geometric = sprintf("qgeom(%s, prob = p) + 1", rnum(q)),
+      pascal = sprintf("qnbinom(%s, size = m, prob = p) + m", rnum(q)),
+      poisson = sprintf("qpois(%s, lambda = lambda)", rnum(q)))
     steps <- c(steps, list(
       step("Go up through the values until the CDF reaches q for the first time. That value is the quantile:",
            tpl("F(`a`) = `fa` < `q` \\le F(`b`) = `fb` \\;\\Rightarrow\\; x = `b`",
@@ -285,7 +291,7 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
         if (abs(x - k) > 1e-9) step(sprintf("\\(X\\) only takes integer values, so \\(P(X = %s) = 0\\).", fmt(x)))
         else if (k < lo || k > sup[2]) step(sprintf("\\(k = %s\\) is outside the range of \\(X\\), so \\(P(X = %s) = 0\\).", fmt(k), fmt(k)))
         else pmf_block(D, P, k, nt, frac)))
-      list(lab = tpl("P(X = `x`)", x = x), v = v, code = D$r_d(round(x), P),
+      list(lab = tpl("P(X = `x`)", x = x), v = v, code = D$r_d(round(x), PS),
            mark = if (v > 0) list(x = round(x), y0 = Fx(round(x) - 1), y1 = Fx(round(x))),
            cap = if (v > 0) sprintf("Thick black line: the jump at \\(x = %s\\), from \\(F(%s)\\) up to \\(F(%s)\\). The height of the jump is \\(P(X = %s)\\), exactly like the bar on the left.",
                          fmt_txt(round(x)), fmt_txt(round(x) - 1), fmt_txt(round(x)), fmt_txt(round(x))))
@@ -293,7 +299,7 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
     le = {
       v <- Fx(fl)
       steps <- c(steps, sum_or_compl(tpl("P(X \\le `x`)", x = x), fl, FALSE, v))
-      list(lab = tpl("P(X \\le `x`)", x = x), v = v, code = D$r_p(fl, P), mark = list(x = fl, y0 = 0, y1 = v),
+      list(lab = tpl("P(X \\le `x`)", x = x), v = v, code = D$r_p(fl, PS), mark = list(x = fl, y0 = 0, y1 = v),
            cap = sprintf("Thick black line: from 0 up to \\(F(%s)\\). The answer \\(P(X \\le %s)\\) is read directly as the height of the staircase at %s.",
                          fmt_txt(fl), fmt_txt(x), fmt_txt(fl)))
     },
@@ -302,7 +308,7 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
       steps <- c(steps, list(step("X is integer-valued, so strictly less than x corresponds to at most x − 1:",
                                   tpl("P(X < `x`) = P(X \\le `h`)", x = x, h = h))),
                  sum_or_compl(tpl("P(X \\le `h`)", h = h), h, FALSE, v))
-      list(lab = tpl("P(X < `x`)", x = x), v = v, code = D$r_p(h, P), mark = list(x = h, y0 = 0, y1 = v),
+      list(lab = tpl("P(X < `x`)", x = x), v = v, code = D$r_p(h, PS), mark = list(x = h, y0 = 0, y1 = v),
            cap = sprintf("Thick black line: from 0 up to \\(F(%s)\\). Since X is integer-valued, \\(P(X < %s) = F(%s)\\).",
                          fmt_txt(h), fmt_txt(x), fmt_txt(h)))
     },
@@ -311,7 +317,7 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
       steps <- c(steps, sum_or_compl(tpl("P(X \\ge `x`)", x = x), ce, TRUE, v,
                                      "Use the complement (especially when \\(X\\) can be arbitrarily large):"))
       list(lab = tpl("P(X \\ge `x`)", x = x), v = v,
-           code = c(sprintf("1 - %s", D$r_p(h, P)), "# or with lower.tail = FALSE"),
+           code = c(sprintf("1 - %s", D$r_p(h, PS)), sprintf("# or: %s", sub("\\)$", ", lower.tail = FALSE)", D$r_p(h, PS)))),
            mark = list(x = h, y0 = Fx(h), y1 = 1),
            cap = sprintf("Thick black line: from \\(F(%s)\\) up to 1. The length is \\(1 - F(%s) = P(X \\ge %s)\\).",
                          fmt_txt(h), fmt_txt(h), fmt_txt(x)))
@@ -319,7 +325,7 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
     gt = {
       v <- 1 - Fx(fl)
       steps <- c(steps, sum_or_compl(tpl("P(X > `x`)", x = x), fl + 1, TRUE, v, "Use the complement:"))
-      list(lab = tpl("P(X > `x`)", x = x), v = v, code = sprintf("1 - %s", D$r_p(fl, P)),
+      list(lab = tpl("P(X > `x`)", x = x), v = v, code = sprintf("1 - %s", D$r_p(fl, PS)),
            mark = list(x = fl, y0 = Fx(fl), y1 = 1),
            cap = sprintf("Thick black line: from \\(F(%s)\\) up to 1. The length is \\(1 - F(%s) = P(X > %s)\\).",
                          fmt_txt(fl), fmt_txt(fl), fmt_txt(x)))
@@ -343,7 +349,7 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
                                       ac = ac, bf = bf, a1 = ac - 1, fb = Fx(bf), fa = Fx(ac - 1), v = v))),
                  terms_steps(D, P, rng(max(ac, lo), min(bf, sup[2])), tpl("`a` \\le X \\le `b`", a = ac, b = bf), nt, frac))
       list(lab = sprintf("P(%s)", ev), v = v,
-           code = sprintf("%s - %s", D$r_p(bf, P), D$r_p(ac - 1, P)),
+           code = sprintf("%s - %s", D$r_p(bf, PS), D$r_p(ac - 1, PS)),
            mark = if (bf >= ac) list(x = bf, y0 = Fx(ac - 1), y1 = Fx(bf)),
            cap = sprintf("Thick black line: from \\(F(%s)\\) up to \\(F(%s)\\). The length is \\(F(%s) - F(%s) = P(%s)\\). Note that \\(F(%s)\\) is subtracted, not \\(F(%s)\\), otherwise \\(P(X = %s)\\) is lost.",
                          fmt_txt(ac - 1), fmt_txt(bf), fmt_txt(bf), fmt_txt(ac - 1), ev,
@@ -361,14 +367,15 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
                           fmt(lo), fmt(lo + 1)))))
       shown <- if (length(ks) <= 6) ks else c(ks[1:2], ks[length(ks)])
       list(answers = lapply(shown, function(k) answer(sprintf("P(X = %s)", fmt(k)), D$d(k, P))),
-           code = D$r_d(sprintf("%s:%s", lo, max(ks)), P))
+           code = D$r_d(sprintf("%s:%s", lo, max(ks)), PS))
     }
   )
 
   m <- D$mean(P); vv <- D$var(P)
   steps <- c(steps, list(
-    step(paste("Expected value", book_ref("forventning")) |> paste0(":"), D$mean_tex(P)),
-    step(paste("Variance and standard deviation", book_ref("varians")) |> paste0(":"),
+    step(paste("Expected value", book_ref("forventning")) |> paste0(":"), D$mean_tex(P),
+         heading = "Expected value and variance"),
+    step(paste("Variance and standard deviation, only if the problem asks for it", book_ref("varians")) |> paste0(":"),
          paste0(D$var_tex(P), tpl(", \\quad \\sigma = \\sqrt{`v`} = `s`", v = vv, s = sqrt(vv))))
   ))
 
@@ -387,11 +394,10 @@ solve_disc <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, a_strict 
   r <- new_result(
     answers = c(if (!is.null(q_ans)) list(q_ans),
                 if (query == "pmf") res$answers else list(answer(res$lab, res$v)),
-                list(answer("E[X]", m), answer("\\operatorname{Var}(X)", vv),
+                list(answer(std_form_label(D$mean_tex(P)), m), answer(std_form_label(D$var_tex(P)), vv),
                      answer("\\sigma_X", sqrt(vv), exact = FALSE))),
     steps = steps,
-    code = c(if (!is.null(q_ans)) q_code, res$code,
-             sprintf("# E[X] = %s, Var(X) = %s", rnum(signif(m, 8)), rnum(signif(vv, 8)))),
+    code = std_code(D, P, res$code, res$lab, pre = if (!is.null(q_ans)) q_code),
     table = tab,
     notes = notes,
     plot_caption = c(

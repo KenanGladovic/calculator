@@ -27,6 +27,7 @@ CONT_DISTS <- list(
                                m = (P$a + P$b) / 2),
     var_tex = function(P) tpl("\\operatorname{Var}(X) = \\frac{(b-a)^2}{12} = \\frac{`d`^2}{12} = `v`", d = P$b - P$a,
                               v = (P$b - P$a)^2 / 12),
+    mean_r = c(code = "(a + b) / 2", form = "(a + b)/2"), var_r = c(code = "(b - a)^2 / 12", form = "(b - a)^2/12"),
     r_p = function(x, P) sprintf("punif(%s, min = %s, max = %s)", rnum(x), rnum(P$a), rnum(P$b)),
     r_q = function(u, P) sprintf("qunif(%s, min = %s, max = %s)", rnum(u), rnum(P$a), rnum(P$b))
   ),
@@ -50,6 +51,7 @@ CONT_DISTS <- list(
     mean_tex = function(P) tpl("E[X] = \\frac{1}{\\lambda} = \\frac{1}{`l`} = `m`", l = P$lambda, m = 1 / P$lambda),
     var_tex = function(P) tpl("\\operatorname{Var}(X) = \\frac{1}{\\lambda^2} = \\frac{1}{`l`^2} = `v`", l = P$lambda,
                               v = 1 / P$lambda^2),
+    mean_r = c(code = "1 / lambda", form = "1/lambda"), var_r = c(code = "1 / lambda^2", form = "1/lambda^2"),
     r_p = function(x, P) sprintf("pexp(%s, rate = %s)", rnum(x), rnum(P$lambda)),
     r_q = function(u, P) sprintf("qexp(%s, rate = %s)", rnum(u), rnum(P$lambda))
   ),
@@ -77,6 +79,7 @@ CONT_DISTS <- list(
     },
     mean_tex = function(P) tpl("E[X] = \\mu = `m`", m = P$mu),
     var_tex = function(P) tpl("\\operatorname{Var}(X) = \\sigma^2 = `v`", v = P$sigma2),
+    mean_r = c(code = "mu", form = "mu"), var_r = c(code = "sigma2", form = "sigma^2"),
     r_p = function(x, P) sprintf("pnorm(%s, mean = %s, sd = sqrt(%s))", rnum(x), rnum(P$mu), rnum(P$sigma2)),
     r_q = function(u, P) sprintf("qnorm(%s, mean = %s, sd = sqrt(%s))", rnum(u), rnum(P$mu), rnum(P$sigma2)),
     r_note = "R's pnorm() takes the standard deviation sd = σ, not the variance σ². Hence sd = sqrt(σ²) in the code."
@@ -110,6 +113,7 @@ CONT_DISTS <- list(
                                m = P$alpha / P$lambda),
     var_tex = function(P) tpl("\\operatorname{Var}(X) = \\frac{\\alpha}{\\lambda^2} = \\frac{`a`}{`l`^2} = `v`",
                               a = P$alpha, l = P$lambda, v = P$alpha / P$lambda^2),
+    mean_r = c(code = "alpha / lambda", form = "alpha/lambda"), var_r = c(code = "alpha / lambda^2", form = "alpha/lambda^2"),
     r_p = function(x, P) sprintf("pgamma(%s, shape = %s, rate = %s)", rnum(x), rnum(P$alpha), rnum(P$lambda)),
     r_q = function(u, P) sprintf("qgamma(%s, shape = %s, rate = %s)", rnum(u), rnum(P$alpha), rnum(P$lambda))
   )
@@ -151,6 +155,7 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
                        a_strict = TRUE, b_strict = TRUE) {
   D <- CONT_DISTS[[dist]]
   D$check(P)
+  PS <- std_sym(D)   # parametrene som navne i R-koden (lambda, mu, sigma2), se std_code()
   # Exponential: E[X] = 1/λ og λ = 1/E[X] med tal i modeltrinnet. Ved spørgsmål, der bruger F,
   # står CDF'en i trin 2 i stedet for PDF'en
   is_exp <- dist == "exponential"
@@ -172,7 +177,7 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
       v <- D$p(x, P)
       steps <- c(steps, list(step("For a continuous variable \\(P(X = x) = 0\\), so \\(P(X \\le x) = P(X < x) = F(x)\\):", D$cdf_step(x, P))))
       shade <- c(-Inf, x)
-      list(lab = tpl("P(X \\le `x`)", x = x), v = v, code = D$r_p(x, P), mark = list(list(x = x, y0 = 0, y1 = v)),
+      list(lab = tpl("P(X \\le `x`)", x = x), v = v, code = D$r_p(x, PS), mark = list(list(x = x, y0 = 0, y1 = v)),
            cap = sprintf("Thick black line: from 0 up to \\(F(%s)\\). The height of the curve at %s equals the shaded area on the left.",
                          fmt_txt(x), fmt_txt(x)))
     },
@@ -183,7 +188,7 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
                              step(NULL, tpl("P(X > `x`) = 1 - `f` = `v`", x = x, f = D$p(x, P), v = v))))
       shade <- c(x, Inf)
       list(lab = tpl("P(X > `x`)", x = x), v = v,
-           code = c(sprintf("1 - %s", D$r_p(x, P)), "# or with lower.tail = FALSE"),
+           code = c(sprintf("1 - %s", D$r_p(x, PS)), sprintf("# or: %s", sub("\\)$", ", lower.tail = FALSE)", D$r_p(x, PS)))),
            mark = list(list(x = x, y0 = 1 - v, y1 = 1)),
            cap = sprintf("Thick black line: from \\(F(%s)\\) up to 1. The length is \\(1 - F(%s) = P(X > %s)\\), the shaded area on the right.",
                          fmt_txt(x), fmt_txt(x), fmt_txt(x)))
@@ -200,7 +205,7 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
                                   tpl("P(`ev`) = `fb` - `fa` = `v`", ev = ev, fb = D$p(b, P), fa = D$p(a, P), v = v))))
       shade <- c(a, b)
       list(lab = sprintf("P(%s)", ev), v = v,
-           code = sprintf("%s - %s", D$r_p(b, P), D$r_p(a, P)),
+           code = sprintf("%s - %s", D$r_p(b, PS), D$r_p(a, PS)),
            mark = list(list(x = a, y0 = 0, y1 = D$p(a, P), col = COL_FILL),
                        list(x = b, y0 = D$p(a, P), y1 = D$p(b, P))),
            cap = sprintf("Light line: \\(F(%s)\\). Thick black line: from \\(F(%s)\\) up to \\(F(%s)\\). The length is \\(F(%s) - F(%s)\\), the shaded area between a and b.",
@@ -212,7 +217,7 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
       steps <- c(steps, list(step("Solve \\(F_X(x) = q\\) for \\(x\\) (the inverse CDF, in R: the q function):", D$q_step(q, P))))
       shade <- c(-Inf, v)
       # Aflæs baglæns: vandret ud fra q til kurven, derefter lodret ned til x
-      list(lab = tpl("x_{`q`}", q = q), v = v, code = D$r_q(q, P), exact = FALSE,
+      list(lab = tpl("x_{`q`}", q = q), v = v, code = D$r_q(q, PS), exact = FALSE,
            mark = list(list(x = v, y0 = 0, y1 = q)),
            cap = sprintf("Read backwards: go horizontally from the height %s (dashed) to the curve and then vertically down (thick black line). Where the line hits the x axis is the quantile. In the plot on the left the area up to the quantile is exactly %s.",
                          fmt_txt(q), fmt_txt(q)))
@@ -247,7 +252,7 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
       }
       shade <- c(s + t, Inf)
       list(lab = tpl("P(X > `st` \\mid X > `s`)", st = s + t, s = s), v = v,
-           code = sprintf("(1 - %s) / (1 - %s)", D$r_p(s + t, P), D$r_p(s, P)),
+           code = sprintf("(1 - %s) / (1 - %s)", D$r_p(s + t, PS), D$r_p(s, PS)),
            # nævneren P(X > s) lyst, tælleren P(X > s + t) rødt
            mark = list(list(x = s, y0 = 1 - den, y1 = 1, col = COL_FILL),
                        list(x = s + t, y0 = 1 - num, y1 = 1)),
@@ -257,8 +262,9 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
   )
 
   m <- D$mean(P); vv <- D$var(P)
-  steps <- c(steps, list(step(paste("Expected value", book_ref("kont_forv")) |> paste0(":"), D$mean_tex(P)),
-                         step("Variance and standard deviation:",
+  steps <- c(steps, list(step(paste("Expected value", book_ref("kont_forv")) |> paste0(":"), D$mean_tex(P),
+                              heading = "Expected value and variance"),
+                         step("Variance and standard deviation, only if the problem asks for it:",
                               paste0(D$var_tex(P), tpl(", \\quad \\sigma = `s`", s = sqrt(vv))))))
 
   # Tætheden i punktet x (som bogens lommeregner viser)
@@ -276,15 +282,15 @@ solve_cont <- function(dist, P, query, x = NA, a = NA, b = NA, q = NA, s = NA, t
   xs <- seq(rg[1] - pad, rg[2] + pad, length.out = 400)
 
   new_result(
-    answers = c(list(answer(res$lab, res$v, exact = is.null(res$exact)), answer("E[X]", m),
-                     answer("\\operatorname{Var}(X)", vv), answer("\\sigma_X", sqrt(vv), exact = FALSE)),
+    answers = c(list(answer(res$lab, res$v, exact = is.null(res$exact)), answer(std_form_label(D$mean_tex(P)), m),
+                     answer(std_form_label(D$var_tex(P)), vv), answer("\\sigma_X", sqrt(vv), exact = FALSE)),
                 if (!is.null(f_ans)) list(f_ans)),
     steps = steps, notes = notes,
     plot_caption = c(
       "<b>Left: the probability density function (PDF)</b> \\(f(x)\\). The height is not a probability, the area under the curve is. The shaded area is the answer.",
       "<b>Right: the cumulative distribution function (CDF)</b> \\(F(x) = P(X \\le x)\\). The height of the curve at x is the whole area to the left of x in the plot on the left. It increases from 0 to 1 without jumps, because \\(P(X = x) = 0\\).",
       res$cap),
-    code = c(res$code, sprintf("# E[X] = %s, Var(X) = %s", rnum(signif(m, 8)), rnum(signif(vv, 8)))),
+    code = std_code(D, P, res$code, res$lab),
     plot = function() {
       par(mfrow = c(1, 2))
       y <- D$d(xs, P)

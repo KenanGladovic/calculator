@@ -72,6 +72,14 @@ rnum <- function(x) {
   }, character(1))
 }
 
+# Et tal til R-kode, hvor et langt decimaltal skrives som brøk: 1/6 i stedet for 0.166666666666667
+rnum_code <- function(x) {
+  r <- rnum(x)
+  if (nchar(r) <= 8) return(r)
+  f <- as_fraction(x)
+  if (is.null(f)) r else sprintf("%d/%d", f[1], f[2])
+}
+
 # R-udtryk -> TeX, så brugerens egne formler vises pænt i mellemregningerne
 GREEK <- c("alpha", "beta", "gamma", "delta", "lambda", "mu", "sigma", "theta", "pi")
 

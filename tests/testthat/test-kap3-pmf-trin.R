@@ -30,7 +30,9 @@ test_that("Binomial(2, 2/3), Whole PMF: 1/9, 4/9, 4/9", {
   i <- which(startsWith(tekster(r), "Check: the probabilities sum to 1"))
   expect_length(i, 1)
   expect_match(texer(r)[i], "\\frac{1}{9} + \\frac{4}{9} + \\frac{4}{9} = 1", fixed = TRUE)
-  expect_match(r$code[1], "dbinom(0:2, size = 2, prob = 0.666666666666667)", fixed = TRUE)
+  # parametrene som variable, p som brøk (kode til E[X] og Var(X) i test-kap34-ev-kode.R)
+  expect_identical(r$code[1], "n <- 2; p <- 2/3")
+  expect_match(r$code[2], "dbinom(0:2, size = n, prob = p)", fixed = TRUE)
 })
 
 test_that("Binomial(3, 1/2), P(X = 1) = 3 * 1/2 * 1/4 = 3/8", {

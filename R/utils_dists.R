@@ -132,3 +132,38 @@ Y_GIVEN_X <- list(
 Y_GIVEN_X_DEFAULTS <- list(normal = c(mu = "x", sigma2 = "1"), poisson = c(lambda = "x"),
                            exponential = c(lambda = "1/x"),
                            uniform = c(a = "0", b = "x"), binomial = c(n = "10", p = "x"))
+
+# R-kode til siderne for standardfordelinger (kap. 3 og 4) -----------------------------------
+# Parametrene står som variable med bogens navne (n <- 28; p <- 0.14), og sandsynligheden, E[X]
+# og Var(X) regnes med dem, så formlen kan ses i koden: n * p  # E[X] = np = 3.92.
+# D er en række i DISC_DISTS eller CONT_DISTS med mean_r og var_r = c(code = …, form = …).
+std_par_code <- function(D, P) {
+  nm <- names(D$params)
+  paste(sprintf("%s <- %s", nm, vapply(P[nm], rnum_code, "")), collapse = "; ")
+}
+
+# Parametrene som navne, så D$r_p(x, std_sym(D)) giver pbinom(6, size = n, prob = p)
+std_sym <- function(D) setNames(as.list(names(D$params)), names(D$params))
+
+# Hele koden: parametrene, sandsynligheden med spørgsmålet som kommentar (lab i TeX), E[X] og Var(X).
+# Kommentarerne til de tre udtryk står under hinanden. pre: linjer lige efter parametrene (fraktilen)
+std_code <- function(D, P, prob_code, lab, pre = NULL) {
+  val <- function(x) rnum(signif(x, 6))
+  exprs <- c(if (length(prob_code)) prob_code[1], D$mean_r[["code"]], D$var_r[["code"]])
+  cmts <- c(if (length(prob_code)) if (is.null(lab)) "" else paste("#", tex_plain(lab)),
+            sprintf("# E[X] = %s = %s", D$mean_r[["form"]], val(D$mean(P))),
+            sprintf("# Var(X) = %s = %s", D$var_r[["form"]], val(D$var(P))))
+  w <- max(nchar(exprs))
+  lines <- ifelse(nzchar(cmts), paste0(formatC(exprs, width = -w), "   ", cmts), exprs)
+  np <- length(prob_code)
+  c(std_par_code(D, P), pre, if (np) c(lines[1], prob_code[-1]), lines[(np > 0) + 1:2])
+}
+
+# Et TeX-label som almindelig tekst til en kommentar i R-koden: P(X \ge 7) → P(X >= 7)
+tex_plain <- function(s) {
+  for (r in list(c("le", "<="), c("ge", ">="), c("mid", "|"))) s <- gsub(sprintf("\\\\%s(?![a-z])", r[1]), r[2], s, perl = TRUE)
+  gsub("\\s+", " ", gsub("_\\{([^}]*)\\}", "_\\1", s))
+}
+
+# "E[X] = np" ud fra mean_tex: formlen uden de indsatte tal, til svarets label
+std_form_label <- function(tex) paste(strsplit(tex, " = ", fixed = TRUE)[[1]][1:2], collapse = " = ")
