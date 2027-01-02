@@ -21,7 +21,8 @@ answer <- function(label, value, exact = TRUE, exact_tex = NULL, rel = "=") {
 # Felterne kommer kun med, når de bruges, så almindelige trin er list(text, tex) som før
 # paper: boksen "Write this on paper", list(intro, lines = list(list(text, tex, why), ...)). text (valgfri) står over
 # formlen, why vises sammenklappet. Fælles for alle sider (Joint PDF, Estimatorer og MLE)
-# sub: en sammenklappet gruppe af trin, list(summary, steps), fx varians og MSE på Estimatorer (tæller som ét trin i øvetilstanden)
+# sub: en sammenklappet gruppe af trin, list(summary, steps), fx varians og MSE på Estimatorer.
+# Den vises under trinnets tekst og formel. figure (sættes som s$figure): en SVG-streng, der vises under formlen
 step <- function(text, tex = NULL, table = NULL, fold = FALSE, paper = NULL, sub = NULL) {
   s <- list(text = text, tex = tex)
   if (!is.null(table)) s$table <- table
@@ -57,9 +58,12 @@ steps_tag <- function(steps, cls = "steps") {
   tags$ol(class = cls, lapply(steps, function(s) {
     tags$li(
       if (!is.null(s$paper)) paper_tag(s$paper),
-      if (!is.null(s$sub)) tags$details(class = "step-sub", tags$summary(s$sub$summary), steps_tag(s$sub$steps, "steps-sub")),
       if (!is.null(s$text)) tags$span(class = "step-text", s$text),
       if (!is.null(s$tex)) tags$div(class = "step-math", sprintf("\\[%s\\]", s$tex)),
+      # figure: lille SVG lavet af solveren (ingen brugertekst), fx arealet under PDF'en på Egen tæthed
+      if (!is.null(s$figure)) tags$div(class = "step-figure", HTML(s$figure)),
+      # sub står under trinnets formel, så en foldet gruppe hører til trinnet over den
+      if (!is.null(s$sub)) tags$details(class = "step-sub", tags$summary(s$sub$summary), steps_tag(s$sub$steps, "steps-sub")),
       if (!is.null(s$table)) {
         if (isTRUE(s$fold)) tags$details(class = "step-table", tags$summary(sprintf("Show all %d rows", nrow(s$table))),
                                          table_tag(s$table))
@@ -197,7 +201,6 @@ render_calc <- function(res) {
     return(tags$div(class = "result-error", tags$strong("Check input:"), res$message))
   }
   tags$div(class = "result",
-    # Svarene til venstre og kontakten til øvetilstanden i øverste højre hjørne, tæt på det, den styrer
     tags$div(class = "result-head",
       # Hovedsvaret (res$main, ellers det første) er størst og det eneste dobbeltunderstregede
       # res$main = 0: intet hovedsvar, alle svar vises ens i et gitter (fx To hændelser)
@@ -206,14 +209,12 @@ render_calc <- function(res) {
         tags$div(class = "answers",
           if (length(res$answers)) answer_tag(res$answers[[k]], main = TRUE),
           if (length(res$answers) > 1) tags$div(class = "answers-rest", lapply(res$answers[-k], answer_tag)))
-      },
-      practice_toggle()),
+      }),
     # res$code_first: R-koden er en del af svaret (fx "angiv R-koden"), så den står åben under svarene
     if (isTRUE(res$code_first)) code_tag(res$code, open = TRUE),
     if (length(res$notes)) tags$div(class = "calc-notes", lapply(res$notes, note_tag)),
     tags$h3(class = "steps-title", "Steps"),
-    steps_tag(res$steps),
-    tags$button(type = "button", class = "btn btn-sm btn-outline-primary next-step", "Show next step")
+    steps_tag(res$steps)
   )
 }
 
@@ -221,14 +222,6 @@ render_calc <- function(res) {
 note_tag <- function(n) {
   if (!is.list(n)) return(tags$p(n))
   tags$details(class = "note-fold", tags$summary(n$summary), tags$p(n$text))
-}
-
-# Kontakten til øvetilstanden (Kenan, 16.11.2026: flyttet fra menulinjen til resultatet). Den er ikke et Shiny-input:
-# app.js holder tilstanden for hele appen (klassen "practice" på body) og sætter alle kontakter ens
-practice_toggle <- function() {
-  tags$label(class = "practice-toggle", title = "Show one step at a time, and hide the answer until all steps are shown",
-             tags$input(type = "checkbox", class = "form-check-input practice-cb"),
-             tags$span("Practice mode: one step at a time"))
 }
 
 # Tabeller og R-kode vises under plottet

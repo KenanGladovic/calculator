@@ -1,6 +1,6 @@
 # Stykkevis PDF skrevet som "udtryk if betingelse" på Egen tæthed (ccont) og Transformation (trans)
 
-alle_tex_pw <- function(r) paste(vapply(r$steps, function(s) s$tex %||% "", ""), collapse = "\n")
+alle_tex_pw <- function(r) paste(vapply(flat_steps(r$steps), function(s) s$tex %||% "", ""), collapse = "\n")
 pw_fejl <- function(txt) tryCatch({ parse_piecewise(txt); "" }, error = conditionMessage)
 
 S25_NY <- "x + 1 if -1 < x <= 0\nx if 0 < x < 1"

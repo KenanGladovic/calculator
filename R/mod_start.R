@@ -30,7 +30,6 @@ HOWTO <- list(
   c("Table and R code",
     "Below the plot: a table and R code that gives the same result. \"Copy\" copies the code, e.g. for the statistics lab."),
   c("Formulas", "At the bottom of each page: the relevant definitions from the notes. All notes can be searched under Notes."),
-  c("Practice mode", "Switch it on in the top right corner of the result. Then one step is shown at a time, and the answer is hidden until all steps are shown. It applies to all pages."),
   c("Errors", "If it says \"Check input:\", the text explains what is wrong and how to fix it.")
 )
 

@@ -290,18 +290,8 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 .plot-caption { font-size: var(--fs-sm); max-width: 100ch; margin-top: var(--s2); }
 .plot-caption p { margin-bottom: var(--s2); }
 
-/* Øvetilstand. Kontakten står i øverste højre hjørne af resultatet, på linje med svarene (flexbox). Svarene får den
-   plads, der er tilbage; på en smal skærm flytter kontakten ned under svarene */
-.result-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s2) var(--s4); }
-.result-head > .answers { flex: 1 1 320px; min-width: 0; }
-.practice-toggle { flex: none; display: flex; align-items: center; gap: var(--s2); margin: 0; padding: var(--s1) var(--s2);
-  font-size: var(--fs-sm); color: var(--muted); background: var(--paper); cursor: pointer; border-radius: var(--radius); }
-.practice-toggle .practice-cb { margin: 0; cursor: pointer; }
-body.practice .practice-toggle { color: var(--ink); font-weight: 600; }
-.next-step { display: none; margin-top: var(--s1); }
-body.practice .next-step:not([hidden]) { display: inline-block; }
-.answer-hidden .answers, .answer-hidden .result-extra, .answer-hidden .shiny-plot-output, .answer-hidden .plot-caption { visibility: hidden; }
-.steps > li[hidden] { display: none; }
+/* Svarene øverst i resultatet */
+.result-head > .answers { min-width: 0; }
 
 /* Startside: søgning øverst, ét kort pr. kapitel, vejledning i egne faner */
 /* Centreret container, så der ikke er tom plads i højre side på brede skærme */
@@ -521,3 +511,6 @@ body.practice .next-step:not([hidden]) { display: inline-block; }
 }
 .online-banner[hidden] { display: none; }
 .online-banner a { color: var(--ink); font-weight: 600; }
+/* Lille figur i et trin (SVG fra solveren, fx arealet under PDF'en til venstre for x). Skalerer ned på smalle skærme */
+.step-figure { margin: var(--s2) 0; }
+.step-figure svg { display: block; max-width: 100%; height: auto; border-radius: 4px; }

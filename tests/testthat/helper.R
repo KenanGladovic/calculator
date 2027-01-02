@@ -20,3 +20,8 @@ ans <- function(r, pat) {
 
 # Et spørgsmål i en "spørgsmål som rækker"-liste (kapitel 3–5)
 q5 <- function(type, a, b = "") list(type = type, a = a, b = b)
+
+# Alle trin i rækkefølge, også dem i en foldet gruppe (step(..., sub = list(summary, steps)))
+flat_steps <- function(steps) {
+  unlist(lapply(steps, function(s) c(list(s), if (!is.null(s$sub)) flat_steps(s$sub$steps))), recursive = FALSE)
+}
