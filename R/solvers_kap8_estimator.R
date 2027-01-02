@@ -38,10 +38,10 @@ estim_as_density <- function(dist, a = "0", b = "theta") {
 # Estimatoren som udtryk i x1, …, xn, S = x1 + … + xn og xbar = S/n. Giver koefficienterne aᵢ og konstanten c
 estimator_coefs <- function(txt, n) {
   vars <- c(paste0("x", seq_len(n)), "S", "xbar")
-  e <- tryCatch(parse_safe(txt, vars), error = function(err) stop(sprintf("The estimator: %s Use x1, …, x%d, S (the sum) or xbar.", conditionMessage(err), n), call. = FALSE))
+  e <- tryCatch(parse_safe(txt, vars), error = function(err) stop(sprintf("The estimator: %s Use x1, …, x%d, the sum (x1 + ... + xn) or xbar.", conditionMessage(err), n), call. = FALSE))
   m <- mp_of(e, vars)
   lin <- mp_linear(m, length(vars))
-  if (is.null(lin)) stop("The estimator must be linear in the observations, e.g. (x1 + x2)/2 or S/1800.", call. = FALSE)
+  if (is.null(lin)) stop("The estimator must be linear in the observations, e.g. (x1 + x2)/2 or (x1 + ... + xn)/n.", call. = FALSE)
   a <- lin[2:(n + 1)] + lin[n + 2] + lin[n + 3] / n
   list(a = a, c = lin[1])
 }
@@ -187,12 +187,12 @@ solve_estimator_sym <- function(dist, n_txt, est1, est2 = "", m = NA, target = "
                  book_ref("stikprove"), D0$label, ex_tex, vx_tex, book_ref("estimator_mv")),
          sprintf("E[\\bar X] = %s, \\quad \\operatorname{Var}(\\bar X) = %s, \\quad E[\\bar X^2] = \\operatorname{Var}(\\bar X) + (E[\\bar X])^2, \\quad E[S^2] = %s",
                  ex_tex, est_tex(call("/", V, if (n_sym) quote(n) else nv), pv), vx_tex))))
-  answers <- list(); out <- list(); mse_fun <- NULL
+  answers <- list(); out <- list(); mse_fun <- NULL; vars <- list(); parts <- list()
   ests <- Filter(function(t) nzchar(trimws(t)), list(est1, est2))
   for (j in seq_along(ests)) {
-    g <- tryCatch(parse_safe(ests[[j]], c("xbar", "S", "s2", "n")), error = function(e) stop(sprintf("The estimator: %s Use xbar, S and s2 (and n).", conditionMessage(e)), call. = FALSE))
+    g <- tryCatch(parse_safe(ests[[j]], c("xbar", "S", "s2", "n")), error = function(e) stop(sprintf("The estimator: %s Use xbar, the sum (x1 + ... + xn) and s2 (and n).", conditionMessage(e)), call. = FALSE))
+    g_sim <- g
     g <- sub_n(do.call(substitute, list(g, list(S = call("*", quote(n), quote(xbar))))))
-    if (!n_sym) g <- do.call(substitute, list(g, list(n = nv)))
     # Koefficienter: g = c0 + c1·xbar + c2·xbar² + c3·s2
     z <- list(xbar = 0, s2 = 0)
     at0 <- function(e) do.call(substitute, list(e, z))
@@ -216,6 +216,8 @@ solve_estimator_sym <- function(dist, n_txt, est1, est2 = "", m = NA, target = "
     }, logical(1)))
     Et <- est_tex(E, pv); Bt <- if (zero) "0" else est_tex(B, pv)
     linear <- isTRUE(all.equal(eval(c2, list2env(list(n = 5), parent = baseenv())), 0)) && isTRUE(all.equal(eval(c3, list2env(list(n = 5), parent = baseenv())), 0))
+    parts[[j]] <- list(lines = code_sym(list(c0 = c0, c1 = c1, c2 = c2, c3 = c3), linear, paren_code(tgt), if (length(ests) > 1) j else ""),
+                       sim = code_on_sample(deparse1(g_sim)))
     steps <- c(steps, list(
       step(sprintf("\\(%s = %s\\). Take the expected value term by term %s:", lab, est_show(ests[[j]]), book_ref("linearitet")), sprintf("E[%s] = %s", lab, Et)),
       step(sprintf("Bias %s for the parameter \\(%s\\): %s", book_ref("estimator"), th_tex, if (zero) "it is 0 for all values, so the estimator is unbiased." else "it is not 0, so the estimator is biased."),
@@ -230,6 +232,7 @@ solve_estimator_sym <- function(dist, n_txt, est1, est2 = "", m = NA, target = "
       steps <- c(steps, list(step("The variance and MSE, \\(\\operatorname{Var}(a\\bar X + c) = a^2\\operatorname{Var}(\\bar X)\\) and \\(\\operatorname{MSE} = \\operatorname{Var} + B^2\\):",
                                   sprintf("\\operatorname{MSE}(%s) = %s", lab, mt))))
       answers <- c(answers, list(answer(sprintf("\\operatorname{MSE}(%s)", lab), mt)))
+      vars <- c(vars, list(answer(sprintf("\\operatorname{Var}(%s)", lab), est_tex(Var, pv))))
       # MSE for den første estimator som funktion af parametrene og n (til kontrol i tests)
       if (j == 1) mse_fun <- local({ e <- MSE; function(...) eval(e, list2env(list(...), parent = baseenv())) })
       if (n_sym) {
@@ -248,13 +251,16 @@ solve_estimator_sym <- function(dist, n_txt, est1, est2 = "", m = NA, target = "
     }
     out[[j]] <- list(zero = zero, lab = lab)
   }
-  res <- new_result(answers, steps)
+  res <- new_result(c(answers, vars), steps, code = if (!is.list(dist)) estim_code(dist, n_txt, m, paren_code(tgt), parts))
   res$main <- 0
-  res$check <- list(mse = mse_fun)
+  # parts: linjerne til R-koden for en egen tæthed (solve_estimator_density)
+  res$check <- list(mse = mse_fun, parts = parts)
   res
 }
 
 solve_estimator <- function(dist, n, est1, est2 = "", m = NA, target = "", a = "0", b = "theta") {
+  est1 <- estim_read(est1, n); est2 <- estim_read(est2, n)
+  if (is.null(estim_as_density(dist, a, b))) { est1 <- estim_plain_sums(est1); est2 <- estim_plain_sums(est2) }
   # mean(g(x)) og Uniform(a, b): LOTUS med tætheden (solve_estimator_density)
   if (dist == "unif_ab" || any(vapply(c(est1, est2), est_uses_mean, logical(1)))) {
     F <- estim_as_density(dist, a, b)
@@ -273,10 +279,11 @@ solve_estimator <- function(dist, n, est1, est2 = "", m = NA, target = "", a = "
   Ex_tex <- coef_tex(k, th)
   steps <- list(step(sprintf("The sample %s: \\(X_1, \\dots, X_{%s}\\) independent and %s. Expected value and variance of one observation:", book_ref("stikprove"), fmt(n), sub("Exponential\\(λ\\), mean θ = 1/λ", "Exponential with mean \\\\(\\\\theta\\\\)", D$label)),
                      sprintf("E[X_i] = %s, \\qquad \\operatorname{Var}(X_i) = %s", Ex_tex, vt)))
-  answers <- list(); out <- list()
+  answers <- list(); out <- list(); vars <- list(); parts <- list()
   ests <- list(est1, est2); ests <- ests[nzchar(trimws(unlist(ests)))]
   for (j in seq_along(ests)) {
-    cf <- estimator_coefs(ests[[j]], n)
+    cf <- estimator_coefs(gsub("\\bn\\b", rnum(n), ests[[j]], perl = TRUE), n)
+    parts[[j]] <- code_coefs(cf, ESTIM_SYM[[dist]]$par[1], if (length(ests) > 1) j else "")
     sa <- sum(cf$a); sa2 <- sum(cf$a^2)
     lab <- if (length(ests) > 1) sprintf("\\hat{%s}_%d", th, j) else sprintf("\\hat{%s}", th)
     btheta <- k * sa - 1
@@ -303,6 +310,7 @@ solve_estimator <- function(dist, n, est1, est2 = "", m = NA, target = "", a = "
       step("The MSE is the variance plus the bias squared:",
            sprintf("\\operatorname{MSE}(%s) = \\operatorname{Var}(%s) + B(%s)^2 = %s", lab, lab, lab, mse_tex))))
     answers <- c(answers, list(answer(sprintf("B(%s)", lab), if (unb) "0" else bias_tex), answer(sprintf("\\operatorname{MSE}(%s)", lab), mse_tex)))
+    vars <- c(vars, list(answer(sprintf("\\operatorname{Var}(%s)", lab), var_tex)))
     if (abs(cf$c) < 1e-15) {
       ps <- as.symbol(ESTIM_SYM[[dist]]$par[1])
       fx <- unbiased_fix(call("*", k * sa, ps), ps, lab, coef_tex(k * sa, th), th, as.character(ps))
@@ -325,7 +333,7 @@ solve_estimator <- function(dist, n, est1, est2 = "", m = NA, target = "", a = "
       steps <- c(steps, list(step("Comparison: the smallest MSE is best. At least one is biased, so the MSE depends on the parameter; compare the expressions above for the relevant values.")))
     }
   }
-  res <- new_result(answers, steps)
+  res <- new_result(c(answers, vars), steps, code = estim_code(dist, n, m, ESTIM_SYM[[dist]]$par[1], parts))
   res$main <- 0
   res
 }

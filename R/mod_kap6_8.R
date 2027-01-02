@@ -177,7 +177,7 @@ mod_estim_ui <- function(id) {
         input_section("The sample",
           selectInput(ns("dist"), "Each Xᵢ follows",
                       c(setNames(names(ESTIM_DISTS), vapply(ESTIM_DISTS, `[[`, "", "label")), "Own PDF f(x; θ)" = "custom")),
-          conditionalPanel(cond_js(ns, "dist", "binomial"), num_input(ns("m"), "m (kendt)", "3")),
+          conditionalPanel(cond_js(ns, "dist", "binomial"), num_input(ns("m"), "m (known)", "3")),
           conditionalPanel(cond_js(ns, "dist", "unif_ab"),
             layout_columns(col_widths = c(6, 6), textInput(ns("ua"), "a =", "0"), textInput(ns("ub"), "b =", "sqrt(theta)")),
             tags$p(class = "input-hint", "a and b may contain theta, e.g. a = 0 and b = sqrt(theta).")),
@@ -186,18 +186,26 @@ mod_estim_ui <- function(id) {
             layout_columns(col_widths = c(6, 6), textInput(ns("elo"), "for x from", "0"), textInput(ns("ehi"), "to", "theta")),
             num_input(ns("eth"), "Value of θ (optional)", "", placeholder = "e.g. 1/2"),
             tags$p(class = "input-hint",
-                   "The limits may contain theta. The page finds E[X₁] and Var(X₁) as formulas in θ. Write the estimator with xbar or S, and n as a letter or a number.")),
+                   "The limits may contain theta. The page finds E[X₁] and Var(X₁) as formulas in θ. Write the estimator with xbar or x1 + ... + xn, and n as a letter or a number.")),
           num_input(ns("n"), "Number of observations n (number or n)", "4"),
           textInput(ns("e1"), "Estimator 1", "xbar"),
+          uiOutput(ns("read1")),
           # Klikbare eksempler: et klik skriver eksemplet i feltet (input$e1_ex)
           tags$div(class = "estim-examples", tags$span(class = "input-hint", "Examples:"),
-            lapply(c("xbar", "mean(x^2)", "s2", "3/2*xbar"), function(k) tags$button(
+            lapply(c("xbar", "(x1 + ... + xn)/n", "mean(x^2)", "s2", "3/2*xbar"), function(k) tags$button(
               type = "button", class = "btn btn-sm btn-outline-primary", k,
               onclick = sprintf("Shiny.setInputValue('%s', '%s', {priority: 'event'});", ns("e1_ex"), k)))),
           textInput(ns("e2"), "Estimator 2 (optional, for comparison)", "(x1 + 2*x2 + 3*x3 + 4*x4)/10"),
+          uiOutput(ns("read2")),
           textInput(ns("target"), "Parameter to estimate (optional)", "", placeholder = "e.g. mu^2 or lambda"),
-          tags$p(class = "input-hint",
-                 "Write in x1, …, xn, S (the sum) or xbar (= S/n). With n as a letter: use xbar, S, xbar^2 and s2 (the sample variance), e.g. xbar^2 - s2/n. The mean of a function of the observations: mean(x^2), sum(x^2)/n or 3*mean(x^2) (Uniform, Exponential and own PDF). Parameter names: lambda, p, mu, sigma, theta."))),
+          tags$p(class = "input-hint", "Write the estimator as in the problem:"),
+          tags$dl(class = "estim-words input-hint",
+            lapply(list(c("x1, x2, …", "single observations, e.g. (x1 + 2*x2)/3"),
+                        c("x1 + ... + xn", "the sum of all observations, e.g. (x1 + ... + x600)/1800"),
+                        c("xbar", "the sample mean"), c("s2", "the sample variance, e.g. xbar^2 - s2/n"),
+                        c("mean(x^2)", "the mean of a function (Uniform, Exponential and own PDF)")),
+                   function(r) tagList(tags$dt(tags$code(r[1])), tags$dd(r[2])))),
+          tags$p(class = "input-hint", "S is short for the sum x1 + ... + xn. Parameter names: lambda, p, mu, sigma, theta."))),
       conditionalPanel(cond_js(ns, "mode", "mle"),
         input_section("Model and data",
           selectInput(ns("model"), "Each Xᵢ follows", mle_choices(), selected = "custom"),
@@ -207,7 +215,7 @@ mod_estim_ui <- function(id) {
                            num_input(ns("thi"), "θ to", "50")),
             tags$p(class = "input-hint",
                    "Write the parameter as theta. θ from and to is the search interval for the maximum. Leave the observations empty to get the method for a general n (L, ℓ, ℓ′ = 0, θ̂ and ℓ″).")),
-          conditionalPanel(cond_js(ns, "model", "binomial"), num_input(ns("mm"), "m (kendt)", "3")),
+          conditionalPanel(cond_js(ns, "model", "binomial"), num_input(ns("mm"), "m (known)", "3")),
           conditionalPanel(cond_js(ns, "model", "table"),
             textInput(ns("tvals"), "Values of x", "1, 2, 3"),
             textInput(ns("tpmf"), "P(X = x) for each value, separated by ;", "theta/4; theta/2; 1 - 3*theta/4"),
@@ -239,6 +247,13 @@ mod_estim_server <- function(id) {
       }
     }, ignoreInit = TRUE)
     observeEvent(input$e1_ex, updateTextInput(session, "e1", value = input$e1_ex))
+    # "Read as": estimatoren som formel, så man kan se, at den er læst som i opgaven
+    read_as <- function(id) renderUI({
+      t <- estim_read_tex(input[[id]], trimws(input$n %||% "n"), input$dist %||% "")
+      if (!is.null(t)) tags$p(class = "input-hint estim-read", sprintf("Read as: \\(\\displaystyle %s\\)", t))
+    })
+    output$read1 <- read_as("e1")
+    output$read2 <- read_as("e2")
     res <- reactive(safe_solve({
       if (identical(input$mode, "bias") && identical(input$dist, "custom")) {
         solve_estimator_density(input$ef, input$elo, input$ehi, trimws(input$n %||% "n"), input$e1, input$e2 %||% "",

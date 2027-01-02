@@ -43,6 +43,7 @@ fit_theta_power <- function(fun, ths) {
 
 # dist_tex: navnet på en standardfordeling, der regnes som egen tæthed (fx \text{Uniform}(0, \sqrt{\theta})), til første trin
 solve_estimator_density <- function(f_expr, lo_txt, hi_txt, n_txt, est1, est2 = "", theta0 = NA, dist_tex = NULL) {
+  est1 <- estim_read(est1, trimws(n_txt)); est2 <- estim_read(est2, trimws(n_txt))
   fl <- tryCatch(parse_safe(f_expr, c("x", "theta")), error = function(e) stop(sprintf("f(x; θ): %s", conditionMessage(e)), call. = FALSE))
   if (!"theta" %in% all.vars(fl)) stop("The PDF must contain the parameter theta.", call. = FALSE)
   bound <- function(txt, what) tryCatch(parse_safe(txt, "theta"), error = function(e) stop(sprintf("%s: %s", what, conditionMessage(e)), call. = FALSE))
@@ -160,12 +161,15 @@ solve_estimator_density <- function(f_expr, lo_txt, hi_txt, n_txt, est1, est2 = 
                                 paste(at0, collapse = ", \\qquad "))))
   }
   th_code <- if (is.na(theta0)) ths[2] else theta0
-  rc <- function(line, comment) sprintf("%-66s# %s", line, comment)
+  rc <- function(line, comment) code_line(line, comment, 66)
   code <- c(rc(sprintf("theta <- %s", rnum(th_code)), if (is.na(theta0)) "example value to check the formulas" else "the value from the problem"),
             sprintf("f <- function(x) %s", deparse1(fl)),
             rc(sprintf("EX <- integrate(function(x) x * f(x), %s, %s)$value", deparse1(lo_e), deparse1(hi_e)), "E[X1]"),
             rc(sprintf("VX <- integrate(function(x) x^2 * f(x), %s, %s)$value - EX^2", deparse1(lo_e), deparse1(hi_e)), "Var(X1) = E[X1^2] - E[X1]^2"),
-            "c(EX, VX)")
+            "c(EX, VX)",
+            if (!is.null(m1$expr)) c(
+              if (grepl("^[A-Za-z]", trimws(n_txt))) code_line("n <- 10", "example value") else sprintf("n <- %s", trimws(n_txt)),
+              unlist(lapply(r$check$parts, `[[`, "lines")), estim_code_show(r$check$parts, if (length(ests) > 1) 1:2 else "")))
   res <- new_result(answers, steps, code = code)
   res$main <- 0
   res$check <- check
@@ -263,9 +267,10 @@ estimator_mean_result <- function(ests, n_txt, intro, moment_h, how_txt, fl, lo_
     steps <- c(steps, list(step(NULL, sub = list(summary = sprintf("Variance and MSE of \\(%s\\)", lab), steps = sub))))
     sfx <- if (two) j else ""
     code <- c(code, sprintf("EG%s <- integrate(function(x) %s * f(x), %s, %s)$value   # E[g(X1)]", sfx, deparse1(P$h), deparse1(lo_e), deparse1(hi_e)),
-              sprintf("VG%s <- integrate(function(x) (%s)^2 * f(x), %s, %s)$value - EG%s^2   # Var(g(X1))", sfx, deparse1(P$h), deparse1(lo_e), deparse1(hi_e), sfx))
+              sprintf("VG%s <- integrate(function(x) (%s)^2 * f(x), %s, %s)$value - EG%s^2   # Var(g(X1))", sfx, deparse1(P$h), deparse1(lo_e), deparse1(hi_e), sfx),
+              code_linear(P$c1, P$c0, "theta", sfx, paste0("EG", sfx), paste0("VG", sfx)), sprintf("c(B%s, V%s, MSE%s)", sfx, sfx, sfx))
   }
-  code <- c(sprintf("theta <- %s   # example value to check the formulas", rnum(ths[2])), sprintf("f <- function(x) %s", deparse1(fl)), code)
+  code <- c(if (n_sym) "n <- 10   # example value" else sprintf("n <- %s", rnum(nv)), sprintf("theta <- %s   # example value to check the formulas", rnum(ths[2])), sprintf("f <- function(x) %s", deparse1(fl)), code)
   res <- new_result(answers, steps, code = code)
   res$main <- 0
   res$check <- list(mse = mse_fun)

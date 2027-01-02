@@ -274,6 +274,10 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 .mc-help-ex.mc-help-block { white-space: pre; overflow-x: auto; }
 /* Estimatorer: klikbare eksempler under feltet "Estimator 1" */
 .estim-examples { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1); margin: calc(-1 * var(--s2)) 0 var(--s3); }
+.estim-read { overflow: auto hidden; margin-top: calc(-1 * var(--s1)); padding: var(--s1) 0; }
+.estim-words { display: grid; grid-template-columns: max-content 1fr; gap: var(--s1) var(--s3); }
+.estim-words dt { font-weight: 400; }
+.estim-words dd { margin: 0; }
 /* Sammenklappelig tabel i et trin (over 12 celler) */
 .step-table { margin-top: var(--s2); }
 .step-table summary { cursor: pointer; color: var(--ink); width: fit-content; font-size: var(--fs-sm); }
