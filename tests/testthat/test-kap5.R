@@ -59,7 +59,7 @@ test_that("kapitel 5: simultan PMF (eksamenssæt)", {
   expect_equal(r$table[["0"]][4], "0.45")
   expect_equal(ans(r, "E[2X + 1]"), 3.1)
   expect_equal(ans(r, "Var}(2X + 1)"), 2.59, tolerance = 1e-12)
-  expect_equal(v(r, 9), 1 / 6); expect_equal(v(r, 10), 1 / 6)
+  expect_equal(v(r, 3), 1 / 6); expect_equal(v(r, 4), 1 / 6)   # spørgsmålenes svar først
   # Sommer 2019: kovarians -0.05, ikke uafhængige
   M <- parse_joint_table("0.05 0.10 0.15; 0.20 0.05 0.15; 0.05 0.15 0.10", 3, 3)
   r <- solve_joint_pmf(0:2, 0:2, M, questions = list(q5("condx", "1")))
@@ -75,7 +75,7 @@ test_that("kapitel 5: simultan PMF (eksamenssæt)", {
   # Vinter 2023/24: formel, P(X = -1, Y = 0) = 1/7 og P(|X| = Y) = 13/21
   r <- solve_joint_pmf(c(-1, 0, 1), 0:1, p_expr = "(2*x^2 + y^2 + 2*x^2*y + 1)/21",
                        questions = list(q5("prob", "x == -1 & y == 0"), q5("prob", "abs(x) == y")))
-  expect_equal(v(r, 7), 1 / 7); expect_equal(v(r, 8), 13 / 21)
+  expect_equal(v(r, 1), 1 / 7); expect_equal(v(r, 2), 13 / 21)
   expect_identical(ans(r, "independent"), "\\text{yes}")
   # Sommer 2024: A = {X = 1} og B = {Y = 2} uafhængige, Z = |X| + Y som tabel med Y
   M <- parse_joint_table("0.03 0.05; 0.10 0.02; 0.25 0.25; 0.12 0.18", 4, 2)

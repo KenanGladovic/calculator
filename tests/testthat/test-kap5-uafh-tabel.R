@@ -47,7 +47,8 @@ test_that("over 12 celler: tabellen er sammenklappelig", {
 
 test_that("andre trin har ingen tabel- eller fold-felter", {
   r <- solve_joint_pmf(0:1, 0:1, matrix(c(0.1, 0.2, 0.3, 0.4), 2, byrow = TRUE))
-  n <- vapply(r$steps, function(s) paste(names(s), collapse = ","), "")
+  # Den foldede gruppe med standardfordelingerne (2.1.2027) tælles ikke med
+  n <- vapply(Filter(function(s) is.null(s$sub), r$steps), function(s) paste(names(s), collapse = ","), "")
   expect_true(all(n %in% c("text,tex", "text,tex,table", "text,tex,table,fold")))
   expect_equal(sum(n != "text,tex"), 1)
 })

@@ -2,18 +2,24 @@
 
 # Simultan PMF --------------------------------------------------------------------------------
 JPMF_QUESTIONS <- list(
-  prob   = list(label = "Probability P(A)", a = c("A:", "e.g. x == 1 | y == 2")),
-  cond   = list(label = "Conditional P(A | B)", a = c("A:", "e.g. x + y == 2"), b = c("given B:", "e.g. y == 1")),
-  condx  = list(label = "Conditional PMF of X given Y = y", a = c("y =", "e.g. 1")),
-  condy  = list(label = "Conditional PMF of Y given X = x", a = c("x =", "e.g. 0")),
-  expect = list(label = "Expected value E[g(X, Y)]", a = c("g =", "e.g. (1 + x)^2 or x*y")),
-  var    = list(label = "Variance Var(g(X, Y))", a = c("g =", "e.g. 2*x + 1")),
-  cov    = list(label = "Covariance Cov(U, V)", a = c("U =", "e.g. x^2"), b = c("V =", "e.g. y^2")),
-  corr   = list(label = "Korrelation ρ(U, V)", a = c("U =", "e.g. x"), b = c("V =", "e.g. y")),
-  dist   = list(label = "Distribution of Z = g(X, Y)", a = c("Z =", "e.g. abs(x) + y")),
-  joint  = list(label = "Joint PMF of (Z, W)", a = c("Z =", "e.g. abs(x)"), b = c("W =", "e.g. y")),
-  indep  = list(label = "Are the events A and B independent?", a = c("A:", "e.g. x == 1"), b = c("B:", "e.g. y == 2")),
-  cov0   = list(label = "Find s so that Cov(X, Y) = 0 (parameter in the table)")
+  prob     = list(group = "Probability", label = "Probability P(A)", a = c("A:", "e.g. abs(x) == y or x == 1 | y == 2")),
+  cond     = list(group = "Probability", label = "Conditional P(A | B)", a = c("A:", "e.g. x + y == 2"), b = c("given B:", "e.g. y == 1")),
+  sdist    = list(group = "Distribution", label = "Which special distribution does X / Y / g(X, Y) have?",
+                  a = c("Of:", "X, Y or e.g. abs(x) + y")),
+  dist     = list(group = "Distribution", label = "Distribution of Z = g(X, Y)", a = c("Z =", "e.g. abs(x) + y")),
+  joint    = list(group = "Distribution", label = "Joint PMF of (Z, W)", a = c("Z =", "e.g. abs(x)"), b = c("W =", "e.g. y")),
+  condyall = list(group = "Conditional", label = "Conditional PMF P(Y | X) for all x"),
+  condxall = list(group = "Conditional", label = "Conditional PMF P(X | Y) for all y"),
+  condy    = list(group = "Conditional", label = "Conditional PMF of Y given X = x, and E[Y | X = x]", a = c("x =", "e.g. 0")),
+  condx    = list(group = "Conditional", label = "Conditional PMF of X given Y = y, and E[X | Y = y]", a = c("y =", "e.g. 1")),
+  expect   = list(group = "Expectation and covariance", label = "Expected value E[g(X, Y)]", a = c("g =", "e.g. (1 + x)^2 or x*y")),
+  var      = list(group = "Expectation and covariance", label = "Variance Var(g(X, Y))", a = c("g =", "e.g. 2*x + 1")),
+  cov      = list(group = "Expectation and covariance", label = "Covariance Cov(U, V)", a = c("U =", "e.g. x^2"), b = c("V =", "e.g. y^2")),
+  corr     = list(group = "Expectation and covariance", label = "Correlation ρ(U, V)", a = c("U =", "e.g. x"), b = c("V =", "e.g. y")),
+  cov0     = list(group = "Expectation and covariance", label = "Find s so that Cov(X, Y) = 0 (parameter in the table)"),
+  indepxy  = list(group = "Independence", label = "Are X and Y independent?", a = c("Z =", "empty: X, or e.g. abs(x)"),
+                  b = c("W =", "empty: Y")),
+  indep    = list(group = "Independence", label = "Are the events A and B independent?", a = c("A:", "e.g. x == 1"), b = c("B:", "e.g. y == 2"))
 )
 
 mod_jpmf_ui <- function(id) {
@@ -52,23 +58,26 @@ mod_jpmf_ui <- function(id) {
             tags$tr(tags$td("and"), tags$td(tags$code("x >= 0 & y >= 0"))),
             tags$tr(tags$td("or"), tags$td(tags$code("x == 1 | y == 2"))),
             tags$tr(tags$td("c on the set"), tags$td(tags$code("c*(x^2 + abs(y) <= 2)")))),
-          "A condition in brackets is 1 when it is true, and 0 otherwise. Use == for equal to (a single = does not work).")),
+          "A condition in brackets is 1 when it is true, and 0 otherwise. In the formula and the set C, use == for equal to. In the questions you may also write |x| = y and the words 'and' and 'or'.")),
       conditionalPanel(cond_js(ns, "mode", "tabel"),
         input_section("Parameter in the table", open = FALSE, hint = "for a letter such as s in the cells",
           textInput(ns("prange"), "Interval for the parameter (optional)", "", placeholder = "e.g. 0 < s < 0.48"),
           textInput(ns("pval"), "Value of the parameter (optional)", "", placeholder = "e.g. 0.38"),
           tags$p(class = "input-hint",
                  "The marginals, E, Var, Cov and P(A) are given as expressions in the parameter. The value is used to recognize a marginal that depends on it, and for the other questions."))),
-      input_section("Known marginals", open = FALSE, hint = "for cells with ?",
-        textInput(ns("px"), "P(X = x) for each x", "", placeholder = "e.g. 1/2, 1/2"),
-        textInput(ns("py"), "P(Y = y) for each y", "", placeholder = "e.g. 1/9, 4/9, 4/9")),
+      input_section("Given in the problem", open = FALSE, hint = "a marginal PMF the problem gives",
+        textInput(ns("px"), "P(X = x) =", "", placeholder = "e.g. 1/2, 1/2 or (2*x^2 + 1)/7"),
+        textInput(ns("py"), "P(Y = y) =", "", placeholder = "e.g. 1/9, 4/9, 4/9"),
+        tags$p(class = "input-hint",
+               "Numbers (one for each value) or a formula in x (or y). It is checked against the joint PMF and then used directly. With ? in the table, the missing cells are filled in from it.")),
+      uiOutput(ns("preview")),
       input_section("Questions",
         question_rows_ui(ns, JPMF_QUESTIONS,
-          hint = "The marginals, E, Var, Cov(X, Y) and independence are always given. Add only what the problem asks. Write in x and y: == is equal to, & is and, | is or.")),
+          hint = "Add the questions in the order of the problem. The answers come first, and E, Var, Cov(X, Y) and independence are folded under Also computed. Write events in x and y: |x| = y, x = 1 and y = 0, x = 1 or y = 2 (or in R: abs(x) == y, &, |).")),
       input_hint
     ),
-    note_ids = c("simultan-pmf", "betinget-pmf", "uafh-to", "lotus-to", "kovarians"), plot = FALSE,
-    intro = "For problems with a joint PMF \\(p_{X,Y}(x, y)\\) given as a table, a formula or a point chosen at random from a set. Gives the marginals, \\(E\\), \\(\\operatorname{Var}\\), \\(\\operatorname{Cov}(X, Y)\\) and independence. Missing cells (?) are filled in from the marginals. A cell may contain a parameter such as \\(s\\), e.g. \\(0.48 - s\\)."
+    note_ids = c("simultan-pmf", "marginal-genkend", "betinget-pmf", "uafh-to", "lotus-to", "kovarians"), plot = FALSE,
+    intro = "For problems with a joint PMF \\(p_{X,Y}(x, y)\\) given as a table, a formula or a point chosen at random from a set. Add the questions of the problem: \\(P(A)\\), which special distribution \\(X\\) or \\(Y\\) has, the conditional PMF for all \\(x\\), independence and more. Missing cells (?) are filled in from the marginals. A cell may contain a parameter such as \\(s\\), e.g. \\(0.48 - s\\)."
   )
 }
 
@@ -77,10 +86,10 @@ mod_jpmf_server <- function(id) {
     qs <- question_rows_server(input, session, JPMF_QUESTIONS)
     res <- reactive(safe_solve({
       if (identical(input$mode, "maengde")) {
-        solve_joint_pmf(set_cond = input$setc, questions = qs())
+        solve_joint_pmf(set_cond = input$setc, px = input$px, py = input$py, questions = qs())
       } else if (identical(input$mode, "formel")) {
         solve_joint_pmf(opt_vec(input$fxv, "Values of x"), opt_vec(input$fyv, "Values of y"), p_expr = input$pexpr,
-                        questions = qs())
+                        px = input$px, py = input$py, questions = qs())
       } else {
         xv <- parse_vec(input$xv, "Values of x"); yv <- parse_vec(input$yv, "Values of y")
         # x i søjlerne: rækkerne er y, så tabellen transponeres til rækker = x
@@ -90,12 +99,17 @@ mod_jpmf_server <- function(id) {
           solve_joint_pmf_param(xv, yv, cells, range = input$prange, value = input$pval, questions = qs())
         } else {
           M <- if (cols) t(parse_joint_table(input$tab, length(yv), length(xv), "y")) else parse_joint_table(input$tab, length(xv), length(yv))
-          solve_joint_pmf(xv, yv, M, px = opt_vec(input$px, "P(X = x)"), py = opt_vec(input$py, "P(Y = y)"),
-                          questions = qs())
+          solve_joint_pmf(xv, yv, M, px = input$px, py = input$py, questions = qs())
         }
       }
     })) |> debounce(400)
     bind_result(output, res)
+    # Den indtastede PMF som tabel med marginaler og sum, regnet som i løseren (så en tastefejl ses med det samme)
+    output$preview <- renderUI({
+      r <- res()
+      if (is.null(r$table) || is.null(r$answers)) return(NULL)
+      tags$div(class = "jpmf-preview", tags$p(class = "input-hint", "The joint PMF as read, with marginals:"), table_tag(r$table))
+    })
   })
 }
 

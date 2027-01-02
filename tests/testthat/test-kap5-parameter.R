@@ -73,9 +73,11 @@ test_that("Fejl: summen er ikke 1 for alle s, og en negativ celle i intervallet"
   expect_error(solve_joint_pmf_param(0:1, 0:1, matrix(c("s", "t", "0.5", "0.5 - s - t"), 2)), "one parameter")
 })
 
-test_that("Rene tal: siden er uændret (ingen genkendelse, intet nyt svar)", {
+test_that("Rene tal: marginalerne genkendes også (2.1.2027), sidst i svarene", {
   M <- matrix(c(0.1, 0.38, 0.27, 0.06, 0.1, 0.09), 2, byrow = TRUE)
   r <- solve_joint_pmf(0:1, 0:2, M)
-  expect_length(r$answers, 6)
+  expect_length(r$answers, 8)
+  expect_identical(lbl_ans(r, "X"), "\\text{Bernoulli}(0.25)")
+  expect_identical(lbl_ans(r, "Y"), "\\text{Binomial}(2, 0.6)")
   expect_error(solve_joint_pmf(0:1, 0:2, M, questions = list(q5("cov0", ""))), "letter")
 })

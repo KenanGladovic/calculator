@@ -107,12 +107,16 @@ q_row <- function(ns, i, types, type = names(types)[1], a = "", b = "") {
   sel <- ns(paste0("qtype", i))
   # Forled og eksempel for et felt, tomme når typen ikke bruger feltet
   pre_ph <- function(f) if (is.null(f)) c("", "") else f
-  opts <- lapply(names(types), function(k) {
+  opt <- function(k) {
     t <- types[[k]]
     tags$option(value = k, selected = if (k == type) NA,
                 `data-pa` = pre_ph(t$a)[1], `data-pha` = pre_ph(t$a)[2],
                 `data-pb` = pre_ph(t$b)[1], `data-phb` = pre_ph(t$b)[2], t$label)
-  })
+  }
+  # Typer med group samles i grupper i listen (optgroup), i den rækkefølge grupperne først optræder
+  grp <- vapply(types, function(t) t[["group"]] %||% "", "")
+  opts <- if (all(grp == "")) lapply(names(types), opt) else
+    lapply(unique(grp), function(g) tags$optgroup(label = g, lapply(names(types)[grp == g], opt)))
   t0 <- types[[type]]
   field <- function(key, pre, ph, val, hidden = FALSE) {
     tags$div(class = "q-field", `data-field` = key, hidden = if (hidden) NA,

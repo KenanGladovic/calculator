@@ -17,6 +17,28 @@ $$P_X(x) = \sum_y p_{X,Y}(x, y), \qquad P_Y(y) = \sum_x p_{X,Y}(x, y).$$
 
 If cells are missing and the marginals are known, find a row or column with only one unknown cell: the cell is the marginal minus the known cells. The last cell can also be found from the sum being 1.
 
+If the problem gives a marginal (e.g. $P_X(x) = (2x^2 + 1)/7$), check it against the row sums once, and then use it.
+
+## Which special distribution does Y have? {#marginal-genkend}
+
+*[IPSR] 3.1.5 Special distributions.*
+
+"Find the distribution of $Y$" means: the name of the standard distribution with all parameters. Give the reason in four steps:
+
+1. **The range** $R_Y = \{y \mid P_Y(y) > 0\}$.
+2. **Why.** $R_Y = \{0, 1\}$: $Y$ is a Bernoulli variable. $R_Y = \{0, 1, \dots, n\}$: try $\text{Binomial}(n, p)$. All values equally likely: discrete uniform.
+3. **The parameter.** Bernoulli: $p = P(Y = 1)$. Binomial: $E[Y] = np$, so $p = E[Y]/n$.
+4. **Check every value** against the formula, e.g. $\binom{n}{k}p^k(1 - p)^{n - k}$.
+
+| $R_Y$ | Candidate | Parameter |
+|---|---|---|
+| $\{0, 1\}$ | Bernoulli$(p)$ (also Binomial$(1, p)$, but write Bernoulli) | $p = P(Y = 1)$ |
+| $\{0, 1, \dots, n\}$ | Binomial$(n, p)$ | $p = E[Y]/n$ |
+| any, all $P_Y(y)$ equal | discrete uniform | the set $R_Y$ |
+
+- Pitfall: the range alone is not enough for Binomial. $P_Y = (0.3, 0.4, 0.3)$ on $\{0, 1, 2\}$ has $p = E[Y]/2 = 0.5$, but $\binom{2}{0}0.5^2 = 0.25 \ne 0.3$, so $Y$ is not Binomial.
+- If the numbers in the table are rounded, write "consistent with Binomial$(n, p)$".
+
 ## Conditional PMF {#betinget-pmf}
 
 *[IPSR] 5.1.3 Conditioning and independence, Conditional PMF.*
@@ -24,6 +46,8 @@ If cells are missing and the marginals are known, find a row or column with only
 $$P_{X|Y}(x \mid y) = \frac{p_{X,Y}(x, y)}{P_Y(y)}, \qquad E[X \mid Y = y] = \sum_x x\,P_{X|Y}(x \mid y).$$
 
 In the table: take the column for $Y = y$ and divide each cell by the column sum. In general $P(A \mid B) = P(A \cap B)/P(B)$, also when $A$ and $B$ are events in both $x$ and $y$.
+
+"Find $P_{Y|X}$" means for **all** $x$: one table with a row for each $x$, where the cell is $p_{X,Y}(x, y)/P_X(x)$. Each row sums to 1. If $P_X(x) = 0$, the conditional PMF is not defined for that $x$. Example (Vinter 2023/24): with $p_{X,Y}(x, y) = (2x^2 + y^2 + 2x^2y + 1)/21$ and $P_X(x) = (2x^2 + 1)/7$ every row is $(1/3, 2/3)$.
 
 ## Independence of two variables {#uafh-to}
 
@@ -34,7 +58,9 @@ $X$ and $Y$ are independent if
 $$p_{X,Y}(x, y) = P_X(x)\,P_Y(y) \quad \text{for all } x, y \qquad (\text{continuous: } f_{X,Y}(x, y) = f_X(x)\,f_Y(y)).$$
 
 - One counterexample is enough to show that they are **not** independent: one cell where $p_{X,Y}(x, y) \ne P_X(x)P_Y(y)$.
-- To show that they **are** independent, it must hold in all cells.
+- To show that they **are** independent, it must hold in all cells. Equivalently: $P_{Y|X}(y \mid x) = P_Y(y)$ for **all** $x$ and $y$.
+- Pitfall: one value is not enough. In Vinter 2022/23, $P(Y = y \mid |X| = 1) = P(Y = y)$ for every $y$, but $|X|$ and $Y$ are not independent, because it fails for $|X| = 0$.
+- A cell with $p_{X,Y}(x, y) = 0$ where $P_X(x)P_Y(y) > 0$ is the quickest counterexample.
 - Pitfall: $\operatorname{Cov}(X, Y) = 0$ is not enough for independence.
 - Continuous: if $R_{XY}$ is not a rectangle (e.g. $0 < y < x < 1$), $X$ and $Y$ are not independent. Find a point outside the region where both marginals are positive.
 - Two events $A$ and $B$ are independent if $P(A \cap B) = P(A)P(B)$. This can hold for $\{X = 1\}$ and $\{Y = 2\}$ even though $X$ and $Y$ are not independent.

@@ -84,8 +84,12 @@ PARTS <- list(
     )),
     reg_chapter("5", "Two random variables", "Joint distributions, covariance and conditioning.",
                 menu = "5 Two variables", list(
-      reg_page("jpmf", "Joint PMF (table)", mod_jpmf_ui, mod_jpmf_server, list(
+      reg_page("jpmf", "Joint PMF (table or formula)", mod_jpmf_ui, mod_jpmf_server, list(
         qt("Joint PMF given in a table: marginal PMFs, E[X], Cov(X, Y), are X and Y independent?"),
+        qt("Which special distribution does Y have? Give the parameters, and explain why", "Which special distribution"),
+        qt("Find the conditional PMF P_{Y|X}(y | x) for all x. Are X and Y independent?", "Conditional PMF P(Y | X) for all x"),
+        qt("P_X(x) = (2x² + 1)/7 is given. Use it", "Given in the problem"),
+        qt("Are Y and |X| independent?", "Are X and Y independent?"),
         qt("P(X = 1 or Y = 2), P(X + Y = 2 | Y = 1)", "Questions"),
         qt("Conditional PMF P_{X|Y}(x | y) and E[X | Y = y]", "Conditional PMF"),
         qt("Let Z = |X|. Give the joint PMF of (Z, Y) as a table", "Joint PMF of (Z, W)"),
