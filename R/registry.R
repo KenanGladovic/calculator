@@ -123,6 +123,7 @@ PARTS <- list(
         qt("Compute Cov(2X − 5Y, 7X + 4Y + 1) and Var(2X − Y)"),
         qt("Cov(X + Y, X − Y) with X ~ Exponential(1) and Y ~ Exponential(2) independent"),
         qt("Cov(X − Y², X + Y²) for independent N(0, 1)", "moments"),
+        qt("Cov(2X − Y, (X − Y)²) for two independent Exponential(λ)", "covariance with λ, letters as parameters, lambda, theta"),
         qt("Are U and V positively or negatively correlated? ρ(U, V)", "Correlation"))),
       reg_page("totvar", "Conditional expectation and total variance", mod_totvar_ui, mod_totvar_server, list(
         qt("Given X = x, Y ~ N(x, 1): find E[Y] and Var(Y)"),

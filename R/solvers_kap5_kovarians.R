@@ -8,10 +8,32 @@
 # solve_total_var(): X følger en fordeling, og givet X = x følger Y en fordeling med parametre
 #   i x. E[Y] = E[E[Y | X]] og Var(Y) = E[Var(Y | X)] + Var(E[Y | X]).
 
+# Momenterne E[X^k] som tal, én funktion af k pr. variabel (husker de udregnede)
+moment_funs <- function(dists) {
+  lapply(dists, function(d) {
+    memo <- list()
+    function(k) {
+      key <- as.character(k)
+      if (is.null(memo[[key]])) {
+        v <- if (d$kind == "liste") sum(d$x^k * d$p) else exact_expect(d$dist, d$P, function(t) t^k)
+        memo[[key]] <<- snap(v, 1e-9)
+      }
+      memo[[key]]
+    }
+  })
+}
 
 solve_cov <- function(U_txt, V_txt, mode = c("tal", "fordelinger"), VX = NA, VY = NA, CXY = 0, EX = NA, EY = NA,
-                      dists = list()) {
+                      dists = list(), value = "") {
   mode <- match.arg(mode)
+  # Bogstaver i parametrene (letters = TRUE i dist_picker_server): formlen regnes i R/solvers_kap5_kovarians_bogstaver.R
+  has_sym <- function(d) any(vapply(d, function(x) x$kind == "sym", TRUE))
+  if (mode == "fordelinger" && has_sym(dists)) {
+    # Kun de variable, der står i U og V: en ubrugt Y skal ikke give en betingelse
+    in_use <- unique(unlist(lapply(c(U_txt, V_txt), function(t) all.vars(parse_safe(t, names(dists))))))
+    if (length(in_use)) dists <- dists[names(dists) %in% in_use]
+    if (has_sym(dists)) return(solve_cov_letters(U_txt, V_txt, dists, value))
+  }
   vars <- if (mode == "tal") c("x", "y") else names(dists)
   VARS <- toupper(vars)
   pu <- function(t, w) tryCatch(parse_safe(t, vars),
@@ -29,17 +51,7 @@ solve_cov <- function(U_txt, V_txt, mode = c("tal", "fordelinger"), VX = NA, VY 
     VXs <- c(VX, VY); Cm <- matrix(c(VX, CXY, CXY, VY), 2)
   } else {
     # Momenter og varianser ud fra fordelingerne (uafhængige)
-    mom <- lapply(dists, function(d) {
-      memo <- list()
-      function(k) {
-        key <- as.character(k)
-        if (is.null(memo[[key]])) {
-          v <- if (d$kind == "liste") sum(d$x^k * d$p) else exact_expect(d$dist, d$P, function(t) t^k)
-          memo[[key]] <<- snap(v, 1e-9)
-        }
-        memo[[key]]
-      }
-    })
+    mom <- moment_funs(dists)
     VXs <- vapply(seq_len(nv), function(i) mom[[i]](2) - mom[[i]](1)^2, 0)
     Cm <- diag(VXs, nv)
     E <- function(m) mp_expect(m, mom, VARS)

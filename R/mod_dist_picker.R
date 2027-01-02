@@ -21,8 +21,10 @@ dist_picker_ui <- function(id, label = "Distribution", selected = "binomial", di
   )
 }
 
+# letters = TRUE: parametrene må være bogstaver, fx λ eller 2*lambda, og så er værdien
+# list(kind = "sym", dist, E = udtrykkene) (read_dist i R/motor_parametre.R). Kun sider, der selv slår det til.
 # defaults: startværdier til parametrene for den fordeling, der er valgt fra start
-dist_picker_server <- function(id, defaults = list(), selected = NULL) {
+dist_picker_server <- function(id, defaults = list(), selected = NULL, letters = FALSE) {
   moduleServer(id, function(input, output, session) {
     spec_with_defaults <- function(dist) {
       spec <- dist_spec(dist)
@@ -46,8 +48,7 @@ dist_picker_server <- function(id, defaults = list(), selected = NULL) {
         return(list(kind = "liste", x = parse_vec(input$lx, "Values"), p = parse_vec(input$lp, "Probabilities")))
       }
       spec <- spec_with_defaults(input$dist)
-      raw <- read_dist_params(input, spec)
-      list(kind = "dist", dist = input$dist, P = parse_params(spec, raw))
+      read_dist(input$dist, read_dist_params(input, spec), letters, spec)
     })
   })
 }

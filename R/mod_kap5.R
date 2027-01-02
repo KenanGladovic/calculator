@@ -215,19 +215,22 @@ mod_cov_ui <- function(id) {
           checkboxInput(ns("use_z"), "Also a third variable Z", FALSE),
           conditionalPanel(sprintf("input['%s']", ns("use_z")),
             dist_picker_ui(ns("Z"), "Z follows (independent of X and Y)", selected = "exponential", allow_list = TRUE,
-                           var = "Z")))),
+                           var = "Z")),
+          tags$p(class = "input-hint", "A parameter may be a letter: λ (or lambda), theta, mu, sigma2, p, a, b, or e.g. 2*lambda or 1/theta. The same letter in X and Y is the same parameter. The answer is then a formula."),
+          textInput(ns("value"), "Value of the parameter (optional)", "", placeholder = "e.g. λ = 2, or λ = 2, θ = 3"),
+          tags$p(class = "input-hint", "Only for letters: the formula is also shown with this number."))),
       input_hint
     ),
     note_ids = c("kovarians", "uafh-generelt", "saetning-a2", "gamma-funktion"), plot = FALSE,
-    intro = "For problems such as \\(\\operatorname{Cov}(X + Y, X - Y)\\), \\(\\operatorname{Var}(2X - Y)\\) and \\(\\rho(U, V)\\). Uses the rules for covariance, or the moments \\(E[X^k]\\) when \\(U\\) and \\(V\\) contain squares and \\(X\\) and \\(Y\\) are independent."
+    intro = "For problems such as \\(\\operatorname{Cov}(X + Y, X - Y)\\), \\(\\operatorname{Var}(2X - Y)\\) and \\(\\rho(U, V)\\). Uses the rules for covariance, or the moments \\(E[X^k]\\) when \\(U\\) and \\(V\\) contain squares and \\(X\\) and \\(Y\\) are independent. A parameter may be a letter such as \\(\\lambda\\)."
   )
 }
 
 mod_cov_server <- function(id) {
   moduleServer(id, function(input, output, session) {
-    X <- dist_picker_server("X", defaults = list(lambda = "1"), selected = "exponential")
-    Y <- dist_picker_server("Y", defaults = list(lambda = "2"), selected = "exponential")
-    Z <- dist_picker_server("Z", defaults = list(lambda = "1"), selected = "exponential")
+    X <- dist_picker_server("X", defaults = list(lambda = "1"), selected = "exponential", letters = TRUE)
+    Y <- dist_picker_server("Y", defaults = list(lambda = "2"), selected = "exponential", letters = TRUE)
+    Z <- dist_picker_server("Z", defaults = list(lambda = "1"), selected = "exponential", letters = TRUE)
     res <- reactive(safe_solve({
       if (identical(input$mode, "tal")) {
         solve_cov(input$U, input$V, "tal", VX = parse_num(input$vx, "Var(X)"), VY = parse_num(input$vy, "Var(Y)"),
@@ -236,7 +239,7 @@ mod_cov_server <- function(id) {
       } else {
         d <- list(x = X(), y = Y())
         if (isTRUE(input$use_z)) d$z <- Z()
-        solve_cov(input$U, input$V, "fordelinger", dists = d)
+        solve_cov(input$U, input$V, "fordelinger", dists = d, value = input$value)
       }
     })) |> debounce(400)
     bind_result(output, res)

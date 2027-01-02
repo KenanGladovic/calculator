@@ -26,7 +26,9 @@ mp_mul <- function(a, b) {
   out
 }
 
-mp_of <- function(e, vars) {
+# laurent = TRUE: potenserne må være negative, og der må divideres med ét led, fx 2/lambda^3 (R/motor_parametre.R)
+mp_inv <- function(m) setNames(1 / m[[1]], mp_key(-as.integer(strsplit(names(m), ",")[[1]])))
+mp_of <- function(e, vars, laurent = FALSE) {
   nv <- length(vars)
   e <- strip_paren(e)
   if (is.numeric(e)) return(mp_const(e, nv))
@@ -39,15 +41,20 @@ mp_of <- function(e, vars) {
     return(setNames(1, mp_key(p)))
   }
   f <- as.character(e[[1]]); a <- as.list(e)[-1]
-  rec <- function(x) mp_of(x, vars)
+  rec <- function(x) mp_of(x, vars, laurent)
   num <- function(m) if (all(names(m) == mp_key(rep(0, nv)))) sum(m) else NULL
   switch(f,
     "+" = if (length(a) == 1) rec(a[[1]]) else mp_add(rec(a[[1]]), rec(a[[2]])),
     "-" = if (length(a) == 1) -rec(a[[1]]) else mp_add(rec(a[[1]]), -rec(a[[2]])),
     "*" = mp_mul(rec(a[[1]]), rec(a[[2]])),
-    "/" = { d <- num(rec(a[[2]])); if (is.null(d) || d == 0) stop("You may only divide by a number.", call. = FALSE); rec(a[[1]]) / d },
+    "/" = {
+      if (laurent && length(d <- rec(a[[2]])) == 1) return(mp_mul(rec(a[[1]]), mp_inv(d)))
+      d <- num(rec(a[[2]])); if (is.null(d) || d == 0) stop("You may only divide by a number.", call. = FALSE)
+      rec(a[[1]]) / d
+    },
     "^" = {
       n <- num(rec(a[[2]]))
+      if (laurent && !is.null(n) && n < 0 && n == round(n) && length(b <- rec(a[[1]])) == 1) return(Reduce(mp_mul, rep(list(mp_inv(b)), -n)))
       if (is.null(n) || n < 0 || abs(n - round(n)) > 1e-12) stop("Powers must be integers ≥ 0, e.g. y^2.", call. = FALSE)
       out <- mp_const(1, nv); b <- rec(a[[1]])
       for (k in seq_len(round(n))) out <- mp_mul(out, b)

@@ -492,11 +492,11 @@ EKSAMEN_VEJLEDNING <- list(
                         ex_q("endval", "2")),
              tip = "\"Not sold on day 4\" is \\(1 < X_4 < 4\\). The selling price is the state where the chain ends (1 or 4), so use Value where the chain ends. The values are empty, because the price in hundred kroner is the number of the state. With 1: 100, 4: 400 the answer is in kroner.",
              svar = "The share is sold with probability 1, \\(a_{2 \\to 4} = 9/19\\), expected selling price \\(46/19\\) (hundred kroner)")),
-    `10` = ex_opg("Cov(2X − Y, (X − Y)²) for exponentials", graense = "The page cannot compute with λ as a letter and therefore computes with λ = 1. The answer for a general λ is found by dividing by \\(\\lambda^3\\) (reason in the tip).",
-      ex_del("cov", U = "2*x - y", V = "(x - y)^2", mode = "fordelinger", `X-dist` = "exponential", `X-par_lambda` = "1",
-             indsat = "The problem holds for a general λ > 0. The tool computes with \\(\\lambda = 1\\), so the covariance 2 only holds for \\(\\lambda = 1\\). For a general λ, divide by \\(\\lambda^3\\): the answer is \\(2/\\lambda^3\\).", eksempel = c("X-par_lambda", "Y-par_lambda"),
-             `Y-dist` = "exponential", `Y-par_lambda` = "1",
-             tip = "The page computes with a number for λ. All terms have the unit \\(1/\\lambda^3\\) (\\(E[X^k] = k!/\\lambda^k\\)), so the answer for a general λ is the answer for λ = 1 divided by \\(\\lambda^3\\)."))
+    `10` = ex_opg("Cov(2X − Y, (X − Y)²) for exponentials",
+      ex_del("cov", U = "2*x - y", V = "(x - y)^2", mode = "fordelinger", `X-dist` = "exponential", `X-par_lambda` = "λ",
+             `Y-dist` = "exponential", `Y-par_lambda` = "λ",
+             tip = "Write λ in both fields: the same letter is the same parameter. Steps 1–5 are the answer. \\((X - Y)^2\\) does not change when X and Y are swapped, so it is enough to compute \\(\\operatorname{Cov}(X, (X - Y)^2)\\).",
+             svar = "\\(\\operatorname{Cov}(2X - Y, (X - Y)^2) = 2/\\lambda^3\\)"))
   ),
 
   Sommer_2024 = list(

@@ -189,6 +189,16 @@ Pitfall: $\operatorname{Cov}(X + 2, Y + 3) = \operatorname{Cov}(X, Y)$. The cons
 
 With squares, e.g. $\operatorname{Cov}(X - Y^2, X + Y^2)$ for independent $X, Y \sim N(0, 1)$: multiply out, and use the moments $E[Y^2] = 1$ and $E[Y^4] = 3$.
 
+With a letter as the parameter, e.g. independent $X, Y \sim \text{Exponential}(\lambda)$ and $W = (X - Y)^2 = X^2 - 2XY + Y^2$:
+
+1. Split with linearity: $\operatorname{Cov}(2X - Y, W) = 2\operatorname{Cov}(X, W) - \operatorname{Cov}(Y, W)$.
+2. Independence removes terms: $\operatorname{Cov}(X, Y^2) = 0$.
+3. Write the moments: $E[X^k] = k!/\lambda^k$, so $E[X] = 1/\lambda$, $E[X^2] = 2/\lambda^2$ and $E[X^3] = 6/\lambda^3$.
+4. Each term: $\operatorname{Cov}(X, X^2) = E[X^3] - E[X]E[X^2] = 4/\lambda^3$ and $\operatorname{Cov}(X, XY) = E[X^2]E[Y] - (E[X])^2E[Y] = 1/\lambda^3$.
+5. Add: $\operatorname{Cov}(X, W) = 4/\lambda^3 - 2/\lambda^3 = 2/\lambda^3$.
+
+$W$ does not change when $X$ and $Y$ are swapped, and they have the same distribution, so $\operatorname{Cov}(Y, W) = \operatorname{Cov}(X, W)$. The answer is $(2 - 1) \cdot 2/\lambda^3 = 2/\lambda^3$.
+
 ## Conditional expectation and total variance {#total-varians}
 
 *[IPSR] 5.1.5 Conditional expectation (revisited) and conditional variance: Law of iterated expectations, Law of total variance.*

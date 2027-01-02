@@ -26,6 +26,49 @@ DIST_SAMPLERS <- list(
                code = function(P) sprintf("rgamma(N, shape = %s, rate = %s)", rnum(P$alpha), rnum(P$lambda)))
 )
 
+# Momenterne E[X^k] som polynomier i parametrene (P: hver parameter som polynomium, se R/motor_parametre.R).
+# De diskrete går over de faktorielle momenter E[W(W - 1)···(W - j + 1)], som har en enkel formel, og
+# E[W^k] = Σ_j S(k, j) E[W(W - 1)···(W - j + 1)] med Stirlingtallene S(k, j). Geometric og Pascal: W = X - 1 og
+# W = X - m er antallet af fiaskoer.
+DIST_MOMENTS <- local({
+  nv <- function(P) length(strsplit(names(P[[1]])[1], ",")[[1]])
+  num <- function(P, k) mp_const(k, nv(P))
+  pow <- function(a, n, P) lp_pow(a, n, nv(P))
+  plus <- function(a, k, P) if (k == 0) a else mp_add(a, num(P, k))
+  prod_of <- function(fs, P) Reduce(mp_mul, fs, num(P, 1))
+  total <- function(ts) Reduce(mp_add, ts, c())
+  stirling <- function(k, j) sum((-1)^(j - 0:j) * choose(j, 0:j) * (0:j)^k) / factorial(j)
+  from_fac <- function(k, fac, P) if (k == 0) num(P, 1) else total(lapply(seq_len(k), function(j) lp_scale(fac(j), round(stirling(k, j)))))
+  # E[(W + c)^k] ud fra E[W^i]
+  shifted <- function(k, c0, fac, P) total(lapply(0:k, function(i) lp_scale(mp_mul(pow(c0, k - i, P), from_fac(i, fac, P)), choose(k, i))))
+  odds <- function(P) mp_mul(plus(lp_scale(P$p, -1), 1, P), mp_inv(P$p))   # (1 - p)/p
+  one_term <- function(m) if (length(m) != 1) stop("With letters this distribution needs p and λ as a number, a letter or a product, e.g. p or 2*lambda, not a sum.", call. = FALSE) else m
+  list(
+    bernoulli = function(P, k) P$p,
+    binomial = function(P, k) from_fac(k, function(j) mp_mul(prod_of(lapply(seq_len(j) - 1, function(i) plus(P$n, -i, P)), P), pow(P$p, j, P)), P),
+    geometric = function(P, k) { one_term(P$p); shifted(k, num(P, 1), function(j) lp_scale(pow(odds(P), j, P), factorial(j)), P) },
+    pascal = function(P, k) {
+      one_term(P$p)
+      shifted(k, P$m, function(j) mp_mul(prod_of(lapply(seq_len(j) - 1, function(i) plus(P$m, i, P)), P), pow(odds(P), j, P)), P)
+    },
+    poisson = function(P, k) from_fac(k, function(j) pow(P$lambda, j, P), P),
+    # (b^(k+1) - a^(k+1))/((k + 1)(b - a)) = (b^k + b^(k-1)a + ... + a^k)/(k + 1)
+    uniform = function(P, k) lp_scale(total(lapply(0:k, function(i) mp_mul(pow(P$a, i, P), pow(P$b, k - i, P)))), 1 / (k + 1)),
+    exponential = function(P, k) lp_scale(pow(mp_inv(one_term(P$lambda)), k, P), factorial(k)),
+    # Σ over de lige potenser af Z: k!/(j! (k - 2j)! 2^j) μ^(k - 2j) σ^(2j)
+    normal = function(P, k) total(lapply(0:(k %/% 2), function(j)
+      lp_scale(mp_mul(pow(P$mu, k - 2 * j, P), pow(P$sigma2, j, P)), factorial(k) / (factorial(j) * factorial(k - 2 * j) * 2^j)))),
+    gamma = function(P, k) mp_mul(prod_of(lapply(seq_len(k) - 1, function(i) plus(P$alpha, i, P)), P), pow(mp_inv(one_term(P$lambda)), k, P))
+  )
+})
+MOMENT_MAX <- 12   # højeste potens, der regnes med bogstaver
+dist_moment <- function(dist, P, k) {
+  if (k > MOMENT_MAX) stop(sprintf("With letters the page computes with powers up to %d.", MOMENT_MAX), call. = FALSE)
+  # Parameteren 0 (fx Uniform(0, b)) er det tomme polynomium; den får ét led igen, så antallet af bogstaver kendes
+  nv <- max(vapply(P, function(m) if (length(m)) length(strsplit(names(m)[1], ",")[[1]]) else 0L, 0L))
+  lp_clean(DIST_MOMENTS[[dist]](lapply(P, function(m) if (length(m)) m else mp_const(0, nv)), k))
+}
+
 # R-kald for hver fordeling med BOGENS parametre (efter "Fordelinger i R" fra kurset).
 # Én kilde til hjælpeteksterne og opslagstabellen, så de altid er ens.
 # Geometric og Pascal: R tæller antal FIASKOER, bogen tæller antal FORSØG. Derfor
