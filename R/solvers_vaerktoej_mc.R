@@ -376,7 +376,33 @@ mc_predicate <- function(e, ctx, op = NULL, rhs = NULL) {
   if (f == "R") {
     g <- mc_sub_mean_n(mc_expand(e[[2]], s), ctx); s <- ctx$holder$sc
     vs <- mc_vars(g, s); mc_need_joint(vs, s)
+    # En variabel for sig selv med uendelig værdimængde {from, from + 1, …}
+    from <- if (length(vs) == 1 && identical(strip_paren(g), as.symbol(vs))) s$rvs[[vs]]$from
+    dots <- function(a) sprintf("\\(R = \\{%s, \\ldots\\}\\)", paste(fmt(a + 0:2), collapse = ", "))
+    if (is_fn(rhs, "set_open")) {
+      want <- as.numeric(eval(as.call(c(as.symbol("c"), as.list(rhs)[-1])), baseenv()))
+      by <- diff(want)
+      if (!length(by) || any(abs(by - by[1]) > 1e-9) || abs(by[1]) < 1e-9) {
+        mc_stop("write at least two numbers with the same distance before the dots, e.g. {1, 2, 3, ...}.")
+      }
+      if (!is.null(from)) {
+        ok <- by[1] == 1 && want[1] == from
+        return(out(if ((op == "==") == ok) "sand" else "falsk", "exact", dots(from)))
+      }
+      pm <- mc_lhs_pmf(g, ctx)
+      if (is.null(pm)) return(out("tvivl", "", "the range cannot be listed. Find it by hand"))
+      if (all(vapply(vs, function(v) is.null(s$rvs[[v]]$from), TRUE))) {
+        return(out(if (op == "==") "falsk" else "sand", "exact", "the range is finite"))
+      }
+      # Én værdi uden for mængden er et modbevis. Findes ingen, er mængden ikke vist
+      got <- pm$x[pm$p > 1e-15]; k <- (got - want[1]) / by[1]
+      bad <- got[k < -1e-9 | abs(k - round(k)) > 1e-9]
+      if (length(bad)) return(out(if (op == "==") "falsk" else "sand", "exact: enumeration",
+                                  sprintf("the value \\(%s\\) is possible, but it is not in the set", fmt(bad[1]))))
+      return(out("tvivl", "", "all the values found are in the set. Check by hand that every number in the set is possible"))
+    }
     if (is_fn(rhs, "set")) {
+      if (!is.null(from)) return(out(if (op == "==") "falsk" else "sand", "exact", paste("the range is infinite:", dots(from))))
       want <- sort(as.numeric(eval(as.call(c(as.symbol("c"), as.list(rhs)[-1])), baseenv())))
       pm <- mc_lhs_pmf(g, ctx)
       if (is.null(pm)) return(out("falsk", "", "the expression is not discrete with a finite range"))
@@ -389,7 +415,8 @@ mc_predicate <- function(e, ctx, op = NULL, rhs = NULL) {
       a <- eval(rhs[[2]], baseenv()); b <- eval(rhs[[3]], baseenv())
       if (length(vs) && all(vapply(vs, function(v) s$rvs[[v]]$disc, logical(1)))) {
         return(out(if (op == "==") "falsk" else "sand", "exact",
-                   "all variables in the expression are discrete, so the range is a set of points, not an interval"))
+                   paste("all variables in the expression are discrete, so the range is a set of points, not an interval.",
+                         "An infinite set is written R(X) == {1, 2, 3, ...}")))
       }
       if (length(vs) == 1 && !s$rvs[[vs]]$disc) {
         rv <- s$rvs[[vs]]
@@ -405,7 +432,7 @@ mc_predicate <- function(e, ctx, op = NULL, rhs = NULL) {
       }
       return(out("tvivl", "", "the range can only be found for one continuous variable"))
     }
-    mc_stop("R(…) is compared with {a, b, …} or (a, b).")
+    mc_stop("R(…) is compared with {0, 1, 2}, {1, 2, 3, ...} or the interval (a, b).")
   }
   mc_stop(sprintf("unknown predicate '%s'.", f))
 }
@@ -428,6 +455,8 @@ mc_preprocess <- function(txt) {
   t <- gsub("\\bSD\\(", "sd(", t, perl = TRUE)
   t <- gsub("\\b(var|VAR)\\(", "Var(", t, perl = TRUE)
   t <- mc_square_brackets(t)
+  # {1, 2, 3, ...} er en uendelig mængde. Prikkerne kan også være … eller . . . (kopieret fra PDF'en)
+  t <- gsub("\\{([^}]*?),?\\s*(…|\\.\\s*\\.\\s*\\.)\\s*\\}", "set_open(\\1)", t, perl = TRUE)
   t <- gsub("\\{([^}]*)\\}", "set(\\1)", t, perl = TRUE)
   t <- sub("(R\\([^)]*\\)\\s*(==|!=)\\s*)\\(([^(),]+),([^()]+)\\)\\s*$", "\\1interval(\\3,\\4)", t, perl = TRUE)
   t
@@ -570,6 +599,7 @@ mc_tex <- function(e) {
           gamma = "\\text{Gamma}", n = "N", normal = "N", t = "t")
   if (tolower(f) %in% names(dn)) return(sprintf("%s(%s)", dn[[tolower(f)]], paste(vapply(a, mc_tex, ""), collapse = ", ")))
   if (f == "set") return(sprintf("\\{%s\\}", paste(vapply(a, mc_tex, ""), collapse = ", ")))
+  if (f == "set_open") return(sprintf("\\{%s, \\ldots\\}", paste(vapply(a, mc_tex, ""), collapse = ", ")))
   if (f == "interval") return(sprintf("(%s, %s)", mc_tex(a[[1]]), mc_tex(a[[2]])))
   # De interne danske navne skrives med de engelske ord, der står i påstanden
   shown <- c(fraktil = "quantile", median = "median", uafh = "independent", samme = "same distribution",

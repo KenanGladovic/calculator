@@ -267,7 +267,7 @@ mc_view_claims <- function(text, scenario = "") {
       if (!f %in% c("==", "!=", "<", "<=", ">", ">=", "~", MCV_PREDICATES)) {
         return(c(row, list(error = "a claim must be a comparison (==, <, …), a distribution claim (~) or independent(), same(), continuous(), discrete().")))
       }
-      allowed <- c(MC_QFUNS, MCV_OPS, MCV_PREDICATES, MCV_DISTS, "mean_n", "R", "set", "interval", SAFE_FUNS)
+      allowed <- c(MC_QFUNS, MCV_OPS, MCV_PREDICATES, MCV_DISTS, "mean_n", "R", "set", "set_open", "interval", SAFE_FUNS)
       bad <- setdiff(unique(mcv_fun_names(e)), allowed)
       bad <- bad[!tolower(bad) %in% MCV_DISTS & nzchar(bad)]
       if (length(bad)) return(c(row, list(error = sprintf("unknown function %s().%s", bad[1], mcv_suggest(bad[1])))))

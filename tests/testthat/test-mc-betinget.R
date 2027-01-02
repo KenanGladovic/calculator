@@ -43,3 +43,29 @@ test_that("A discrete range is never an interval", {
   r <- solve_mc(MCB_SCEN, "1: R(X) == (0, Inf)\n2: R(X) != (0, Inf)")
   expect_equal(mcb_verdicts(r), c("falsk", "sand"))
 })
+
+test_that("An infinite range is written with dots (Vinter 2023/24, Opgave 6 (1))", {
+  cl <- c("1: R(X) == {1, 2, 3, ...}", "2: R(X) == {0, 1, 2, ...}", "3: R(X) != {1, 2, 3, ...}", "4: R(X) == {0, 1, 2, …}",
+          "5: R(X) == {1, 2, 3, . . .}", "6: R(X) == {0, 2, 4, ...}", "7: R(2*X) == {0, 1, 2, ...}", "8: R(2*X) == {1, 3, 5, ...}",
+          "9: R(X) == {0, 1, 2}")
+  r <- solve_mc(MCB_SCEN, paste(cl, collapse = "\n"))
+  expect_equal(mcb_verdicts(r), c("falsk", "sand", "sand", "sand", "falsk", "falsk", "tvivl", "falsk", "falsk"))
+  expect_match(r$mc[[1]]$why, "\\{0, 1, 2, \\ldots\\}", fixed = TRUE)
+  expect_match(r$mc[[9]]$why, "\\{0, 1, 2, \\ldots\\}", fixed = TRUE)
+  # Geometric og Pascal begynder ved 1 og m. En endelig værdimængde er aldrig uendelig. Poisson med stor λ begynder også ved 0
+  r <- solve_mc("X ~ Geometric(1/2)\nY ~ Pascal(3, 1/2)\nZ ~ Binomial(5, 1/2)\nW ~ Poisson(3000)",
+                "1: R(X) == {1, 2, 3, ...}\n2: R(Y) == {3, 4, 5, ...}\n3: R(Z) == {0, 1, 2, ...}\n4: R(W) == {0, 1, 2, ...}")
+  expect_equal(mcb_verdicts(r), c("sand", "sand", "falsk", "sand"))
+  # Mængden skal have et fast spring, ellers er den ikke entydig
+  r <- solve_mc(MCB_SCEN, "1: R(X) == {1, 2, 4, ...}\n2: R(X) == {1, ...}")
+  expect_equal(mcb_verdicts(r), c("fejl", "fejl"))
+  # Intervallet (0, Inf) er noget andet end {1, 2, 3, …}, og siden siger hvordan mængden skrives
+  expect_match(solve_mc(MCB_SCEN, "1: R(X) == (0, Inf)")$mc[[1]]$why, "R(X) == {1, 2, 3, ...}", fixed = TRUE)
+  expect_match(mc_tex(mc_claim_lang("R(X) == {1, 2, 3, ...}")), "\\{1, 2, 3, \\ldots\\}", fixed = TRUE)
+})
+
+test_that("Vejledningen til Vinter 2023/24, Opgave 6 skriver (1) som i opgaven", {
+  d <- EKSAMEN_VEJLEDNING$Vinter_2023_2024[["6"]]
+  txt <- paste(deparse(d), collapse = " ")
+  expect_match(txt, "R(X) == {1, 2, 3, ...}", fixed = TRUE)
+})

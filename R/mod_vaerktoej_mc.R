@@ -121,6 +121,7 @@ MC_HELP_CLAIMS <- list(
   list(title = "Distribution and range",
        items = list(c("distribution", "X - Y ~ N(2, 8)"), c("same distribution (not X = Y)", "same(X, Y/2)"),
                     c("continuous or discrete", "continuous(X^2 + Y^2)"), c("range, finite", "R(Z) == {0, 1, 2, 4}"),
+                    c("range, infinite", "R(X) == {1, 2, 3, ...}"),
                     c("range, an interval", "R(X) == (0, Inf)"), c("quantile and median", "quantile(Z, 0.9) == 1.28"))),
   list(title = "Independence",
        items = list(c("independent variables", "independent(X, Y)"))),

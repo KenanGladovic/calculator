@@ -40,6 +40,8 @@ mc_disc_rv <- function(name, dfun, lo, hi = Inf, family = NULL, par = NULL, cent
   # Punkter, hvis sandsynlighed er rundet ned til 0 (fx P(S = 0) for Binomial(1000, 0.99)).
   # Bruges til at opdage, når g er så stor dér, at summen ikke kan regnes præcist
   rv$dropped <- dropped
+  # Uendelig værdimængde {lo, lo + 1, …}: vals er kun den del, der har målelig sandsynlighed
+  if (!is.finite(hi)) rv$from <- lo
   rv
 }
 
