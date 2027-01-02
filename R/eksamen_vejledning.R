@@ -384,7 +384,7 @@ EKSAMEN_VEJLEDNING <- list(
     `1` = ex_opg("Hippos: Poisson(500) and normal approximation",
       ex_del("clt", mode = "prob", `X-dist` = "poisson", `X-par_lambda` = "500", nn = "1", what = "sum", a = "490", b = "510",
              a_op = "le", b_op = "le",
-             tip = "Many people, each with a small risk: the number is \\(\\text{Poisson}(500)\\). Both numbers are included, so both signs are ≤.")),
+             tip = "Many people, each with a small risk: the number is \\(\\text{Poisson}(500)\\). Both numbers are included, so both signs are ≤. The box \"Find λ from the problem text\" on the page 3 Discrete → Special distributions shows how 500 per year gives \\(\\lambda = 500\\).")),
     `2` = ex_opg("Joint PMF table and Z = |X|",
       ex_del("jpmf", mode = "tabel", xv = "-1, 0, 1, 2", yv = "1, 3, 7",
              tab = "0 0.02 0.05\n0.20 0.07 0.10\n0.09 0.03 0.06\n0.07 0.08 0.23",
@@ -501,7 +501,7 @@ EKSAMEN_VEJLEDNING <- list(
   Sommer_2024 = list(
     `1` = ex_opg("Lawn mower: Geometric(1/4)",
       ex_del("disc", dist = "geometric", par_p = "1/4", query = "ge", x = "8",
-             tip = "The number of pulls until the first success is geometric, and \\(E[X] = 1/p = 4\\) gives \\(p = 1/4\\).")),
+             tip = "The number of pulls until the first success is geometric, and \\(E[X] = 1/p = 4\\) gives \\(p = 1/4\\). The box \"Find p from the problem text\" below p shows the steps: choose \"the average number of trials until the first success\" and write 4.")),
     `2` = ex_opg("Two dice: independence and conditional independence",
       ex_del("space", outcomes = "1:6", n = "2", A = "x1 %% 2 == 0", B = "s >= 10", C = "x1 == x2")),
     `3` = ex_opg("Joint PMF table: Cov(X², Y²)",
@@ -592,7 +592,7 @@ EKSAMEN_VEJLEDNING <- list(
   Vinter_2025_2026 = list(
     `1` = ex_opg("LED bulbs: Exponential(0.4) and memorylessness",
       ex_del("cont", dist = "exponential", par_lambda = "1/2.5", query = "gt", x = "2.5", del = "1.1: P(X > 2.5)",
-             tip = "A lifetime of an electronic part that lights day and night, without wear, is modelled with the exponential distribution (memoryless). The mean is \\(E[X] = 1/\\lambda = 2.5\\), so \\(\\lambda = 1/2.5 = 0.4\\).",
+             tip = "A lifetime of an electronic part that lights day and night, without wear, is modelled with the exponential distribution (memoryless). The mean is \\(E[X] = 1/\\lambda = 2.5\\), so \\(\\lambda = 1/2.5 = 0.4\\). The box \"Find λ from the problem text\" below λ shows the steps and the check.",
              svar = "\\(X \\sim \\text{Exponential}(0.4)\\), \\(P(X > 2.5) = e^{-1} \\approx 0.37\\)"),
       ex_del("cont", dist = "exponential", par_lambda = "1/2.5", query = "cond", s = "1", t = "1.5", del = "1.2: given that both work after 1 year",
              tip = "X and Y are independent, so the information about Y does not change X: \\(P(X > 2.5 \\mid X > 1, Y > 1) = \\frac{P(X > 2.5)P(Y > 1)}{P(X > 1)P(Y > 1)} = P(X > 2.5 \\mid X > 1)\\). By memorylessness this is \\(P(X > 1.5) = e^{-0.6}\\).",
@@ -650,7 +650,7 @@ EKSAMEN_VEJLEDNING <- list(
   Sommer_2026_reeksamen = list(
     `1` = ex_opg("Asteroids: Exponential(1/100) and the memoryless property",
       ex_del("cont", dist = "exponential", par_lambda = "1/100", query = "gt", x = "80", del = "1.1: P(X > 80)",
-             tip = "The waiting time for a rare event with mean 100 is \\(\\text{Exponential}(1/100)\\)."),
+             tip = "The waiting time for a rare event with mean 100 is \\(\\text{Exponential}(1/100)\\). The box \"Find λ from the problem text\" below λ shows why \\(\\lambda = 1/100\\): choose \"the average waiting time\"."),
       ex_del("cont", dist = "exponential", par_lambda = "1/100", query = "cond", s = "66", t = "80", del = "1.2: conditional probability",
              tip = "Memoryless: \\(P(X > 146 \\mid X > 66) = P(X > 80)\\).")),
     `2` = ex_opg("Fill in a joint PMF from the marginals",
@@ -688,7 +688,7 @@ EKSAMEN_VEJLEDNING <- list(
   Sommer_2025 = list(
     `1` = ex_opg("Coupons: Pascal distribution",
       ex_del("disc", dist = "pascal", par_m = "4", par_p = "1/5", query = "gt", x = "20",
-             tip = "\\(X\\) counts weeks (trials) until the 4th coupon (success) arrives, and each week gives a coupon with probability \\(1/5\\) independently of the others: \\(X \\sim \\text{Pascal}(4, 1/5)\\). \\(E[X] = m/p = 20\\) is always at the top. \"Not 4 coupons within the expected time\" is \\(P(X > 20)\\).")),
+             tip = "\\(X\\) counts weeks (trials) until the 4th coupon (success) arrives, and each week gives a coupon with probability \\(1/5\\) independently of the others: \\(X \\sim \\text{Pascal}(4, 1/5)\\). The box \"Find p from the problem text\" below p has \"one out of k\" for \"every fifth\". \\(E[X] = m/p = 20\\) is always at the top. \"Not 4 coupons within the expected time\" is \\(P(X > 20)\\).")),
     `2` = ex_opg("Two dice: independence and conditional independence",
       ex_del("space", outcomes = "1:6", n = "2", A = "x1 %% 2 == 0", B = "x1 == x2", C = "s <= 4",
              tip = "x1 and x2 are the two rolls, and s is the sum. C is the condition \"the sum is at most 4\".")),

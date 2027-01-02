@@ -90,6 +90,21 @@ When to use which:
 
 Sums: Binomial$(n,p)$ + Binomial$(m,p)$ = Binomial$(n+m,p)$ and Poisson$(\lambda_1)$ + Poisson$(\lambda_2)$ = Poisson$(\lambda_1 + \lambda_2)$, when they are independent.
 
+**Find the parameter from the problem text.** Set the formula for $E[X]$ equal to the average in the problem:
+
+| The problem says | Distribution | Parameter |
+|---|---|---|
+| $A$ events on average in a period $S$, $X$ counts in a period $T$ | Poisson | $\lambda = \frac{A}{S} \cdot T$ |
+| Average time $w$ between events, $X$ counts in a period $T$ | Poisson | $\lambda = \frac{T}{w}$ |
+| Average number of trials until the first success | Geometric | $p = \frac{1}{E[X]}$ |
+| Average number of trials until success number $m$ | Pascal | $p = \frac{m}{E[X]}$ |
+| Average number of successes in $n$ trials | Binomial | $p = \frac{E[X]}{n}$ |
+| One out of $k$, or $a$ percent | all with $p$ | $p = \frac{1}{k}$, $p = \frac{a}{100}$ |
+| $P(X > k) = q$ | Geometric | $p = 1 - q^{1/k}$ |
+| $P(X \ge 1) = q$ | Binomial | $p = 1 - (1 - q)^{1/n}$ |
+
+Pitfall: Geometric and Pascal count trials. If the average counts failures before the success, add 1 (Geometric) or $m$ (Pascal) first.
+
 ## R: discrete distributions {#r-diskret}
 
 *[IPSR] 3.1.5 Special distributions.*

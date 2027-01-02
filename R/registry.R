@@ -55,7 +55,10 @@ PARTS <- list(
       reg_page("disc", "Special distributions", mod_disc_ui, mod_disc_server, list(
         qt("Binomial, Poisson, Geometric …: P(X ≤ x), E[X], Var(X)"),
         qt("Argue which distribution you would choose to describe the count", "the argument in the first step"),
-        qt("Smallest number of trials so that P(…) ≥ q", "Quantile"))),
+        qt("Smallest number of trials so that P(…) ≥ q", "Quantile"),
+        qt("Find λ or p from an average: on average 500 per year, on average after the fourth trial",
+           "Find λ / p from the problem text",
+           keys = "find λ from an average find p from an average on average ... per year every fifth percent lambda"))),
       reg_page("cdisc", "Discrete variable with given PMF", mod_custom_disc_ui, mod_custom_disc_server, list(
         qt("P(X = x) = c·x: find c, E[g(X)] and the distribution of g(X)"),
         qt("Distribution given as a step CDF", "Step CDF"),
@@ -70,7 +73,9 @@ PARTS <- list(
       reg_page("cont", "Special distributions", mod_cont_ui, mod_cont_server, list(
         qt("Normal, exponential, gamma: P(X ≤ x), quantile, f(x)"),
         qt("Argue which distribution you would choose (continuous)", "the argument in the first step"),
-        qt("Memoryless property: P(X > s + t | X > s)"))),
+        qt("Memoryless property: P(X > s + t | X > s)"),
+        qt("Find λ from an average: the average waiting time is 2.5 years, on average 500 per year",
+           "Find λ from the problem text", keys = "find λ from an average on average ... per year expected lifetime median lambda rate"))),
       reg_page("ccont", "Continuous variable with given PDF", mod_custom_cont_ui, mod_custom_cont_server, list(
         qt("f(x) = c·…: find c, F(x), P(a < X < b), E[X], median"),
         qt("Distribution given as F(x) = x³", "CDF"),

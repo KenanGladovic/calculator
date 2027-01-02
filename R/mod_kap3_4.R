@@ -85,6 +85,7 @@ mod_disc_ui <- function(id) {
       selectInput(ns("dist"), "Distribution", choices, selected = "binomial"),
       uiOutput(ns("about")),
       uiOutput(ns("params")),
+      find_param_ui(ns("find")),
       selectInput(ns("query"), "Compute", DISC_QUERIES, selected = "ge"),
       conditionalPanel(cond_js(ns, "query", c("eq", "le", "lt", "ge", "gt")), num_input(ns("x"), "x", "3")),
       # Intervallet skrives som i opgaven: a < X ≤ b, med < eller ≤ ved hver grænse
@@ -101,6 +102,9 @@ mod_disc_ui <- function(id) {
 mod_disc_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     output$params <- renderUI(dist_param_inputs(session$ns, DISC_DISTS[[input$dist]]))
+    find_param_server("find", dist = reactive(req(input$dist)), raw = reactive(read_dist_params(input, DISC_DISTS[[input$dist]])),
+                      set = function(par, text) updateTextInput(session, paste0("par_", par), value = text),
+                      dists = intersect(names(DISC_DISTS), names(FIND_PARAMETER)))
     output$about <- renderUI(dist_about_tag(DISC_DISTS[[input$dist]]))
     output$query_help <- renderUI({
       req(input$query, input$dist)
@@ -196,6 +200,7 @@ mod_cont_ui <- function(id) {
       selectInput(ns("dist"), "Distribution", choices, selected = "normal"),
       uiOutput(ns("about")),
       uiOutput(ns("params")),
+      find_param_ui(ns("find")),
       selectInput(ns("query"), "Compute", CONT_QUERIES),
       conditionalPanel(cond_js(ns, "query", c("le", "gt")), num_input(ns("x"), "x", "1.5")),
       conditionalPanel(cond_js(ns, "query", "between"), interval_row_ui(ns, "-1", "1", "lt", "lt")),
@@ -213,6 +218,9 @@ mod_cont_ui <- function(id) {
 mod_cont_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     output$params <- renderUI(dist_param_inputs(session$ns, CONT_DISTS[[input$dist]]))
+    find_param_server("find", dist = reactive(req(input$dist)), raw = reactive(read_dist_params(input, CONT_DISTS[[input$dist]])),
+                      set = function(par, text) updateTextInput(session, paste0("par_", par), value = text),
+                      dists = intersect(names(CONT_DISTS), names(FIND_PARAMETER)))
     output$about <- renderUI(dist_about_tag(CONT_DISTS[[input$dist]]))
     output$query_help <- renderUI({
       req(input$query, input$dist)

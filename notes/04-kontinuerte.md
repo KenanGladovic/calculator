@@ -99,6 +99,15 @@ $X \sim \text{Exponential}(\lambda)$, $\lambda > 0$ is a rate:
 
 Relation to Poisson: if the number of arrivals per time unit is Poisson$(\lambda)$, the waiting time between arrivals is Exponential$(\lambda)$.
 
+**Find $\lambda$ from the problem text:**
+
+| The problem says | $\lambda$ |
+|---|---|
+| Average waiting time $w$ | $\frac{1}{w}$ |
+| $A$ events on average in a period $S$ | $\frac{A}{S}$ |
+| $P(X > t) = q$ | $-\frac{\ln(q)}{t}$, from $e^{-\lambda t} = q$ |
+| The median is $m$ | $\frac{\ln(2)}{m}$ |
+
 Pitfall: if it says "mean waiting time 5 minutes", then $\lambda = 1/5$, not 5.
 
 ## Normal distribution {#normal}
@@ -141,6 +150,7 @@ $X \sim \text{Gamma}(\alpha, \lambda)$ with shape $\alpha > 0$ and rate $\lambda
 The gamma function: $\Gamma(\alpha) = \int_0^\infty x^{\alpha-1}e^{-x}\,dx$, with $\Gamma(n) = (n-1)!$, $\Gamma(\alpha + 1) = \alpha\Gamma(\alpha)$ and $\Gamma(\tfrac12) = \sqrt{\pi}$.
 
 - $\text{Gamma}(1, \lambda) = \text{Exponential}(\lambda)$
+- Find $\lambda$: the average waiting time $w$ for event number $\alpha$ gives $\lambda = \frac{\alpha}{w}$. The average time $w$ between events gives $\lambda = \frac{1}{w}$.
 - The sum of $n$ independent Exponential$(\lambda)$ is Gamma$(n, \lambda)$ (Erlang). The waiting time until the $n$th arrival in a Poisson process.
 - Integer $\alpha = n$: $P(X > x) = \sum_{k=0}^{n-1} e^{-\lambda x}\frac{(\lambda x)^k}{k!}$
 
