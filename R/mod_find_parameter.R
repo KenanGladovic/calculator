@@ -61,11 +61,10 @@ find_param_server <- function(id, dist, raw, set, dists = names(FIND_PARAMETER))
       tryCatch(find_from_raw(d, w, lapply(setNames(keys, keys), val), raw(), val("unit")), find_error = identity)
     })
     ok <- reactive({ r <- found(); !is.null(r) && !inherits(r, "find_error") })
-    err_tag <- function(msg) tags$p(class = "find-error", role = "alert", tags$strong("Check input: "), msg)
     output$ready <- reactive(ok())
     output$result <- renderUI({
       r <- found()
-      if (ok()) find_lines_tag(r) else if (inherits(r, "find_error") && !nzchar(r$field)) err_tag(conditionMessage(r))
+      if (ok()) find_lines_tag(r) else if (inherits(r, "find_error") && !nzchar(r$field)) field_error_tag(conditionMessage(r))
     })
     # Er feltet på siden og boksen ens? Regnes hver gang, så "Not used yet" kommer af sig selv, når et af dem ændres
     output$status <- renderUI({
@@ -91,7 +90,7 @@ find_param_server <- function(id, dist, raw, set, dists = names(FIND_PARAMETER))
         output[[paste0("err_", fid)]] <- renderUI({
           r <- found()
           if (inherits(r, "find_error") && identical(r$field, f) && identical(d, dist()) && identical(w, input[[paste0("way_", d)]])) {
-            err_tag(conditionMessage(r))
+            field_error_tag(conditionMessage(r))
           }
         })
       }))

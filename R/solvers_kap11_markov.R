@@ -8,7 +8,9 @@
 #             "X1 = 4, X2 = 4 | X0 = 3" eller "X0 = 1 | X2 = 2" (Bayes, kræver startfordeling)
 #   "dist":   fordelingen af X_n ud fra startfordelingen, π(n) = π(0) Pⁿ
 #   "cdist":  fordelingen af X_0 givet en senere tilstand, fx "X2 = 2"
-#   "mean":   E[X_n] (tilstandene skal være tal), evt. givet X_0 = i
+#   "mean":   E[X_n], evt. givet X_0 = i, eller E[v(X_n)] med en værdi pr. tilstand (c = "1: 100, 4: 400")
+#   "endval", "certain", "longavg": forventet værdi hvor kæden ender, sikker absorption og langsigtet gennemsnit
+#             (R/solvers_kap11_vaerdi.R). c er værdierne pr. tilstand
 #   "ret":    middelventetid tilbage til en tilstand (mean return time)
 #   "hit":    middelventetid fra i til j (mean hitting time)
 #   "absorb": sandsynligheden for at nå en tilstand (absorptionssandsynlighed) fra i
@@ -22,11 +24,16 @@ MARKOV_QUESTIONS <- list(
   prob   = list(label = "Probability, e.g. P(X2 = 3 | X0 = 1)", a = c("P(", "e.g. X2 = 3 | X0 = 1")),
   dist   = list(label = "Distribution of Xₙ (from the initial distribution)", a = c("n =", "e.g. 3")),
   cdist  = list(label = "Distribution of X₀ given a later state", a = c("given", "e.g. X2 = 2")),
-  mean   = list(label = "Expected value E[Xₙ]", a = c("n =", "e.g. 3"), b = c("given X0 =", "empty: the initial distribution")),
+  mean   = list(label = "Expected value E[Xₙ]", a = c("n =", "e.g. 3"), b = c("given X0 =", "empty: the initial distribution"),
+                c = c("values", "empty: the numbers of the states")),
+  endval = list(label = "Expected value where the chain ends (absorption)", a = c("from", "empty: the start"),
+                c = c("values", "e.g. 1: 100, 4: 400")),
+  longavg = list(label = "Long-run average value", c = c("values", "empty: the numbers of the states")),
   ret    = list(label = "Mean return time to a state", a = c("state", "e.g. 2")),
   hit    = list(label = "Mean hitting time from i to j", a = c("from", "e.g. 3"), b = c("to", "e.g. 2")),
   absorb = list(label = "Probability of reaching a state (absorption)", a = c("state", "e.g. 1"), b = c("from", "e.g. 3")),
-  tabs   = list(label = "Expected time to absorption", a = c("from", "e.g. 2")),
+  certain = list(label = "Is the chain absorbed with certainty?", a = c("from", "empty: the start")),
+  tabs   = list(label = "Expected time to absorption (number of steps, not a value)", a = c("from", "e.g. 2")),
   power  = list(label = "The chain Yₙ = X_{kn} (the matrix Pᵏ)", a = c("k =", "e.g. 2")),
   long   = list(label = "Long-run probability of state j (after a long time)", a = c("state(s):", "e.g. 2 or 1, 3"))
 )
@@ -942,8 +949,24 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fract
   # Svarene, trinnene og koden indtil nu er kædens egenskaber. Spørgsmålene flyttes foran dem til sidst
   n_chain_steps <- length(steps); n_chain_ans <- length(answers); n_chain_code <- length(code)
 
-  for (qq in questions) {
+  # Fejl ved ét felt i et spørgsmål (question_stop): siden viser dem ved feltet, og de andre spørgsmål regnes stadig
+  q_errors <- list(); absorb_seen <- integer()
+  q_fail <- function(k, e) {
+    q_errors[[length(q_errors) + 1]] <<- list(q = k, row = questions[[k]]$row, field = e$field, message = conditionMessage(e))
+    steps <<- c(steps, list(step(sprintf("Check input in question %d: %s", k, conditionMessage(e)))))
+  }
+  for (q_nr in seq_along(questions)) {
+    qq <- questions[[q_nr]]
     a <- trimws(norm_math(qq$a %||% "")); b <- trimws(norm_math(qq$b %||% ""))
+    if (qq$type %in% names(MARKOV_VALUE_FUNS)) {
+      cx <- list(P = P, states = states, st = st, cls = cls_members, pi = pi, pi0 = pi0, t0 = t0, idx = idx, set_tex = set_tex,
+                 start_code = start_code, pi_name = pi_name, absorb_seen = absorb_seen)
+      q <- tryCatch(MARKOV_VALUE_FUNS[[qq$type]](cx, qq), question_error = function(e) e)
+      if (inherits(q, "question_error")) { q_fail(q_nr, q); next }
+      if (!is.null(sym)) q$steps[[1]]$text <- sprintf("With \\(%s = %s\\): %s", sym$par, val_tex(sym$value), q$steps[[1]]$text)
+      answers <- c(answers, q$answers); steps <- c(steps, q$steps); code <- c(code, q$code)
+      next
+    }
     if (!nzchar(a)) next
     if (qq$type == "prob") {
       a <- sub("^P\\s*\\(", "", sub("\\)\\s*$", "", a))
@@ -1082,27 +1105,36 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fract
       code <- c(code, start_code(), sprintf("P%d <- %s", n, pn_code(n, r)),
                 sprintf("%s * P%d[, %d] / sum(%s * P%d[, %d])   # P(X%d = i | X%d = %s)", pi_name, n, js[1], pi_name, n, js[1], t0, B[[1]]$t, states[js[1]]))
     } else if (qq$type == "mean") {
-      if (!numeric_states) stop("E[Xₙ] requires the states to be numbers.", call. = FALSE)
-      n <- parse_int(a, "n", 0); sv <- as.numeric(states)
+      has_v <- nzchar(trimws(qq[["c"]] %||% ""))
+      if (!numeric_states && !has_v) stop("E[Xₙ] requires the states to be numbers. Otherwise write a value for each state, e.g. A: 100, B: 400.", call. = FALSE)
+      n <- parse_int(a, "n", 0)
+      pin <- if (nzchar(b)) as.numeric(mat_pow(P, n)[idx(b, "The initial state"), ]) else pi_at(n)
+      sv <- tryCatch(markov_values(qq[["c"]], states, pin > 1e-14), question_error = function(e) e)
+      if (inherits(sv, "question_error")) { q_fail(q_nr, sv); next }
+      xn <- sprintf(if (has_v) "v(X_{%d})" else "X_{%d}", n)
       if (nzchar(b)) {
-        i <- idx(b, "The initial state"); pin <- as.numeric(mat_pow(P, n)[i, ]); lhs <- sprintf("E[X_{%d} \\mid X_0 = %s]", n, states[i])
+        i <- idx(b, "The initial state"); lhs <- sprintf("E[%s \\mid X_0 = %s]", xn, states[i])
         dist_step <- step(sprintf("The distribution of \\(X_{%d}\\) %s: row %s of \\(%s\\).", n, ref("mk_fordeling"), states[i], pn_tex(n)),
                           sprintf("%s = %s, \\qquad P(X_{%d} = j) = %s", pn_tex(n), mat_tex(mat_pow(P, n)), n, vec_tex(pin)))
         dist_code <- sprintf("c(%s) %%*%% %s", paste(as.numeric(seq_len(r) == i), collapse = ", "), pn_code(max(n, 1), r, TRUE))
       } else {
-        pin <- pi_at(n); lhs <- sprintf("E[X_{%d}]", n)
+        lhs <- sprintf("E[%s]", xn)
         dist_step <- step(sprintf("The distribution of \\(X_{%d}\\) %s: the distribution at time %d times \\(P^{%d}\\).", n, ref("mk_fordeling"), t0, n - t0),
                           pi_at_tex(n))
         dist_code <- pi_code(n)
         code <- c(code, start_code())
       }
-      val <- sum(sv * pin)
+      val <- sum((sv * pin)[pin > 1e-14])
+      # Er kæden stadig i en transient tilstand med positiv sandsynlighed, er E[X_n] ikke værdien, hvor den ender
+      not_done <- length(st$absorbing) > 0 && any(pin[!st$recurrent] > 1e-14)
       steps <- c(steps, list(dist_step,
-        step(sprintf("The expected value %s: multiply each state by its probability.", ref("forventning")),
-             sprintf("%s = \\sum_j j \\cdot P(X_{%d} = j) = %s = %s", lhs, n,
+        step(sprintf("The expected value %s: multiply %s by its probability.%s", ref("forventning"),
+                     if (has_v) "the value \\(v(j)\\) of each state" else "each state",
+                     if (not_done) sprintf(" This is the expected value at time %d, not where the chain ends.", n) else ""),
+             sprintf(if (has_v) "%s = \\sum_j v(j) \\cdot P(X_{%d} = j) = %s = %s" else "%s = \\sum_j j \\cdot P(X_{%d} = j) = %s = %s", lhs, n,
                      paste(vapply(which(pin > 1e-14), function(j) sprintf("%s \\cdot %s", fmtp(sv[j]), mk_tex(pin[j])), ""), collapse = " + "), mk_tex(val)))))
       answers <- c(answers, list(answer(lhs, val, exact = FALSE, exact_tex = mk_exact(val))))
-      code <- c(code, sprintf("sum(c(%s) * (%s))   # %s", paste(states, collapse = ", "), dist_code, gsub("\\\\mid", "|", lhs)))
+      code <- c(code, sprintf("sum(c(%s) * (%s))   # %s", paste(if (has_v) vapply(ifelse(is.na(sv), 0, sv), mk_code, "") else states, collapse = ", "), dist_code, gsub("\\\\mid", "|", lhs)))
     } else if (qq$type == "ret" && !is.null(pi) && irreducible) {
       # Pensum (11.2.6): r_l = 1/pi_l i en endelig irreducibel kæde. Førstetrinsanalysen (11.2.5) er ikke pensum
       l <- idx(a, "The state")
@@ -1170,6 +1202,7 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fract
                 if (qq$type == "ret") sprintf("1 + sum(P[%d, -%d] * t)   # r_%s", l, l, states[l]))
     } else if (qq$type == "absorb") {
       l <- idx(a, "The state"); from <- if (nzchar(b)) idx(b, "From") else NA
+      absorb_seen <- c(absorb_seen, l)
       target <- seq_len(r) == l
       H <- markov_hitting(P, target, st$reach)
       unknown <- which(H$can)
@@ -1284,6 +1317,7 @@ solve_markov <- function(P, states = NULL, pi0 = NULL, questions = list(), fract
     },
     plot_caption = "<b>The state transition diagram.</b> An arrow \\(i \\to j\\) with the number \\(p_{ij}\\) for each transition that can happen. Recurrent states are dark, transient ones are light.")
   res$main <- 0
+  res$q_errors <- q_errors
   res$extra <- extra
   res$table_caption <- "The transition matrix P: the row is the state the chain is in, the column the state it goes to. Each row sums to 1."
   res$plot_height <- 360

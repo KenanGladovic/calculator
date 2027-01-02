@@ -101,9 +101,10 @@ dynamic_rows <- function(input, session, container, add, row_prefix, rm_prefix, 
 # Spørgsmål som rækker ----------------------------------------------------------------
 # Brugeren tilføjer kun de spørgsmål, opgaven stiller ("+ Add question"), og fjerner
 # dem med ×. types er en navngiven liste: værdi -> list(label, a = c(forled, eksempel),
-# b = c(forled, eksempel) eller NULL). Forled og eksempel skifter med typen (www/app.js).
+# b og c = c(forled, eksempel) eller NULL). c er et tredje felt (fx værdier pr. tilstand på Markovkæder). Forled og eksempel skifter med typen (www/app.js).
 # En type uden a (fx "Coefficient of determination r²") har ingen felter: rækken er kun valget.
 q_row <- function(ns, i, types, type = names(types)[1], a = "", b = "") {
+  has_c <- any(vapply(types, function(t) !is.null(t[["c"]]), TRUE))
   sel <- ns(paste0("qtype", i))
   # Forled og eksempel for et felt, tomme når typen ikke bruger feltet
   pre_ph <- function(f) if (is.null(f)) c("", "") else f
@@ -111,7 +112,8 @@ q_row <- function(ns, i, types, type = names(types)[1], a = "", b = "") {
     t <- types[[k]]
     tags$option(value = k, selected = if (k == type) NA,
                 `data-pa` = pre_ph(t$a)[1], `data-pha` = pre_ph(t$a)[2],
-                `data-pb` = pre_ph(t$b)[1], `data-phb` = pre_ph(t$b)[2], t$label)
+                `data-pb` = pre_ph(t$b)[1], `data-phb` = pre_ph(t$b)[2],
+                `data-pc` = if (has_c) pre_ph(t[["c"]])[1], `data-phc` = if (has_c) pre_ph(t[["c"]])[2], t$label)
   }
   # Typer med group samles i grupper i listen (optgroup), i den rækkefølge grupperne først optræder
   grp <- vapply(types, function(t) t[["group"]] %||% "", "")
@@ -130,7 +132,10 @@ q_row <- function(ns, i, types, type = names(types)[1], a = "", b = "") {
       tags$button(id = ns(paste0("qrm", i)), type = "button", class = "btn action-button fact-rm",
                   `aria-label` = sprintf("Remove question %d", i), title = "Remove", "×")),
     field("a", pre_ph(t0$a)[1], pre_ph(t0$a)[2], a, hidden = is.null(t0$a)),
-    field("b", pre_ph(t0$b)[1], pre_ph(t0$b)[2], b, hidden = is.null(t0$b)))
+    field("b", pre_ph(t0$b)[1], pre_ph(t0$b)[2], b, hidden = is.null(t0$b)),
+    # Et tredje felt og fejlen ved rækkens felter (question_errors) kun på sider, der bruger dem
+    if (has_c) field("c", pre_ph(t0[["c"]])[1], pre_ph(t0[["c"]])[2], "", hidden = is.null(t0[["c"]])),
+    if (has_c) uiOutput(ns(paste0("qerr", i))))
 }
 
 question_rows_ui <- function(ns, types, defaults = list(), hint = NULL) {
@@ -148,10 +153,32 @@ question_rows_server <- function(input, session, types, n_default = 0) {
                        function(i) q_row(session$ns, i, types), n_default)
   reactive(lapply(rows(), function(i) {
     type <- input[[paste0("qtype", i)]] %||% names(types)[1]
-    list(type = type, a = if (is.null(types[[type]]$a)) "" else input[[paste0("qa", i)]] %||% "",
-         b = if (is.null(types[[type]]$b)) "" else input[[paste0("qb", i)]] %||% "")
+    q <- list(type = type, a = if (is.null(types[[type]]$a)) "" else input[[paste0("qa", i)]] %||% "",
+              b = if (is.null(types[[type]]$b)) "" else input[[paste0("qb", i)]] %||% "")
+    if (any(vapply(types, function(t) !is.null(t[["c"]]), TRUE))) {
+      q$row <- i
+      if (!is.null(types[[type]][["c"]])) q[["c"]] <- input[[paste0("qc", i)]] %||% ""
+    }
+    q
   }))
 }
+
+# Fejlen ved et spørgsmåls felter: res$q_errors er list(row, field, message) fra solveren
+question_errors <- function(output, qs, res) {
+  made <- integer()
+  observe(for (i in setdiff(vapply(qs(), `[[`, 0, "row"), made)) local({
+    row <- i
+    made <<- c(made, row)
+    output[[paste0("qerr", row)]] <- renderUI({
+      r <- res()
+      e <- if (!inherits(r, "calc_error")) Filter(function(x) identical(as.numeric(x$row), as.numeric(row)), r$q_errors)
+      if (length(e)) field_error_tag(e[[1]]$message)
+    })
+  }))
+}
+
+# En kort fejl lige under et felt
+field_error_tag <- function(msg) tags$p(class = "field-error", role = "alert", tags$strong("Check input: "), msg)
 
 # Kort påmindelse. Alle inputregler står samlet på startsiden.
 input_hint <- tags$p(class = "input-hint", "Fractions and expressions work, e.g. 1/3. All input rules are under Start.")

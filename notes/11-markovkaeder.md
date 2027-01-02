@@ -190,6 +190,24 @@ The number 1 is the step just taken. If the chain can avoid $l$ forever, $t_i = 
 
 **Expected time to absorption** is the same with $t_i = 0$ for all absorbing (recurrent) states.
 
+**Is the chain absorbed with certainty?** A finite chain leaves the transient states with probability 1. If every closed class it can reach is a single absorbing state, it ends in one of them with probability 1, and the absorption probabilities sum to 1.
+
+**Expected value where the chain ends.** When absorption is certain and ending in state $l$ has the value $v_l$:
+
+$$E[\text{value}] = \sum_{l} v_l \, a_{i \to l}.$$
+
+Example (Vinter 2023/24, Opgave 9): $a_{2 \to 1} = \frac{10}{19}$ and $a_{2 \to 4} = \frac{9}{19}$ give $1 \cdot \frac{10}{19} + 4 \cdot \frac{9}{19} = \frac{46}{19} \approx 2.42$.
+
+Three expected values that are easy to mix up:
+
+| The problem asks for | Formula |
+|---|---|
+| The value at time $n$ | $E[v(X_n)] = \sum_j v_j P(X_n = j)$ |
+| The value where the chain ends | $\sum_l v_l \, a_{i \to l}$ |
+| The average value in the long run | $\sum_j \pi_j v_j$ (the stationary distribution must be unique) |
+
+Expected time to absorption is a number of steps, not a value.
+
 **Mean return time** to $l$ ([IPSR] 11.2.6): in a finite irreducible chain
 
 $$r_l = \frac{1}{\pi_l}.$$

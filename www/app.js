@@ -115,6 +115,12 @@
     fb.hidden = !o.dataset.pb;
     fb.querySelector(".q-pre").textContent = o.dataset.pb;
     fb.querySelector("input").placeholder = o.dataset.phb;
+    var fc = row.querySelector('[data-field="c"]');
+    if (fc) {
+      fc.hidden = !o.dataset.pc;
+      fc.querySelector(".q-pre").textContent = o.dataset.pc;
+      fc.querySelector("input").placeholder = o.dataset.phc;
+    }
   }
   $(document).on("change", ".q-type", function () { updateQRow(this); });
 
@@ -301,6 +307,8 @@
         var b = row.querySelector('[data-field="b"] input');
         if (a && it.a !== "") setField(a.id, it.a);
         if (b && it.b !== "") setField(b.id, it.b);
+        var c = row.querySelector('[data-field="c"] input');
+        if (c && it.c) setField(c.id, it.c);
         await sleep(150);
       }
     }

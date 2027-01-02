@@ -210,6 +210,12 @@ PARTS <- list(
         qt("Expected number of steps from state 3 to state 2 (mean hitting time)", "Mean hitting time from i to j"),
         qt("The probability of being absorbed in state 1", "absorption"),
         qt("Expected time to absorption", "Expected time to absorption"),
+        qt("Expected selling price: the expected value where the chain ends", "Expected value where the chain ends",
+           keys = "expected selling price where the chain ends absorbed forventet salgspris gevinst"),
+        qt("Is the chain absorbed with probability 1?", "Is the chain absorbed with certainty?",
+           keys = "solgt med sandsynlighed 1 absorption sold for certain"),
+        qt("Average value in the long run, e.g. the average cost per day", "Long-run average value",
+           keys = "average value in the long run langsigtet gennemsnit"),
         qt("The transition matrix of Yₙ = X₂ₙ", "The chain Yₙ"),
         qt("State transition diagram: write the arrows, and get the matrix and the diagram", "arrows")))))
   ))

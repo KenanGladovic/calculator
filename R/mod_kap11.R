@@ -34,5 +34,6 @@ mod_markov_server <- function(id) {
                    sym = markov_sym(m$cells, cs))
     })) |> debounce(400)
     bind_result(output, res)
+    question_errors(output, qs, res)
   })
 }

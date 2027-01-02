@@ -12,7 +12,8 @@
 #   fane   underfane på siden (fx "minn" under Hurtige opslag)
 # Feltnavnene på siden hentes automatisk fra sidens UI, så de altid passer.
 
-ex_q <- function(type, a = "", b = "") list(type = type, a = a, b = b)
+# c: tredje felt, værdier pr. tilstand (kun Markovkæder)
+ex_q <- function(type, a = "", b = "", c = "") base::c(list(type = type, a = a, b = b), if (nzchar(c)) list(c = c))
 # Det første argument hedder .side, så et felt med et kort navn (fx s) ikke forveksles med det ved R's delvise matchning
 # indsat: værktøjet regner med et tal i stedet for et bogstav fra opgaven (fx θ = 2). Teksten vises i en boks, og
 # felterne i eksempel (deres id'er) markeres "eksempelværdi, ikke fra opgaven" i tabellen
@@ -487,10 +488,10 @@ EKSAMEN_VEJLEDNING <- list(
              spm = list(ex_q("pred", "8")), tip = "The growth per year is the slope \\(\\hat\\beta_1\\).")),
     `9` = ex_opg("Markov chain: stock with stop loss and profit",
       ex_del("markov", P = "1 0 0 0\n0.4 0 0.6 0\n0 0.4 0 0.6\n0 0 0 1", start = "X0 = 2",
-             spm = list(ex_q("prob", "X5 = 3"), ex_q("prob", "X4 > 1, X4 < 4"), ex_q("absorb", "4", "2"), ex_q("absorb", "1", "2"),
-                        ex_q("tabs", "2")),
-             tip = "\"Not sold on day 4\" is \\(1 < X_4 < 4\\). The expected selling price is \\(1 \\cdot a_{2 \\to 1} + 4 \\cdot a_{2 \\to 4}\\).",
-             svar = "\\(a_{2 \\to 4} = 9/19\\), expected selling price \\(46/19\\) (hundred kroner)")),
+             spm = list(ex_q("prob", "X5 = 3"), ex_q("prob", "X4 > 1, X4 < 4"), ex_q("certain", "2"), ex_q("absorb", "4", "2"),
+                        ex_q("endval", "2")),
+             tip = "\"Not sold on day 4\" is \\(1 < X_4 < 4\\). The selling price is the state where the chain ends (1 or 4), so use Expected value where the chain ends. The values are empty, because the price in hundred kroner is the number of the state. With 1: 100, 4: 400 the answer is in kroner.",
+             svar = "The share is sold with probability 1, \\(a_{2 \\to 4} = 9/19\\), expected selling price \\(46/19\\) (hundred kroner)")),
     `10` = ex_opg("Cov(2X − Y, (X − Y)²) for exponentials", graense = "The page cannot compute with λ as a letter and therefore computes with λ = 1. The answer for a general λ is found by dividing by \\(\\lambda^3\\) (reason in the tip).",
       ex_del("cov", U = "2*x - y", V = "(x - y)^2", mode = "fordelinger", `X-dist` = "exponential", `X-par_lambda` = "1",
              indsat = "The problem holds for a general λ > 0. The tool computes with \\(\\lambda = 1\\), so the covariance 2 only holds for \\(\\lambda = 1\\). For a general λ, divide by \\(\\lambda^3\\): the answer is \\(2/\\lambda^3\\).", eksempel = c("X-par_lambda", "Y-par_lambda"),

@@ -123,7 +123,7 @@ ex_fill_spec <- function(d) {
   # En side med spørgsmålsrækker får altid rækkerne med (evt. ingen), så gamle spørgsmål fjernes
   if (length(d$spm) || !is.null(EX_QUESTIONS(page))) {
     rows <- list(container = paste0(page, "-questions"), add = paste0(page, "-qadd"), row = ".q-row",
-                 items = lapply(d$spm, function(q) list(type = q$type, a = q$a %||% "", b = q$b %||% "")))
+                 items = lapply(d$spm, function(q) c(list(type = q$type, a = q$a %||% "", b = q$b %||% ""), if (!is.null(q[["c"]])) list(c = q[["c"]]))))
   } else if (length(d$fakta)) {
     rows <- list(container = paste0(page, "-facts"), add = paste0(page, "-add"), row = ".fact-row",
                  items = lapply(d$fakta, function(q) list(type = q$type, a = q$a %||% "", b = "")))
@@ -144,7 +144,8 @@ ex_del_ui <- function(d, k, n_dele) {
   qrows <- lapply(d$spm, function(q) {
     t <- qt_types[[q$type]]
     parts <- c(if (!is.null(t$a) && nzchar(q$a %||% "")) sprintf("%s %s", t$a[1], q$a),
-               if (!is.null(t$b) && nzchar(q$b %||% "")) sprintf("%s %s", t$b[1], q$b))
+               if (!is.null(t$b) && nzchar(q$b %||% "")) sprintf("%s %s", t$b[1], q$b),
+               if (!is.null(t[["c"]]) && nzchar(q[["c"]] %||% "")) sprintf("%s %s", t[["c"]][1], q[["c"]]))
     tags$li(tags$strong(t$label %||% q$type), if (length(parts)) tagList(": ", lapply(parts, function(p) tags$code(p))))
   })
   frows <- lapply(d$fakta, function(q) {
