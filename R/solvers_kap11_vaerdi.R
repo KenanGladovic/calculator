@@ -79,8 +79,7 @@ markov_from <- function(cx, txt) {
 markov_q_certain <- function(cx, q) {
   f <- markov_from(cx, q$a); E <- markov_ends(cx, f$set)
   lab <- if (f$each && length(f$set) == 1) sprintf("\\text{Absorbed with certainty from } %s", cx$states[f$set]) else "\\text{Absorbed with certainty}"
-  s <- E$step; s$text <- paste("Is the chain absorbed with certainty?", s$text)
-  list(answers = list(answer(lab, if (E$ok) "\\text{yes, with probability } 1" else "\\text{no}", rel = ":")), steps = list(s),
+  list(answers = list(answer(lab, if (E$ok) "\\text{yes, with probability } 1" else "\\text{no}", rel = ":")), steps = list(E$step),
        code = c("# Absorbing states have p_ii = 1", "which(diag(P) == 1)",
                 sprintf("round(%s, 6)   # after many steps only the columns of the states where the chain can end are not 0", pn_code(1000, length(cx$states)))))
 }
@@ -105,8 +104,11 @@ markov_q_endval <- function(cx, q) {
   for (k in if (length(tr)) seq_along(ab)) {
     l <- ab[k]
     sol <- paste(vapply(tr, function(i) sprintf("a_{%s \\to %s} = %s", s[i], s[l], mk_exact_tex(A[i, k])), ""), collapse = ", \\quad ")
-    if (l %in% cx$absorb_seen) {
-      steps <- c(steps, list(step(sprintf("The probability of ending in state %s is already computed in the question about reaching state %s:", s[l], s[l]), sol)))
+    seen <- cx$absorb_seen[[as.character(l)]]
+    if (!is.null(seen) && all(tr %in% seen$rows)) {
+      st1 <- step(sprintf("See Q%d for the system of equations. The probability of ending in state %s is:", seen$nr, s[l]), sol)
+      st1$see <- seen$key
+      steps <- c(steps, list(st1))
       next
     }
     eq <- vapply(tr, function(i) {
@@ -148,7 +150,7 @@ markov_q_endval <- function(cx, q) {
     code <- c(code, if (is.na(i)) c(cx$start_code(), if (n_tr) sprintf("a <- %s[u] %%*%% A + %s[ab]", cx$pi_name, cx$pi_name) else sprintf("a <- %s[ab]", cx$pi_name))
               else if (i %in% tr) sprintf("a <- A[%d, ]   # from state %s", match(i, tr), s[i]) else sprintf("a <- %s", vec(as.integer(ab == i))), "sum(a * v)")
   }
-  list(answers = answers, steps = steps, code = code)
+  list(answers = answers, steps = steps, code = code, absorb = if (length(tr)) lapply(ab, function(l) list(state = l, rows = tr)))
 }
 
 # "Long-run average value": Σ π_j v_j, kun når den stationære fordeling er entydig
@@ -161,10 +163,8 @@ markov_q_longavg <- function(cx, q) {
   s <- cx$states; p <- cx$pi; v <- markov_values(q[["c"]], s, p > 1e-14)
   val <- sum((p * v)[p > 1e-14])
   list(answers = list(answer(lab, val, exact = FALSE, exact_tex = mk_exact(val))),
-       steps = list(step(sprintf("Long-run average value: the stationary distribution \\(\\pi\\) is unique (found below), and in the long run the chain spends the share \\(\\pi_j\\) of the time in state \\(j\\) %s. Multiply each value by the share:", book_ref("mk_graense")),
+       steps = list(step(sprintf("Long-run average value: the stationary distribution \\(\\pi\\) is unique (found under About the chain), and in the long run the chain spends the share \\(\\pi_j\\) of the time in state \\(j\\) %s. Multiply each value by the share:", book_ref("mk_graense")),
                          sprintf("\\sum_j \\pi_j v_j = %s = %s", value_sum_tex(v, p), mk_exact_tex(val)))),
        code = c(markov_stationary_code(cx$P, unique = TRUE, irreducible = FALSE)[1:4],
                 sprintf("v <- c(%s)   # the value of each state", paste(vapply(ifelse(is.na(v), 0, v), mk_code, ""), collapse = ", ")), "sum(pi * v)   # the long-run average value"))
 }
-
-MARKOV_VALUE_FUNS <- list(endval = markov_q_endval, certain = markov_q_certain, longavg = markov_q_longavg)

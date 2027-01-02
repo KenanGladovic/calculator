@@ -187,8 +187,8 @@ test_that("kap. 11: indlæsning af matrix og pile, og fejl på dansk", {
   expect_equal(as.numeric(parse_markov_start("1/2, 1/2, 0", c("1", "2", "3"))), c(0.5, 0.5, 0))
   expect_error(solve_markov(M(0.5, 0.4,  0.5, 0.5)), "sums to 0.9")
   expect_error(parse_markov("0.5 0.5\n1"), "square")
-  expect_error(solve_markov(M(0, 1,  1, 0), questions = list(mq("prob", "X2 = 1"))), "initial distribution")
-  expect_error(solve_markov(M(0, 1,  1, 0), questions = list(mq("prob", "X2 = 7 | X0 = 1"))), "is not a state")
+  expect_match(q_err(solve_markov(M(0, 1,  1, 0), questions = list(mq("prob", "X2 = 1")))), "initial distribution")
+  expect_match(q_err(solve_markov(M(0, 1,  1, 0), questions = list(mq("prob", "X2 = 7 | X0 = 1")))), "is not a state")
 })
 
 test_that("Sætning E og F fra Ugeseddel 13 nævnes i mellemregningerne", {
@@ -265,5 +265,5 @@ test_that("startfordeling til tid 1: fordelingen af X3, middelværdi og fejl fø
   # π⁽³⁾ = π⁽¹⁾P², og startfordelingen er tastet som brøker, så svaret står som brøker (13/32 = 0.40625)
   expect_match(ans(r, "\\pi^{(3)}"), "\\frac{13}{32}", fixed = TRUE)
   expect_equal(ans(r, "E[X_{3}]"), sum(1:3 * as.numeric(c(1/2, 1/4, 1/4) %*% P %*% P)))
-  expect_error(solve_markov(P, c("1", "2", "3"), s, list(mq("prob", "X0 = 1"))), "time 1")
+  expect_match(q_err(solve_markov(P, c("1", "2", "3"), s, list(mq("prob", "X0 = 1")))), "time 1")
 })

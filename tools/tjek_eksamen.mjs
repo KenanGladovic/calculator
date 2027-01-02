@@ -79,7 +79,7 @@ for (const [termin, saet] of sets) {
         const pane = document.querySelector('.tab-pane.active[data-value="${page}"]');
         if (!pane) return { err: "siden blev ikke åbnet" };
         const vis = el => el.offsetParent !== null;
-        const err = Array.from(pane.querySelectorAll('.result-error, .shiny-output-error')).filter(vis).map(e => e.textContent.trim().slice(0, 200));
+        const err = Array.from(pane.querySelectorAll('.result-error, .shiny-output-error, .result .field-error')).filter(vis).map(e => e.textContent.trim().slice(0, 200));
         const res = Array.from(pane.querySelectorAll('.result')).filter(vis).length;
         const ans = Array.from(pane.querySelectorAll('.answer')).filter(vis).map(e => {
           const tex = Array.from(e.querySelectorAll("annotation")).map(a => a.textContent).join(" ");

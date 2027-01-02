@@ -17,8 +17,10 @@ mod_markov_ui <- function(id) {
                "Start is either a state or the initial distribution with one probability per state. At another time: X1: 1/2, 1/4, ? (? is 1 minus the others).")),
       input_section("Questions",
         question_rows_ui(ns, MARKOV_QUESTIONS, defaults = list(list(type = "prob", a = "X2 = 2 | X0 = 1")),
-          hint = "The answers to your questions come first. Classes, period, stationary distribution and limiting distribution are always given after them.")),
+          hint = "The answers to your questions come first. Classes, period, stationary distribution and limiting distribution are always under About the chain.",
+          fold = TRUE)),
       input_hint),
+    plot = FALSE,
     note_ids = c("mk-matrix", "saetning-e", "mk-nstep", "mk-klasser", "saetning-f", "mk-stationaer", "mk-graense-findes", "mk-absorption"),
     intro = "For problems on a Markov chain with transition matrix \\(P\\) or a state transition diagram: \\(P(X_2 = 3 \\mid X_0 = 1)\\), classes, period, stationary distribution, limiting distribution, mean return and hitting times and absorption. The systems of equations are set up before the solution."
   )
@@ -26,7 +28,7 @@ mod_markov_ui <- function(id) {
 
 mod_markov_server <- function(id) {
   moduleServer(id, function(input, output, session) {
-    qs <- question_rows_server(input, session, MARKOV_QUESTIONS, n_default = 1)
+    qs <- question_rows_server(input, session, MARKOV_QUESTIONS, n_default = 1, fold = TRUE)
     res <- reactive(safe_solve({
       cs <- parse_consts(input$consts)
       m <- parse_markov(input$P, input$states, cs)

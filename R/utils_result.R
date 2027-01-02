@@ -43,7 +43,8 @@ new_result <- function(answers, steps, code = NULL, table = NULL,
 
 # Visning ------------------------------------------------------------------------
 
-answer_tag <- function(a, main = FALSE) {
+# Svaret som TeX: label, tegn og værdi, som brøk ≈ decimaltal når det er muligt
+answer_tex <- function(a) {
   v <- a$value
   rhs <- if (is.numeric(v) && !is.null(a$exact_tex)) {
     if (identical(a$exact_tex, fmt(v))) a$exact_tex else paste(a$exact_tex, "\\approx", fmt(v))
@@ -52,8 +53,10 @@ answer_tag <- function(a, main = FALSE) {
     rel <- if (isTRUE(all.equal(signif(v, DIGITS), v, tolerance = 1e-14))) "=" else "\\approx"
     if (is.null(fr)) fmt(v) else paste(fr, rel, fmt(v))
   } else as.character(v)
-  tags$div(class = if (main) "answer answer-main" else "answer",
-           sprintf("\\(%s %s %s\\)", a$label, if (is.null(a$rel)) "=" else a$rel, rhs))
+  paste(a$label, if (is.null(a$rel)) "=" else a$rel, rhs)
+}
+answer_tag <- function(a, main = FALSE) {
+  tags$div(class = if (main) "answer answer-main" else "answer", sprintf("\\(%s\\)", answer_tex(a)))
 }
 
 steps_tag <- function(steps, cls = "steps") {
@@ -61,7 +64,9 @@ steps_tag <- function(steps, cls = "steps") {
     tags$li(
       if (!is.null(s$paper)) paper_tag(s$paper),
       if (!is.null(s$heading)) tags$strong(class = "step-heading", s$heading),
-      if (!is.null(s$text)) tags$span(class = "step-text", s$text),
+      # see: trinnet begynder med "See Q3", som er et link til det afsnit
+      if (!is.null(s$see)) tags$span(class = "step-text", section_link(s$see, sub("^(See Q\\d+).*$", "\\1", s$text)), sub("^See Q\\d+", "", s$text))
+      else if (!is.null(s$text)) tags$span(class = "step-text", s$text),
       if (!is.null(s$tex)) tags$div(class = "step-math", sprintf("\\[%s\\]", s$tex)),
       # figure: lille SVG lavet af solveren (ingen brugertekst), fx arealet under PDF'en på Egen tæthed
       if (!is.null(s$figure)) tags$div(class = "step-figure", HTML(s$figure)),
@@ -208,6 +213,7 @@ render_calc <- function(res) {
   if (inherits(res, "calc_error")) {
     return(tags$div(class = "result-error", tags$strong("Check input:"), res$message))
   }
+  if (!is.null(res$sections)) return(tags$div(class = "result", sections_tag(res$sections, res$notes)))
   tags$div(class = "result",
     tags$div(class = "result-head",
       # Hovedsvaret (res$main, ellers det første) er størst og det eneste dobbeltunderstregede
@@ -224,6 +230,38 @@ render_calc <- function(res) {
     tags$h3(class = "steps-title", "Steps"),
     steps_tag(res$steps)
   )
+}
+
+# Resultatet i afsnit (sections_result i R/utils_afsnit.R): spørgsmålenes svar, ét pr. linje med link til trinnene,
+# svarene om emnet i øvrigt, og trinnene i ét sammenklappeligt afsnit pr. spørgsmål. Hvad der er åbent, styres videre
+# af www/app.js (det sidst ændrede spørgsmål og det, brugeren selv har åbnet), ud fra data-key
+section_link <- function(key, ..., class = NULL) tags$a(class = paste(c("sec-link", class), collapse = " "), href = "#", `data-key` = key, .noWS = "after", ...)
+sections_tag <- function(s, notes = NULL) {
+  few <- length(s$questions) <= 2
+  error_tag <- function(x) tagList(if (x$error) tags$strong("Check input: "), x$message)
+  nr_tag <- function(x) tags$span(class = "q-nr", sprintf("Q%d", x$nr))
+  section <- function(x, last = FALSE) {
+    # Resultatet står også i overskriften, undtagen en hel matrix
+    short <- Filter(function(a) !grepl("matrix}", a$value, fixed = TRUE), x$answers)
+    tags$details(class = "sec", `data-key` = x$key, open = if (few || last || x$error) NA,
+      tags$summary(tags$span(class = "sec-title", if (!is.null(x$nr)) tagList(nr_tag(x), " · "), x$title),
+        if (!is.null(x$nr)) lapply(short, function(a) tags$span(class = "sec-answer", sprintf("\\(%s\\)", answer_tex(a)))),
+        if (x$error) tags$strong(class = "sec-answer", "Check input")),
+      if (!is.null(x$message)) tags$p(class = if (x$error) "field-error" else "sec-message", error_tag(x)),
+      if (length(x$steps)) steps_tag(x$steps))
+  }
+  n <- length(s$questions)
+  tagList(
+    tags$div(class = "result-head",
+      if (n) tags$div(class = "q-answers", lapply(s$questions, function(x) section_link(x$key, class = "q-answer",
+        nr_tag(x), tags$span(class = "q-answer-list", if (is.null(x$message)) lapply(x$answers, answer_tag) else tags$span(error_tag(x)))))),
+      tags$details(class = "sec-about", `data-key` = "about-answers", open = if (!n) NA,
+        tags$summary(s$about$title), tags$div(class = "answers answers-grid", lapply(s$about$answers, answer_tag)))),
+    if (length(notes)) tags$div(class = "calc-notes", lapply(notes, note_tag)),
+    tags$div(class = "sec-bar", tags$h3(class = "steps-title", "Steps"),
+      tags$button(type = "button", class = "btn q-tool sec-all", `data-open` = "1", "Expand all"),
+      tags$button(type = "button", class = "btn q-tool sec-all", `data-open` = "0", "Collapse all")),
+    section(s$first), lapply(seq_len(n), function(i) section(s$questions[[i]], last = i == n)), section(s$about))
 }
 
 # En bemærkning er en tekst, eller list(summary, text) for en sammenklappelig forklaring (fx hvad (n k) betyder)

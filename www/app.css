@@ -147,6 +147,17 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 .q-field[hidden] { display: none; }
 .q-pre { flex: none; width: 64px; font-size: var(--fs-sm); color: var(--muted); text-align: right; }
 .q-field input { flex: 1 1 auto; min-width: 0; }
+/* Spørgsmål som bokse, der kan lukkes (fold = TRUE). × står ved overskriften, og felterne bruger hele bredden */
+.q-fold { flex-direction: row; align-items: flex-start; gap: var(--s2); }
+.q-box { flex: 1 1 auto; min-width: 0; }
+.q-head { cursor: pointer; font-weight: 600; padding: var(--s1) 0; overflow-wrap: anywhere; }
+.q-box:has(.field-error) > .q-head::after { content: " (check input)"; }
+.q-body { display: flex; flex-direction: column; gap: var(--s1); margin-right: -40px; }
+.q-when { font-size: var(--fs-sm); color: var(--muted); margin: 0 0 var(--s1); }
+.q-tools { display: flex; flex-wrap: wrap; gap: 0 var(--s1); }
+.q-tool { padding: var(--s1) var(--s2); border: 0; color: var(--ink); background: transparent; font-size: var(--fs-sm); }
+.q-tools .q-tool:first-child { margin-left: calc(-1 * var(--s2)); }
+.q-tool:hover, .q-tool:focus-visible { background: var(--grid); color: var(--ink); }
 
 /* Simultan tabel: marginalerne (sidste søjle og række) adskilles og står i fed */
 .calc-table.with-margins td:last-child, .calc-table.with-margins th:last-child { border-left: 1px solid var(--muted); font-weight: 600; }
@@ -202,6 +213,33 @@ label, .form-label, .control-label { font-size: var(--fs-md); }
 .step-text { display: block; background: var(--paper); max-width: 75ch; }
 /* Overskrift over en gruppe trin, fx "Expected value and variance" efter en lang udregning */
 .step-heading { display: block; font-weight: 600; background: var(--paper); margin-top: var(--s2); }
+/* Resultatet i afsnit: ét svar pr. linje, og ét sammenklappeligt afsnit pr. spørgsmål (sections_tag) */
+.q-answers { margin-bottom: var(--s3); }
+.q-answer { display: flex; gap: var(--s3); padding: var(--s1) 0; color: var(--ink); text-decoration: none; background: var(--paper); }
+.q-answer:hover .q-nr { text-decoration: underline; }
+.q-nr { flex: none; font-weight: 600; }
+.q-answer .q-nr { min-width: 28px; }
+.q-answer-list { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s6); min-width: 0; color: var(--text); }
+.sec-about > summary, .sec > summary { cursor: pointer; font-weight: 600; }
+.sec-about > summary { width: fit-content; }
+.sec-about > .answers { margin-top: var(--s2); }
+.sec-bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s2); }
+.sec-bar .steps-title { margin-right: var(--s2); }
+.sec { border-top: 1px solid var(--grid); padding: var(--s2) 0; }
+.sec > summary { padding: var(--s1) 0; overflow-x: auto; overflow-y: hidden; }
+.sec[open] > summary { margin-bottom: var(--s2); }
+.sec-answer { color: var(--ink); font-weight: 400; margin-left: var(--s4); }
+strong.sec-answer { color: var(--text); font-weight: 600; }
+.sec-message { color: var(--muted); margin: 0; }
+.sec .field-error { max-width: 75ch; }
+.mk-diagram { font-size: 14px; }
+.mk-diagram text { text-anchor: middle; dominant-baseline: central; fill: var(--text); }
+.mk-diagram .name { font-weight: 600; }
+.mk-diagram circle { stroke: var(--ink); stroke-width: 2; fill: #fff; }
+.mk-diagram .rec { fill: var(--fill); }
+.mk-diagram .loop { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.mk-diagram .arrow { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+.mk-diagram .head { fill: var(--ink); }
 .step-math { color: var(--ink); }
 .step-math .katex-display { margin: var(--s1) 0; text-align: left; }
 /* KaTeX' skrift har lavere x-højde end systemfonten; 1.1em får formler og tekst til at se lige store ud */

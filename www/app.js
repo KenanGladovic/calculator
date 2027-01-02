@@ -15,9 +15,15 @@
   }
 
   $(document).on("shiny:value", function (e) {
+    // Afsnittene åbnes først om lidt (applySections). Behold højden imens, så siden ikke springer
+    var old = document.getElementById(e.name);
+    if (old && old.querySelector(".sec")) old.style.minHeight = old.offsetHeight + "px";
     setTimeout(function () {
       var el = document.getElementById(e.name);
-      if (el) typeset(el);
+      if (!el) return;
+      applySections(el);
+      typeset(el);
+      el.style.minHeight = "";
     }, 20);
   });
 
@@ -108,6 +114,8 @@
   function updateQRow(sel) {
     var o = sel.options[sel.selectedIndex], row = sel.closest(".q-row");
     if (!o || !row) return;
+    var when = row.querySelector(".q-when");
+    if (when) when.textContent = o.dataset.when;
     var fa = row.querySelector('[data-field="a"]'), fb = row.querySelector('[data-field="b"]');
     fa.hidden = !o.dataset.pa;
     fa.querySelector(".q-pre").textContent = o.dataset.pa;
@@ -123,6 +131,84 @@
     }
   }
   $(document).on("change", ".q-type", function () { updateQRow(this); });
+
+  // Sider med nummererede spørgsmål (fold = TRUE i question_rows_ui, sections_tag i R/utils_result.R) ----------
+  // VIEW[modul] = hvad der er åbent i resultatet: last er det sidst ændrede spørgsmål, user det, brugeren selv har
+  // åbnet eller lukket. Resultatet tegnes om ved hver ændring, så valgene sættes på igen bagefter
+  var VIEW = {};
+  function view(id) { var m = id.replace(/-[^-]*$/, ""); return VIEW[m] || (VIEW[m] = { last: null, user: {}, rows: null }); }
+  function applySections(el) {
+    var secs = el.querySelectorAll("details[data-key]");
+    if (!secs.length) return;
+    var v = view(el.id), many = el.querySelectorAll(".sec .q-nr").length > 2;
+    secs.forEach(function (d) {
+      var k = d.dataset.key;
+      if (k in v.user) d.open = v.user[k];
+      else if (many && v.last && d.classList.contains("sec") && !d.querySelector(":scope > .field-error")) d.open = k === v.last;
+    });
+  }
+  function resultOf(node) { return node.closest(".shiny-html-output"); }
+  $(document).on("click", "details[data-key] > summary", function () {
+    var d = this.parentNode;
+    // Klikket har endnu ikke skiftet boksen
+    view(resultOf(d).id).user[d.dataset.key] = !d.open;
+  });
+  $(document).on("click", ".sec-all", function () {
+    var el = resultOf(this), open = this.dataset.open === "1";
+    el.querySelectorAll(".sec").forEach(function (d) { d.open = open; view(el.id).user[d.dataset.key] = open; });
+  });
+  // Et svar øverst (eller "See Q3") går til spørgsmålets trin
+  $(document).on("click", ".sec-link", function (e) {
+    e.preventDefault();
+    var el = resultOf(this), d = el.querySelector('.sec[data-key="' + this.dataset.key + '"]');
+    if (!d) return;
+    d.open = true; view(el.id).user[d.dataset.key] = true;
+    d.scrollIntoView({ block: "start" });
+    d.querySelector("summary").focus({ preventScroll: true });
+  });
+  // Et ændret spørgsmål bliver det sidst ændrede, og dets trin åbnes
+  function touched(box, row) {
+    var v = view(box.id);
+    v.last = "q" + row; delete v.user[v.last];
+  }
+  $(document).on("input change", ".q-fold", function () { touched(this.parentNode, this.dataset.row); });
+  // Overskrifterne (Q1, Q2 …) kommer fra serveren, så de er de samme som i svarene
+  function setHeads(msg) {
+    var box = document.getElementById(msg.container);
+    if (!box) return;
+    var v = view(box.id), seen = {};
+    msg.heads.forEach(function (h) {
+      seen[h.row] = true;
+      if (v.rows && !v.rows[h.row]) touched(box, h.row);
+      var row = box.querySelector('.q-fold[data-row="' + h.row + '"]');
+      if (!row) return;
+      row.querySelector(".q-head").textContent = "Q" + h.nr + " · " + h.name;
+      row.querySelector(".fact-rm").setAttribute("aria-label", "Remove question " + h.nr);
+    });
+    v.rows = seen;
+  }
+  // Move up, Move down og Duplicate
+  $(document).on("click", ".q-fold .q-tool", function () {
+    var row = this.closest(".q-fold"), box = row.parentNode, act = this.dataset.act;
+    var ns = box.id.replace(/questions$/, "");
+    if (act === "dup") {
+      Shiny.setInputValue(ns + "qdup", { row: +row.dataset.row }, { priority: "event" });
+      return;
+    }
+    var other = act === "up" ? row.previousElementSibling : row.nextElementSibling;
+    if (!other) return;
+    box.insertBefore(act === "up" ? row : other, act === "up" ? other : row);
+    this.focus();
+    row.scrollIntoView({ block: "nearest" });
+    Shiny.setInputValue(ns + "qorder", Array.from(box.children).map(function (r) { return +r.dataset.row; }), { priority: "event" });
+  });
+  // Ved print er alle afsnit åbne
+  window.addEventListener("beforeprint", function () {
+    document.querySelectorAll("details[data-key]:not([open])").forEach(function (d) { d.open = true; d.dataset.printed = "1"; });
+  });
+  window.addEventListener("afterprint", function () {
+    document.querySelectorAll("details[data-printed]").forEach(function (d) { d.open = false; delete d.dataset.printed; });
+  });
 
   // Intervallets tegn (≤ / <) skifter ved klik i stedet for at åbne en liste.
   // Med tastaturet virker den almindelige select stadig (piletaster).
@@ -200,10 +286,14 @@
   document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll(".notes-layout").forEach(showNotes);
   });
-  if (window.Shiny && Shiny.addCustomMessageHandler) {
+  function addHandlers() {
     Shiny.addCustomMessageHandler("filter-notes", filterNotes);
+    Shiny.addCustomMessageHandler("q-heads", setHeads);
+  }
+  if (window.Shiny && Shiny.addCustomMessageHandler) {
+    addHandlers();
   } else {
-    $(document).on("shiny:connected", function () { Shiny.addCustomMessageHandler("filter-notes", filterNotes); });
+    $(document).on("shiny:connected", addHandlers);
   }
 
   // Multiple choice: "Insert" sætter et eksempel ind som ny linje nederst i feltet og sletter intet

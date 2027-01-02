@@ -77,7 +77,10 @@ interval_row_ui <- function(ns, a = "", b = "", a_op = "le", b_op = "le", var = 
 # row_prefix og rm_prefix: række nr. i har id row_prefix + i, og dens ×-knap rm_prefix + i.
 # make_row(i) bygger række nr. i. Returnerer en reaktiv vektor med numrene på de rækker,
 # der står på siden lige nu.
-dynamic_rows <- function(input, session, container, add, row_prefix, rm_prefix, make_row, n_default = 0) {
+# order og dup (valgfri): inputs fra knapperne "Move up/down" (rækkenumrene i den nye rækkefølge) og "Duplicate"
+# (rækken, der kopieres). Kopien står lige efter rækken og laves med make_row(i, from = rækken)
+dynamic_rows <- function(input, session, container, add, row_prefix, rm_prefix, make_row, n_default = 0,
+                         order = NULL, dup = NULL) {
   ns <- session$ns
   rows <- reactiveVal(seq_len(n_default))
   watch_rm <- function(i) {
@@ -95,6 +98,18 @@ dynamic_rows <- function(input, session, container, add, row_prefix, rm_prefix, 
     rows(c(rows(), n_made))
     watch_rm(n_made)
   })
+  if (!is.null(order)) observeEvent(input[[order]], {
+    o <- as.integer(unlist(input[[order]]))
+    rows(c(intersect(o, rows()), setdiff(rows(), o)))
+  })
+  if (!is.null(dup)) observeEvent(input[[dup]], {
+    from <- as.integer(input[[dup]]$row)
+    req(from %in% rows())
+    n_made <<- n_made + 1
+    insertUI(paste0("#", ns(paste0(row_prefix, from))), "afterEnd", make_row(n_made, from))
+    rows(append(rows(), n_made, after = match(from, rows())))
+    watch_rm(n_made)
+  })
   rows
 }
 
@@ -103,7 +118,9 @@ dynamic_rows <- function(input, session, container, add, row_prefix, rm_prefix, 
 # dem med ×. types er en navngiven liste: værdi -> list(label, a = c(forled, eksempel),
 # b og c = c(forled, eksempel) eller NULL). c er et tredje felt (fx værdier pr. tilstand på Markovkæder). Forled og eksempel skifter med typen (www/app.js).
 # En type uden a (fx "Coefficient of determination r²") har ingen felter: rækken er kun valget.
-q_row <- function(ns, i, types, type = names(types)[1], a = "", b = "") {
+# fold = TRUE: rækken er en boks, der kan lukkes, med "Q3 · P(reach 4 from 2)" som overskrift, en linje om, hvornår
+# spørgsmålet bruges (when), og knapperne Move up, Move down og Duplicate. Typerne skal have short og title (q_name)
+q_row <- function(ns, i, types, type = names(types)[1], a = "", b = "", c = "", fold = FALSE, nr = i) {
   has_c <- any(vapply(types, function(t) !is.null(t[["c"]]), TRUE))
   sel <- ns(paste0("qtype", i))
   # Forled og eksempel for et felt, tomme når typen ikke bruger feltet
@@ -113,7 +130,8 @@ q_row <- function(ns, i, types, type = names(types)[1], a = "", b = "") {
     tags$option(value = k, selected = if (k == type) NA,
                 `data-pa` = pre_ph(t$a)[1], `data-pha` = pre_ph(t$a)[2],
                 `data-pb` = pre_ph(t$b)[1], `data-phb` = pre_ph(t$b)[2],
-                `data-pc` = if (has_c) pre_ph(t[["c"]])[1], `data-phc` = if (has_c) pre_ph(t[["c"]])[2], t$label)
+                `data-pc` = if (has_c) pre_ph(t[["c"]])[1], `data-phc` = if (has_c) pre_ph(t[["c"]])[2],
+                `data-when` = if (fold) t$when, t$label)
   }
   # Typer med group samles i grupper i listen (optgroup), i den rækkefølge grupperne først optræder
   grp <- vapply(types, function(t) t[["group"]] %||% "", "")
@@ -126,32 +144,46 @@ q_row <- function(ns, i, types, type = names(types)[1], a = "", b = "") {
       tags$input(id = ns(paste0("q", key, i)), type = "text", class = "form-control shiny-input-text",
                  value = val, placeholder = ph, `aria-label` = pre))
   }
-  tags$div(id = ns(paste0("qrow", i)), class = "q-row",
-    tags$div(class = "q-top",
-      tags$select(id = sel, class = "form-select q-type", `aria-label` = sprintf("Question %d", i), opts),
-      tags$button(id = ns(paste0("qrm", i)), type = "button", class = "btn action-button fact-rm",
-                  `aria-label` = sprintf("Remove question %d", i), title = "Remove", "×")),
+  select <- tags$select(id = sel, class = "form-select q-type", `aria-label` = if (fold) "Type of question" else sprintf("Question %d", i), opts)
+  rm_btn <- tags$button(id = ns(paste0("qrm", i)), type = "button", class = "btn action-button fact-rm",
+                        `aria-label` = sprintf("Remove question %d", if (fold) nr else i), title = "Remove", "×")
+  fields <- tagList(
     field("a", pre_ph(t0$a)[1], pre_ph(t0$a)[2], a, hidden = is.null(t0$a)),
     field("b", pre_ph(t0$b)[1], pre_ph(t0$b)[2], b, hidden = is.null(t0$b)),
     # Et tredje felt og fejlen ved rækkens felter (question_errors) kun på sider, der bruger dem
-    if (has_c) field("c", pre_ph(t0[["c"]])[1], pre_ph(t0[["c"]])[2], "", hidden = is.null(t0[["c"]])),
+    if (has_c) field("c", pre_ph(t0[["c"]])[1], pre_ph(t0[["c"]])[2], c, hidden = is.null(t0[["c"]])),
     if (has_c) uiOutput(ns(paste0("qerr", i))))
+  id <- ns(paste0("qrow", i))
+  if (!fold) return(tags$div(id = id, class = "q-row", tags$div(class = "q-top", select, rm_btn), fields))
+  tool <- function(act, label) tags$button(type = "button", class = "btn q-tool", `data-act` = act, label)
+  tags$div(id = id, class = "q-row q-fold", `data-row` = i,
+    tags$details(class = "q-box", open = NA,
+      tags$summary(class = "q-head", sprintf("Q%d · %s", nr, q_name(types, list(type = type, a = a, b = b, c = c)))),
+      tags$div(class = "q-body", select, tags$p(class = "q-when", t0$when), fields,
+        tags$div(class = "q-tools", tool("up", "Move up"), tool("down", "Move down"), tool("dup", "Duplicate")))),
+    rm_btn)
 }
 
-question_rows_ui <- function(ns, types, defaults = list(), hint = NULL) {
+question_rows_ui <- function(ns, types, defaults = list(), hint = NULL, fold = FALSE) {
   tagList(
     tags$div(id = ns("questions"), class = "q-rows",
       lapply(seq_along(defaults),
-             function(i) q_row(ns, i, types, defaults[[i]]$type, defaults[[i]]$a %||% "", defaults[[i]]$b %||% ""))),
+             function(i) q_row(ns, i, types, defaults[[i]]$type, defaults[[i]]$a %||% "", defaults[[i]]$b %||% "", fold = fold))),
     actionButton(ns("qadd"), "+ Add question", class = "btn-sm btn-outline-primary fact-add"),
     if (!is.null(hint)) tags$p(class = "input-hint", hint))
 }
 
 # Returnerer en reaktiv liste af list(type, a, b) for de rækker, der står på siden
-question_rows_server <- function(input, session, types, n_default = 0) {
+# (med fold = TRUE i den rækkefølge, boksene står i, og med overskrifterne sendt til www/app.js)
+question_rows_server <- function(input, session, types, n_default = 0, fold = FALSE) {
+  val <- function(key, i) input[[paste0("q", key, i)]] %||% ""
+  make_row <- function(i, from = NULL) {
+    if (is.null(from)) return(q_row(session$ns, i, types, fold = fold))
+    q_row(session$ns, i, types, input[[paste0("qtype", from)]], val("a", from), val("b", from), val("c", from), fold = fold)
+  }
   rows <- dynamic_rows(input, session, "questions", "qadd", "qrow", "qrm",
-                       function(i) q_row(session$ns, i, types), n_default)
-  reactive(lapply(rows(), function(i) {
+                       make_row, n_default, order = if (fold) "qorder", dup = if (fold) "qdup")
+  qs <- reactive(lapply(rows(), function(i) {
     type <- input[[paste0("qtype", i)]] %||% names(types)[1]
     q <- list(type = type, a = if (is.null(types[[type]]$a)) "" else input[[paste0("qa", i)]] %||% "",
               b = if (is.null(types[[type]]$b)) "" else input[[paste0("qb", i)]] %||% "")
@@ -161,6 +193,11 @@ question_rows_server <- function(input, session, types, n_default = 0) {
     }
     q
   }))
+  if (fold) observe({
+    heads <- lapply(seq_along(qs()), function(nr) list(row = qs()[[nr]]$row, nr = nr, name = q_name(types, qs()[[nr]])))
+    session$sendCustomMessage("q-heads", list(container = session$ns("questions"), heads = heads))
+  })
+  qs
 }
 
 # Fejlen ved et spørgsmåls felter: res$q_errors er list(row, field, message) fra solveren
@@ -174,6 +211,8 @@ question_errors <- function(output, qs, res) {
       e <- if (!inherits(r, "calc_error")) Filter(function(x) identical(as.numeric(x$row), as.numeric(row)), r$q_errors)
       if (length(e)) field_error_tag(e[[1]]$message)
     })
+    # Også når spørgsmålets boks er lukket
+    outputOptions(output, paste0("qerr", row), suspendWhenHidden = FALSE)
   }))
 }
 

@@ -25,3 +25,6 @@ q5 <- function(type, a, b = "") list(type = type, a = a, b = b)
 flat_steps <- function(steps) {
   unlist(lapply(steps, function(s) c(list(s), if (!is.null(s$sub)) flat_steps(s$sub$steps))), recursive = FALSE)
 }
+
+# Fejlen i det første spørgsmål med en fejl (sider med afsnit: fejlen stopper kun sit eget spørgsmål)
+q_err <- function(r) r$q_errors[[1]]$message

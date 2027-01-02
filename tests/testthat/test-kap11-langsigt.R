@@ -76,5 +76,5 @@ test_that("Fire tilstande: A, b og solve(A, b) i stedet for substitution", {
   pi <- markov_stationary(P, rep(TRUE, 4))
   expect_equal(r$answers[[1]]$value, pi[3], tolerance = 1e-12)
   expect_match(lr_box(r), "solve(A, b)", fixed = TRUE)
-  expect_error(solve_markov(P, questions = lr_q("7")), "not a state")
+  expect_match(q_err(solve_markov(P, questions = lr_q("7"))), "not a state")
 })

@@ -26,7 +26,7 @@ test_that("Vinter 2023/24 Opg 9: forventet salgspris 46/19, og aktien bliver sol
   expect_equal(r$answers[[2]]$value, 1 * 4 / 19 + 4 * 15 / 19)
   # De samme sandsynligheder regnes kun én gang
   r <- solve_markov(V24, questions = list(vq("absorb", "4", "2"), vq("endval", "2")))
-  expect_match(v_txt(r), "already computed in the question about reaching state 4", fixed = TRUE)
+  expect_match(v_txt(r), "See Q1 for the system of equations. The probability of ending in state 4", fixed = TRUE)
 })
 
 test_that("R-koden giver de samme tal", {
@@ -47,7 +47,7 @@ test_that("E[X_n] og E[v(X_n)]", {
   # Tilstande med navne: værdier er nødvendige
   P <- rbind(c(0.9, 0.1), c(0.05, 0.95))
   expect_equal(ans(solve_markov(P, c("J", "B"), c(1, 0), list(vq("mean", "1", c = "J: 10, B: 20"))), "E[v(X_{1})]"), 11)
-  expect_error(solve_markov(P, c("J", "B"), c(1, 0), list(vq("mean", "1"))), "numbers")
+  expect_match(q_err(solve_markov(P, c("J", "B"), c(1, 0), list(vq("mean", "1")))), "numbers")
 })
 
 test_that("Vinter 2025/26 Opg 8: langsigtet gennemsnit 489/239, og ikke entydig med flere klasser", {

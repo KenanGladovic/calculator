@@ -490,7 +490,7 @@ EKSAMEN_VEJLEDNING <- list(
       ex_del("markov", P = "1 0 0 0\n0.4 0 0.6 0\n0 0.4 0 0.6\n0 0 0 1", start = "X0 = 2",
              spm = list(ex_q("prob", "X5 = 3"), ex_q("prob", "X4 > 1, X4 < 4"), ex_q("certain", "2"), ex_q("absorb", "4", "2"),
                         ex_q("endval", "2")),
-             tip = "\"Not sold on day 4\" is \\(1 < X_4 < 4\\). The selling price is the state where the chain ends (1 or 4), so use Expected value where the chain ends. The values are empty, because the price in hundred kroner is the number of the state. With 1: 100, 4: 400 the answer is in kroner.",
+             tip = "\"Not sold on day 4\" is \\(1 < X_4 < 4\\). The selling price is the state where the chain ends (1 or 4), so use Value where the chain ends. The values are empty, because the price in hundred kroner is the number of the state. With 1: 100, 4: 400 the answer is in kroner.",
              svar = "The share is sold with probability 1, \\(a_{2 \\to 4} = 9/19\\), expected selling price \\(46/19\\) (hundred kroner)")),
     `10` = ex_opg("Cov(2X − Y, (X − Y)²) for exponentials", graense = "The page cannot compute with λ as a letter and therefore computes with λ = 1. The answer for a general λ is found by dividing by \\(\\lambda^3\\) (reason in the tip).",
       ex_del("cov", U = "2*x - y", V = "(x - y)^2", mode = "fordelinger", `X-dist` = "exponential", `X-par_lambda` = "1",
